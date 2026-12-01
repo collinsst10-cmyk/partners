@@ -1,4 +1,5 @@
 // 차량 데이터의 구조와 규칙. 고객 화면과 관리자 화면이 함께 쓴다.
+import { toMs } from './util.js';
 export const STATUS = { preparing: '판매 준비 중', available: '판매 가능', contract: '계약 진행', sold: '판매 완료' };
 export const STATUS_ORDER = ['available', 'contract', 'preparing', 'sold'];
 
@@ -9,7 +10,23 @@ export const TESLA = {
   'Model S': ['75D', '90D', '100D', 'P100D', 'Long Range', 'AWD', 'Performance', 'Plaid'],
   'Model X': ['75D', '100D', 'P100D', 'Long Range', 'AWD', 'Performance', 'Plaid'],
 };
-export const PHOTO_CATS = ['외관 전면', '외관 측면', '외관 후면', '실내', '트렁크', '휠 및 타이어', '주요 옵션', '차량 상태 및 흠집', '기타'];
+export const PHOTO_CATS = ['외관 전면', '외관 측면', '외관 후면', '실내', '디스플레이', '글라스 루프', '트렁크', '휠 및 타이어', '주요 옵션', '차량 상태 및 흠집', '기타'];
+// 고객 화면의 사진 분류. 외관 3종은 하나로 묶는다
+export const photoGroup = c => /^외관/.test(c || '') ? '외관' : c || '기타';
+export function photoGroups(media) {
+  const order = [...new Set(PHOTO_CATS.map(photoGroup))].filter(g => g !== '기타');
+  return order.map(name => ({ name, idx: media.flatMap((m, i) => photoGroup(m.category) === name ? [i] : []) })).filter(g => g.idx.length);
+}
+// 구매 목적. 담당 딜러가 차량마다 직접 지정한다
+export const PURPOSES = {
+  first: ['나의 첫 테슬라', '테슬라가 처음인 분께 먼저 권하는 차량입니다.'],
+  commute: ['출퇴근용', '매일 오가는 길에 타기 좋다고 판단한 차량입니다.'],
+  family: ['가족과 함께', '함께 타는 사람과 짐을 먼저 생각하고 고른 차량입니다.'],
+  long: ['장거리 주행', '먼 길을 자주 가는 분께 권하는 차량입니다.'],
+  drive: ['운전의 즐거움', '가속과 주행 감각을 중요하게 보는 분께 권하는 차량입니다.'],
+  premium: ['프리미엄 라이프', '공간과 사양을 여유 있게 누리고 싶은 분께 권하는 차량입니다.'],
+};
+export const VIDEO_KIND = { car: '이 차량을 촬영한 영상', model: '모델 소개 영상(다른 차량)' };
 export const HISTORY = { accident: '사고 이력', frame: '주요 골격 사고', flood: '침수 이력', total: '전손 이력', insurance: '보험 이력', usage: '용도 이력' };
 export const HV = { unknown: '미확인', none: '없음 확인', yes: '있음' };
 export const HW = { unknown: '미확인', 'HW2.5': 'HW2.5', HW3: 'HW3', HW4: 'HW4', other: '기타' };
@@ -24,7 +41,8 @@ export function newVehicle() {
     stockNo: '', isTest: false, stage: 'draft', make: 'Tesla', model: '', trim: '', year: null, firstReg: '', km: null,
     fuel: '전기', drive: '', extColor: '', intColor: '', price: null, fees: [],
     status: 'preparing', published: false, arrival: false, deletedAt: null,
-    intro: '', dealerNote: '', publicNotes: '', videoUrl: '',
+    intro: '', dealerNote: '', publicNotes: '', videoUrl: '', videoTitle: '', videoKind: 'car',
+    purposes: [], related: [], showDrop: false, priceWas: null, priceDropAt: null,
     condition: { accident: hist(), frame: hist(), flood: hist(), total: hist(), insurance: hist(), usage: hist(),
       maintenance: '', exterior: '', interior: '', options: '', features: '', flaws: '' },
     ev: { soh: null, sohDate: '', sohMethod: '', warranty: '', charging: '' },
@@ -41,7 +59,33 @@ export function withDefaults(v) {
 }
 export const fullName = v => [v.make === 'Tesla' ? '' : v.make, v.model, v.trim].filter(Boolean).join(' ') || '이름 미입력 차량';
 export const canFeature = v => v.published === true && v.status === 'available' && !v.deletedAt;
-export const isArrival = v => v.arrival === true && v.published === true && v.status === 'available';
+// 신규 입고는 실제 등록일에서 30일까지만 표시한다
+const within = (t, days) => { const m = toMs(t); return !m || Date.now() - m < days * 864e5; };
+export const isArrival = v => v.arrival === true && v.published === true && v.status === 'available' && within(v.createdAt, 30);
+// 가격 인하는 공개 중에 실제로 내린 기록이 있고, 관리자가 표시를 켠 경우에만 30일 동안 표시한다
+export const priceDrop = v => v.showDrop === true && v.status === 'available' && v.priceWas > v.price && toMs(v.priceDropAt) && within(v.priceDropAt, 30) ? v.priceWas : 0;
+// 확인된 옵션만. 소프트웨어는 차량에 적용된 것을 확인했을 때만 포함한다
+export const lines = t => String(t || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+export function confirmedOptions(v) {
+  const t = v.tesla, o = [];
+  if (v.make === 'Tesla') {
+    if (/^HW/.test(t.hw)) o.push(t.hw);
+    if (t.ap === 'basic') o.push(AP.basic); else if (['eap', 'fsd'].includes(t.ap) && t.applied === 'yes') o.push(AP[t.ap]);
+  }
+  return [...new Set([...lines(v.condition.options), ...o])];
+}
+/* 관련 차량: 관리자가 지정한 차량, 같은 모델, 비슷한 가격, 같은 구매 목적, 추천 차량 순으로 점수를 매긴다 */
+export function relatedCars(v, list, featuredIds = new Set(), any = false) {
+  const score = c => {
+    const pin = (v.related || []).indexOf(c.id); let s = pin >= 0 ? 100 - pin : 0;
+    if (c.model === v.model) s += 4;
+    if (v.price > 0 && Math.abs(c.price - v.price) <= v.price * .15) s += 3;
+    s += Math.min(2, (v.purposes || []).filter(p => c.purposes?.includes(p)).length);
+    return s + (featuredIds.has(c.id) ? 1 : 0);
+  };
+  return list.filter(c => c.id !== v.id && canFeature(c)).map(c => [score(c), c]).filter(x => any || x[0] > 0)
+    .sort((a, b) => b[0] - a[0] || Math.abs(a[1].price - v.price) - Math.abs(b[1].price - v.price)).slice(0, 8).map(x => x[1]);
+}
 export const isListed = v => v.published === true && ['available', 'contract'].includes(v.status);
 
 // 등록 완료에 필요한 기본 항목

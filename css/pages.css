@@ -35,13 +35,8 @@
 .lead-p{margin-top:8px;color:#c0c5cf;max-width:38em}
 .pg .cards{margin-top:16px}
 .link{text-decoration:underline;text-underline-offset:3px}
-.filter{position:sticky;top:calc(64px + var(--bar));z-index:5;background:var(--bg);margin:0 calc(-1*var(--pad));padding:0 var(--pad) 10px}
-.filter .chips{margin-top:0}
-.filter__row{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:8px calc(-1*var(--pad)) 0;padding:0 var(--pad)}
-.filter__row::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .chips{scrollbar-width:none}
-.filter__row label{flex:none}
-.filter__row select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.chips::-webkit-scrollbar{display:none}
 .chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:6px;font-weight:600;flex:none}
 .card__foot [data-cmp][aria-pressed=true]{background:var(--active);border-color:var(--text)}
 .wantbox{display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:center;margin-top:48px;padding:24px 22px;background:var(--panel);border-radius:8px}

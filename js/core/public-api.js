@@ -8,13 +8,15 @@ export async function getListed() {
   const s = await f.getDocs(f.query(f.collection(f.db, 'vehicles'), f.where('published', '==', true), f.where('status', 'in', ['available', 'contract'])));
   return s.docs.map(d => ({ ...withDefaults(d.data()), id: d.id })).filter(isListed);
 }
-export async function getVehicle(id) {
-  const f = await fs();
-  let v;
-  try { v = val(await f.getDoc(f.doc(f.db, 'vehicles', id))); }
-  catch (e) { if (e.code === 'permission-denied') return null; throw e; }
+// onVehicle: 사진 목록을 기다리지 않고 대표 사진을 먼저 불러오기 위한 알림
+export async function getVehicle(id, onVehicle) {
+  const f = await fs(), none = e => { if (e.code === 'permission-denied') return null; throw e; };
+  // 차량과 사진 목록을 함께 요청한다. 비공개 차량은 서버 규칙이 둘 다 막는다
+  const mediaP = f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia')).catch(none); mediaP.catch(() => {});
+  const d = await f.getDoc(f.doc(f.db, 'vehicles', id)).catch(none), v = d && val(d);
   if (!v || v.published !== true) return null;
-  const m = v.status === 'sold' ? { docs: [] } : await f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia'));
+  if (v.status !== 'sold') onVehicle?.({ ...v, id });
+  const m = v.status === 'sold' ? { docs: [] } : await mediaP || { docs: [] };
   const media = m.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order).map(x => ({ ...x, ...urls(id, x.id) }));
   return { vehicle: { ...withDefaults(v), id }, media };
 }

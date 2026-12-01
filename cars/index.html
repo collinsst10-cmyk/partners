@@ -3,16 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>차량 구매 | PARTNERS</title>
-  <meta name="description" content="판매 중인 테슬라 중고차를 모델, 가격, 연식, 주행거리로 찾아보세요.">
+  <title>판매 차량 | PARTNERS</title>
+  <meta name="description" content="판매 중인 테슬라 중고차를 모델, 가격, 구매 목적으로 찾아보세요.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101113">
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firebasestorage.googleapis.com">
+  <link rel="modulepreload" href="../js/core/util.js">
+  <link rel="modulepreload" href="../js/core/firebase.js">
+  <link rel="modulepreload" href="../js/core/public-api.js">
+  <link rel="modulepreload" href="../js/core/site.js">
+  <link rel="modulepreload" href="../js/core/detail.js">
+  <link rel="modulepreload" href="../js/core/showcard.js">
+  <link rel="modulepreload" href="../js/pages/buy.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/showroom.css">
+  <style>@view-transition{navigation:auto}</style>
 </head>
 <body data-page="buy" class="sub">
 <a class="skip" href="#root">본문 바로가기</a>

@@ -1,21 +1,29 @@
 import { $, set, html, toast } from './core/util.js';
 import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
-import { renderDetail, renderMissing, otherCard, shareLink } from './core/detail.js';
-import { fullName, isListed } from './core/model.js';
+import { renderDetail, renderMissing, shareLink } from './core/detail.js';
+import { fullName, relatedCars } from './core/model.js';
 import { adminBar, wish } from './core/site.js';
+import { miniCard } from './core/showcard.js';
+import { goBack, morphFrom } from './core/move.js';
 import { startTracking, trackOnce, track } from './core/track.js';
 
-const root = $('#root'), q = new URLSearchParams(location.search);
+const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
 const preview = q.has('preview') && window.parent !== window;
 
-$('#back').onclick = () => {
-  let inner = false; try { inner = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
-  if (inner && history.length > 1) history.back(); else location.href = '../';
-};
+$('#back').onclick = goBack;
 function brand(h) {
   if (!h) return; const el = $('[data-brand]');
   set(el, h.logoUrl ? html`<img src="${h.logoUrl}" alt="${h.brandName}">` : html`${h.brandName}`);
+}
+let listing; // 관련 차량 목록은 한 번만 받는다
+const loadListing = () => listing ??= Promise.all([api.getListed(), api.getFeatured().catch(() => [])]).catch(e => { listing = null; throw e; });
+async function related(v, any = false) {
+  try {
+    const [list, feats] = await loadListing(), cars = relatedCars(v, list, new Set(feats.map(f => f.id)), any), box = $('#others');
+    if (!cars.length || !box) return;
+    set($('.rels__list', box), html`${cars.map(miniCard)}`); box.hidden = false;
+  } catch (e) { console.error(e); }
 }
 
 if (preview) {
@@ -24,36 +32,38 @@ if (preview) {
   addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'partners-preview') return;
     const y = scrollY; brand(e.data.home); renderDetail(root, e.data, { preview: true }); scrollTo(0, y);
+    if (configured) related(e.data.vehicle);
   });
   // 미리보기 안에서는 다른 페이지로 이동하지 않는다
-  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a) { e.preventDefault(); toast(`연결: ${a.getAttribute('href')}`); } if (e.target.closest('#back,#share')) e.stopImmediatePropagation(); }, true);
+  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a) { e.preventDefault(); toast(`연결: ${a.getAttribute('href')}`); } if (e.target.closest('#back,#share,#wish')) e.stopImmediatePropagation(); }, true);
   parent.postMessage({ type: 'partners-preview-ready' }, location.origin);
 } else main();
 
+// 대표 사진은 나머지 정보를 기다리지 않고 먼저 받는다
+function preloadCover(v) {
+  if (!v.cover?.mid) return;
+  const u = api.urls(v.id, v.cover.mid), wide = matchMedia('(min-width:900px)').matches, l = document.createElement('link');
+  l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.imageSrcset = wide ? `${u.m} 1080w, ${u.l} 2048w` : `${u.s} 480w, ${u.m} 1080w`; l.imageSizes = wide ? '62vw' : '100vw';
+  document.head.append(l);
+}
 async function main() {
-  adminBar();
+  adminBar(); morphFrom();
   const id = q.get('id') || '';
   if (!configured) return renderMissing(root, '판매 준비 중입니다.');
-  if (!/^[a-z0-9]{6,40}$/.test(id)) { renderMissing(root, '주소가 올바르지 않습니다. 받으신 링크를 다시 확인해 주세요.'); return others(id); }
+  if (!/^[a-z0-9]{6,40}$/.test(id)) { renderMissing(root, '주소가 올바르지 않습니다. 받으신 링크를 다시 확인해 주세요.'); return related({ id }, true); }
+  addEventListener('pageshow', e => { if (e.persisted && Date.now() - opened > 3e5) location.reload(); });
   try {
-    const [d, dealer, home] = await Promise.all([api.getVehicle(id), api.getDealer().catch(() => null), api.getHome().catch(() => null)]);
+    const [d, dealer, home] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null)]);
     brand(home);
-    if (!d) { renderMissing(root); return others(id); }
-    const name = fullName(d.vehicle);
-    document.title = `${name}${d.vehicle.status === 'sold' ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
-    renderDetail(root, { ...d, dealer, home: home || {} });
+    if (!d) { renderMissing(root); return related({ id }, true); }
+    const v = d.vehicle, sold = v.status === 'sold';
+    document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
+    renderDetail(root, { ...d, dealer, home: home || {} }, { onVideo: n => track('video', { page: 'car', v: n }) });
     startTracking(home, 'car', id); trackOnce('view', id, { page: 'car', v: id });
-    const w = $('[data-wish]', root);
-    if (w) { w.setAttribute('aria-pressed', wish.has(id)); w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); if (on) track('wish', { page: 'car', v: id }); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); }; }
+    const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
+    w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); if (on) track('wish', { page: 'car', v: id }); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
     $('#share').onclick = () => shareLink(document.title, location.href.split('#')[0]);
-    if (d.vehicle.status === 'sold') others(id);
+    if (sold) related(v, true); else (window.requestIdleCallback || setTimeout)(() => related(v), { timeout: 1500 });
   } catch (e) { console.error(e); renderMissing(root, '차량 정보를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', true); }
-}
-async function others(id) {
-  try {
-    const list = (await api.getListed()).filter(v => v.id !== id && v.status === 'available' && isListed(v)).slice(0, 6);
-    if (!list.length) return;
-    set($('.others__list'), html`${list.map(v => otherCard(v, api.urls(v.id, v.cover.mid).s))}`); $('#others').hidden = false;
-  } catch (e) { console.error(e); }
 }
 $('#share').onclick ??= () => shareLink(document.title, location.href);

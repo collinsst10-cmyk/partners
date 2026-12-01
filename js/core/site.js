@@ -11,9 +11,10 @@ export const to = p => ROOT + p;
 
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
 const store = key => {
-  let s; try { s = new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(x => typeof x === 'string')); } catch { s = new Set(); }
+  const read = () => { try { return new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(x => typeof x === 'string')); } catch { return new Set(); } };
+  let s = read();
   const save = () => { try { localStorage.setItem(key, JSON.stringify([...s])); } catch {} };
-  return { has: i => s.has(i), list: () => [...s], size: () => s.size, set: (i, on) => { on ? s.add(i) : s.delete(i); save(); } };
+  return { has: i => s.has(i), list: () => [...s], size: () => s.size, set: (i, on) => { on ? s.add(i) : s.delete(i); save(); }, reload: () => { s = read(); } };
 };
 export const wish = store('wish'), compare = store('compare');
 export const drawWishCount = () => $$('[data-wishcount]').forEach(e => { e.textContent = wish.size(); e.hidden = !wish.size(); });

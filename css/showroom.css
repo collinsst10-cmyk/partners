@@ -1,0 +1,113 @@
+/* 판매 차량 목록(디지털 쇼룸). 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
+@media(prefers-reduced-motion:no-preference){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+  ::view-transition-group(partners-car){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+  ::view-transition-old(partners-car),::view-transition-new(partners-car){height:100%;object-fit:cover}
+}
+.show{max-width:1440px;margin:0 auto;padding:12px 0 56px}
+.show__head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:8px var(--pad) 6px}
+.show__head h1{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.03em}
+.show__head p{white-space:nowrap;min-height:1.6em;color:var(--muted);font-size:15px}
+
+.pickbar{position:sticky;top:calc(64px + var(--bar));z-index:6;display:flex;align-items:stretch;min-height:53px;background:var(--bg);border-bottom:1px solid var(--line)}
+.models{flex:1;min-width:0;display:flex;gap:22px;overflow-x:auto;padding:0 24px 0 var(--pad);scrollbar-width:none;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.models::-webkit-scrollbar,.purp::-webkit-scrollbar{display:none}
+.models button{flex:none;position:relative;min-height:52px;padding:0;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;transition:color .2s}
+.models button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);transform:scaleX(0);transition:transform .22s}
+.models button[aria-pressed=true]{color:var(--text)}
+.models button[aria-pressed=true]::after{transform:none}
+.fbtn{flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--pad) 0 14px;border:0;border-left:1px solid var(--line);background:none;font-size:15px;font-weight:600}
+.fbtn:active,.models button:active,.purp button:active{opacity:.6}
+.fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.fbtn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--text);color:#101113;font-size:12px;line-height:20px;text-align:center}
+
+.purp{display:flex;gap:8px;overflow-x:auto;padding:14px var(--pad) 0;scrollbar-width:none;overscroll-behavior-x:contain}
+.purp button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--panel);font-size:15px;transition:background .2s,color .2s}
+.purp span{margin-left:6px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.purp button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
+.purp button[aria-pressed=true] span{color:inherit}
+.purp__d{padding:12px var(--pad) 0;font-size:16px}
+.act{display:flex;flex-wrap:wrap;gap:6px;padding:14px var(--pad)}
+.act:not(:empty){padding-top:10px}
+.act button{min-height:44px;padding:0 10px 0 14px;border:0;border-radius:8px;background:var(--active);font-size:14px}
+.act i{font-style:normal;color:var(--muted);margin-left:6px;font-size:12px}
+.sorts{flex:none;margin-bottom:-8px}
+.sorts select{min-height:44px;padding:0 2px;border:0;background:var(--bg);color:var(--muted);font-size:15px;text-align:right}
+
+/* 차량 카드: 스마트폰에서는 사진이 화면 너비를 가득 채운다 */
+.cars{display:grid;gap:36px}
+.car{position:relative}
+.car__img{position:relative;overflow:hidden;aspect-ratio:16/10;background:var(--panel)}
+.car__img img{display:block;width:100%;height:100%;object-fit:cover}
+.car__tags{position:absolute;left:12px;bottom:10px;display:flex;gap:6px;margin:0}
+.car__tags span{padding:2px 9px;border-radius:4px;background:rgba(16,17,19,.82);font-size:13px;font-weight:600}
+.car--wait .car__tags span:first-child{color:var(--warn)}
+.car--wait .car__img img{opacity:.72}
+.car__wish{position:absolute;z-index:1;top:4px;right:6px;width:48px;height:48px;display:grid;place-items:center;border:0;background:none;transition:transform .15s}
+.car__wish:active{transform:scale(.9)}
+.car__wish svg{width:25px;fill:rgba(16,17,19,.45);stroke:#fff;stroke-width:1.7}
+.car__wish[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
+.car__body{padding:14px var(--pad) 0}
+.car__row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.car h2{min-width:0;font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.02em}
+.car h2 small{display:block;font-size:15px;font-weight:400;color:#cfd2d8;letter-spacing:0}
+.car__link::after{content:"";position:absolute;inset:0}
+.car__link:focus-visible{outline:0}.car__link:focus-visible::after{outline:2px solid var(--text);outline-offset:-2px}
+.car__price{flex:none;text-align:right;line-height:1.25;font-variant-numeric:tabular-nums}
+.car__price b{display:block;font-size:22px;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+.car__price s{color:var(--muted);font-size:14px}
+.car__row--m{align-items:center}
+.car__meta{color:var(--muted);font-size:15px}
+.car__note{margin-top:6px;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.car__cmp{position:relative;z-index:1;flex:none;min-width:44px;min-height:44px;margin:-4px -8px -8px 0;padding:0 8px;border:0;background:none;color:var(--muted);font-size:14px}
+.car__cmp[aria-pressed=true]{color:var(--text);font-weight:600}
+.carskel i,.carskel b{display:block;background:var(--panel);animation:skel 1.2s infinite alternate}
+.carskel i{aspect-ratio:16/10}.carskel b{height:22px;width:52%;margin:16px var(--pad) 0;border-radius:4px}.carskel b+b{width:34%;margin-top:10px}
+@keyframes skel{to{opacity:.5}}
+.cars .empty{margin:8px var(--pad)}
+.want{display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:center;margin:56px var(--pad) 0;padding-top:28px;border-top:1px solid var(--line)}
+.want h2{font-size:21px}
+.want p{color:var(--muted)}
+
+/* 상세 필터 */
+.fs{width:100%;max-width:none;height:88dvh;max-height:none;margin:auto 0 0;padding:0;border:0;border-radius:16px 16px 0 0;background:var(--panel);color:var(--text);overflow:hidden}
+.fs[open]{display:flex;flex-direction:column;animation:fsin .25s cubic-bezier(.2,.7,.2,1)}
+.fs.is-out{transform:translateY(100%);transition:transform .18s ease-in}
+.fs::backdrop{background:rgba(0,0,0,.62)}
+@keyframes fsin{from{transform:translateY(100%)}}
+.fs__top{display:flex;justify-content:space-between;align-items:center;padding:10px 8px 6px 20px}
+.fs__top h2{font-size:20px}
+.fs__top button{width:48px;height:48px;border:0;background:none}
+.fs__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;outline:0}
+.fs section{padding:14px 0}
+.fs h3{font-size:15px;font-weight:400;color:var(--muted);margin-bottom:8px}
+.fchips{display:flex;flex-wrap:wrap;gap:8px}
+.fchips button{min-height:44px;padding:0 15px;border:0;border-radius:8px;background:var(--active);font-size:15px;transition:background .15s,color .15s}
+.fchips button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
+.frow{display:flex;align-items:center;gap:10px}
+.frow label{flex:1}
+.frow i{font-style:normal;color:var(--muted)}
+.frow select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.fs__foot{display:flex;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.fs__foot .btn{min-height:52px;padding:0 20px;border-radius:8px}
+.fs__foot [data-go]{flex:1}
+.fs__foot .btn:disabled{background:var(--active);color:var(--muted);cursor:default}
+
+@media(min-width:720px){
+  .cars{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 24px;padding:0 var(--pad)}
+  .car__img{border-radius:6px}
+  .car__body{padding-inline:2px}
+  .carskel b{margin-inline:2px}
+  .cars .empty{margin:0}
+  .fs{width:min(560px,100%);height:min(760px,88dvh);margin:auto;border-radius:14px}
+  .fs[open]{animation-name:fspop}
+  .fs.is-out{transform:none;opacity:0;transition:opacity .18s}
+  @keyframes fspop{from{opacity:0;transform:translateY(16px)}}
+}
+@media(min-width:981px){
+  .show{padding-top:8px}
+  .show__head h1{font-size:40px}
+  .models{gap:32px}
+  .models button{font-size:17px}
+}
+@media(min-width:1100px){.cars{grid-template-columns:repeat(3,minmax(0,1fr))}}
