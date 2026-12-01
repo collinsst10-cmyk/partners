@@ -229,5 +229,8 @@ service cloud.firestore {
     match /expenses/{id} { allow read, write: if isAdmin(); }
     match /marketListings/{id} { allow read, write: if isAdmin(); }
     match /insights/{id} { allow read, write: if isAdmin(); }
+    // 시장분석 API의 연결 상태와 호출량은 서버 함수만 읽고 쓴다
+    match /marketApi/{id} { allow read, write: if false; }
+    match /marketQuota/{id} { allow read, write: if false; }
   }
 }

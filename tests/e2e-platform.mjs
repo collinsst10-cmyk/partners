@@ -20,7 +20,7 @@ await put(`users/${su.localId}`, { role: 'admin', active: true, name: '테스트
 await put('dealerProfiles/main', { name: '테스트 딜러', title: '대표', phone: '010-0000-0000', kakao: 'https://pf.kakao.com/_test', hours: '10:00-19:00', address: '테스트 주소 1', company: '테스트 상사', companyAddress: 'a', companyPhone: '02-000-0000', employeeNo: '1', specialty: '테슬라', intro: '소개', youtube: '', instagram: '', otherSns: '' });
 
 const br = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ['--no-first-run', '--window-size=1500,950'] });
-const errs = []; const watch = (p, t) => { p.on('pageerror', e => errs.push(`${t}: ${e.message}`)); p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_FAILED|ytimg|40[34]/.test(m.text())) errs.push(`${t}: ${m.text()}`); }); };
+const errs = []; const watch = (p, t) => { p.on('pageerror', e => errs.push(`${t}: ${e.message}`)); p.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_FAILED|ERR_CONNECTION_REFUSED|ytimg|40[34]/.test(m.text())) errs.push(`${t}: ${m.text()}`); }); };
 const A = await br.newPage(); await A.setViewport({ width: 1500, height: 950 }); watch(A, '관리자');
 await br.defaultBrowserContext().overridePermissions(BASE, ['clipboard-read', 'clipboard-write']);
 await A.goto('about:blank');

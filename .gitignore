@@ -1,2 +1,4 @@
 .claude/
 private/
+node_modules/
+functions/.env*
