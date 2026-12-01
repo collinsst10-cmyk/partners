@@ -1,9 +1,9 @@
 import { firebaseConfig } from '../config.js';
 export const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
-// 내 PC에서 config가 비어 있을 때만 에뮬레이터에 연결한다. 배포 주소에서는 절대 켜지지 않는다.
+// 내 PC(localhost)에서는 항상 에뮬레이터만 쓴다. 테스트가 실제 서버 데이터를 건드리지 못하게 하기 위해서다.
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-export const emulator = local && !firebaseConfig.projectId;
+export const emulator = local;
 export const configured = emulator || !!firebaseConfig.projectId;
 const cfg = emulator ? { apiKey: 'demo', authDomain: 'localhost', projectId: 'demo-partners', storageBucket: 'demo-partners.appspot.com', appId: 'demo' } : firebaseConfig;
 

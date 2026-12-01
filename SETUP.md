@@ -3,10 +3,10 @@
 계정, 카드, 비밀번호는 직접 입력하셔야 합니다. 비밀번호나 서비스 계정 키는 저장소와 대화창에 올리지 마세요.
 
 ## 1. Firebase 프로젝트
-1. https://console.firebase.google.com 에서 프로젝트 추가
-2. Blaze 요금제로 변경 후 예산 알림 설정 (사진 저장소 사용에 필요)
-3. Firestore Database 만들기: 프로덕션 모드, 위치 `asia-northeast3 (서울)`
-4. Storage 시작하기: 프로덕션 모드. 무료 한도가 적용되는 위치는 콘솔 안내와 요금표에서 확인
+1. https://console.firebase.google.com 에서 **새 프로젝트** 추가 (개인 Google 계정, 학교 시스템과 분리)
+2. 이 프로젝트만 Blaze 요금제로 변경하고 예산 알림 5,000원 설정 (알림은 통지만 하며 사용을 멈추지 않음)
+3. Firestore Database 만들기: Standard, 데이터베이스 ID `(default)`, 프로덕션 모드, 위치 `asia-northeast3 (서울)`
+4. Storage 시작하기: 프로덕션 모드, 위치 `us-west1` (무료 한도 적용 리전, 나중에 변경 불가)
 5. Authentication > 이메일/비밀번호 사용 설정
    - 설정 > 사용자 작업에서 '만들기(가입)' 끄기 권장
    - 설정 > 승인된 도메인에 `collinsst10-cmyk.github.io` 추가
