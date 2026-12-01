@@ -3,6 +3,7 @@ import { html, raw, set, $, $$, num, man, km, safeUrl, telHref, dateText, copyTe
 import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, homeSections } from './model.js';
 import { ytId } from './public-api.js';
 import { openViewer } from './viewer.js';
+import { isFlaw, photoLabel } from './shots.js';
 
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
 const row = (k, v, cls = '') => v === '' || v == null ? '' : html`<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -70,6 +71,12 @@ function explore(media, groups) {
     <button class="btn btn--line explore__all" type="button" data-i="0">사진 ${media.length}장 모두 보기</button></section>`;
 }
 
+/* 등록한 흠집·특이사항 사진과 설명. 사진이 없으면 아무것도 표시하지 않는다(흠집이 없다는 뜻이 아니다) */
+function flawShots(media) {
+  const list = media.map((m, i) => [m, i]).filter(([m]) => isFlaw(m) && m.actual); if (!list.length) return '';
+  return html`<h3>실제 차량의 흠집과 특이사항</h3><ul class="flaws">${list.map(([m, i]) => html`<li><button type="button" data-i="${i}" aria-label="${photoLabel(m)} 크게 보기"><img src="${m.s}" alt="" loading="lazy" decoding="async" width="480" height="360"></button><p><b>${photoLabel({ ...m, note: '' })}</b>${m.note || ''}</p></li>`)}</ul>`;
+}
+
 export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt = {}) {
   if (v.status === 'sold') return renderSold(root, v);
   const c = contactLinks(dealer, home), name = fullName(v), form = home.formsOpen === true, wait = v.status === 'contract';
@@ -88,8 +95,8 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt
       <p class="name__y">${[v.year && `${v.year}년식`, v.extColor].filter(Boolean).join(' · ')}</p>
     </div>
     <section class="gal" aria-label="차량 사진">
-      ${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${m.category ? `, ${m.category}` : ''}">
-        <picture><source media="(min-width:900px)" srcset="${m.m} 1080w, ${m.l} 2048w" sizes="62vw"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="100vw" alt="${name} ${m.category || ''}" draggable="false"></picture>
+      ${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}">
+        <picture><source media="(min-width:900px)" srcset="${m.m} 1080w, ${m.l} 2048w" sizes="62vw"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="100vw" alt="${name} ${photoLabel(m)}" draggable="false"></picture>
         ${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}</p>
         <button class="gal__nav gal__nav--p" type="button" aria-label="이전 사진">‹</button><button class="gal__nav gal__nav--n" type="button" aria-label="다음 사진">›</button></div>
@@ -111,7 +118,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt
       ${v.dealerNote ? html`<section class="why"><h2>이 차량을 추천하는 이유</h2><blockquote>${para(v.dealerNote)}</blockquote>${dealer?.name ? html`<p class="why__by">${dealer.photoUrl ? html`<img src="${dealer.photoUrl}" alt="" loading="lazy" width="40" height="40">` : ''}<span>${dealer.name}${dealer.title ? html` <small>${dealer.title}</small>` : ''}</span></p>` : ''}</section>` : ''}
       ${v.intro ? html`<section class="sec sec--lead">${para(v.intro)}</section>` : ''}
       <section class="sec"><h2>차량 상태</h2>${checks(v)}<p class="muted">‘미확인’은 아직 확인하지 않은 항목이며, 이력이 없다는 뜻이 아닙니다.</p>
-        ${cond.flaws ? html`<h3>단점 및 사용 흔적</h3>${para(cond.flaws)}` : ''}${cond.features ? html`<h3>차량 특이사항</h3>${para(cond.features)}` : ''}${v.publicNotes ? html`<h3>확인해 주세요</h3>${para(v.publicNotes)}` : ''}</section>
+        ${flawShots(media)}${cond.flaws ? html`<h3>단점 및 사용 흔적</h3>${para(cond.flaws)}` : ''}${cond.features ? html`<h3>차량 특이사항</h3>${para(cond.features)}` : ''}${v.publicNotes ? html`<h3>확인해 주세요</h3>${para(v.publicNotes)}` : ''}</section>
       ${opts.length ? html`<section class="sec"><h2>주요 옵션</h2><ul class="opts">${opts.map(o => html`<li>${o}</li>`)}</ul></section>` : ''}
       ${explore(media, groups)}
       ${videoBlock(v, name, dealer)}
@@ -177,7 +184,7 @@ function bindGallery(root, media, groups) {
   // 분류를 누르면 그 분류의 사진으로, 다시 누르면 같은 분류의 다음 사진으로 간다
   cats.forEach(b => { b.onclick = () => { const g = groups.find(x => x.name === b.dataset.g).idx, i = idx(), k = g.indexOf(i); const n = k < 0 ? g[0] : g[(k + 1) % g.length]; to(n, Math.abs(n - i) > 3 ? 'instant' : undefined); }; });
   $$('[data-i]', root).forEach(b => b.addEventListener('click', () =>
-    openViewer(media.map(m => ({ src: m.l, low: m.m, group: photoGroup(m.category), label: [m.category, m.actual ? '' : '예시 이미지'].filter(Boolean).join(', ') })), +b.dataset.i, i => to(i, 'instant'), groups)));
+    openViewer(media.map(m => ({ src: m.l, low: m.m, group: photoGroup(m.category), label: photoLabel(m) })), +b.dataset.i, i => to(i, 'instant'), groups)));
   if (media.length < 2) $$('.gal__nav,.gal__count', root).forEach(b => { b.hidden = true; });
 }
 

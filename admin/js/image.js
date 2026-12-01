@@ -15,6 +15,11 @@ function draw(img, max, bg) {
   if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); }
   x.drawImage(img, 0, 0, c.width, c.height); return c;
 }
+export function rotate(img) { // 시계 방향 90도
+  const [w, h] = dims(img), c = document.createElement('canvas'); c.width = h; c.height = w;
+  const x = c.getContext('2d'); x.translate(h, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); return c;
+}
+export async function fileHash(file) { try { const b = await crypto.subtle.digest('SHA-256', await file.arrayBuffer()); return [...new Uint8Array(b)].slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join(''); } catch { return ''; } }
 const toBlob = (c, t = 'image/jpeg', q = .85) => new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error('사진을 변환하지 못했습니다')), t, q));
 export async function sizesFrom(src, sizes = SIZES) {
   const img = src instanceof Blob ? await decode(src) : src, out = {};

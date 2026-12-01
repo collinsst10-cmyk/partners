@@ -234,3 +234,10 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
   .skel{max-width:820px;margin:0 auto}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,.fold::details-content{animation:none!important;transition:none!important}}
+/* 흠집과 특이사항 사진 */
+.flaws{display:grid;gap:14px;margin-top:8px}
+.flaws li{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center}
+.flaws button{padding:0;border:0;background:var(--panel);border-radius:6px;overflow:hidden;cursor:zoom-in}
+.flaws img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.flaws b{display:block;font-weight:600}
+@media(min-width:900px){.flaws{grid-template-columns:1fr 1fr;gap:16px 24px}}

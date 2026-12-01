@@ -1,4 +1,4 @@
-import { $, set, html, toast } from './core/util.js';
+import { $, $$, set, html, toast } from './core/util.js';
 import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
 import { renderDetail, renderMissing, shareLink } from './core/detail.js';
@@ -29,13 +29,28 @@ async function related(v, any = false) {
 if (preview) {
   // 관리자 미리보기: 아직 저장하지 않은 값을 부모 창에서 받아 같은 컴포넌트로 그린다
   document.body.classList.add('is-preview');
+  let last = '';
   addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'partners-preview') return;
-    const y = scrollY; brand(e.data.home); renderDetail(root, e.data, { preview: true }); scrollTo(0, y);
+    const now = JSON.stringify(e.data); if (now === last) return; last = now;
+    // 다시 그려도 보던 위치(스크롤, 사진, 펼친 항목, 상담 창)를 그대로 둔다
+    const y = scrollY, tr = $('.gal__track'), i = tr ? Math.round(tr.scrollLeft / tr.clientWidth) : 0, open = $$('details', root).map(d => d.open), sheet = $('.sheet', root)?.open;
+    brand(e.data.home); renderDetail(root, e.data, { preview: true });
+    $$('details', root).forEach((d, n) => { d.open = !!open[n]; }); scrollTo(0, y);
+    const t2 = $('.gal__track'); if (t2 && i) t2.scrollTo({ left: i * t2.clientWidth, behavior: 'instant' });
+    if (sheet) $('.sheet', root)?.showModal();
     if (configured) related(e.data.vehicle);
   });
   // 미리보기 안에서는 다른 페이지로 이동하지 않는다
-  document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a) { e.preventDefault(); toast(`연결: ${a.getAttribute('href')}`); } if (e.target.closest('#back,#share,#wish')) e.stopImmediatePropagation(); }, true);
+  // 전화, 카카오톡, 접수도 실행하지 않는다. 이용 기록은 startTracking 을 부르지 않으므로 남지 않는다
+  const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  const block = e => {
+    const a = e.target.closest('a[href]');
+    if (a) { stop(e); const h = a.getAttribute('href'); return toast(/^tel:/.test(h) ? '미리보기에서는 전화를 걸지 않습니다' : /kakao|kko\.to/.test(h) ? '미리보기에서는 카카오톡을 열지 않습니다' : /contact\//.test(h) ? '미리보기에서는 상담을 접수하지 않습니다' : '미리보기에서는 이동하지 않습니다'); }
+    if (e.target.closest('#back,#share,#wish')) stop(e);
+  };
+  document.addEventListener('click', block, true); document.addEventListener('auxclick', block, true); document.addEventListener('submit', stop, true);
+  window.open = () => null;
   parent.postMessage({ type: 'partners-preview-ready' }, location.origin);
 } else main();
 

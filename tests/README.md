@@ -13,3 +13,5 @@
 고객용·관리용 분리와 데이터 연동은 `node e2e-platform.mjs` 로 확인합니다. `SEED` 에 수요분석 자료 파일 경로를 주면 불러오기도 확인합니다.
 디지털 쇼룸(판매 목록, 상세, 갤러리, 관리자 연동)은 `node e2e-showroom.mjs` 로 확인합니다.
 에뮬레이터 포트를 바꿔 쓰는 경우 `FS_PORT` `AU_PORT` `ST_PORT` 를 지정합니다.
+
+차량 등록 화면(미리보기 창, 색상, 사진 관리)은 `node e2e-editor.mjs` 로 확인합니다. `storage.rules` 를 함께 복사해야 합니다.

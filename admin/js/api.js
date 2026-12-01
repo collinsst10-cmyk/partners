@@ -39,7 +39,7 @@ let stP;
 function storage() {
   return stP ??= (async () => {
     const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js'), auth()]);
-    const st = m.getStorage(a); if (emulator) m.connectStorageEmulator(st, '127.0.0.1', 9199);
+    const st = m.getStorage(a); st.maxUploadRetryTime = 20000; /* 끊긴 연결을 10분 동안 붙잡지 않고 다시 시도를 안내한다 */ if (emulator) m.connectStorageEmulator(st, '127.0.0.1', 9199);
     return { ...m, st };
   })().catch(e => { stP = null; throw e; });
 }
@@ -112,7 +112,7 @@ async function commit({ id, isNew, change, privChange, media, featuredWish }) {
     if (isNew) v.published = false;
     tx.set(D('vehicles', id), strip(v));
     if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);
-    if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0 }));
+    if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', shot: m.shot || '', note: (m.note || '').slice(0, 200), hash: m.hash || '', orig: m.orig || '', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0 }));
     // 추천: 판매 완료·삭제되면 목록에서 제외, 비공개·계약 진행이면 노출만 중단
     const of = fs_.exists() ? fs_.data() : null;
     if (v.status === 'sold' || v.deletedAt || featuredWish === false) { if (of) tx.delete(D('featuredVehicles', id)); }
@@ -126,15 +126,33 @@ async function commit({ id, isNew, change, privChange, media, featuredWish }) {
 const structuredCloneSafe = v => { const c = clone(v); for (const k of ['createdAt', 'updatedAt', 'statusAt', 'deletedAt', 'priceDropAt']) if (v[k]) c[k] = v[k]; return c; };
 const EDITABLE = Object.keys(newVehicle()).filter(k => !['stockNo', 'isTest', 'deletedAt', 'rev', 'priceWas', 'priceDropAt'].includes(k));
 
+export class UploadError extends Error { constructor(list) { super(`사진 ${list.length}장을 올리지 못했습니다. 인터넷 연결을 확인한 뒤 ‘다시 시도’를 눌러 주세요.`); this.list = list; } }
+// 화면용 3종은 vehicles/, 원본은 관리자만 볼 수 있는 originals/ 에 둔다
+export const originalPath = (vid, oid) => `originals/${vid}/${oid}`;
+async function uploadPhoto(id, m, onStep) {
+  m.sent ??= {};
+  const put = async (k, path, blob) => { if (!m.sent[k]) { await upload(path, blob); m.sent[k] = true; } onStep(); };
+  await Promise.all(['s', 'm', 'l'].map(z => put(z, mediaPath(id, m.id, z), m.blobs[z])));
+  // 원본 보관은 판매에 필수가 아니므로, 실패해도 저장을 막지 않고 원본 없음으로 남긴다
+  if (m.file && m.orig) try { await put('o', originalPath(id, m.orig), m.file); } catch (e) { console.warn('원본 보관 실패', e); m.orig = ''; m.origFail = true; }
+}
+async function uploadPhotos(id, list, onProgress) {
+  const queue = [...list], failed = []; let done = 0;
+  const work = async () => {
+    for (let m; m = queue.shift();) {
+      const n = m.file && m.orig ? 4 : 3; let k = 0; m.up = 'up'; onProgress?.(done, list.length, m, 0);
+      try { await uploadPhoto(id, m, () => onProgress?.(done, list.length, m, ++k / n)); m.up = 'done'; done++; }
+      catch (e) { console.error(e); m.up = 'fail'; failed.push(m); }
+      onProgress?.(done, list.length, m, 1);
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+  if (failed.length) throw new UploadError(failed);
+}
 // 등록·수정 화면의 저장. media는 화면의 순서 그대로, 새 사진은 blobs를 가진다
 export async function saveVehicle({ id, isNew, data, priv, media, removed, baseRev, featuredWish, isTest }, onProgress) {
-  const fresh = media.filter(m => m.blobs);
-  let done = 0;
   // 사진을 먼저 올린다. 중간에 실패하면 차량 정보는 바뀌지 않는다
-  for (const m of fresh) {
-    await Promise.all(['s', 'm', 'l'].map(z => upload(mediaPath(id, m.id, z), m.blobs[z])));
-    onProgress?.(++done, fresh.length);
-  }
+  await uploadPhotos(id, media.filter(m => m.blobs), onProgress);
   const wantPublished = data.published;
   const put = pub => (v, old) => {
     if (old && old.rev !== baseRev) throw new ConflictError('다른 기기나 창에서 먼저 수정했습니다. 새로 불러온 뒤 다시 수정해 주세요.');
@@ -147,7 +165,11 @@ export async function saveVehicle({ id, isNew, data, priv, media, removed, baseR
   // 서버 규칙상 신규 차량은 비공개로만 만들어진다. 공개를 요청했다면 이어서 공개한다
   if (isNew && wantPublished) try { r = await commit({ id, change: v => { v.published = true; return v; }, media, featuredWish }); } catch (e) { e.saved = r; throw e; }
   const f = await fs();
-  for (const mid of removed) { await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'vehicleMedia', mid)); await removeMediaFiles(id, mid); }
+  for (const x of removed) {
+    await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'vehicleMedia', x.id)); await removeMediaFiles(id, x.id);
+    // 회전·가리기로 바꾼 사진은 같은 원본을 이어서 쓴다
+    if (x.orig && !media.some(m => m.orig === x.orig)) await removeFile(originalPath(id, x.orig));
+  }
   return r;
 }
 // 목록에서 바로 바꾸는 값(가격, 상태, 공개, 추천)
@@ -158,7 +180,7 @@ export const trash = id => fs().then(f => quick(id, { deletedAt: f.serverTimesta
 export const restore = id => quick(id, { deletedAt: null, published: false });
 export async function destroy(id) {
   const f = await fs(), ms = await f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia'));
-  for (const m of ms.docs) { await removeMediaFiles(id, m.id); await f.deleteDoc(m.ref); }
+  for (const m of ms.docs) { await removeMediaFiles(id, m.id); const o = m.data().orig; if (o) await removeFile(originalPath(id, o)); await f.deleteDoc(m.ref); }
   await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'data'));
   await f.deleteDoc(f.doc(f.db, 'featuredVehicles', id));
   await f.deleteDoc(f.doc(f.db, 'vehicles', id));
@@ -249,7 +271,7 @@ export async function backup() {
 }
 export function errText(e) {
   const c = e?.code || '';
-  if (e instanceof ConflictError) return e.message;
+  if (e instanceof ConflictError || e instanceof UploadError) return e.message;
   if (e instanceof PublishError) return `공개할 수 없습니다. 부족한 항목: ${e.problems.map(p => p.label).join(', ')}`;
   if (/permission-denied|unauthorized/.test(c)) return '저장 권한이 없거나 공개 조건을 충족하지 못했습니다. 다시 로그인한 뒤 시도해 주세요.';
   if (/unavailable|network|retry-limit|failed-precondition/.test(c) || e instanceof TypeError) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 저장해 주세요. 입력한 내용은 그대로 남아 있습니다.';

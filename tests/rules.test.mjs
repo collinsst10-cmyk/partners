@@ -59,6 +59,9 @@ await t('비로그인: 딜러 정보 조회', ok(getDoc(doc(A, 'dealerProfiles/m
 
 await t('관리자: 전체 목록', ok(getDocs(collection(D, 'vehicles'))));
 await t('관리자: 비공개 사진', ok(getBytes(ref(adm.storage(), 'vehicles/hid/a_s.jpg'))));
+await t('관리자: 원본 사진 보관', ok(uploadBytes(ref(adm.storage(), 'originals/pub/o1'), img, { contentType: 'image/jpeg' })));
+await t('관리자: 원본에 이미지 외 차단', no(uploadBytes(ref(adm.storage(), 'originals/pub/o2'), img, { contentType: 'text/html' })));
+await t('비로그인: 공개 차량이어도 원본 열람 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'originals/pub/o1'))));
 await t('관리자: 이미지 외 업로드 차단', no(uploadBytes(ref(adm.storage(), 'vehicles/hid/a.html'), img, { contentType: 'text/html' })));
 await t('관리자: 신규는 비공개로만 생성', no(setDoc(doc(D, 'vehicles/n1'), V({ published: true }))));
 await t('관리자: 신규 생성', ok(setDoc(doc(D, 'vehicles/n1'), V())));

@@ -234,7 +234,6 @@ button.side__g::after{border-color:var(--side-text);opacity:.8}
 .ph-i{border:1px solid var(--line)}
 .ph-i__b button{background:var(--soft)}
 .ph-i__cover{background:var(--accent);border-radius:5px;font-weight:600}
-#pv{border-color:var(--line)!important}
 .fr,.bn,.secrow{border:1px solid var(--line);border-radius:var(--r-card);transition:border-color var(--ease)}
 .fr:hover,.bn:hover,.secrow:hover{border-color:var(--line-strong)}
 .fr>img,.fr>.noimg,.bn img{border-radius:6px}
