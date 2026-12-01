@@ -1,0 +1,106 @@
+// 시장분석 서버 동작. 저장소·비밀 저장소·통신을 밖에서 받아 테스트할 수 있다
+import { PROVIDERS, provider } from './providers/index.js';
+import { MarketError } from './errors.js';
+import { dedupe } from './normalize.js';
+import * as Q from './quota.js';
+
+const KEY = /^[\x21-\x7e]{12,200}$/;
+const DEFAULT = 'encarapi';
+export const AUTO_STEPS = [30, 60, 120, 240, 360, 720, 1440];
+
+export function createService({ store, secrets, fetch, test = false, baseUrl = null, now = Date.now, timeout = 20000 }) {
+  // 조회 결과는 서버 메모리에 짧게만 두고 데이터베이스에 저장하지 않는다(저장 허용이 확인되지 않음)
+  const cache = new Map(), running = new Map();
+  const pick = id => { const p = provider(id || DEFAULT); if (!p) throw new MarketError('bad-request', '없는 제공업체입니다.'); if (p.status !== 'ready') throw new MarketError('not-ready', '아직 연동하지 않은 제공업체입니다.'); return p; };
+  const keyOf = async p => { const k = await secrets.get(p.id); if (!k) throw new MarketError('no-key', 'API 키를 먼저 등록해 주세요.'); return k; };
+  const mark = (p, fn) => store.updateConfig(c => { c.p ??= {}; c.p[p.id] ??= {}; fn(c.p[p.id], c); return c; });
+  async function fail(p, e, what) {
+    const er = e instanceof MarketError ? e : new MarketError('upstream', '처리하지 못했습니다.');
+    await mark(p, s => { s.errors = [{ at: now(), what, code: er.code, msg: er.message }, ...(s.errors || [])].slice(0, 20); s.lastFail = now(); });
+  }
+
+  async function call(p, key, page, count, again = true) {
+    await Q.reserve(store, p, now());
+    const { path, query } = p.request(page, count), u = new URL((baseUrl || p.base) + path);
+    for (const k in query) u.searchParams.set(k, query[k]);
+    let r;
+    try { r = await fetch(u, { headers: { accept: 'application/json', ...p.headers(key) }, redirect: 'error', signal: AbortSignal.timeout(timeout) }); }
+    catch (e) { throw /timeout|abort/i.test(e?.name) ? new MarketError('timeout', '제공업체가 제때 응답하지 않았습니다. 잠시 후 다시 시도해 주세요.') : new MarketError('upstream', '제공업체 서버에 연결하지 못했습니다.'); }
+    await Q.observe(store, p, p.rate?.(r.headers), now(), r.status === 429);
+    if (r.status === 401 || r.status === 403) throw new MarketError('bad-key', 'API 키가 거부되었습니다. 키를 확인해 다시 등록해 주세요.');
+    if (r.status === 429) throw new MarketError('rate-limited', '제공업체의 호출 한도에 도달했습니다. 한도가 초기화된 뒤 다시 시도해 주세요.');
+    if (r.status === 503 && again) return call(p, key, page, count, false); // 문서 안내: 한 번만 다시 시도
+    if (!r.ok) throw new MarketError('upstream', `제공업체 오류(${r.status})입니다. 잠시 후 다시 시도해 주세요.`);
+    try { return await r.json(); } catch { throw new MarketError('format', '응답을 읽을 수 없습니다.'); }
+  }
+  const fresh = p => { const c = cache.get(p.id); return c && now() - c.at < p.policy.cacheMinutes * 6e4 ? c : null; };
+  const out = (p, c, cached) => ({ provider: p.id, providerName: p.name, source: p.source, test, at: c.at, total: c.total, calls: c.calls, items: c.items, cached, until: c.at + p.policy.cacheMinutes * 6e4 });
+
+  async function load(p) {
+    const key = await keyOf(p); let items = [], total = 0, calls = 0, pages = 1;
+    try {
+      for (let i = 0; i < pages; i++) {
+        const r = p.parse(await call(p, key, i)); calls++; items.push(...r.items); total = r.total;
+        pages = Math.ceil(total / p.pageSize);
+        if (pages > p.maxPages) throw new MarketError('format', `매물 수(${total})가 예상보다 많아 조회를 멈췄습니다.`);
+        if (i === 0 && pages > 1) { // 끝까지 받을 수 없으면 시작하지 않는다
+          const q = Q.view(p, await store.quota(p.id), now());
+          if (Math.min(q.day.left, q.month.left) < pages - 1) throw new MarketError('quota', `전체 조회에 ${pages}회가 필요하지만 남은 호출이 부족합니다.`);
+        }
+      }
+    } catch (e) { await fail(p, e, 'refresh'); throw e; }
+    const c = { at: now(), total, calls, items: dedupe(items) };
+    cache.set(p.id, c);
+    await mark(p, s => { s.lastOk = s.lastData = c.at; s.total = total; s.got = c.items.length; s.pages = calls; });
+    return c;
+  }
+
+  const A = {
+    async status() {
+      const c = await store.config();
+      const list = await Promise.all(PROVIDERS.map(async p => {
+        if (p.status !== 'ready') return { id: p.id, name: p.name, status: p.status, note: p.note };
+        const s = c.p?.[p.id] || {};
+        let hasKey = false, secretError = null; try { hasKey = await secrets.has(p.id); } catch (e) { secretError = e instanceof MarketError ? e.message : '비밀 저장소를 확인하지 못했습니다.'; }
+        const quota = Q.view(p, await store.quota(p.id), now());
+        return { id: p.id, name: p.name, status: p.status, docs: p.docs, source: p.source, policy: p.policy, provides: p.provides, pageSize: p.pageSize, quota, hasKey, secretError,
+          key: hasKey ? s.key || null : null, lastOk: s.lastOk || null, lastData: s.lastData || null, lastFail: s.lastFail || null, total: s.total ?? null, errors: s.errors || [], shape: s.shape || null,
+          perRefresh: s.total != null ? Math.max(1, Math.ceil(s.total / p.pageSize)) : null, state: !hasKey ? 'none' : (s.lastFail || 0) > (s.lastOk || 0) ? 'fail' : s.lastOk ? 'ok' : 'untested' };
+      }));
+      return { test, now: now(), active: c.active || DEFAULT, providers: list, autoSteps: AUTO_STEPS, auto: { on: false } };
+    },
+    async setProvider({ provider: id }) { pick(id); await store.updateConfig(c => ({ ...c, active: id })); return {}; },
+    async setKey({ provider: id, key }, me) {
+      const p = pick(id), k = typeof key === 'string' ? key.trim() : '';
+      if (!KEY.test(k)) throw new MarketError('bad-request', 'API 키 형식을 확인해 주세요.');
+      await secrets.set(p.id, k); cache.delete(p.id);
+      await mark(p, s => { s.key = { at: now(), by: me.email }; delete s.lastOk; delete s.lastFail; delete s.shape; });
+      return {};
+    },
+    async removeKey({ provider: id }) { const p = pick(id); await secrets.remove(p.id); cache.delete(p.id); await mark(p, s => { delete s.key; delete s.lastOk; delete s.lastFail; delete s.shape; }); return {}; },
+    async setCap({ provider: id, day, month }) {
+      const p = pick(id), v = (x, m) => { if (x == null) return null; if (!Number.isInteger(x) || x < 1 || x > m) throw new MarketError('bad-request', `한도는 1 이상 ${m} 이하로 입력해 주세요.`); return x; };
+      const cap = { day: v(day, p.quota.day), month: v(month, p.quota.month) };
+      await store.updateQuota(p.id, q => { const c = Object.fromEntries(Object.entries(cap).filter(e => e[1] != null)); if (Object.keys(c).length) q.cap = c; else delete q.cap; return Q.roll(q, now()); });
+      return {};
+    },
+    async test({ provider: id }) {
+      const p = pick(id), key = await keyOf(p);
+      try {
+        const j = await call(p, key, 0, 1), r = p.parse(j), shape = p.shape(j);
+        const res = { total: r.total, shape, missing: p.expects.filter(k => shape.length && !shape.some(s => s.k === k)), sample: r.items[0] || null };
+        await mark(p, s => { s.lastOk = now(); s.total = r.total; s.shape = { at: now(), fields: shape, missing: res.missing }; });
+        return res;
+      } catch (e) { await fail(p, e, 'test'); throw e; }
+    },
+    // 화면을 열 때: 보관 중인 결과만 돌려주고 외부 호출은 하지 않는다
+    async get({ provider: id }) { const p = pick(id || (await store.config()).active), c = fresh(p); return c ? out(p, c, true) : { provider: p.id, empty: true }; },
+    async refresh({ provider: id }) {
+      const p = pick(id || (await store.config()).active), c = fresh(p); if (c) return out(p, c, true);
+      if (!running.has(p.id)) running.set(p.id, load(p).finally(() => running.delete(p.id)));
+      return out(p, await running.get(p.id), false);
+    },
+    async setAuto() { throw new MarketError('policy', '이 제공업체는 자동 수집과 저장을 허용한다는 문서가 확인되지 않아 자동 갱신을 켤 수 없습니다.'); },
+  };
+  return { async run(action, args, me) { if (!Object.hasOwn(A, action)) throw new MarketError('bad-request', '지원하지 않는 요청입니다.'); return A[action](args || {}, me || {}); } };
+}

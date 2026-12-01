@@ -8,6 +8,7 @@ import { card, pic } from './core/card.js';
 import { video, review, paras } from './core/blocks.js';
 import { track } from './core/track.js';
 import { startScenes } from './core/scenes.js';
+import { watchRig } from './core/fit.js';
 
 const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'], HOME_MAX = 6;
 const won = n => Math.round(n).toLocaleString('ko-KR');
@@ -201,7 +202,7 @@ $('#finForm').addEventListener('submit', e => e.preventDefault());
 
 // 차량 상세의 '할부 계산'에서 넘어온 가격
 const calc = +new URLSearchParams(location.search).get('calc'); if (calc > 0) $('#finForm').price.value = calc;
-updateFinance();
+updateFinance(); watchRig();
 (async () => {
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });
   const start = boot('home');

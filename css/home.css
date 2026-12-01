@@ -22,7 +22,7 @@
 .hero h1,.msg h1{font-size:clamp(27px,8vw,34px);line-height:1.22;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 .hero__sub{margin-top:6px;font-size:16px;color:#c9cfdb}
 .hero__stage{position:relative;flex:1 1 150px;min-height:150px}
-.hero__rig{--rb-k:.26;--rb-o:-74px;position:absolute;left:50%;bottom:calc(26% - 74px);transform:translateX(-50%);width:min(102vw,calc((100vh - 350px)*1.9));width:min(102vw,calc((100svh - 350px)*1.9));min-width:290px;aspect-ratio:1710/916}
+.hero__rig{--rb-k:.26;--rb-o:-74px;position:absolute;left:50%;bottom:calc(26% - 74px);transform:translateX(-50%);width:min(102vw,calc((100vh - 350px)*1.9),calc(var(--rig-max,9999px)*1.867));width:min(102vw,calc((100svh - 350px)*1.9),calc(var(--rig-max,9999px)*1.867));aspect-ratio:1710/916}
 .hero__rig img{position:absolute;display:block;max-width:none}
 /* 차체 아래는 어둠으로 이어진다 */
 .hero__rig::before{content:"";position:absolute;inset:62% -60vw -70%;background:linear-gradient(transparent,rgba(5,7,13,.94) 34%,rgba(5,7,13,.9) 60%,transparent)}
@@ -153,11 +153,11 @@
   .hero__flare{width:320px;margin:clamp(12px,2.6svh,30px) auto}
   .hero h1,.msg h1{font-size:clamp(34px,min(3.9vw,6.4svh),60px)}
   .hero__sub{font-size:clamp(17px,1.5vw,22px);margin-top:8px}
-  .hero__rig{--rb-k:0;--rb-o:-84px;bottom:-84px;width:min(66vw,calc((100svh - 440px)*1.867));min-width:440px}
+  .hero__rig{--rb-k:0;--rb-o:-96px;bottom:-96px;width:min(66vw,calc((100svh - 466px)*1.867),calc(var(--rig-max,9999px)*1.867))}
   .hero__floor{height:190px}
   .hero__floor i{width:8%}
-  .hero__floor i:first-child{left:14%}
-  .hero__floor i:last-child{right:14%}
+  .hero__floor i:first-child{left:calc(50% - var(--rig-w,72vw)*.54 - 5%)}
+  .hero__floor i:last-child{right:calc(50% - var(--rig-w,72vw)*.54 - 5%)}
   .hero__act{padding-bottom:clamp(18px,5svh,56px)}
 }
 @media(min-width:1440px){
@@ -189,6 +189,10 @@ html.scenes{scroll-padding-top:0;scroll-behavior:auto;overscroll-behavior-y:none
 .scenes .msgs{display:block;position:fixed;z-index:2;inset:0;overflow:hidden;pointer-events:none}
 .msg{position:absolute;left:0;top:0;will-change:transform,opacity;contain:layout style}
 .msg *{animation:none!important}
+.msg{text-shadow:0 0 22px rgba(5,7,13,.9),0 1px 3px rgba(5,7,13,.6)}
+/* 차량 위에 놓이는 글자는 더 밝게 */
+.scenes #secs{--muted:#C3C9D4}
+.scenes #secs .checks dd,.scenes #secs .fine,.scenes #secs .steps p{color:#C9CFDB}
 .scenes #secs .sc{min-height:100vh;min-height:100svh;padding-top:calc(64px + var(--bar) + 10px);padding-bottom:calc(58px + env(safe-area-inset-bottom) + 16px);background:none;border:0}
 .scenes #secs .sc>*{opacity:var(--v,1);transform:translate3d(0,calc(var(--d,0)*-24vh),0)}
 .scenes #secs .sc:not(.inspect):not(.finance){display:flex;flex-direction:column;justify-content:center}
@@ -255,8 +259,8 @@ html.scenes{scroll-padding-top:0;scroll-behavior:auto;overscroll-behavior-y:none
 }
 @media(min-width:981px){
   .scenes #secs .sc{padding-top:calc(64px + var(--bar) + 24px);padding-bottom:40px}
-  .scenes .cards,.scenes .vids--car,.scenes .revs{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;overflow:visible;margin-inline:auto;padding-inline:0;width:100%!important}
-  .scenes .vids--car{grid-template-columns:repeat(4,1fr)}
+  .scenes .cards,.scenes .vids--car,.scenes .revs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;overflow:visible;margin-inline:auto;padding-inline:0;width:100%!important}
+  .scenes .vids--car{grid-template-columns:repeat(4,minmax(0,1fr))}
   .scenes .inventory>*{width:100%}
   .scenes .card:nth-child(n+4){display:none}
   .scenes .card__img{aspect-ratio:auto;height:min(40svh,21vw)}

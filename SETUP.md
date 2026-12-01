@@ -93,3 +93,33 @@ Google Cloud 콘솔 > 사용자 인증 정보에서 이 API 키의 HTTP 리퍼�
 3. 관리자 > 사업 설정 > 시스템 상태에서 'STEP 02~09 보안 규칙'이 작동인지 확인
 
 규칙보다 사이트가 먼저 나가면 가격 수정과 새 화면의 저장이 거부됩니다.
+
+## 시장분석 API (2026-12-02)
+외부 매물 조회는 서버 함수(`functions/`)를 거칩니다. API 키는 Google Secret Manager에만 보관하며 저장소, 브라우저, Firestore에 두지 않습니다.
+
+### 1. API 키 발급
+https://www.encar-api.com/ko 에서 이메일로 무료 키를 받습니다. 결제 수단은 등록하지 않습니다.
+
+### 2. 서버 계정과 키 보관함 (Google Cloud Shell에서 한 번)
+
+    gcloud config set project partners-8333e
+    gcloud services enable secretmanager.googleapis.com cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+    gcloud iam service-accounts create market-fn --display-name="시장분석 서버 함수"
+    gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:market-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/datastore.user" --condition=None
+    gcloud secrets create market-encarapi-key --replication-policy=automatic
+    gcloud secrets add-iam-policy-binding market-encarapi-key --member="serviceAccount:market-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
+    gcloud secrets add-iam-policy-binding market-encarapi-key --member="serviceAccount:market-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager"
+
+### 3. 배포 (규칙 → 함수 → 사이트)
+
+    npm --prefix functions install
+    npx firebase-tools deploy --only firestore:rules --project partners-8333e
+    npx firebase-tools deploy --only functions:market --project partners-8333e
+
+함수 이미지 정리 정책을 묻는 질문에는 1일을 선택합니다. 사이트 주소가 바뀌면 `functions/.env` 의 `MARKET_ORIGINS` 에 새 주소를 쉼표로 적고 다시 배포합니다.
+
+### 4. 키 등록
+관리용 > 중고차 시장분석 > API 연동 관리에서 키 등록 → 연결 테스트(1회) → 시장 현황에서 매물 조회(약 3회).
+'응답 구조'에 빠진 항목이 표시되면 `functions/lib/providers/encarapi.js` 를 실제 응답에 맞춥니다.
+
+설계와 확장 방법은 `docs/MARKET.md` 에 있습니다.

@@ -5,6 +5,8 @@ import { safeUrl } from '../../js/core/util.js';
 import { list, save, remove, loadBiz, listLeads, median, months, count, today, dayOf } from './data.js';
 import { head, empty, table, formBox, act, sec, kpis, hbars, line, won, signed } from './kit.js';
 import { opts } from './ui.js';
+import * as D from './mkdata.js';
+import { buyCalc, peers, stats as askStats, confidence } from './mkcalc.js';
 
 const KIND = { ask: '호가', deal: '실거래', new: '신차' };
 const tag = k => html`<span class="tag ${k === 'deal' ? 'tag--own' : k === 'ask' ? 'tag--ext' : ''}">${KIND[k]}</span>`;
@@ -16,10 +18,10 @@ const stat = a => { const s = a.map(x => x.price).sort((x, y) => x - y); return 
 export default async function (box, { p, label, alive }) {
   let L, biz, leads; const st = { kind: 'ask', model: '', days: 90 }, calc = {};
   const load = async () => { [L, biz, leads] = await Promise.all([list('marketListings'), loadBiz(), listLeads().catch(() => [])]); L.sort((a, b) => (b.date || '').localeCompare(a.date || '')); };
-  await load();
+  await Promise.all([load(), p.tab === 'buying' ? D.ensure() : 0]);
   const reload = async () => { await load(); if (alive()) draw(); };
   const recent = d => { const c = dayOf(Date.now() - d * 864e5); return L.filter(x => (x.date || '') >= c); };
-  const noData = empty('데이터 수집 전', '외부 플랫폼과 연동되어 있지 않습니다. 직접 확인한 매물과 거래를 입력하면 분석합니다.', html`<button class="btn" type="button" data-add>시장 자료 입력</button>`);
+  const noData = empty('데이터 수집 전', '직접 확인한 매물과 거래를 입력하면 분석합니다.', html`<button class="btn" type="button" data-add>시장 자료 입력</button>`);
   const filt = (kinds = ['ask', 'deal']) => html`<div class="seg" role="group" aria-label="가격 구분">${kinds.map(k => html`<button type="button" data-k="${k}" aria-pressed="${st.kind === k}">${KIND[k]}</button>`)}</div><select data-m aria-label="모델" style="width:auto">${opts({ '': '전체 모델', ...Object.fromEntries(Object.keys(TESLA).map(m => [m, m])) }, st.model)}</select>`;
   const addBtn = html`<button class="btn btn--main" type="button" data-add>시장 자료 입력</button>`;
   async function edit(x = {}) {
@@ -51,15 +53,17 @@ export default async function (box, { p, label, alive }) {
     buying() {
       const c = calc, R = c.model ? L.filter(x => x.kind !== 'new' && x.model === c.model && (!c.trim || x.trim === c.trim) && (!c.year || Math.abs(x.year - c.year) <= 1) && (!c.km || x.km == null || Math.abs(x.km - c.km) <= 20000)) : [];
       const deal = stat(R.filter(x => x.kind === 'deal')), ask = stat(R.filter(x => x.kind === 'ask')), own = biz.rows.filter(r => r.sold && r.sale != null && r.v.model === c.model && (!c.trim || r.v.trim === c.trim));
-      const base = c.sale || (deal.n >= MIN ? deal.med : null), cap = base != null && c.margin != null ? base - (c.cost || 0) - c.margin : null;
+      const base = c.sale || (deal.n >= MIN ? deal.med : null), calcd = buyCalc({ ...c, sale: base, target: c.margin }), cap = calcd.cap;
+      const near = D.S.snap ? peers(D.S.snap.items, { model: c.model, trim: c.trim, gen: c.gen || null, year: c.year, km: c.km }) : [], mk = askStats(near), gens = [...new Set((D.S.snap?.items || []).filter(x => x.model === c.model && x.gen).map(x => x.gen))];
       const wants = leads.filter(l => l.type === 'want' && l.detail?.model === c.model && !['done', 'lost'].includes(l.status)).length, stock = biz.rows.filter(r => !r.sold && r.v.model === c.model).length, days = own.filter(r => r.hasBuyDate && r.f.saleDate).map(r => r.days);
       const f = (k, l, u, ph) => html`<label class="f"><span>${l}</span><span class="unit"><input data-c="${k}" inputmode="numeric" value="${c[k] ?? ''}" placeholder="${ph || ''}"><i>${u}</i></span></label>`;
       const M = Object.keys(TESLA);
       const opp = M.map(m => { const w = leads.filter(l => l.type === 'want' && l.detail?.model === m && !['done', 'lost'].includes(l.status)).length, s = biz.rows.filter(r => !r.sold && r.v.model === m).length, pr = biz.rows.filter(r => r.profit != null && r.v.model === m); return [m, w, s, pr.length ? pr.reduce((a, r) => a + r.profit, 0) / pr.length : null, pr.length]; });
-      return html`${head(label, '적정 매입가 = 예상 판매가 - 예상 비용 - 목표 수익')}
-        <div class="cols">${sec('매입가 계산', html`<div class="grid grid--2"><label class="f"><span>모델</span><select data-c="model">${opts({ '': '선택', ...Object.fromEntries(M.map(m => [m, m])) }, c.model)}</select></label><label class="f"><span>등급</span><select data-c="trim">${opts({ '': '전체', ...Object.fromEntries((TESLA[c.model] || []).map(t => [t, t])) }, c.trim)}</select></label>${f('year', '연식', '년')}${f('km', '주행거리', 'km')}${f('sale', '예상 판매가', '만원', deal.n >= MIN ? `실거래 중앙값 ${num(deal.med)}` : '직접 입력')}${f('cost', '예상 비용', '만원', '상품화·이전·보관 등')}${f('margin', '목표 수익', '만원')}</div>
-          <div class="funnel" style="margin-top:14px"><div><span>적정 매입가 상한</span><b>${cap != null ? won(cap) : '-'}</b><small>${base == null ? '예상 판매가가 필요합니다' : c.margin == null ? '목표 수익을 입력하세요' : c.sale ? '입력한 예상 판매가 기준' : '비슷한 실거래 중앙값 기준'}</small></div><div><span>예상 수익률</span><b>${cap > 0 ? `${Math.round(c.margin / (cap + (c.cost || 0)) * 100)}%` : '-'}</b><small>투입 금액 대비</small></div></div>`)}
-        ${sec('판단 근거', c.model ? table(['항목', { t: '값', n: 1 }, '기준'], [['비슷한 실거래', deal.n >= MIN ? won(deal.med) : `${deal.n}건`, deal.n >= MIN ? `${deal.n}건, ${won(deal.lo)}~${won(deal.hi)}` : `${MIN}건 이상 필요`], ['비슷한 호가', ask.n >= MIN ? won(ask.med) : `${ask.n}건`, ask.n >= MIN ? `${ask.n}건. 실제 거래가보다 높을 수 있음` : `${MIN}건 이상 필요`], ['자사 판매가 중앙값', own.length ? won(median(own.map(r => r.sale))) : '-', own.length ? `${own.length}대` : '판매 이력 없음'], ['자사 평균 판매 소요', days.length ? `${Math.round(days.reduce((a, b) => a + b, 0) / days.length)}일` : '-', days.length ? `${days.length}대` : '자료 없음'], ['희망 매물 등록', `${wants}건`, '진행 중인 고객'], ['현재 보유', `${stock}대`, '판매 전 차량']]) : empty('모델을 선택하세요'))}</div>
+      return html`${head(label, '권장 매입 상한가 = 예상 판매가 - 매입 외 총비용 - 목표 수익. 참고값이며 계약 가격이 아닙니다.')}
+        <div class="cols">${sec('매입가 계산', html`<div class="grid grid--2"><label class="f"><span>모델</span><select data-c="model">${opts({ '': '선택', ...Object.fromEntries(M.map(m => [m, m])) }, c.model)}</select></label><label class="f"><span>등급</span><select data-c="trim">${opts({ '': '전체', ...Object.fromEntries((TESLA[c.model] || []).map(t => [t, t])) }, c.trim)}</select></label><label class="f"><span>세대</span><select data-c="gen">${opts({ '': '표기 없음', ...Object.fromEntries(gens.map(g => [g, g])) }, c.gen || '')}</select></label>${f('year', '연식', '년')}${f('km', '주행거리', 'km')}${f('sale', '예상 판매가', '만원', deal.n >= MIN ? `실거래 중앙값 ${num(deal.med)}` : '직접 입력')}${f('buy', '제안받은 매입가', '만원')}${f('repair', '정비 비용', '만원')}${f('prep', '상품화 비용', '만원')}${f('ship', '운송 비용', '만원')}${f('tax', '세금', '만원')}${f('cost', '기타 비용', '만원')}${f('margin', '목표 수익', '만원')}<label class="f f--w"><span>차량 상태</span><input data-c="state" maxlength="100" value="${c.state || ''}" placeholder="확인한 내용(계산에는 반영되지 않음)"></label></div>
+          <div class="funnel" style="margin-top:14px"><div><span>권장 매입 상한가</span><b>${cap != null ? won(cap) : '-'}</b><small>${base == null ? '예상 판매가가 필요합니다' : c.margin == null ? '목표 수익을 입력하세요' : c.sale ? '입력한 예상 판매가 기준' : '비슷한 실거래 중앙값 기준'}</small></div><div><span>매입 외 총비용</span><b>${won(calcd.cost)}</b><small>정비·상품화·운송·세금·기타</small></div><div><span>예상 이익</span><b class="${calcd.profit > 0 ? 'ok' : calcd.profit < 0 ? 'bad' : ''}">${calcd.profit != null ? won(calcd.profit) : '-'}</b><small>${c.buy == null ? '제안받은 매입가를 입력하세요' : cap != null ? c.buy > cap ? `상한가보다 ${num(c.buy - cap)}만원 높음` : '상한가 이내' : '제안받은 매입가 기준'}</small></div><div><span>예상 수익률</span><b>${calcd.rate != null ? `${(calcd.rate * 100).toFixed(1)}%` : cap > 0 ? `${Math.round(c.margin / (cap + calcd.cost) * 100)}%` : '-'}</b><small>${calcd.rate != null ? '투입 금액 대비' : '상한가에 매입할 때'}</small></div></div>`)}
+        ${sec('판단 근거', c.model ? table(['항목', { t: '값', n: 1 }, '기준'], [['비슷한 실거래', deal.n >= MIN ? won(deal.med) : `${deal.n}건`, deal.n >= MIN ? `${deal.n}건, ${won(deal.lo)}~${won(deal.hi)}` : `${MIN}건 이상 필요`], ['동급 시장 판매 희망가', mk.n >= D.conf.min ? won(mk.med) : `${mk.n}대`, D.S.snap ? html`${mk.n ? `${num(mk.min)}~${num(mk.max)}만원, ${D.S.snap.source} ${mk.n}대. ` : '등급, 연식, 주행거리를 입력하면 비교. '}${confidence(mk.n, D.conf.min).t}${D.S.snap.test ? html` <b class="warn">테스트 데이터</b>` : ''}` : 'API 매물 조회 필요'], ['비슷한 호가(직접 입력)', ask.n >= MIN ? won(ask.med) : `${ask.n}건`, ask.n >= MIN ? `${ask.n}건. 실제 거래가보다 높을 수 있음` : `${MIN}건 이상 필요`], ['자사 판매가 중앙값', own.length ? won(median(own.map(r => r.sale))) : '-', own.length ? `${own.length}대` : '판매 이력 없음'], ['자사 평균 판매 소요', days.length ? `${Math.round(days.reduce((a, b) => a + b, 0) / days.length)}일` : '-', days.length ? `${days.length}대` : '자료 없음'], ['희망 매물 등록', `${wants}건`, '진행 중인 고객'], ['현재 보유', `${stock}대`, '판매 전 차량']]) : empty('모델을 선택하세요'))}</div>
+        ${near.length ? sec(`비교 대상 매물 ${near.length}대`, table(['차량', '연식', { t: '주행거리', n: 1 }, { t: '희망가', n: 1 }, '출처'], near.slice(0, 50).map(x => [html`<b>${x.model} ${x.trim}</b>`, x.year, km(x.km), won(x.price), safeUrl(x.url) ? html`<a class="link" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${x.source}</a>` : x.source]))) : ''}
         ${sec('모델별 매입 우선순위 참고', table(['모델', { t: '희망 매물', n: 1 }, { t: '보유', n: 1 }, { t: '부족', n: 1 }, { t: '대당 평균 확정 수익', n: 1 }], opp.map(([m, w, s, pr, n]) => [m, w, s, w > s ? html`<b class="warn">${w - s}</b>` : '-', pr != null ? html`${signed(pr)}<small>${n}대</small>` : '-'])))}`;
     },
   };
@@ -68,7 +72,7 @@ export default async function (box, { p, label, alive }) {
   box.addEventListener('change', e => {
     if ('m' in e.target.dataset) { st.model = e.target.value; return draw(); }
     const k = e.target.dataset.c; if (!k) return;
-    if (['model', 'trim'].includes(k)) { calc[k] = e.target.value; if (k === 'model') calc.trim = ''; } else { const s = e.target.value.replace(/[^\d]/g, ''); calc[k] = s === '' ? null : +s; }
+    if (['model', 'trim', 'gen', 'state'].includes(k)) { calc[k] = e.target.value; if (k === 'model') calc.trim = calc.gen = ''; } else { const s = e.target.value.replace(/[^\d]/g, ''); calc[k] = s === '' ? null : +s; }
     draw(); $(`[data-c="${k}"]`, box)?.focus();
   });
   draw();
