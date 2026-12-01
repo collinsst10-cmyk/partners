@@ -20,7 +20,12 @@ export async function sizesFrom(src, sizes = SIZES) {
   const img = src instanceof Blob ? await decode(src) : src, out = {};
   // 큰 사진에서 단계적으로 줄여 선명도를 지킨다
   const L = draw(img, sizes.l, '#fff');
-  for (const [k, n] of Object.entries(sizes)) out[k] = await toBlob(k === 'l' ? L : draw(L, n), 'image/jpeg', k === 'l' ? .86 : .82);
+  // 화면용(s, m)은 WebP로 가볍게, 확대용(l)은 상태 확인을 위해 고화질 JPG로 둔다. WebP를 만들 수 없는 브라우저(사파리)에서는 JPG로 저장한다
+  for (const [k, n] of Object.entries(sizes)) {
+    const c = k === 'l' ? L : draw(L, n); let b = k === 'l' ? null : await toBlob(c, 'image/webp', .82);
+    if (b?.type !== 'image/webp') b = await toBlob(c, 'image/jpeg', k === 'l' ? .86 : .82);
+    out[k] = b;
+  }
   img.close?.();
   return { blobs: out, w: L.width, h: L.height };
 }

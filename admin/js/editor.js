@@ -1,5 +1,5 @@
 import { $, $$, html, set, raw, uid, clone, getPath, setPath, num, toast, copyText } from '../../js/core/util.js';
-import { newVehicle, newPrivate, STATUS, TESLA, PHOTO_CATS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, basicProblems, publishProblems, priceWarning, canFeature } from '../../js/core/model.js';
+import { newVehicle, newPrivate, STATUS, TESLA, PHOTO_CATS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, PURPOSES, VIDEO_KIND, fullName, basicProblems, publishProblems, priceWarning, canFeature } from '../../js/core/model.js';
 import { mediaPath } from '../../js/core/firebase.js';
 import * as api from './api.js';
 import { sizesFrom, localUrls, decode, draw as drawTo } from './image.js';
@@ -61,7 +61,7 @@ export default async function (box, { id, alive }) {
       <p class="muted">첫 번째 사진이 대표 사진이며, 이 순서 그대로 고객 화면에 나옵니다. 색이나 흠집을 바꾸는 보정은 하지 않고 크기만 최적화하며, 촬영 위치 정보는 지웁니다.</p>
       <div class="phead"><b id="pcount"></b><button class="btn" type="button" id="chkall">번호판·얼굴 모두 확인함</button></div>
       <div class="photos" id="photos"></div>
-      <div class="grid">${inp('videoUrl', '차량 소개 영상 링크', F.videoUrl, { type: 'url', ph: 'https://', cls: 'f--w' })}</div>`;
+      <h3>차량 영상</h3><div class="grid">${inp('videoUrl', '유튜브 영상 링크', F.videoUrl, { type: 'url', ph: 'https://' })}${inp('videoTitle', '영상 제목', F.videoTitle)}${sel('videoKind', '영상 구분', VIDEO_KIND, F.videoKind)}</div>`;
   }
   function condTab() {
     const c = F.condition, e = F.ev, t = F.tesla;
@@ -75,8 +75,10 @@ export default async function (box, { id, alive }) {
     const l = F.legal;
     return html`<h3>판매와 공개</h3><div class="grid">${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', hint: ' ' })}
       <label class="f"><span>판매 상태</span><select id="status">${opts(STATUS, F.status)}</select></label></div>
-      <div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><label class="sw"><input type="checkbox" data-k="arrival" data-t="bool" ${F.arrival ? raw('checked') : ''}><i></i><span>신규 입고 표시</span></label><div id="pubinfo" aria-live="polite"></div></div>
-      <h3>소개</h3><div class="grid">${area('intro', '차량 소개 문구', F.intro)}${area('dealerNote', '담당 딜러 추천 문구', F.dealerNote)}${area('publicNotes', '고객에게 공개할 특이사항', F.publicNotes)}</div>
+      <div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><label class="sw"><input type="checkbox" data-k="arrival" data-t="bool" ${F.arrival ? raw('checked') : ''}><i></i><span>신규 입고 표시 (등록 후 30일까지)</span></label><span id="dropBox"></span><div id="pubinfo" aria-live="polite"></div></div>
+      <h3>소개</h3><div class="grid">${area('intro', '차량 소개 문구', F.intro)}${area('dealerNote', '이 차량을 추천하는 이유 (담당 딜러)', F.dealerNote, '첫 줄은 차량 목록에도 나옵니다')}${area('publicNotes', '고객에게 공개할 특이사항', F.publicNotes)}</div>
+      <h3>구매 목적</h3><p class="muted">이 차량에 실제로 맞는 목적만 고르세요. 고객은 목적별로 차량을 찾을 수 있습니다.</p><div class="chks">${Object.entries(PURPOSES).map(([k, [n]]) => html`<label class="chk"><input type="checkbox" data-purpose="${k}" ${F.purposes.includes(k) ? raw('checked') : ''}> ${n}</label>`)}</div>
+      <h3>관련 추천 차량</h3><p class="muted">지정한 차량이 상세 화면 아래에 먼저 나오고, 나머지는 같은 모델과 비슷한 가격의 차량으로 채웁니다.</p><div id="rel"></div>
       <h3>차량가 외 별도 비용</h3><div id="fees"></div><button class="btn" type="button" id="addfee">비용 추가</button>
       <h3>법정 게재 정보</h3><p class="muted">인터넷 중고차 광고에 필요한 항목입니다. 고객 화면 하단 ‘차량 이력 및 판매자 정보’에 표시됩니다.</p>
       <label class="sw"><input type="checkbox" data-k="legal.showPlate" data-t="bool" ${l.showPlate ? raw('checked') : ''}><i></i><span>차량번호를 고객 화면에 표시 (공개 필수, 판매 완료 시 자동 중단)</span></label>
@@ -91,7 +93,7 @@ export default async function (box, { id, alive }) {
       ${Object.keys(TABS).map(k => html`<section class="panel" role="tabpanel" id="p-${k}" aria-labelledby="t-${k}"></section>`)}</div>
       <aside class="ed__pv">${deviceSeg()}<div id="pv"></div></aside></div>`);
 
-  const draw = { basic: () => set($('#p-basic', box), basicTab()), photo: () => { set($('#p-photo', box), photoTab()); bindPhotos(); }, cond: () => set($('#p-cond', box), condTab()), sale: () => { set($('#p-sale', box), saleTab()); fees(); pubInfo(); hint(); } };
+  const draw = { basic: () => set($('#p-basic', box), basicTab()), photo: () => { set($('#p-photo', box), photoTab()); bindPhotos(); }, cond: () => set($('#p-cond', box), condTab()), sale: () => { set($('#p-sale', box), saleTab()); fees(); dropBox(); related(); pubInfo(); hint(); } };
   const drawAll = () => { Object.values(draw).forEach(f => f()); head(); hint(); };
   function head() {
     $('#edt', box).textContent = isNew ? '신규 차량 등록' : fullName(F);
@@ -107,6 +109,18 @@ export default async function (box, { id, alive }) {
     set(el, p.length ? html`<p class="${on ? 'warn' : 'muted'}">공개하려면 다음 항목이 필요합니다.</p><ul class="need">${p.map(q => html`<li><button type="button" data-go="${q.tab}">${q.label}</button></li>`)}</ul>`
       : html`<p class="good">${on ? '저장하면 고객용 홈페이지에 공개됩니다.' : '공개 조건을 모두 충족했습니다.'}</p>`);
     if (featured && !canFeature(F)) el.insertAdjacentHTML('beforeend', '<p class="muted">추천은 판매 가능하고 공개 중일 때만 HOME에 노출됩니다.</p>');
+  }
+  function dropBox() {
+    const el = $('#dropBox', box); if (!el) return;
+    set(el, F.priceWas > F.price ? html`<label class="sw"><input type="checkbox" data-k="showDrop" data-t="bool" ${F.showDrop ? raw('checked') : ''}><i></i><span>가격 인하 표시 (${num(F.priceWas)} → ${num(F.price)}만원, 30일까지)</span></label>` : '');
+  }
+  let others = null;
+  async function related() {
+    const el = $('#rel', box); if (!el) return;
+    if (!others) { set(el, html`<p class="muted">차량을 불러오는 중입니다</p>`); try { others = (await api.listVehicles()).filter(v => v.id !== vid && !v.deletedAt && !v.isTest && v.status !== 'sold'); } catch (e) { console.error(e); return set(el, html`<p class="warn">차량 목록을 불러오지 못했습니다.</p>`); } }
+    const V = i => others.find(v => v.id === i), name = v => `${fullName(v)} ${v.year || ''} ${v.price ? num(v.price) + '만원' : ''} ${v.stockNo}`, cand = others.filter(v => !F.related.includes(v.id));
+    set($('#rel', box), html`${F.related.map(i => html`<div class="fee"><span>${V(i) ? html`${name(V(i))}${V(i).published && V(i).status === 'available' ? '' : html` <span class="warn">지금은 고객에게 나오지 않음</span>`}` : html`<span class="muted">판매되었거나 삭제된 차량</span>`}</span><button type="button" class="icon" data-delrel="${i}" aria-label="관련 차량 삭제">✕</button></div>`)}
+      ${F.related.length < 6 && cand.length ? html`<select id="reladd" aria-label="관련 차량 추가"><option value="">차량 추가</option>${cand.map(v => html`<option value="${v.id}">${name(v)}</option>`)}</select>` : ''}${!cand.length && !F.related.length ? html`<p class="muted">지정할 수 있는 다른 차량이 없습니다.</p>` : ''}`);
   }
   function fees() {
     const el = $('#fees', box); if (!el) return;
@@ -208,7 +222,7 @@ export default async function (box, { id, alive }) {
     } finally { saving = false; head(); pubInfo(); }
   }
   function applySaved(r) {
-    isNew = false; baseRev = r.rev; F.stockNo = r.stockNo; removed = []; savedPrice = F.price;
+    isNew = false; baseRev = r.rev; F.stockNo = r.stockNo; removed = []; savedPrice = F.price; F.priceWas = r.priceWas; F.showDrop = r.showDrop; dropBox();
     media.forEach(m => { delete m.blobs; });
     orig.published = F.published; orig.status = F.status; dirty = false;
     $('#dirty', box).hidden = true; clearBk(); head();
@@ -235,6 +249,8 @@ export default async function (box, { id, alive }) {
     if (el.id === 'model') { modelOther = el.value === OTHER; F.model = modelOther ? '' : el.value; F.trim = ''; trimOther = false; draw.basic(); hint(); head(); $(modelOther ? '[data-k=model]' : '#trim', box)?.focus(); mark(); }
     if (el.id === 'trim') { trimOther = el.value === OTHER; F.trim = trimOther ? '' : el.value; draw.basic(); hint(); head(); if (trimOther) $('[data-k=trim]', box)?.focus(); mark(); }
     if (el.id === 'status') { if (await confirmStatus({ ...F, published: F.published }, el.value)) { F.status = el.value; if (F.status === 'preparing') { F.published = false; $('#pub', box).checked = false; } if (F.status === 'sold') { featured = false; $('#feat', box).checked = false; } mark(); } else el.value = F.status; pubInfo(); }
+    if (el.dataset.purpose) { F.purposes = Object.keys(PURPOSES).filter(k => k === el.dataset.purpose ? el.checked : F.purposes.includes(k)); mark(); }
+    if (el.id === 'reladd' && el.value) { F.related.push(el.value); related(); mark(); }
     if (el.id === 'pub') { F.published = el.checked; mark(); pubInfo(); }
     if (el.id === 'feat') { featured = el.checked; mark(); pubInfo(); }
     const mk = el.dataset.mk; if (mk) { const m = media.find(z => z.id === el.closest('[data-id]').dataset.id); m[mk] = mk === 'checked' ? el.checked : mk === 'actual' ? el.value === 'true' : el.value; if (mk === 'checked') photos(); else pubInfo(); mark(); }
@@ -244,6 +260,7 @@ export default async function (box, { id, alive }) {
     const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'dealer') { location.hash = '#/dealer'; return; } return showTab(g.dataset.go, true); }
     const pa = e.target.closest('[data-pa]'); if (pa) return photoAct(pa.dataset.pa, media.find(m => m.id === pa.closest('[data-id]').dataset.id));
     const df = e.target.closest('[data-delfee]'); if (df) { F.fees.splice(+df.dataset.delfee, 1); fees(); mark(); }
+    const dr = e.target.closest('[data-delrel]'); if (dr) { F.related = F.related.filter(i => i !== dr.dataset.delrel); related(); mark(); }
     if (e.target.id === 'addfee') { F.fees.push({ name: '', amount: null }); fees(); $$('#fees [data-n=name]', box).at(-1).focus(); mark(); }
   });
   $('.tabs--ed', box).addEventListener('keydown', e => { const k = Object.keys(TABS), i = k.indexOf(tab), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); showTab(k[(i + d + k.length) % k.length], true); } });
