@@ -39,6 +39,7 @@ function bar(root, v, dealer, home) {
   const d = document.createElement('dialog'); d.className = 'sheet sheet--ask'; d.setAttribute('aria-label', '상담');
   const topics = wait ? [['wait', '계약이 취소되면 연락받고 싶어요.'], ['other', '비슷한 다른 차량을 추천받고 싶어요.']] : S.TOPICS;
   set(d, html`<div class="sheet__in"><div class="sheet__h"><h2>무엇이 궁금하세요?</h2><button type="button" class="sheet__x" data-close aria-label="닫기">✕</button></div><p class="muted">${name}${v.stockNo ? `, 관리번호 ${v.stockNo}` : ''}</p>
+    ${c.kakao || c.tel ? html`<div class="quick">${c.kakao ? html`<a class="btn btn--line" href="${c.kakao}" target="_blank" rel="noopener">카카오톡 바로 열기</a>` : ''}${c.tel ? html`<a class="btn btn--line" href="${c.tel}">전화 걸기</a>` : ''}</div>` : ''}
     <div class="topics" role="radiogroup" aria-label="상담 유형">${topics.map(([k, t]) => html`<button type="button" role="radio" aria-checked="false" data-topic="${k}">${t}</button>`)}</div>
     <div class="askbox" hidden><p class="muted">문의 문구</p><p class="askbox__t"></p>
       <div class="askbox__b">${c.kakao ? html`<a class="btn btn--main" data-go="kakao" href="${c.kakao}" target="_blank" rel="noopener">문구 복사하고 카카오톡 열기</a>` : html`<button class="btn btn--line" type="button" data-go="copy">문구 복사</button>`}
