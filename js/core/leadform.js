@@ -104,8 +104,8 @@ function bookPicker(f, root, b) {
     let taken; try { taken = await S.getTaken(x.dataset.d); } catch { return set(T, html`<p class="muted">시간을 불러오지 못했습니다. 날짜를 다시 눌러 주세요.</p>`); }
     if (f.visitDate.value !== x.dataset.d) return;
     const free = times.filter(t => !taken.includes(t));
-    set(T, free.length ? html`${free.map(t => html`<button type="button" role="radio" aria-checked="false" data-t="${t}">${t}</button>`)}` : html`<p class="muted">이 날은 예약이 모두 찼습니다. 다른 날짜를 선택해 주세요.</p>`);
+    set(T, free.length ? html`${free.map(t => html`<button type="button" role="radio" aria-checked="false" data-tm="${t}">${t}</button>`)}` : html`<p class="muted">이 날은 예약이 모두 찼습니다. 다른 날짜를 선택해 주세요.</p>`);
   };
-  T.onclick = e => { const x = e.target.closest('[data-t]'); if (!x) return; f.visitTime.value = x.dataset.t; [...T.children].forEach(y => y.setAttribute('aria-checked', y === x)); };
+  T.onclick = e => { const x = e.target.closest('[data-tm]'); if (!x) return; f.visitTime.value = x.dataset.tm; [...T.children].forEach(y => y.setAttribute('aria-checked', y === x)); };
   draw();
 }
