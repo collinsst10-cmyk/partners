@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    // users/{uid} 문서가 있고 role이 admin, active가 true인 계정만 관리자
+    function isAdmin() {
+      return request.auth != null && userDoc().role == 'admin' && userDoc().active == true;
+    }
+    function filled(v) { return v is string && v.size() > 0; }
+
+    // 인터넷 광고 게재 항목(자동차관리법 시행규칙 제120조 관련)
+    function legalOk(l) {
+      return filled(l.plate) && l.lien in ['none', 'yes'] && filled(l.presentationNo)
+        && (filled(l.inspectionNo) || filled(l.inspectionUrl)) && l.saleType in ['direct', 'broker'];
+    }
+    function dealerOk() {
+      let d = get(/databases/$(database)/documents/dealerProfiles/main).data;
+      return (filled(d.phone) || filled(d.kakao))
+        && filled(d.name) && filled(d.employeeNo)
+        && filled(d.company) && filled(d.companyAddress) && filled(d.companyPhone);
+    }
+    // published == true 이면 항상 이 조건을 만족한다. 따라서 공개 읽기는 published만 확인하면 된다.
+    function publishOk(v) {
+      return v.published == false || (
+        v.status in ['available', 'contract', 'sold']
+        && v.isTest == false && v.deletedAt == null && v.stage == 'complete'
+        && filled(v.model) && filled(v.trim)
+        && v.year is int && v.km is number && v.km >= 0
+        && v.price is number && v.price > 0
+        && v.cover != null && v.cover.actual == true
+        && (v.status == 'sold' || (legalOk(v.legal) && dealerOk()))
+      );
+    }
+    function shapeOk(v) {
+      return v.published is bool && v.isTest is bool
+        && v.status in ['preparing', 'available', 'contract', 'sold']
+        && v.stage in ['draft', 'complete'] && v.rev is int
+        // 내부 정보가 공개 문서에 섞여 저장되는 것을 막는다
+        && !v.keys().hasAny(['memo', 'plate', 'purchasePrice', 'cost', 'profit']);
+    }
+    // 판매 불가 차량이 추천 영역에 남지 않도록 같은 저장 안에서 함께 내려야 한다
+    function featuredOk(vid, v) {
+      let f = /databases/$(database)/documents/featuredVehicles/$(vid);
+      return !existsAfter(f) || getAfter(f).data.active == false
+        || (v.published == true && v.status == 'available');
+    }
+
+    match /users/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false; // 관리자 지정은 Firebase 콘솔에서만
+    }
+
+    match /vehicles/{vid} {
+      allow get: if resource.data.published == true || isAdmin();
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isAdmin() && shapeOk(request.resource.data)
+        && request.resource.data.rev == 1
+        && request.resource.data.published == false
+        && featuredOk(vid, request.resource.data);
+      allow update: if isAdmin() && shapeOk(request.resource.data)
+        && request.resource.data.rev == resource.data.rev + 1
+        && request.resource.data.isTest == resource.data.isTest
+        && request.resource.data.stockNo == resource.data.stockNo
+        && publishOk(request.resource.data)
+        && featuredOk(vid, request.resource.data);
+      // 휴지통에 있는 차량만 영구 삭제
+      allow delete: if isAdmin() && resource.data.deletedAt != null;
+
+      match /private/{doc} {
+        allow read, write: if isAdmin();
+      }
+      match /vehicleMedia/{mid} {
+        allow read: if isAdmin()
+          || get(/databases/$(database)/documents/vehicles/$(vid)).data.published == true;
+        allow write: if isAdmin();
+      }
+    }
+
+    match /featuredVehicles/{vid} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.active is bool && (
+        request.resource.data.active == false || (
+          getAfter(/databases/$(database)/documents/vehicles/$(vid)).data.published == true
+          && getAfter(/databases/$(database)/documents/vehicles/$(vid)).data.status == 'available'));
+      allow delete: if isAdmin();
+    }
+
+    match /dealerProfiles/{id} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+    match /homepageSettings/{id} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+      match /banners/{bid} {
+        allow read: if resource.data.visible == true || isAdmin();
+        allow write: if isAdmin();
+      }
+    }
+    match /vehicleStatusHistory/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
+    }
+    match /appSettings/{id} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

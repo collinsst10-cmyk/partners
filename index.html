@@ -6,23 +6,24 @@
   <title>PARTNERS | 테슬라 중고차 전문</title>
   <meta name="description" content="Model 3, Model Y, Model S, Model X. 배터리 상태와 옵션까지 확인하고 사는 테슬라 중고차 전문 사이트.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#101113">
+  <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&display=swap">
+  <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
 
-<p class="beta">시범 운영 중입니다. 표시된 매물은 예시입니다.</p>
+<p class="beta" id="beta" hidden>판매 준비 중입니다.</p>
 
 <header class="nav" id="nav">
-  <a class="wordmark" href="#top" aria-label="PARTNERS 홈">PARTNERS</a>
+  <a class="wordmark" href="#top" data-brand>PARTNERS</a>
   <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">
-    <a href="#lineup">모델</a>
     <a href="#inventory">매물 보기</a>
+    <a href="#lineup">모델</a>
     <a href="#battery">차량 진단</a>
     <a href="#finance">할부 계산</a>
     <a href="#sell">내 차 팔기</a>
@@ -38,10 +39,11 @@
   <!-- 1. 히어로 -->
   <section class="hero" id="top">
     <div class="hero__copy">
-      <h1>테슬라, 두 번째 오너에게</h1>
-      <p>테슬라 중고차만 다룹니다</p>
+      <h1 id="heroTitle">테슬라, 두 번째 오너에게</h1>
+      <p id="heroSub">테슬라 중고차만 다룹니다</p>
     </div>
 
+    <div class="hero__banner" id="heroBanner" aria-hidden="true" hidden></div>
     <svg class="hero__car" viewBox="-660 -30 1320 700" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
       <defs>
         <linearGradient id="hBody" x1="0" y1="0" x2="0" y2="1">
@@ -96,7 +98,7 @@
       </g>
     </svg>
 
-    <form class="finder" id="finder">
+    <form class="finder" id="finder" hidden>
       <label><span>모델</span>
         <select name="model"><option value="all">전체 모델</option><option>Model 3</option><option>Model Y</option><option>Model S</option><option>Model X</option></select>
       </label>
@@ -108,6 +110,34 @@
       </label>
       <button class="btn btn--red" type="submit">매물 찾기</button>
     </form>
+  </section>
+
+  <!-- 추천 차량 -->
+  <section class="select" id="select" aria-labelledby="selTitle" hidden>
+    <h2 id="selTitle">PARTNERS SELECT</h2>
+    <div class="select__list" id="selectList"></div>
+  </section>
+
+  <!-- 매물 -->
+  <section class="inventory" id="inventory" aria-labelledby="invTitle">
+    <div class="inventory__head" id="invHead" hidden>
+      <div>
+        <h2 id="invTitle">지금 살 수 있는 차</h2>
+        <p class="muted"><span id="invCount" aria-live="polite"></span></p>
+      </div>
+      <label class="sort"><span class="sr">정렬</span>
+        <select id="sort"><option value="new">최근 등록순</option><option value="low">낮은 가격순</option><option value="km">짧은 주행거리순</option><option value="soh">배터리 상태순</option></select>
+      </label>
+    </div>
+    <div class="chips" id="chips" hidden role="group" aria-label="모델 필터"></div>
+    <div class="active" id="activeFilters"></div>
+    <div class="cards" id="cards"><p class="empty" role="status">차량을 불러오는 중입니다</p></div>
+  </section>
+
+  <!-- 모델 -->
+  <section class="lineup" id="lineup" aria-labelledby="lineupTitle" hidden>
+    <h2 id="lineupTitle">모델별 매물</h2>
+    <div class="lineup__grid" id="lineupGrid"></div>
   </section>
 
   <!-- 2. 포스터 -->
@@ -140,39 +170,16 @@
     </ul>
   </section>
 
-  <!-- 3. 모델 -->
-  <section class="lineup" id="lineup" aria-labelledby="lineupTitle">
-    <h2 id="lineupTitle">모델별 매물</h2>
-    <div class="lineup__grid" id="lineupGrid"></div>
-  </section>
-
-  <!-- 4. 매물 -->
-  <section class="inventory" id="inventory" aria-labelledby="invTitle">
-    <div class="inventory__head">
-      <div>
-        <h2 id="invTitle">지금 살 수 있는 차</h2>
-        <p class="muted"><span id="invCount" aria-live="polite"></span></p>
-      </div>
-      <label class="sort"><span class="sr">정렬</span>
-        <select id="sort"><option value="new">최근 등록순</option><option value="low">낮은 가격순</option><option value="km">짧은 주행거리순</option><option value="soh">배터리 상태순</option></select>
-      </label>
-    </div>
-    <div class="chips" id="chips" role="group" aria-label="모델 필터"></div>
-    <div class="active" id="activeFilters"></div>
-    <div class="cards" id="cards"></div>
-    <p class="sample">화면 구성을 위한 예시 매물이며 실제 판매 차량이 아닙니다.</p>
-  </section>
-
   <!-- 5. 진단 -->
   <section class="battery" id="battery" aria-labelledby="batTitle">
     <div class="battery__visual">
       <div class="meter" aria-hidden="true"><div class="meter__fill" id="meterFill"></div></div>
-      <p class="battery__num"><b id="sohNum">94</b><span>%</span></p>
-      <p class="muted">배터리 잔존 용량(SOH) 예시</p>
+      <p class="battery__num"><b>SOH</b></p>
+      <p class="muted">출고 시 대비 남은 배터리 용량</p>
     </div>
     <div class="battery__copy">
       <h2 id="batTitle">주행거리계보다<br>배터리를 먼저 봅니다</h2>
-      <p>같은 연식, 같은 주행거리라도 충전 습관에 따라 남은 용량은 다릅니다. 테슬라를 고를 때 꼭 봐야 할 네 가지를 차마다 정리했습니다.</p>
+      <p>같은 연식, 같은 주행거리라도 충전 습관에 따라 남은 용량은 다릅니다. 테슬라를 고를 때 꼭 봐야 할 네 가지를 차마다 확인합니다. 확인하지 못한 항목은 미확인으로 표시합니다.</p>
       <dl class="checks">
         <div><dt>배터리 잔존 용량</dt><dd>출고 시 대비 현재 사용 가능한 용량</dd></div>
         <div><dt>급속 충전 비율</dt><dd>슈퍼차저와 완속 충전 사용 이력</dd></div>
@@ -190,7 +197,7 @@
       <p class="muted" id="finSum"></p>
     </div>
     <form class="finance__form" id="finForm">
-      <label><span>차량 가격 <output id="oPrice"></output></span><input type="range" name="price" min="2000" max="12000" step="10" value="4390"></label>
+      <label><span>차량 가격 <output id="oPrice"></output></span><input type="range" name="price" min="2000" max="20000" step="10" value="4390"></label>
       <label><span>선수금 <output id="oDown"></output></span><input type="range" name="down" min="0" max="70" step="5" value="30"></label>
       <label><span>금리 <output id="oRate"></output></span><input type="range" name="rate" min="3" max="12" step="0.1" value="6.5"></label>
       <fieldset><legend>기간</legend>
@@ -214,25 +221,23 @@
         <li><h3>가격 제안</h3><p>진단 결과를 근거로 가격을 드립니다</p></li>
         <li><h3>명의 이전</h3><p>대금 지급과 이전 서류를 처리합니다</p></li>
       </ol>
-      <a class="btn btn--light" id="sellCta" href="#contact">판매 상담하기</a>
+      <div class="sell__cta" id="sellCta"></div>
     </div>
   </section>
+
+  <!-- 딜러 -->
+  <div class="dealerwrap" id="dealer"></div>
 </main>
 
 <footer class="foot" id="contact">
   <div class="foot__top">
-    <p class="wordmark">PARTNERS</p>
-    <dl>
-      <div><dt>상담 전화</dt><dd data-site="phone"></dd></div>
-      <div><dt>운영 시간</dt><dd data-site="hours"></dd></div>
-      <div><dt>전시장</dt><dd data-site="address"></dd></div>
-    </dl>
+    <p class="wordmark" data-brand>PARTNERS</p>
+    <dl class="rows" id="footRows"></dl>
   </div>
-  <p class="fine">PARTNERS는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>
+  <p class="fine"><span data-brand-text>PARTNERS</span>는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>
 </footer>
 
-<script src="js/data.js"></script>
 <script src="js/cars.js"></script>
-<script src="js/main.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

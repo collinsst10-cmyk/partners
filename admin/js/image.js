@@ -1,0 +1,29 @@
+// 사진 크기 최적화. 색·흠집을 바꾸는 보정은 하지 않는다. 캔버스로 다시 저장하면서 촬영 위치 등 EXIF 정보는 제거된다.
+export const SIZES = { s: 480, m: 1080, l: 2048 };
+async function decode(file) {
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch {}
+  const u = URL.createObjectURL(file);
+  try { const i = new Image(); i.src = u; await i.decode(); return i; }
+  catch { throw new Error(`${file.name || '사진'}: 이 브라우저에서 열 수 없는 형식입니다. JPG로 변환해 올려 주세요.`); }
+  finally { setTimeout(() => URL.revokeObjectURL(u), 10000); }
+}
+const dims = i => [i.naturalWidth || i.width, i.naturalHeight || i.height];
+function draw(img, max, bg) {
+  const [w, h] = dims(img), k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); }
+  x.drawImage(img, 0, 0, c.width, c.height); return c;
+}
+const toBlob = (c, t = 'image/jpeg', q = .85) => new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error('사진을 변환하지 못했습니다')), t, q));
+export async function sizesFrom(src, sizes = SIZES) {
+  const img = src instanceof Blob ? await decode(src) : src, out = {};
+  // 큰 사진에서 단계적으로 줄여 선명도를 지킨다
+  const L = draw(img, sizes.l, '#fff');
+  for (const [k, n] of Object.entries(sizes)) out[k] = await toBlob(k === 'l' ? L : draw(L, n), 'image/jpeg', k === 'l' ? .86 : .82);
+  img.close?.();
+  return { blobs: out, w: L.width, h: L.height };
+}
+export async function single(file, max, png) { const i = await decode(file), b = await toBlob(draw(i, max, png ? '' : '#fff'), png ? 'image/png' : 'image/jpeg', .86); i.close?.(); return b; }
+export const localUrls = blobs => Object.fromEntries(Object.entries(blobs).map(([k, b]) => [k, URL.createObjectURL(b)]));
+export { decode, draw, toBlob };

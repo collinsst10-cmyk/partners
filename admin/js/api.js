@@ -1,0 +1,239 @@
+import { SDK, getApp, fs, emulator, mediaPath, fileUrl } from '../../js/core/firebase.js';
+import { newVehicle, newPrivate, withDefaults, canFeature, publishProblems, DEFAULT_HOME } from '../../js/core/model.js';
+import { uid, clone, toMs } from '../../js/core/util.js';
+
+/* ---------- 로그인 ---------- */
+let authP;
+export function auth() {
+  return authP ??= (async () => {
+    const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-auth.js')]);
+    const au = m.getAuth(a); au.languageCode = 'ko';
+    if (emulator) m.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
+    return { ...m, au };
+  })().catch(e => { authP = null; throw e; });
+}
+let me = null;
+export const currentUser = () => me;
+export async function watchUser(cb) {
+  const m = await auth();
+  m.onAuthStateChanged(m.au, async u => {
+    me = null;
+    if (!u) return cb(null);
+    try {
+      const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
+      if (d?.role === 'admin' && d.active === true) { me = { uid: u.uid, email: u.email, name: d.name || '' }; return cb(me); }
+      cb({ denied: true, email: u.email, uid: u.uid });
+    } catch (e) { console.error(e); cb({ error: true, email: u.email }); }
+  });
+}
+export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
+export async function logout() { const m = await auth(); await m.signOut(m.au); }
+export async function resetPassword(email) { const m = await auth(); await m.sendPasswordResetEmail(m.au, email); }
+
+/* ---------- 파일 ---------- */
+let stP;
+function storage() {
+  return stP ??= (async () => {
+    const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js'), auth()]);
+    const st = m.getStorage(a); if (emulator) m.connectStorageEmulator(st, '127.0.0.1', 9199);
+    return { ...m, st };
+  })().catch(e => { stP = null; throw e; });
+}
+const urlCache = new Map();
+export function adminUrl(path) { // 비공개 사진도 볼 수 있는 관리자용 주소
+  if (!urlCache.has(path)) urlCache.set(path, storage().then(s => s.getDownloadURL(s.ref(s.st, path))).catch(e => { urlCache.delete(path); throw e; }));
+  return urlCache.get(path);
+}
+export const coverUrl = v => v.cover ? adminUrl(mediaPath(v.id, v.cover.mid, 's')) : null;
+async function upload(path, blob) {
+  const s = await storage();
+  await s.uploadBytes(s.ref(s.st, path), blob, { contentType: blob.type, cacheControl: 'public,max-age=3600' });
+}
+async function removeFile(path) { try { const s = await storage(); await s.deleteObject(s.ref(s.st, path)); } catch (e) { if (e.code !== 'storage/object-not-found') console.warn('파일 삭제 실패', path, e); } }
+export const removeMediaFiles = (vid, mid) => Promise.all(['s', 'm', 'l'].map(z => removeFile(mediaPath(vid, mid, z))));
+
+/* ---------- 차량 ---------- */
+const snap = d => ({ ...withDefaults(d.data()), id: d.id });
+export async function listVehicles() {
+  const f = await fs();
+  return (await f.getDocs(f.collection(f.db, 'vehicles'))).docs.map(snap);
+}
+export async function loadVehicle(id) {
+  const f = await fs();
+  const [v, p, m, ft] = await Promise.all([f.getDoc(f.doc(f.db, 'vehicles', id)), f.getDoc(f.doc(f.db, 'vehicles', id, 'private', 'data')),
+    f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia')), f.getDoc(f.doc(f.db, 'featuredVehicles', id))]);
+  if (!v.exists()) return null;
+  const media = m.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order);
+  return { vehicle: snap(v), priv: { ...newPrivate(), ...(p.exists() ? p.data() : {}) }, media, featured: ft.exists() ? ft.data() : null };
+}
+export async function mediaWithUrls(vid, media) {
+  return Promise.all(media.map(async m => m.local ? { ...m, s: m.local.s, m: m.local.m, l: m.local.l } : { ...m, ...Object.fromEntries(await Promise.all(['s', 'm', 'l'].map(async z => [z, await adminUrl(mediaPath(vid, m.id, z)).catch(() => '')]))) }));
+}
+export class ConflictError extends Error {}
+export class PublishError extends Error { constructor(p) { super('공개에 필요한 정보가 부족합니다'); this.problems = p; } }
+
+const strip = v => { const x = { ...v }; delete x.id; return x; };
+// 판매 상태·공개 여부에 따라 자동으로 정해지는 값을 한곳에서 계산한다
+function derive(v, priv) {
+  if (v.status === 'preparing' || v.deletedAt || v.isTest) v.published = false;
+  v.legal.plate = v.status !== 'sold' && v.legal.showPlate ? (priv.plate || '') : '';
+  return v;
+}
+async function commit({ id, isNew, change, privChange, media, featuredWish }) {
+  const f = await fs(), D = (...p) => f.doc(f.db, ...p), now = f.serverTimestamp();
+  return f.runTransaction(f.db, async tx => {
+    const [vs, ps, fs_, ds, cs] = await Promise.all([tx.get(D('vehicles', id)), tx.get(D('vehicles', id, 'private', 'data')), tx.get(D('featuredVehicles', id)), tx.get(D('dealerProfiles', 'main')), isNew ? tx.get(D('appSettings', 'counter')) : null]);
+    if (!isNew && !vs.exists()) throw new ConflictError('이미 삭제된 차량입니다.');
+    const old = vs.exists() ? withDefaults(vs.data()) : null;
+    const v = change(old ? structuredCloneSafe(old) : newVehicle(), old);
+    const priv = { ...newPrivate(), ...(ps.exists() ? ps.data() : {}), ...privChange };
+    derive(v, priv);
+    if (v.published) { const p = publishProblems(v, ds.exists() ? ds.data() : null, media || null, priv); if (p.length) throw new PublishError(p); }
+    v.rev = (old?.rev || 0) + 1; v.updatedAt = now;
+    if (isNew) {
+      const year = String(new Date().getFullYear()).slice(2), c = cs.exists() ? cs.data() : {}, n = (c['y' + year] || 0) + 1;
+      v.stockNo = `P${year}-${String(n).padStart(4, '0')}`; v.createdAt = now;
+      tx.set(D('appSettings', 'counter'), { ['y' + year]: n }, { merge: true });
+    } else { v.stockNo = old.stockNo; v.createdAt = old.createdAt; v.isTest = old.isTest; }
+    if (!old || old.status !== v.status) {
+      v.statusAt = now;
+      tx.set(D('vehicleStatusHistory', uid(20)), { vehicleId: id, stockNo: v.stockNo, from: old?.status || null, to: v.status, at: now, by: me.uid });
+    }
+    if (isNew) v.published = false;
+    tx.set(D('vehicles', id), strip(v));
+    if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);
+    if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0 }));
+    // 추천: 판매 완료·삭제되면 목록에서 제외, 비공개·계약 진행이면 노출만 중단
+    const of = fs_.exists() ? fs_.data() : null;
+    if (v.status === 'sold' || v.deletedAt || featuredWish === false) { if (of) tx.delete(D('featuredVehicles', id)); }
+    else if (of || featuredWish) {
+      const n = { order: of?.order ?? Date.now(), title: of?.title || '', copy: of?.copy || '', visible: of?.visible ?? true };
+      tx.set(D('featuredVehicles', id), { ...n, active: n.visible && canFeature(v) });
+    }
+    return { id, stockNo: v.stockNo, rev: v.rev };
+  });
+}
+const structuredCloneSafe = v => { const c = clone(v); for (const k of ['createdAt', 'updatedAt', 'statusAt', 'deletedAt']) if (v[k]) c[k] = v[k]; return c; };
+const EDITABLE = Object.keys(newVehicle()).filter(k => !['stockNo', 'isTest', 'deletedAt', 'rev'].includes(k));
+
+// 등록·수정 화면의 저장. media는 화면의 순서 그대로, 새 사진은 blobs를 가진다
+export async function saveVehicle({ id, isNew, data, priv, media, removed, baseRev, featuredWish, isTest }, onProgress) {
+  const fresh = media.filter(m => m.blobs);
+  let done = 0;
+  // 사진을 먼저 올린다. 중간에 실패하면 차량 정보는 바뀌지 않는다
+  for (const m of fresh) {
+    await Promise.all(['s', 'm', 'l'].map(z => upload(mediaPath(id, m.id, z), m.blobs[z])));
+    onProgress?.(++done, fresh.length);
+  }
+  const wantPublished = data.published;
+  const put = pub => (v, old) => {
+    if (old && old.rev !== baseRev) throw new ConflictError('다른 기기나 창에서 먼저 수정했습니다. 새로 불러온 뒤 다시 수정해 주세요.');
+    for (const k of EDITABLE) v[k] = clone(data[k] ?? null);
+    v.published = pub; v.isTest = old ? old.isTest : !!isTest;
+    v.cover = media[0] ? { mid: media[0].id, actual: media[0].actual === true } : null; v.photoCount = media.length; v.photosChecked = media.every(m => m.checked === true);
+    return v;
+  };
+  let r = await commit({ id, isNew, change: put(isNew ? false : wantPublished), privChange: priv, media, featuredWish });
+  // 서버 규칙상 신규 차량은 비공개로만 만들어진다. 공개를 요청했다면 이어서 공개한다
+  if (isNew && wantPublished) try { r = await commit({ id, change: v => { v.published = true; return v; }, media, featuredWish }); } catch (e) { e.saved = r; throw e; }
+  const f = await fs();
+  for (const mid of removed) { await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'vehicleMedia', mid)); await removeMediaFiles(id, mid); }
+  return r;
+}
+// 목록에서 바로 바꾸는 값(가격, 상태, 공개, 추천)
+export function quick(id, patch, featuredWish) {
+  return commit({ id, change: v => Object.assign(v, patch), featuredWish });
+}
+export const trash = id => fs().then(f => quick(id, { deletedAt: f.serverTimestamp(), published: false }));
+export const restore = id => quick(id, { deletedAt: null, published: false });
+export async function destroy(id) {
+  const f = await fs(), ms = await f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia'));
+  for (const m of ms.docs) { await removeMediaFiles(id, m.id); await f.deleteDoc(m.ref); }
+  await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'data'));
+  await f.deleteDoc(f.doc(f.db, 'featuredVehicles', id));
+  await f.deleteDoc(f.doc(f.db, 'vehicles', id));
+}
+export async function history(id) {
+  const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'vehicleStatusHistory'), f.where('vehicleId', '==', id)));
+  return s.docs.map(d => d.data()).sort((a, b) => toMs(b.at) - toMs(a.at));
+}
+
+/* ---------- 추천 ---------- */
+export async function listFeatured() {
+  const f = await fs();
+  return (await f.getDocs(f.collection(f.db, 'featuredVehicles'))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order);
+}
+export async function saveFeatured(rows, removedIds) {
+  const f = await fs(), D = (...p) => f.doc(f.db, ...p);
+  await f.runTransaction(f.db, async tx => {
+    const vs = await Promise.all(rows.map(r => tx.get(D('vehicles', r.id))));
+    rows.forEach((r, i) => {
+      const v = vs[i].exists() ? vs[i].data() : null;
+      if (!v || v.status === 'sold' || v.deletedAt) { tx.delete(D('featuredVehicles', r.id)); return; }
+      tx.set(D('featuredVehicles', r.id), { order: i, title: r.title || '', copy: r.copy || '', visible: r.visible !== false, active: r.visible !== false && canFeature(v) });
+    });
+    removedIds.forEach(id => tx.delete(D('featuredVehicles', id)));
+  });
+}
+
+/* ---------- 홈페이지, 딜러 ---------- */
+const one = async (...p) => { const f = await fs(), s = await f.getDoc(f.doc(f.db, ...p)); return s.exists() ? s.data() : null; };
+export const getDealer = () => one('dealerProfiles', 'main');
+export const getHome = async () => ({ ...DEFAULT_HOME, ...await one('homepageSettings', 'main') });
+export async function dealerWithUrl() { const d = await getDealer(); return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' }; }
+export async function saveDealer(d, photo) {
+  const f = await fs(), data = { ...d }; delete data.photoUrl;
+  const old = data.photoPath;
+  if (photo) { data.photoPath = `site/dealer_${uid()}.jpg`; await upload(data.photoPath, photo); }
+  await f.setDoc(f.doc(f.db, 'dealerProfiles', 'main'), { ...data, updatedAt: f.serverTimestamp() });
+  if (photo && old) removeFile(old);
+  return data;
+}
+export async function saveHome(h, logo) {
+  const f = await fs(), data = { ...h }, old = (await one('homepageSettings', 'main'))?.logoPath;
+  if (logo) { data.logoPath = `site/logo_${uid()}.${logo.type === 'image/png' ? 'png' : 'jpg'}`; await upload(data.logoPath, logo); }
+  await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...data, updatedAt: f.serverTimestamp() });
+  if (old && old !== data.logoPath) removeFile(old);
+  return data;
+}
+export async function listBanners() {
+  const f = await fs(), s = await f.getDocs(f.collection(f.db, 'homepageSettings', 'main', 'banners'));
+  return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order);
+}
+export async function saveBanners(list, removed) {
+  const f = await fs();
+  for (const b of list) if (b.blobs) await Promise.all(['m', 'l'].map(z => upload(`site/banner_${b.id}_${z}.jpg`, b.blobs[z])));
+  const w = f.writeBatch(f.db), D = id => f.doc(f.db, 'homepageSettings', 'main', 'banners', id);
+  list.forEach((b, i) => w.set(D(b.id), { order: i, visible: b.visible !== false }));
+  removed.forEach(id => w.delete(D(id)));
+  await w.commit();
+  for (const id of removed) for (const z of ['m', 'l']) removeFile(`site/banner_${id}_${z}.jpg`);
+}
+
+/* ---------- 설정 ---------- */
+export async function addSamples(list) {
+  const COLORS = { silver: '실버', white: '화이트', red: '레드', black: '블랙', blue: '블루' };
+  for (const s of list) {
+    const d = newVehicle();
+    Object.assign(d, { model: s.model, trim: s.trim, year: s.year, firstReg: `${s.year}-${String(s.month).padStart(2, '0')}-01`, km: s.km, price: s.price, extColor: s.colorName || COLORS[s.color], stage: 'complete', intro: '관리자 기능 확인용 테스트 차량입니다. 실제 판매 차량이 아닙니다.' });
+    await saveVehicle({ id: uid(), isNew: true, data: d, priv: newPrivate(), media: [], removed: [], isTest: true });
+  }
+}
+export async function backup() {
+  const f = await fs(), vs = await listVehicles(), out = { exportedAt: new Date().toISOString(), vehicles: [] };
+  for (const v of vs) { const x = await loadVehicle(v.id); out.vehicles.push(x); }
+  out.featured = await listFeatured(); out.dealer = await getDealer(); out.home = await getHome(); out.banners = await listBanners();
+  out.history = (await f.getDocs(f.collection(f.db, 'vehicleStatusHistory'))).docs.map(d => d.data());
+  return out;
+}
+export function errText(e) {
+  const c = e?.code || '';
+  if (e instanceof ConflictError) return e.message;
+  if (e instanceof PublishError) return `공개할 수 없습니다. 부족한 항목: ${e.problems.map(p => p.label).join(', ')}`;
+  if (/permission-denied|unauthorized/.test(c)) return '저장 권한이 없거나 공개 조건을 충족하지 못했습니다. 다시 로그인한 뒤 시도해 주세요.';
+  if (/unavailable|network|retry-limit|failed-precondition/.test(c) || e instanceof TypeError) return '서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 저장해 주세요. 입력한 내용은 그대로 남아 있습니다.';
+  if (/aborted/.test(c)) return '동시에 다른 저장이 진행되었습니다. 다시 시도해 주세요.';
+  if (/quota|resource-exhausted/.test(c)) return '저장 한도를 초과했습니다. Firebase 요금제 사용량을 확인해 주세요.';
+  return `처리하지 못했습니다. ${c || e?.message || ''}`;
+}
+export async function loadPlate(id) { return (await one('vehicles', id, 'private', 'data'))?.plate || ''; }

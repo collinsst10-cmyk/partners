@@ -1,0 +1,83 @@
+// 차량 데이터의 구조와 규칙. 고객 화면과 관리자 화면이 함께 쓴다.
+export const STATUS = { preparing: '판매 준비 중', available: '판매 가능', contract: '계약 진행', sold: '판매 완료' };
+export const STATUS_ORDER = ['available', 'contract', 'preparing', 'sold'];
+
+// 모델별 선택 가능한 등급. 목록에 없는 등급은 '기타'로 직접 입력한다.
+export const TESLA = {
+  'Model 3': ['RWD', 'Standard Range Plus', 'Long Range RWD', 'Long Range AWD', 'Performance'],
+  'Model Y': ['RWD', 'Long Range RWD', 'Long Range AWD', 'Performance'],
+  'Model S': ['75D', '90D', '100D', 'P100D', 'Long Range', 'AWD', 'Performance', 'Plaid'],
+  'Model X': ['75D', '100D', 'P100D', 'Long Range', 'AWD', 'Performance', 'Plaid'],
+};
+export const PHOTO_CATS = ['외관 전면', '외관 측면', '외관 후면', '실내', '트렁크', '휠 및 타이어', '주요 옵션', '차량 상태 및 흠집', '기타'];
+export const HISTORY = { accident: '사고 이력', frame: '주요 골격 사고', flood: '침수 이력', total: '전손 이력', insurance: '보험 이력', usage: '용도 이력' };
+export const HV = { unknown: '미확인', none: '없음 확인', yes: '있음' };
+export const HW = { unknown: '미확인', 'HW2.5': 'HW2.5', HW3: 'HW3', HW4: 'HW4', other: '기타' };
+export const AP = { unknown: '미확인', basic: '기본 오토파일럿', eap: '향상된 오토파일럿(EAP)', fsd: 'FSD' };
+export const YN = { unknown: '미확인', yes: '확인됨', no: '해당 없음' };
+export const LIEN = { unknown: '미확인', none: '없음', yes: '있음' };
+export const SALETYPE = { '': '선택 안 함', direct: '직접 매도(자사 소유)', broker: '매매 알선' };
+
+export function newVehicle() {
+  const hist = () => ({ v: 'unknown', note: '' });
+  return {
+    stockNo: '', isTest: false, stage: 'draft', make: 'Tesla', model: '', trim: '', year: null, firstReg: '', km: null,
+    fuel: '전기', drive: '', extColor: '', intColor: '', price: null, fees: [],
+    status: 'preparing', published: false, deletedAt: null,
+    intro: '', dealerNote: '', publicNotes: '', videoUrl: '',
+    condition: { accident: hist(), frame: hist(), flood: hist(), total: hist(), insurance: hist(), usage: hist(),
+      maintenance: '', exterior: '', interior: '', options: '', features: '', flaws: '' },
+    ev: { soh: null, sohDate: '', sohMethod: '', warranty: '', charging: '' },
+    tesla: { hw: 'unknown', hwNote: '', ap: 'unknown', applied: 'unknown', transfer: 'unknown', note: '' },
+    legal: { showPlate: true, plate: '', lien: 'unknown', lienNote: '', presentationNo: '', inspectionNo: '', inspectionUrl: '', saleType: '', saleTypeNote: '' },
+    cover: null, photoCount: 0, photosChecked: false, rev: 0,
+  };
+}
+export const newPrivate = () => ({ plate: '', memo: '' });
+// 예전에 저장한 문서에 빠진 항목이 있어도 안전하게 채운다
+export function withDefaults(v) {
+  const merge = (d, s) => { for (const k in d) { if (s[k] === undefined) s[k] = d[k]; else if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) && s[k] && typeof s[k] === 'object') merge(d[k], s[k]); } return s; };
+  return merge(newVehicle(), v);
+}
+export const fullName = v => [v.make === 'Tesla' ? '' : v.make, v.model, v.trim].filter(Boolean).join(' ') || '이름 미입력 차량';
+export const canFeature = v => v.published === true && v.status === 'available' && !v.deletedAt;
+export const isListed = v => v.published === true && ['available', 'contract'].includes(v.status);
+
+// 등록 완료에 필요한 기본 항목
+export function basicProblems(v) {
+  const p = [], add = (ok, tab, label) => ok || p.push({ tab, label });
+  add(v.model, 'basic', '모델명'); add(v.trim, 'basic', '세부 등급');
+  add(Number.isInteger(v.year), 'basic', '연식'); add(v.km != null && v.km >= 0, 'basic', '주행거리');
+  add(v.price > 0, 'basic', '판매 가격');
+  return p;
+}
+// 고객용 홈페이지 공개에 필요한 항목. 같은 조건을 firestore.rules 에서도 강제한다.
+export function publishProblems(v, dealer, media, priv) {
+  const p = basicProblems(v), add = (ok, tab, label) => ok || p.push({ tab, label });
+  add(!v.isTest, 'sale', '테스트 차량은 공개할 수 없습니다');
+  const c = media ? media[0] : v.cover;
+  add(c, 'photo', '대표 사진'); if (c) add(c.actual === true, 'photo', '대표 사진은 실제 차량 사진이어야 합니다');
+  if (c) add(media ? media.every(m => m.checked) : v.photosChecked, 'photo', '사진의 번호판·얼굴 등 개인정보 확인');
+  add(['available', 'contract', 'sold'].includes(v.status), 'sale', '판매 상태를 판매 가능으로 변경');
+  if (v.status === 'sold') return p;
+  const l = v.legal, d = dealer || {};
+  const plate = priv ? priv.plate : l.plate;
+  add(plate && l.showPlate, 'sale', '차량번호와 고객 화면 표시(법정 게재)');
+  add(['none', 'yes'].includes(l.lien), 'sale', '압류·저당 여부 확인');
+  add(l.presentationNo, 'sale', '제시신고번호');
+  add(l.inspectionNo || l.inspectionUrl, 'sale', '성능·상태점검기록부 번호 또는 링크');
+  add(l.saleType, 'sale', '매매 유형(직접 매도/알선)');
+  add(d.phone || d.kakao, 'dealer', '상담 전화번호 또는 카카오톡 링크');
+  add(d.name, 'dealer', '담당 딜러 이름'); add(d.employeeNo, 'dealer', '종사원증 번호');
+  add(d.company, 'dealer', '소속 매매상사'); add(d.companyAddress, 'dealer', '매매상사 주소'); add(d.companyPhone, 'dealer', '매매상사 전화번호');
+  return p;
+}
+// 가격은 항상 만원 단위 숫자로 저장한다
+export function priceWarning(n) {
+  if (n == null || n === '') return '';
+  if (n >= 100000) return '10억원이 넘습니다. 원 단위로 입력하지 않았는지 확인해 주세요. (만원 단위)';
+  if (n > 0 && n < 300) return '300만원보다 작습니다. 만원 단위로 입력했는지 확인해 주세요.';
+  if (n > 30000) return '3억원이 넘습니다. 금액을 다시 확인해 주세요.';
+  return '';
+}
+export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '테슬라 중고차만 다룹니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담' };
