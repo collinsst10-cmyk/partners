@@ -65,7 +65,7 @@ await A.click('#draft'); ck('2. 필수 정보가 부족해도 임시 저장', aw
 const vid = await A.evaluate(() => location.hash.split('/').pop()); ck('저장 후 고유 주소 부여', /^[a-z0-9]{12}$/.test(vid), vid);
 C = await mobile(); await go(C, `/car/?id=${vid}`); ck('임시 저장 차량은 고객이 볼 수 없음', /차량을 볼 수 없습니다/.test(await body(C)));
 await A.click('#save'); ck('등록 완료는 필수 항목 요구', await toast(/필수 항목/));
-for (const [k, v] of Object.entries({ year: '2023', km: '21000', extColor: '퀵실버' })) await fill(k, v);
+await A.click("[data-color=ext][data-code=other]"); for (const [k, v] of Object.entries({ year: '2023', km: '21000', extColor: '퀵실버' })) await fill(k, v);
 await fill('price', '39800000'); ck('가격 단위 혼동 경고', /원 단위/.test(await A.$eval('[data-k=price]', e => e.closest('.f').querySelector('.hint').textContent)));
 await fill('price', '3980'); ck('가격 환산 표시', /39,800,000원/.test(await A.$eval('[data-k=price]', e => e.closest('.f').querySelector('.hint').textContent)));
 await A.$eval('[data-p=plate]', e => { e.value = '12가3456'; e.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -77,11 +77,11 @@ ck('대표 사진 지정', await A.$eval('.ph-i:first-child .ph-i__cover', e => 
 { const a = await (await A.$('.ph-i:nth-child(4) .ph-i__drag')).boundingBox(), b = await (await A.$('.ph-i:nth-child(2)')).boundingBox(); await A.mouse.move(a.x + 20, a.y + 20); await A.mouse.down(); await A.mouse.move(b.x + 40, b.y + 60, { steps: 12 }); await wait(200); await A.mouse.up(); await wait(300); }
 const order2 = await A.$$eval('.ph-i', e => e.map(x => x.dataset.id)); ck('끌어서 사진 순서 변경', order2[1] === order[3] && order2[0] === order[0], [order, order2]);
 /* 가리기 */
-await A.click('.ph-i:nth-child(1) [data-pa=mask]'); await A.waitForSelector('.mask canvas'); await wait(500);
+await A.click('.ph-i:nth-child(1) .ph-i__zoom'); await A.waitForSelector('dialog.pz'); await A.click('dialog.pz [data-e=mask]'); await A.waitForSelector('.mask canvas'); await wait(500);
 { const c = await (await A.$('.mask canvas')).boundingBox(); await A.mouse.move(c.x + c.width * .3, c.y + c.height * .7); await A.mouse.down(); await A.mouse.move(c.x + c.width * .7, c.y + c.height * .9, { steps: 5 }); await A.mouse.up(); await shot(A, 'a-mask'); await A.click('.mask [data-ok]'); await wait(1800); }
 ck('가린 영역이 실제로 덮임', await A.$eval('.ph-i:nth-child(1) img', async i => { await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(c.width * .5, c.height * .8, 1, 1).data; return Math.abs(d[0] - 32) < 6 && Math.abs(d[1] - 34) < 6 && Math.abs(d[2] - 37) < 6; }));
 ck('번호판 가리기 적용', (await A.$$eval('.ph-i', e => e.map(x => x.dataset.id)))[0] !== order2[0]);
-await pick('.ph-i:nth-child(2) [data-mk=actual]', 'false');
+await A.$$eval('dialog', d => d.forEach(x => x.close())); await wait(400); await A.click('.ph-i:nth-child(2) .ph-i__zoom'); await A.waitForSelector('dialog.pz'); await pick('dialog.pz [data-e=actual]', 'false'); await A.keyboard.press('Escape'); await wait(400);
 await A.click('#t-basic'); ck('탭을 옮겨도 입력 유지', await A.$eval('[data-k=km]', e => e.value === '21000')); await A.click('#t-photo');
 await shot(A, 'a-editor-photo');
 await A.click('#t-sale'); await A.$eval('[data-k=intro]', e => { e.value = '<img src=x onerror=alert(1)> 소개 문구'; e.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -92,10 +92,10 @@ await A.click('#t-sale'); await A.click('label:has(#pub)'); await wait(200);
 
 await A.click('#save'); ck('4. 가격과 정보 저장(비공개)', await toast(/저장했습니다/)); await wait(1200);
 console.log('\n[미리보기]');
-await wait(1500); const fr = A.frames().find(f => f.url().includes('preview=1')); ck('5. 스마트폰 미리보기에 실제 고객 화면 표시', !!fr && /Model 3/.test(await fr.evaluate(() => document.body.innerText)) && await fr.evaluate(() => innerWidth) < 500);
+const PV = await (async () => { const t = new Promise(r => A.once('popup', r)); await A.click('#pvbtn'); return t; })(); await wait(3500); const fr = PV.frames().find(f => f.url().includes('preview=1')); ck('5. 스마트폰 미리보기에 실제 고객 화면 표시', !!fr && /Model 3/.test(await fr.evaluate(() => document.body.innerText)) && await fr.evaluate(() => innerWidth) < 500);
 await A.click('#t-basic'); await fill('price', '4100'); await wait(900);
-ck('저장 전 값이 미리보기에만 반영', /4,100/.test(await A.frames().find(f => f.url().includes('preview=1')).evaluate(() => document.body.innerText)));
-await fill('price', '3980'); await wait(300); await shot(A, 'a-editor');
+ck('저장 전 값이 미리보기에만 반영', /4,100/.test(await PV.frames().find(f => f.url().includes('preview=1')).evaluate(() => document.body.innerText)));
+await fill('price', '3980'); await wait(300); await PV.close(); await A.bringToFront(); await shot(A, 'a-editor');
 
 console.log('\n[공개]');
 await A.click('#t-photo'); await A.click('#chkall'); await confirmOk();

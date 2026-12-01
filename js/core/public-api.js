@@ -50,11 +50,15 @@ export async function getContents(type, max = 100) {
     .map(c => ({ ...c, photoUrl: c.photoPath ? fileUrl(c.photoPath) : '' }));
 }
 // 접수 문서를 만들고 번호를 돌려준다. 고객은 만든 뒤 다시 읽을 수 없다
+// 관리자 미리보기에서는 접수하지 않는다
+const noWrite = () => { if (document.body.classList.contains('is-preview')) throw new Error('preview'); };
 export async function createLead(id, lead) {
+  noWrite();
   const f = await fs();
   await f.setDoc(f.doc(f.db, 'leads', id), { ...lead, origin: 'web', status: 'new', createdAt: f.serverTimestamp() });
 }
 export async function uploadLeadPhoto(id, n, blob) {
+  noWrite();
   const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js')]);
   const st = m.getStorage(a); if (emulator && !st._ep) { m.connectStorageEmulator(st, '127.0.0.1', 9199); st._ep = true; }
   await m.uploadBytes(m.ref(st, `leads/${id}/${n}.jpg`), blob, { contentType: 'image/jpeg' });

@@ -29,6 +29,11 @@ service firebase.storage {
       allow get, list, delete: if isAdmin();
       allow create, update: if isAdmin() && (isImage() || isPdf(file));
     }
+    // 차량 사진 원본: 촬영 위치와 가리기 전 번호판이 남아 있으므로 공개 여부와 관계없이 관리자만
+    match /originals/{vid}/{file} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.size < 30 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+    }
     // 내 차 판매 접수 사진: 접수 직후 30분 동안 최대 6장을 올릴 수만 있고, 열람은 관리자만
     match /leads/{lid}/{file} {
       function lead() { return firestore.get(/databases/(default)/documents/leads/$(lid)).data; }
