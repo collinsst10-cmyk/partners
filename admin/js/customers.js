@@ -5,6 +5,7 @@ import * as api from './api.js';
 import { listLeads, addLead, updateLead, removeLead } from './data.js';
 import { head, empty, table, formBox, act, confirmBox, modal, busy } from './kit.js';
 import { hydrate, opts } from './ui.js';
+import { track } from './guide.js';
 
 export const phone = p => String(p || '').replace(/^(02|\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
 const OPEN = s => !['done', 'lost'].includes(s);
@@ -17,11 +18,16 @@ export async function openLead(l, reload) {
     <p><a class="link" href="tel:${l.phone}">${phone(l.phone)}</a> <span class="muted">${new Date(toMs(l.createdAt)).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}, ${srcText(l)}</span></p>
     <dl class="lead-d"><dt>신청 번호</dt><dd>${l.id.slice(0, 8).toUpperCase()}</dd>${l.detail?.kind || l.detail?.topic ? html`<dt>구분</dt><dd>${[l.detail.kind, l.detail.topic].filter(Boolean).join(': ')}</dd>` : ''}${l.detail?.slotDate ? html`<dt>확정 일정</dt><dd>${l.detail.slotDate} ${l.detail.slotTime}</dd>` : ''}${[l.detail?.purpose, l.detail?.timing, l.detail?.color, l.detail?.options].some(Boolean) ? html`<dt>조건</dt><dd>${[l.detail.purpose, l.detail.timing, l.detail.color, l.detail.options].filter(Boolean).join(', ')}</dd>` : ''}${detailText(l) ? html`<dt>내용</dt><dd>${detailText(l)}</dd>` : ''}${l.message ? html`<dt>문의</dt><dd>${l.message}</dd>` : ''}${l.origin === 'web' ? html`<dt>동의</dt><dd>개인정보 동의 (${l.consentVer})</dd>` : ''}</dl>
     ${photos ? html`<div class="lead-pics">${Array.from({ length: photos }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}">`)}</div>` : ''}
+    <div id="flow"></div>
     <div class="grid grid--2"><label class="f"><span>진행 상태</span><select id="st">${opts(S, l.status)}</select></label><label class="f"><span>다음 연락일</span><input type="date" id="nx" value="${l.nextAt || ''}"></label></div>
     <label class="f"><span>상담 기록</span><textarea id="nt" rows="2" placeholder="통화 내용, 다음 할 일"></textarea></label>
     ${(l.log || []).length ? html`<div class="log">${[...l.log].reverse().map(x => html`<p>${x.text}<small>${new Date(x.at).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' })} ${x.by}</small></p>`)}</div>` : ''}
     <div class="modal__btns"><button class="btn btn--bad" type="button" id="dl" style="margin-right:auto">삭제</button><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" id="sv">저장</button></div></div>`, 'modal--form');
   hydrate(d);
+  // 진행 순서: 지난 단계는 체크, 지금 단계는 진하게, 다음 단계는 희미하게
+  const main = Object.keys(S).filter(k => k !== 'lost');
+  const flow = () => { const at = main.indexOf($('#st', d).value); set($('#flow', d), track(main.map((k, i) => ({ label: S[k], state: i < at || at === main.length - 1 ? 'done' : i === at ? 'now' : 'todo' })), '진행 순서')); };
+  $('#st', d).onchange = flow; flow();
   $('#sv', d).onclick = e => busy(e.currentTarget, '저장 중', async () => {
     const s = $('#st', d).value, nt = $('#nt', d).value.trim(), nx = $('#nx', d).value;
     const note = [s !== l.status ? `상태 변경: ${S[l.status]} → ${S[s]}` : '', nt].filter(Boolean).join('\n');

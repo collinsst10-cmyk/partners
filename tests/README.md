@@ -10,6 +10,7 @@
 주소가 localhost 이면 항상 에뮬레이터에 연결됩니다. 실제 서버에는 배포 주소에서만 연결됩니다.
 한글 경로에서 에뮬레이터가 켜지지 않으면 `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=C:/Windows/Temp` 를 지정합니다.
 
+단계 안내와 필수 항목 안내(차량 등록, 딜러 정보, 입력창, 고객 상담 양식)는 `node e2e-guide.mjs` 로 확인합니다.
 고객용·관리용 분리와 데이터 연동은 `node e2e-platform.mjs` 로 확인합니다. `SEED` 에 수요분석 자료 파일 경로를 주면 불러오기도 확인합니다.
 디지털 쇼룸(판매 목록, 상세, 갤러리, 관리자 연동)은 `node e2e-showroom.mjs` 로 확인합니다.
 에뮬레이터 포트를 바꿔 쓰는 경우 `FS_PORT` `AU_PORT` `ST_PORT` 를 지정합니다.

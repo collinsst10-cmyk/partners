@@ -157,3 +157,34 @@
 @media(max-width:980px){.nav__wish{display:none}}
 .pg>.chips--type{margin:0 0 20px;padding:0;flex-wrap:wrap}
 .sub .nav.is-solid{background:var(--bg)}
+
+/* 상담 양식의 단계 안내: 지금 단계는 진하게, 다음 단계는 희미하게 두었다가 차례가 되면 켠다 */
+.lsbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-bottom:22px}
+.lsbar li{position:relative;display:grid;justify-items:center;gap:6px;font-size:13px;text-align:center;line-height:1.35}
+.lsbar li+li::before{content:"";position:absolute;top:14px;left:calc(-50% + 19px);right:calc(50% + 19px);height:1px;background:var(--line)}
+.lsbar li.is-done+li::before{background:var(--good)}
+.lsbar i,.ls__h i{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--muted);border-radius:50%;font-style:normal;font-weight:600;font-size:14px;transition:background .2s,color .2s,border-color .2s}
+.lsbar svg,.ls__h svg{width:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.lsbar .is-now i,.ls.is-now .ls__h i{background:var(--text);border-color:var(--text);color:#101113}
+.lsbar .is-done i,.ls.is-done .ls__h i{background:var(--good);border-color:var(--good);color:#06251b}
+.lsbar .is-todo>*{opacity:.42}
+.ls{padding:20px 18px 22px;border:1px solid var(--line);border-radius:10px;transition:opacity .25s,border-color .25s}
+.ls+.ls{margin-top:12px}
+.ls.is-now{border-color:#71767f}
+.ls__h{display:flex;align-items:center;gap:12px;margin:0;font-size:17px;font-weight:600}
+.ls__h em{margin-left:auto;font-style:normal;font-weight:400;font-size:13px;color:var(--muted);text-align:right}
+.ls.is-done .ls__h em{color:var(--good)}
+.ls__b{margin-top:18px}
+.ls.is-todo{cursor:pointer}
+.ls.is-todo .ls__b,.ls.is-todo .ls__h>:is(i,span){opacity:.38}
+.ls .consent{margin:0;padding:0;background:none}
+.fld.is-now :is(input:not(.sr),select,textarea){border-color:var(--text)}
+.fld.is-now>span:first-child{font-weight:600}
+.fld.is-miss :is(input:not(.sr),select),.consent.is-miss input{border-color:#ff8d92;outline-color:#ff8d92}
+.fld .fld__m,.consent .fld__m{display:block;margin-top:6px;color:#ff8d92;font-size:14px}
+.ls__left{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px;font-size:14px;color:var(--muted)}
+.ls__left button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--text);font-size:14px}
+.ls__left button:hover{border-color:var(--muted)}
+.ls__left.is-ready{color:var(--good)}
+.lead__go.is-wait{opacity:.55}
+@media(max-width:400px){.ls{padding:18px 14px 20px}.lsbar li{font-size:12.5px}}

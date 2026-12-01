@@ -88,30 +88,30 @@ export function relatedCars(v, list, featuredIds = new Set(), any = false) {
 }
 export const isListed = v => v.published === true && ['available', 'contract'].includes(v.status);
 
-// 등록 완료에 필요한 기본 항목
+// 등록 완료에 필요한 기본 항목. key 는 편집 화면에서 해당 입력칸을 찾는 이름이다
 export function basicProblems(v) {
-  const p = [], add = (ok, tab, label) => ok || p.push({ tab, label });
-  add(v.model, 'basic', '모델명'); add(v.trim, 'basic', '세부 등급');
-  add(Number.isInteger(v.year), 'basic', '연식'); add(v.km != null && v.km >= 0, 'basic', '주행거리');
-  add(v.price > 0, 'basic', '판매 가격');
+  const p = [], add = (ok, tab, label, key) => ok || p.push({ tab, label, key, basic: true });
+  add(v.model, 'basic', '모델명', 'model'); add(v.trim, 'basic', '세부 등급', 'trim');
+  add(Number.isInteger(v.year), 'basic', '연식', 'year'); add(v.km != null && v.km >= 0, 'basic', '주행거리', 'km');
+  add(v.price > 0, 'basic', '판매 가격', 'price');
   return p;
 }
 // 고객용 홈페이지 공개에 필요한 항목. 같은 조건을 firestore.rules 에서도 강제한다.
 export function publishProblems(v, dealer, media, priv) {
-  const p = basicProblems(v), add = (ok, tab, label) => ok || p.push({ tab, label });
-  add(!v.isTest, 'sale', '테스트 차량은 공개할 수 없습니다');
+  const p = basicProblems(v), add = (ok, tab, label, key) => ok || p.push({ tab, label, key });
+  add(!v.isTest, 'sale', '테스트 차량은 공개할 수 없습니다', 'pub');
   const c = media ? media[0] : v.cover;
-  add(c, 'photo', '대표 사진'); if (c) add(c.actual === true, 'photo', '대표 사진은 실제 차량 사진이어야 합니다');
-  if (c) add(media ? media.every(m => m.checked) : v.photosChecked, 'photo', '사진의 번호판·얼굴 등 개인정보 확인');
-  add(['available', 'contract', 'sold'].includes(v.status), 'sale', '판매 상태를 판매 가능으로 변경');
+  add(c, 'photo', '대표 사진', 'cover'); if (c) add(c.actual === true, 'photo', '대표 사진은 실제 차량 사진이어야 합니다', 'cover');
+  if (c) add(media ? media.every(m => m.checked) : v.photosChecked, 'photo', '사진의 번호판·얼굴 등 개인정보 확인', 'checked');
+  add(['available', 'contract', 'sold'].includes(v.status), 'sale', '판매 상태를 판매 가능으로 변경', 'status');
   if (v.status === 'sold') return p;
   const l = v.legal, d = dealer || {};
   const plate = priv ? priv.plate : l.plate;
-  add(plate && l.showPlate, 'sale', '차량번호와 고객 화면 표시(법정 게재)');
-  add(['none', 'yes'].includes(l.lien), 'sale', '압류·저당 여부 확인');
-  add(l.presentationNo, 'sale', '제시신고번호');
-  add(l.inspectionNo || l.inspectionUrl, 'sale', '성능·상태점검기록부 번호 또는 링크');
-  add(l.saleType, 'sale', '매매 유형(직접 매도/알선)');
+  add(plate, 'basic', '차량번호(법정 게재)', 'plate'); add(l.showPlate, 'sale', '차량번호 고객 화면 표시(법정 게재)', 'legal.showPlate');
+  add(['none', 'yes'].includes(l.lien), 'sale', '압류·저당 여부 확인', 'legal.lien');
+  add(l.presentationNo, 'sale', '제시신고번호', 'legal.presentationNo');
+  add(l.inspectionNo || l.inspectionUrl, 'sale', '성능·상태점검기록부 번호 또는 링크', 'legal.inspectionNo');
+  add(l.saleType, 'sale', '매매 유형(직접 매도/알선)', 'legal.saleType');
   add(d.phone || d.kakao, 'dealer', '상담 전화번호 또는 카카오톡 링크');
   add(d.name, 'dealer', '담당 딜러 이름'); add(d.employeeNo, 'dealer', '종사원증 번호');
   add(d.company, 'dealer', '소속 매매상사'); add(d.companyAddress, 'dealer', '매매상사 주소'); add(d.companyPhone, 'dealer', '매매상사 전화번호');

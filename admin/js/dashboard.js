@@ -6,6 +6,7 @@ import * as api from './api.js';
 import { hydrate } from './ui.js';
 import { loadBiz, listLeads, listEvents, list, months, today, median, count } from './data.js';
 import { kpis, columns, hbars, empty, sec, won } from './kit.js';
+import { track, order } from './guide.js';
 
 const DAY = 864e5;
 export const statusChecks = v => {
@@ -44,6 +45,17 @@ export default async function (box) {
   /* 확인이 필요한 업무: 공개에 꼭 필요한 업체 정보 */
   const D = dealer || {}, must = [[D.phone || D.kakao, '상담 전화번호 또는 카카오톡', 'settings/channels'], [D.name, '담당 딜러 이름', 'site/about'], [D.employeeNo, '종사원증 번호', 'settings/company'], [D.company, '소속 매매상사', 'settings/company'], [D.companyAddress, '매매상사 주소', 'settings/company'], [D.companyPhone, '매매상사 전화번호', 'settings/company']].filter(x => !x[0]);
   const more = (n, href) => n > 5 ? html`<li><a class="muted" href="${href}">외 ${n - 5}건 보기</a></li>` : '';
+  const feat = featured.map(f => [f, vs.find(v => v.id === f.id)]).filter(x => x[1]);
+  /* 판매 시작 순서: 모두 끝나면 나오지 않는다 */
+  const first = real.find(v => !v.published && v.status !== 'sold'), go = (h, t) => html`<a class="btn btn--main" href="#/${h}">${t}</a>`;
+  const start = order([
+    { label: '업체 정보 입력', done: !must.length, sub: must.length ? `${must.map(m => m[1]).join(', ')}` : '입력했습니다', body: go('dealer', '딜러 정보 입력') },
+    { label: '차량 등록', done: real.length > 0, sub: real.length ? `${real.length}대 등록` : '기본 정보와 사진을 등록합니다', body: go('vehicles/new', '신규 차량 등록') },
+    { label: '홈페이지 공개', done: real.some(v => v.published || v.status === 'sold'), sub: '부족한 항목을 채우고 공개를 켭니다', body: go(first ? `vehicles/${first.id}` : 'vehicles', '공개 준비하기') },
+    { label: 'HOME 추천 지정', done: feat.length > 0, sub: 'HOME 첫 화면에 보일 차량을 고릅니다', body: go('featured', '추천 차량 고르기') },
+    { label: '온라인 접수 켜기', done: home.formsOpen === true, sub: '상담과 예약을 홈페이지에서 받습니다', body: go('settings/data', '데이터 연동 설정') },
+  ]).map(s => s.state === 'now' ? s : { ...s, body: '' });
+  const startBox = start.some(s => !s.done) ? html`<section class="sec startbox"><div class="sec__h"><h2>판매 시작 순서</h2><span class="muted">${start.length}단계 중 ${start.filter(s => s.done).length}단계 완료</span></div>${track(start, '판매 시작 순서')}</section>` : '';
   /* 월별 */
   const cnt = ms.map(m => [m, soldRows.filter(r => r.month === m).length]), rev = ms.map(m => [m, soldRows.filter(r => r.month === m).reduce((s, r) => s + (r.sale || 0), 0)]);
   const etc = m => biz.expenses.filter(e => !e.vehicleId && (e.date || '').startsWith(m)).reduce((s, e) => s + (+e.amount || 0), 0);
@@ -57,10 +69,11 @@ export default async function (box) {
     const [a, b] = [ms.at(-2), cur].map(m => mk.filter(x => x.kind === kind && x.model === model && (x.date || '').startsWith(m) && x.price > 0).map(x => x.price));
     if (a.length >= 3 && b.length >= 3) { const d = (median(b) - median(a)) / median(a) * 100; moves.push([`${model} (${kind === 'deal' ? '실거래' : '호가'})`, `${d > 0 ? '+' : ''}${d.toFixed(1)}%, 중앙값 ${won(median(b))}`]); }
   }
-  const by = k => [...real].sort((a, b) => toMs(b[k]) - toMs(a[k])).slice(0, 5), feat = featured.map(f => [f, vs.find(v => v.id === f.id)]).filter(x => x[1]);
+  const by = k => [...real].sort((a, b) => toMs(b[k]) - toMs(a[k])).slice(0, 5);
   const none = (t, x) => empty('데이터 수집 전', t, x);
 
   set(box, html`<div class="ph"><div><h1>사업 대시보드</h1><p class="muted">${new Date().toLocaleDateString('ko-KR', { dateStyle: 'full' })}</p></div><a class="btn btn--main" href="#/vehicles/new">신규 차량 등록</a></div>
+    ${startBox}
     <nav class="kpi" aria-label="차량 현황">${K.map(([l, k, c]) => html`<a href="#/vehicles?f=${k}&real=1"><span>${l}</span><b>${c}</b></a>`)}</nav>
     ${kpis([['신규 구매 상담', isNew('buy'), '#/customers/buy'], ['신규 매입 상담', isNew('sell'), '#/customers/sell'], ['예정된 방문', visits.length, '#/customers/visit'], ['신규 입고 표시', n(isArrival), '#/featured'], ['이번 달 판매', cnt.at(-1)[1], '#/finance'], ['이번 달 매출', hasRev ? won(rev.at(-1)[1]) : '-', '#/finance', hasRev ? '' : '판매가 입력 전']])}
     ${leads ? '' : html`<p class="note">상담 자료를 읽지 못했습니다. 새 보안 규칙이 서버에 배포되었는지 확인해 주세요.</p>`}

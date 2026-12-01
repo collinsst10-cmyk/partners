@@ -1,4 +1,5 @@
 // 상담·판매·방문·희망 매물 접수 양식. 관리자가 온라인 접수를 켜기 전에는 전화와 카카오톡만 안내한다.
+import { leadSteps } from './leadsteps.js';
 import { $, html, set, uid, toast } from './util.js';
 import { configured } from './firebase.js';
 import * as api from './public-api.js';
@@ -48,6 +49,7 @@ export function leadForm(root, type, { home, dealer, vehicle, booking, topic, pr
     <p class="lead__err" role="alert"></p>
     <button class="btn btn--red lead__go">${GO[type]}</button></form>`);
   const f = $('form', root), err = $('.lead__err', root), t0 = Date.now();
+  leadSteps(f, type);
   f.addEventListener('focusin', () => trackOnce('form', type, { page: type, v: vehicle?.id }), { once: true });
   f.model?.addEventListener('change', () => set(f.trim, opt(TESLA[f.model.value] || [], '선택')));
   if (prefill.model && f.model) { f.model.value = prefill.model; set(f.trim, opt(TESLA[f.model.value] || [], '선택')); if (prefill.trim) f.trim.value = prefill.trim; }

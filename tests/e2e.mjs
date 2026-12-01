@@ -73,6 +73,7 @@ await A.click('#t-photo'); const up = await A.$('#files'); await up.uploadFile(.
 await A.waitForFunction(() => document.querySelectorAll('.ph-i').length === 4 && !document.querySelector('#save').disabled, { timeout: 40000 }); ck('3. 사진 여러 장 동시 추가', true);
 await A.click('.ph-i:nth-child(3) [data-pa=cover]'); await wait(200); const order = await A.$$eval('.ph-i', e => e.map(x => x.dataset.id));
 ck('대표 사진 지정', await A.$eval('.ph-i:first-child .ph-i__cover', e => e.textContent === '대표'));
+await A.$eval('.ph-i:nth-child(2)', e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await wait(200);
 /* 끌어서 순서 변경 */
 { const a = await (await A.$('.ph-i:nth-child(4) .ph-i__drag')).boundingBox(), b = await (await A.$('.ph-i:nth-child(2)')).boundingBox(); await A.mouse.move(a.x + 20, a.y + 20); await A.mouse.down(); await A.mouse.move(b.x + 40, b.y + 60, { steps: 12 }); await wait(200); await A.mouse.up(); await wait(300); }
 const order2 = await A.$$eval('.ph-i', e => e.map(x => x.dataset.id)); ck('끌어서 사진 순서 변경', order2[1] === order[3] && order2[0] === order[0], [order, order2]);

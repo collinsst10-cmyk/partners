@@ -2,6 +2,7 @@
 import { $, $$, html, raw, set, num, toast, esc } from '../../js/core/util.js';
 import { modal, opts, confirmBox, busy } from './ui.js';
 import * as api from './api.js';
+import { mark as markField, eul } from './guide.js';
 
 export const won = n => n == null ? '-' : `${num(Math.round(n))}만원`;
 export const signed = n => n == null ? html`<span class="muted">-</span>` : html`<span class="${n < 0 ? 'bad' : ''}">${n > 0 ? '+' : ''}${num(Math.round(n))}만원</span>`;
@@ -27,19 +28,28 @@ export function formBox({ title, sub, fields, data = {}, ok = '저장', del }) {
         : html`<input name="${f.k}" type="${f.type || 'text'}" value="${v}" maxlength="${f.max || 300}" placeholder="${f.ph || ''}" ${f.list ? html`list="${f.list}"` : ''}>`;
       return html`<label class="f ${f.type === 'area' || f.w ? 'f--w' : ''}">${label}${inp}${f.hint ? html`<small class="hint">${f.hint}</small>` : ''}</label>`;
     };
-    const d = modal(html`<form class="modal__in" novalidate><h2>${title}</h2>${sub ? html`<p class="muted">${sub}</p>` : ''}<div class="grid grid--2">${fields.map(F)}</div><p class="err" role="alert"></p><div class="modal__btns">${del ? html`<button class="btn btn--bad" type="button" data-del style="margin-right:auto">삭제</button>` : ''}<button class="btn" type="button" data-close>취소</button><button class="btn btn--main">${ok}</button></div></form>`, 'modal--form');
-    const f = $('form', d);
-    f.onsubmit = e => {
-      e.preventDefault(); const o = {};
-      for (const x of fields) {
-        const el = f.elements[x.k]; let v = x.type === 'check' ? el.checked : el.value.trim();
-        if (x.type === 'num') { v = v === '' ? null : Number(v.replace(/,/g, '')); if (v != null && !Number.isFinite(v)) { $('.err', f).textContent = `${x.label}: 숫자로 입력해 주세요.`; return el.focus(); } }
-        if (x.req && (v === '' || v == null)) { $('.err', f).textContent = `${x.label}을(를) 입력해 주세요.`; return el.focus(); }
-        const m = x.check?.(v); if (m) { $('.err', f).textContent = m; return el.focus(); }
-        o[x.k] = v;
-      }
-      out = o; d.close();
+    const d = modal(html`<form class="modal__in" novalidate><h2>${title}</h2>${sub ? html`<p class="muted">${sub}</p>` : ''}<div class="grid grid--2">${fields.map(F)}</div><p class="fneed" aria-live="polite"></p><p class="err" role="alert"></p><div class="modal__btns">${del ? html`<button class="btn btn--bad" type="button" data-del style="margin-right:auto">삭제</button>` : ''}<button class="btn" type="button" data-close>취소</button><button class="btn btn--main">${ok}</button></div></form>`, 'modal--form');
+    const f = $('form', d); let tried = false;
+    const val = x => { const el = f.elements[x.k]; let v = x.type === 'check' ? el.checked : el.value.trim(); if (x.type === 'num') v = v === '' ? null : Number(v.replace(/,/g, '')); return v; };
+    const blank = v => v === '' || v == null;
+    const wrong = x => { const v = val(x); if (x.type === 'num' && v != null && !Number.isFinite(v)) return '숫자로 입력해 주세요.'; if (x.req && blank(v)) return `${x.label}${eul(x.label)} ${x.type === 'select' ? '선택' : '입력'}해 주세요.`; return x.check?.(v) || ''; };
+    // 남은 필수 항목과 지금 입력할 칸을 보여 준다. 저장을 눌러 본 뒤에는 칸마다 무엇이 부족한지 적는다
+    const reqs = fields.filter(x => x.req);
+    const guide = () => {
+      const left = reqs.filter(x => blank(val(x))), cur = fields.find(x => f.elements[x.k] === document.activeElement && x.req) || left[0];
+      $('.fneed', f).textContent = !reqs.length ? '' : left.length ? `남은 필수 항목 ${left.length}개: ${left.map(x => x.label).join(', ')}` : '필수 항목을 모두 입력했습니다';
+      $('.fneed', f).classList.toggle('good', !left.length);
+      for (const x of fields) markField(f.elements[x.k], { need: !!x.req && blank(val(x)), now: x === cur && (x !== left[0] || left.length > 0), ok: !!x.req && !blank(val(x)) && !wrong(x), msg: tried ? wrong(x) : '' });
     };
+    for (const n of ['input', 'change', 'focusin']) f.addEventListener(n, guide);
+    f.onsubmit = e => {
+      e.preventDefault(); tried = true; guide();
+      const bad = fields.filter(wrong);
+      $('.err', f).textContent = bad.length ? bad.length > 1 ? `확인할 항목이 ${bad.length}개 있습니다: ${bad.map(x => x.label).join(', ')}` : wrong(bad[0]) : '';
+      if (bad.length) return f.elements[bad[0].k].focus();
+      out = Object.fromEntries(fields.map(x => [x.k, val(x)])); d.close();
+    };
+    guide();
     const x = $('[data-del]', d); if (x) x.onclick = async () => { if (await confirmBox('삭제', '이 자료를 삭제합니다. 되돌릴 수 없습니다.', '삭제', true)) { out = 'delete'; d.close(); } };
     d.addEventListener('close', () => res(out));
   });

@@ -6,8 +6,15 @@ import { guard, confirmBox, opts, busy } from './ui.js';
 import { photoPanel } from './photos.js';
 import { attachPreview, touchPreview, openPreviewWindow } from './pvwin.js';
 import { publicLink, confirmStatus } from './vehicles.js';
+import { needs, mark as markField, goTo, eul } from './guide.js';
 
 const TABS = { basic: '기본 정보', photo: '차량 사진', cond: '상태 및 옵션', sale: '판매 설정' };
+const STEPS = Object.keys(TABS);
+// 단계마다 공개까지 채워야 하는 입력칸
+const REQ = { basic: ['model', 'trim', 'year', 'km', 'price', 'plate'], sale: ['status', 'legal.showPlate', 'legal.lien', 'legal.presentationNo', 'legal.inspectionNo', 'legal.saleType'] };
+const tick = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>');
+/* 단계 안의 묶음. no 가 있으면 순서대로, 없으면 선택 항목 */
+const grp = (no, title, req, body) => html`<section class="stg" ${no ? html`data-no="${no}"` : ''} data-req="${req || ''}"><h3>${no ? html`<i class="stg__n">${no}</i>` : ''}${title}${req ? '' : html`<em class="opt">선택</em>`}</h3>${body}</section>`;
 const OTHER = '__other', panelId = k => k === 'photo' ? 'pw-photo' : 'p-' + k;
 
 /* 입력 요소: data-k 경로로 폼 상태와 연결된다 */
@@ -22,16 +29,17 @@ export default async function (box, { id, alive }) {
   let isNew = isNewPage, savedPrice = x?.vehicle?.price; const vid = id || uid();
   const F = x ? x.vehicle : newVehicle(), P = x ? x.priv : newPrivate();
   const S = { media: x ? x.media : [], removed: [], pending: [], adding: 0 };
-  let baseRev = F.rev || 0, featured = !!x?.featured, dirty = false, saving = false, lastDraft = false, tab = 'basic';
+  let baseRev = F.rev || 0, featured = !!x?.featured, dirty = false, saving = false, lastDraft = false, tab = 'basic', tried = '';
+  const seen = new Set(isNewPage ? [] : ['cond']);
   const orig = { published: F.published, status: F.status };
-  const [dealer, home] = await Promise.all([api.dealerWithUrl(), api.getHome()]);
+  let [dealer, home] = await Promise.all([api.dealerWithUrl(), api.getHome()]);
 
   /* 입력 중 사고에 대비한 이 기기 백업(글자 입력만, 사진 제외) */
   const BK = 'editor:' + (id || 'new');
   let bk = null; try { bk = JSON.parse(localStorage.getItem(BK) || 'null'); } catch {}
   let bT; const backup = () => { clearTimeout(bT); bT = setTimeout(() => { try { localStorage.setItem(BK, JSON.stringify({ at: Date.now(), rev: baseRev, F: { ...F, createdAt: null, updatedAt: null, statusAt: null }, P })); } catch {} }, 500); };
   const clearBk = () => { clearTimeout(bT); try { localStorage.removeItem(BK); } catch {} };
-  const mark = () => { dirty = true; backup(); $('#dirty', box).hidden = false; touchPreview(); };
+  const mark = () => { dirty = true; backup(); $('#dirty', box).hidden = false; touchPreview(); guide(); };
   guard.dirty = () => (dirty || S.adding > 0) && alive() && box.isConnected;
 
   // 테슬라는 모두 전기차다. 다른 제조사만 연료를 고른다
@@ -43,7 +51,7 @@ export default async function (box, { id, alive }) {
 
   function basicTab() {
     const tesla = F.make === 'Tesla';
-    return html`<h3>차량</h3><div class="grid grid--ed">
+    return html`${grp('1-1', '차량', 'model,trim', html`<div class="grid grid--ed">
       <label class="f"><span>제조사</span><select id="make">${opts({ Tesla: 'Tesla', [OTHER]: '기타(직접 입력)' }, tesla ? 'Tesla' : OTHER)}</select></label>
       ${tesla ? '' : inp('make', '제조사 이름', F.make, { req: 1 })}
       ${tesla ? html`<label class="f"><span>모델명 <i class="req">*</i></span><select id="model">${opts({ '': '선택', ...Object.fromEntries(Object.keys(TESLA).map(m => [m, m])), [OTHER]: '기타(직접 입력)' }, modelOther ? OTHER : modelSel())}</select></label>` : ''}
@@ -52,18 +60,18 @@ export default async function (box, { id, alive }) {
       ${!known(F.model) || trimOther ? inp('trim', known(F.model) ? '등급 직접 입력' : '세부 등급', F.trim, { req: 1 }) : ''}
       ${sel('drive', '구동 방식', { '': '선택', '후륜(RWD)': '후륜(RWD)', '사륜(AWD)': '사륜(AWD)', '전륜(FWD)': '전륜(FWD)' }, F.drive)}
       ${tesla ? '' : sel('fuel', '연료 유형', ['전기', '하이브리드', '플러그인 하이브리드', '가솔린', '디젤', 'LPG', '수소', '기타'], F.fuel)}
-    </div>
-    <h3>연식과 가격</h3><div class="grid grid--ed">
+    </div>`)}
+    ${grp('1-2', '연식과 가격', 'year,km,price', html`<div class="grid grid--ed">
       ${inp('year', '연식', F.year, { t: 'int', mode: 'numeric', unit: '년', ph: '2023', req: 1 })}
       ${inp('firstReg', '최초 등록일', F.firstReg, { type: 'date' })}
       ${inp('km', '주행거리', F.km, { t: 'int', mode: 'numeric', unit: 'km', req: 1 })}
       ${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', req: 1, hint: ' ' })}
-    </div>
-    <h3>색상</h3><div class="colors">${colors('ext', '외장 색상', EXT_COLORS)}${colors('int', '내장 색상', INT_COLORS)}</div>
-    <h3>등록 정보</h3><div class="grid grid--ed">
-      <label class="f"><span>차량번호</span><input data-p="plate" value="${P.plate}" autocomplete="off"><small class="hint">관리자 전용. 고객 화면 표시는 판매 설정에서 정합니다.</small></label>
+    </div>`)}
+    ${grp('1-3', '등록 정보', 'plate', html`<div class="grid grid--ed">
+      <label class="f"><span>차량번호 <i class="req2">공개 필수</i></span><input data-p="plate" value="${P.plate}" autocomplete="off"><small class="hint">관리자 전용. 고객 화면 표시는 판매 설정에서 정합니다.</small></label>
       <label class="f"><span>차량 관리번호</span><input value="${F.stockNo || '저장할 때 자동 부여'}" disabled></label>
-    </div>`;
+    </div>`)}
+    ${grp('', '색상', '', html`<div class="colors">${colors('ext', '외장 색상', EXT_COLORS)}${colors('int', '내장 색상', INT_COLORS)}</div>`)}`;
   }
   // 색상 칩. 고객 화면에는 이름(extColor, intColor)이, 관리에는 코드(extColorCode, intColorCode)가 쓰인다
   function colors(k, label, all) {
@@ -84,39 +92,91 @@ export default async function (box, { id, alive }) {
   }
   function saleTab() {
     const l = F.legal;
-    return html`<h3>판매와 공개</h3><div class="grid">${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', hint: ' ' })}
-      <label class="f"><span>판매 상태</span><select id="status">${opts(STATUS, F.status)}</select></label></div>
-      <div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><label class="sw"><input type="checkbox" data-k="arrival" data-t="bool" ${F.arrival ? raw('checked') : ''}><i></i><span>신규 입고 표시 (등록 후 30일까지)</span></label><span id="dropBox"></span><div id="pubinfo" aria-live="polite"></div></div>
-      <h3>소개</h3><div class="grid">${area('intro', '차량 소개 문구', F.intro)}${area('dealerNote', '이 차량을 추천하는 이유 (담당 딜러)', F.dealerNote, '첫 줄은 차량 목록에도 나옵니다')}${area('publicNotes', '고객에게 공개할 특이사항', F.publicNotes)}</div>
-      <h3>구매 목적</h3><p class="muted">이 차량에 실제로 맞는 목적만 고르세요. 고객은 목적별로 차량을 찾을 수 있습니다.</p><div class="chks">${Object.entries(PURPOSES).map(([k, [n]]) => html`<label class="chk"><input type="checkbox" data-purpose="${k}" ${F.purposes.includes(k) ? raw('checked') : ''}> ${n}</label>`)}</div>
-      <h3>관련 추천 차량</h3><p class="muted">지정한 차량이 상세 화면 아래에 먼저 나오고, 나머지는 같은 모델과 비슷한 가격의 차량으로 채웁니다.</p><div id="rel"></div>
-      <h3>차량가 외 별도 비용</h3><div id="fees"></div><button class="btn" type="button" id="addfee">비용 추가</button>
-      <h3>법정 게재 정보</h3><p class="muted">인터넷 중고차 광고에 필요한 항목입니다. 고객 화면 하단 ‘차량 이력 및 판매자 정보’에 표시됩니다.</p>
+    return html`${grp('4-1', '판매 상태와 가격', 'status', html`<div class="grid">${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', hint: ' ' })}
+      <label class="f"><span>판매 상태 <i class="req2">공개 필수</i></span><select id="status">${opts(STATUS, F.status)}</select><small class="hint">공개하려면 ‘판매 가능’으로 바꿔 주세요.</small></label></div>`)}
+      ${grp('4-2', '법정 게재 정보', 'legal.showPlate,legal.lien,legal.presentationNo,legal.inspectionNo,legal.saleType', html`<p class="muted">인터넷 중고차 광고에 필요한 항목입니다. 고객 화면 하단 ‘차량 이력 및 판매자 정보’에 표시됩니다.</p>
       <label class="sw"><input type="checkbox" data-k="legal.showPlate" data-t="bool" ${l.showPlate ? raw('checked') : ''}><i></i><span>차량번호를 고객 화면에 표시 (공개 필수, 판매 완료 시 자동 중단)</span></label>
-      <div class="grid">${sel('legal.lien', '압류·저당', LIEN, l.lien)}${inp('legal.lienNote', '압류·저당 내용', l.lienNote)}${inp('legal.presentationNo', '제시신고번호', l.presentationNo)}${inp('legal.inspectionNo', '성능·상태점검기록부 번호', l.inspectionNo)}${inp('legal.inspectionUrl', '성능·상태점검기록부 링크', l.inspectionUrl, { type: 'url', ph: 'https://' })}${sel('legal.saleType', '매매 유형', SALETYPE, l.saleType)}${inp('legal.saleTypeNote', '매매 유형 참고(알선 시 소유 업체 등)', l.saleTypeNote)}</div>
-      <h3>관리자 전용</h3><div class="grid"><label class="f f--w"><span>관리자 메모</span><textarea data-p="memo" rows="4">${P.memo}</textarea><small class="hint">별도의 비공개 문서에 저장되며 고객은 접근할 수 없습니다.</small></label></div>`;
+      <div class="grid">${sel('legal.lien', html`압류·저당 <i class="req2">공개 필수</i>`, LIEN, l.lien)}${inp('legal.lienNote', '압류·저당 내용', l.lienNote)}${inp('legal.presentationNo', html`제시신고번호 <i class="req2">공개 필수</i>`, l.presentationNo)}${inp('legal.inspectionNo', html`성능·상태점검기록부 번호 <i class="req2">번호나 링크 중 하나</i>`, l.inspectionNo)}${inp('legal.inspectionUrl', '성능·상태점검기록부 링크', l.inspectionUrl, { type: 'url', ph: 'https://' })}${sel('legal.saleType', html`매매 유형 <i class="req2">공개 필수</i>`, SALETYPE, l.saleType)}${inp('legal.saleTypeNote', '매매 유형 참고(알선 시 소유 업체 등)', l.saleTypeNote)}</div>`)}
+      ${grp('', '소개', '', html`<div class="grid">${area('intro', '차량 소개 문구', F.intro)}${area('dealerNote', '이 차량을 추천하는 이유 (담당 딜러)', F.dealerNote, '첫 줄은 차량 목록에도 나옵니다')}${area('publicNotes', '고객에게 공개할 특이사항', F.publicNotes)}</div>`)}
+      ${grp('', '구매 목적', '', html`<p class="muted">이 차량에 실제로 맞는 목적만 고르세요. 고객은 목적별로 차량을 찾을 수 있습니다.</p><div class="chks">${Object.entries(PURPOSES).map(([k, [n]]) => html`<label class="chk"><input type="checkbox" data-purpose="${k}" ${F.purposes.includes(k) ? raw('checked') : ''}> ${n}</label>`)}</div>`)}
+      ${grp('', '관련 추천 차량', '', html`<p class="muted">지정한 차량이 상세 화면 아래에 먼저 나오고, 나머지는 같은 모델과 비슷한 가격의 차량으로 채웁니다.</p><div id="rel"></div>`)}
+      ${grp('', '차량가 외 별도 비용', '', html`<div id="fees"></div><button class="btn" type="button" id="addfee">비용 추가</button>`)}
+      ${grp('', '관리자 메모', '', html`<div class="grid"><label class="f f--w"><span>관리자만 보는 메모</span><textarea data-p="memo" rows="4">${P.memo}</textarea><small class="hint">별도의 비공개 문서에 저장되며 고객은 접근할 수 없습니다.</small></label></div>`)}
+      ${grp('4-3', '홈페이지 공개', 'pub', html`<div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><label class="sw"><input type="checkbox" data-k="arrival" data-t="bool" ${F.arrival ? raw('checked') : ''}><i></i><span>신규 입고 표시 (등록 후 30일까지)</span></label><span id="dropBox"></span><div id="pubinfo" aria-live="polite"></div></div>`)}`;
   }
 
   set(box, html`<div class="ph ph--ed"><div><a class="backlink" href="#/vehicles">보유 차량</a><h1 id="edt"></h1></div>
       <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><button class="btn btn--text" type="button" id="copy" hidden>링크 복사</button><button class="btn btn--pv" type="button" id="pvbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>미리보기</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
     <div id="bkbox"></div>
-    <div class="ed"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="${panelId(k)}" data-tab="${k}">${l}</button>`)}</div>
-      ${Object.keys(TABS).map(k => html`<section class="panel" role="tabpanel" id="${panelId(k)}" aria-labelledby="t-${k}">${k === 'photo' ? html`<div id="p-photo"></div><div id="p-video"></div>` : ''}</section>`)}</div></div>`);
+    <div class="ed"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="${panelId(k)}" data-tab="${k}"><i class="stp__n" aria-hidden="true"></i><span class="stp__t">${l}<small></small></span></button>`)}</div>
+      <div class="gbar" id="gbar"></div>
+      ${Object.keys(TABS).map(k => html`<section class="panel" role="tabpanel" id="${panelId(k)}" aria-labelledby="t-${k}">${k === 'photo' ? html`<div id="p-photo"></div><div id="p-video"></div>` : ''}</section>`)}<div class="ed__nav" id="ednav"></div></div></div>`);
 
   const draw = { basic: () => set($('#p-basic', box), basicTab()), photo: () => { photo.draw(); set($('#p-video', box), videoPart()); }, cond: () => set($('#p-cond', box), condTab()), sale: () => { set($('#p-sale', box), saleTab()); fees(); dropBox(); related(); pubInfo(); hint(); } };
-  const drawAll = () => { Object.values(draw).forEach(f => f()); head(); hint(); };
+  const drawAll = () => { Object.values(draw).forEach(f => f()); head(); hint(); guide(); };
   function head() {
     $('#edt', box).textContent = isNew ? '신규 차량 등록' : fullName(F);
     $('#save', box).textContent = F.stage === 'draft' ? '등록 완료' : '저장';
     $('#draft', box).hidden = F.stage !== 'draft';
     $('#copy', box).hidden = isNew;
   }
-  function showTab(t, focus) { if (t !== tab && box.isConnected && scrollY > 0) scrollTo({ top: 0, behavior: 'instant' }); tab = t; for (const k in TABS) { $('#' + panelId(k), box).hidden = k !== t; $(`#t-${k}`, box).setAttribute('aria-selected', k === t); $(`#t-${k}`, box).tabIndex = k === t ? 0 : -1; } if (t === 'sale') pubInfo(); if (focus) $(`#t-${t}`, box).focus(); }
+  /* ---------- 단계 안내: 지금 할 차례는 진하게, 아직인 단계는 희미하게 ---------- */
+  // 입력칸을 찾는다. 모델과 등급은 직접 입력 중이면 글자칸, 아니면 선택칸
+  const fieldEl = k => ({ plate: '[data-p=plate]', status: '#status', pub: '#pub', cover: S.media.length ? '#cov [data-change]' : '#drop', checked: '#chkall' })[k] || (['model', 'trim'].includes(k) ? ($(`[data-k=${k}]`, box) ? `[data-k=${k}]` : '#' + k) : `[data-k="${k}"]`);
+  const field = k => $(fieldEl(k), box);
+  const left = (t, all = problems()) => all.filter(p => p.tab === t && p.key !== 'pub');
+  function stepState() {
+    const all = problems(), done = Object.fromEntries(STEPS.map(k => [k, k === 'cond' ? seen.has('cond') && tab !== 'cond' || seen.has('cond') && !isNewPage : !left(k, all).length]));
+    return { all, done, cur: STEPS.find(k => !done[k]) };
+  }
+  function guide() {
+    if (!$('#gbar', box) || !$('#status', box)) return;
+    const { all, done, cur } = stepState(), at = STEPS.indexOf(tab), curAt = cur ? STEPS.indexOf(cur) : STEPS.length;
+    STEPS.forEach((k, i) => {
+      const b = $(`#t-${k}`, box), n = left(k, all).length, st = k === tab ? 'now' : done[k] ? 'done' : k === cur ? 'next' : 'todo';
+      b.className = `stp is-${st}`; set($('.stp__n', b), done[k] ? tick : i + 1); b.classList.toggle('has-done', done[k]);
+      $('small', b).textContent = k === 'cond' ? '선택 입력' : n ? `필수 ${n}개 남음` : '완료';
+    });
+    /* 이 단계에서 할 일 */
+    const mine = left(tab, all), reg = mine.filter(p => p.basic), pub = mine.filter(p => !p.basic), next = STEPS[at + 1], behind = cur && curAt < at ? left(cur, all) : [];
+    const say = mine.length ? html`<b>${at + 1}단계 ${TABS[tab]}</b><span>남은 필수 항목을 누르면 입력할 곳으로 이동합니다.</span>`
+      : tab === 'cond' ? html`<b>${at + 1}단계 ${TABS[tab]}</b><span>필수 항목은 없습니다. 확인한 내용만 입력하고 다음으로 넘어가세요.</span>`
+      : html`<b class="good">${at + 1}단계를 모두 입력했습니다</b><span>${next ? `다음은 ${at + 2}단계 ${TABS[next]}입니다.` : all.filter(p => p.key !== 'pub').length ? '아래에서 남은 조건을 확인해 주세요.' : F.published ? '저장하면 홈페이지에 반영됩니다.' : '공개할 준비가 되었습니다. 4-3에서 공개를 켜고 저장하세요.'}</span>`;
+    const far = all.filter(p => p.tab === 'dealer');
+    const sig = JSON.stringify([tab, mine, behind.length, tried, F.stage, F.published, done, far.length]);
+    if ($('#gbar', box).dataset.sig !== sig) {
+      $('#gbar', box).dataset.sig = sig; $('#gbar', box).className = `gbar ${mine.length ? '' : 'is-done'} ${tried === 'publish' && mine.length || tried && reg.length ? 'is-tried' : ''}`;
+      set($('#gbar', box), html`<p class="gbar__t">${say}</p>${needs(reg, '등록 완료에 필요', 'need-l--reg')}${needs(pub, '홈페이지 공개에 필요')}${tab === 'sale' ? needs(far, '딜러 정보에서 입력 (새 창)') : ''}${cur && curAt < at ? html`<p class="gbar__b"><span>${behind.length ? `${curAt + 1}단계 ${TABS[cur]}에 필수 항목 ${behind.length}개가 남아 있습니다.` : `${curAt + 1}단계 ${TABS[cur]}을 아직 확인하지 않았습니다.`}</span><button class="btn" type="button" data-step="${cur}">${curAt + 1}단계로</button></p>` : ''}`);
+      set($('#ednav', box), html`${at ? html`<button class="btn" type="button" data-step="${STEPS[at - 1]}">이전: ${TABS[STEPS[at - 1]]}</button>` : html`<span></span>`}${next ? html`<button class="btn ${mine.length ? '' : 'btn--main'}" type="button" data-step="${next}">다음: ${at + 2}단계 ${TABS[next]}</button>` : html`<button class="btn ${all.some(p => p.basic) ? '' : 'btn--main'}" type="button" data-save>${F.stage === 'draft' ? '등록 완료' : '저장'}</button>`}`);
+    }
+    /* 입력칸과 묶음. 입력하는 동안에는 지금 칸의 표시를 옮기지 않는다 */
+    const miss = new Map(all.filter(p => p.key).map(p => [p.key, p])), keys = REQ[tab] || [];
+    const focused = keys.find(k => field(k) && field(k) === document.activeElement), now = focused || keys.find(k => miss.has(k));
+    for (const t of STEPS) for (const k of REQ[t] || []) {
+      const p = miss.get(k), need = tried && p && (tried === 'publish' || p.basic);
+      markField(field(k), { need: !!p, now: t === tab && k === now && (!!p || k === focused), ok: !p, msg: need ? k === 'trim' && !F.model ? '모델을 먼저 선택해 주세요' : MISS[k] || `${p.label}${eul(p.label)} 입력해 주세요` : '' });
+    }
+    const fresh = F.stage === 'draft' || !F.published;
+    for (const t of ['basic', 'sale']) {
+      const gs = $$('#p-' + t + ' .stg', box), open = g => g.dataset.req.split(',').filter(k => k && k !== 'pub').some(k => miss.has(k)), first = gs.findIndex(open);
+      gs.forEach((g, i) => { const req = !!g.dataset.req, d = req && g.dataset.req !== 'pub' && !open(g); g.classList.toggle('is-done', d); g.classList.toggle('is-now', i === first); g.classList.toggle('is-wait', fresh && first >= 0 && i > first && !d && !$('.miss', g)); });
+    }
+  }
+  const MISS = { model: '모델을 선택해 주세요', trim: '세부 등급을 선택해 주세요', plate: '차량번호를 입력해 주세요', status: '판매 가능으로 바꿔 주세요', 'legal.showPlate': '공개하려면 켜 주세요', 'legal.lien': '압류·저당 여부를 선택해 주세요', 'legal.inspectionNo': '번호를 입력하거나 링크를 넣어 주세요', 'legal.saleType': '매매 유형을 선택해 주세요' };
+  function goNeed(key) {
+    if (key === 'dealer') { window.open('#/dealer', '_blank'); return; }
+    const p = problems().find(q => q.key === key); if (!p) return;
+    showTab(p.tab); goTo(field(key));
+  }
+  // 새 창에서 딜러 정보를 채우고 돌아오면 다시 확인한다
+  const back = async () => { if (!box.isConnected || !alive()) return removeEventListener('focus', back); if (!problems().some(p => p.tab === 'dealer')) return; try { dealer = await api.dealerWithUrl(); pubInfo(); touchPreview(); } catch (e) { console.error(e); } };
+  addEventListener('focus', back);
+  function showTab(t, focus) { if (t !== tab && box.isConnected && scrollY > 0) scrollTo({ top: 0, behavior: 'instant' }); if (t !== tab) seen.add(tab); tab = t; for (const k in TABS) { $('#' + panelId(k), box).hidden = k !== t; $(`#t-${k}`, box).setAttribute('aria-selected', k === t); $(`#t-${k}`, box).tabIndex = k === t ? 0 : -1; } if (t === 'sale') pubInfo(); guide(); if (focus) $(`#t-${t}`, box).focus(); }
   function hint() { $$('[data-k=price]', box).forEach(i => { if (i !== document.activeElement) i.value = F.price ?? ''; const w = priceWarning(F.price), h = i.closest('.f').querySelector('.hint'); h.textContent = w || (F.price ? `${num(F.price * 10000)}원` : '만원 단위로 입력합니다 (예: 3980)'); h.classList.toggle('warn', !!w); }); }
   const problems = () => publishProblems(F, dealer, S.media, P);
   function pubInfo() {
-    const el = $('#pubinfo', box); if (!el) return; const p = problems(), on = F.published;
-    set(el, p.length ? html`<p class="${on ? 'warn' : 'muted'}">공개하려면 다음 항목이 필요합니다.</p><ul class="need">${p.map(q => html`<li><button type="button" data-go="${q.tab}">${q.label}</button></li>`)}</ul>`
+    const el = $('#pubinfo', box); if (!el) return; const p = problems(), on = F.published; guide();
+    set(el, p.length ? html`<p class="${on ? 'warn' : 'muted'}">공개하려면 다음 항목이 필요합니다.</p><ul class="need">${p.map(q => html`<li><button type="button" data-need="${q.key || q.tab}">${q.tab === 'dealer' ? '딜러 정보: ' : q.tab !== 'sale' ? `${STEPS.indexOf(q.tab) + 1}단계: ` : ''}${q.label}</button></li>`)}</ul>`
       : html`<p class="good">${on ? '저장하면 고객용 홈페이지에 공개됩니다.' : '공개 조건을 모두 충족했습니다.'}</p>`);
     if (featured && !canFeature(F)) el.insertAdjacentHTML('beforeend', '<p class="muted">추천은 판매 가능하고 공개 중일 때만 HOME에 노출됩니다.</p>');
   }
@@ -146,11 +206,11 @@ export default async function (box, { id, alive }) {
     lastDraft = asDraft; fuel();
     const prevStage = F.stage;
     if (!asDraft) {
-      const p = basicProblems(F); if (p.length) { showTab(p[0].tab); toast(`필수 항목을 입력해 주세요: ${p.map(q => q.label).join(', ')}`, 'bad'); return; }
+      const p = basicProblems(F); if (p.length) { tried = 'reg'; goNeed(p[0].key); guide(); toast(`필수 항목을 입력해 주세요: ${p.map(q => q.label).join(', ')}`, 'bad'); return; }
       F.stage = 'complete';
     }
     if (asDraft && F.published) { toast('임시 저장 차량은 공개할 수 없습니다. 등록 완료로 저장해 주세요.', 'bad'); return; }
-    if (F.published) { const p = problems(); if (p.length) { F.stage = prevStage; showTab(p[0].tab === 'dealer' ? 'sale' : p[0].tab); pubInfo(); toast(`공개에 필요한 항목이 부족합니다: ${p.map(q => q.label).join(', ')}`, 'bad'); return; } }
+    if (F.published) { const p = problems(); if (p.length) { F.stage = prevStage; tried = 'publish'; if (p[0].tab === 'dealer') { showTab('sale'); goTo($('#pubinfo [data-need]', box)); } else goNeed(p[0].key); pubInfo(); toast(`공개에 필요한 항목이 부족합니다: ${p.map(q => q.label).join(', ')}`, 'bad'); return; } }
     const w = priceWarning(F.price);
     if (w && F.price !== savedPrice && !await confirmBox('가격을 확인해 주세요', `${num(F.price)}만원 (${num(F.price * 10000)}원). ${w}`, '이 가격으로 저장')) { F.stage = prevStage; return; }
     if (F.published && !orig.published && !await confirmBox('홈페이지에 공개', '저장하면 누구나 이 차량을 볼 수 있습니다. 미리보기로 확인하셨나요?', '공개하고 저장')) { F.stage = prevStage; return; }
@@ -172,8 +232,8 @@ export default async function (box, { id, alive }) {
   function applySaved(r) {
     isNew = false; baseRev = r.rev; F.stockNo = r.stockNo; S.removed = []; savedPrice = F.price; F.priceWas = r.priceWas; F.showDrop = r.showDrop; dropBox();
     S.media.forEach(m => { delete m.blobs; delete m.file; delete m.sent; m.up = ''; });
-    orig.published = F.published; orig.status = F.status; dirty = false;
-    $('#dirty', box).hidden = true; clearBk(); head();
+    orig.published = F.published; orig.status = F.status; dirty = false; tried = '';
+    $('#dirty', box).hidden = true; clearBk(); head(); guide();
   }
 
   /* ---------- 이벤트 ---------- */
@@ -204,7 +264,9 @@ export default async function (box, { id, alive }) {
   });
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) return showTab(t.dataset.tab);
-    const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.go === 'dealer') { location.hash = '#/dealer'; return; } return showTab(g.dataset.go, true); }
+    const g = e.target.closest('[data-need]'); if (g) return goNeed(g.dataset.need);
+    const st = e.target.closest('[data-step]'); if (st) return showTab(st.dataset.step, true);
+    if (e.target.closest('[data-save]')) return save(false);
     const cc = e.target.closest('[data-color]'); if (cc) return pickColor(cc.dataset.color, cc.dataset.code);
     const df = e.target.closest('[data-delfee]'); if (df) { F.fees.splice(+df.dataset.delfee, 1); fees(); mark(); }
     const dr = e.target.closest('[data-delrel]'); if (dr) { F.related = F.related.filter(i => i !== dr.dataset.delrel); related(); mark(); }
@@ -220,6 +282,8 @@ export default async function (box, { id, alive }) {
     e.preventDefault(); const list = $$('[data-color]', c.parentNode), n = list[(list.indexOf(c) + d + list.length) % list.length]; n.focus(); n.click();
     $(`[data-color=${n.dataset.color}][data-code="${n.dataset.code}"]`, box)?.focus();
   });
+  // 입력칸을 옮길 때 표시를 다시 맞춘다
+  for (const n of ['focusin', 'focusout']) box.addEventListener(n, e => { if (e.target.matches('input,select,textarea')) requestAnimationFrame(() => box.isConnected && guide()); });
   $('.tabs--ed', box).addEventListener('keydown', e => { const k = Object.keys(TABS), i = k.indexOf(tab), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); showTab(k[(i + d + k.length) % k.length], true); } });
   $('#save', box).onclick = () => save(false); $('#draft', box).onclick = () => save(true);
   $('#copy', box).onclick = async () => toast(await copyText(publicLink(vid)) ? (orig.published ? '고객용 링크를 복사했습니다' : '링크를 복사했습니다. 공개 전까지 고객은 볼 수 없습니다') : publicLink(vid));
