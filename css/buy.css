@@ -1,3 +1,4 @@
+@import url(report.css);
 /* 구매 흐름 화면(맞춤 추천, 리포트, 비용, 비교, 찾기)과 상세의 구매 영역. 모바일 기준으로 쓰고 넓은 화면에서 확장한다 */
 /* ---------- 상세: 구매 바와 상담 시트 ---------- */
 .bar__in.bf{gap:8px;padding:8px 14px}
@@ -27,15 +28,7 @@
 .val__bar i{position:absolute;top:9px;height:8px;border-radius:4px;background:#4a4e55}
 .val__bar b{position:absolute;top:3px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--good)}
 
-/* ---------- 리포트 ---------- */
-.rs{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:14px;font-weight:600;white-space:nowrap}
-.rs svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.rs--ok{color:var(--good)}.rs--check{color:var(--warn)}.rs--note{color:#ff9a9e}.rs--unknown{color:var(--muted)}
-.rsum{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);margin:8px 0}
-.rsum li{padding:10px 4px;text-align:center}
-.rsum li+li{border-left:1px solid var(--line)}
-.rsum b{display:block;font-size:22px;font-weight:600;line-height:1.2}
-.rsum span{font-size:13px;color:var(--muted)}
+/* ---------- 리포트(공통 모양은 report.css) ---------- */
 .pg--rep,.pg--for,.pg--find{max-width:860px}
 .repnote{margin:12px 0 4px;padding:12px 14px;border-left:3px solid var(--warn);background:var(--panel);font-size:14px;color:var(--muted)}
 .ritem{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -45,13 +38,6 @@
 .rsec>h2{font-size:20px;margin-bottom:10px}
 .soh b{font-size:40px;font-weight:600;letter-spacing:-.03em;margin-right:10px}
 .soh span{color:var(--muted)}
-.cdgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.cdg{margin:0;background:var(--panel);border-radius:8px;padding:8px}
-.cdg svg{display:block;width:100%}
-.cdg__car{fill:none;stroke:#6b7079;stroke-width:2.4;stroke-linejoin:round}
-.cdg__m circle{fill:#b8454b}
-.cdg__m text{fill:#fff;font-size:13px;font-weight:600}
-.cdg figcaption{text-align:center;color:var(--muted);font-size:13px}
 .marks{margin:12px 0;padding-left:22px}
 .marks li{padding:5px 0;list-style:decimal}
 .link{border:0;background:none;padding:4px;text-decoration:underline;text-underline-offset:3px}

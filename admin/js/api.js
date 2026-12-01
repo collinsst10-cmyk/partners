@@ -84,7 +84,7 @@ function derive(v, priv) {
   v.legal.plate = v.status !== 'sold' && v.legal.showPlate ? (priv.plate || '') : '';
   return v;
 }
-async function commit({ id, isNew, change, privChange, media, featuredWish }) {
+async function commit({ id, isNew, change, privChange, media, featuredWish, reason }) {
   const f = await fs(), D = (...p) => f.doc(f.db, ...p), now = f.serverTimestamp();
   return f.runTransaction(f.db, async tx => {
     const [vs, ps, fs_, ds, cs] = await Promise.all([tx.get(D('vehicles', id)), tx.get(D('vehicles', id, 'private', 'data')), tx.get(D('featuredVehicles', id)), tx.get(D('dealerProfiles', 'main')), isNew ? tx.get(D('appSettings', 'counter')) : null]);
@@ -103,6 +103,11 @@ async function commit({ id, isNew, change, privChange, media, featuredWish }) {
     if (!old || old.status !== v.status) {
       v.statusAt = now;
       tx.set(D('vehicleStatusHistory', uid(20)), { vehicleId: id, stockNo: v.stockNo, from: old?.status || null, to: v.status, at: now, by: me.uid });
+    }
+    // 가격 변경 이력: 공개 가능한 값만 차량 아래에, 이유와 담당자는 관리자 전용 기록에 남긴다
+    if (old && old.price > 0 && v.price > 0 && old.price !== v.price) {
+      tx.set(D('vehicles', id, 'priceHistory', `r${v.rev}`), { from: old.price, to: v.price, at: now });
+      tx.set(D('auditLogs', uid(20)), { kind: 'price', vehicleId: id, stockNo: v.stockNo, text: `${old.price} → ${v.price}만원`, reason: reason || '', by: me.uid, at: now });
     }
     if (isNew) v.published = false;
     tx.set(D('vehicles', id), strip(v));
@@ -146,8 +151,8 @@ export async function saveVehicle({ id, isNew, data, priv, media, removed, baseR
   return r;
 }
 // 목록에서 바로 바꾸는 값(가격, 상태, 공개, 추천)
-export function quick(id, patch, featuredWish) {
-  return commit({ id, change: v => Object.assign(v, patch), featuredWish });
+export function quick(id, patch, featuredWish, reason) {
+  return commit({ id, change: v => Object.assign(v, patch), featuredWish, reason });
 }
 export const trash = id => fs().then(f => quick(id, { deletedAt: f.serverTimestamp(), published: false }));
 export const restore = id => quick(id, { deletedAt: null, published: false });

@@ -15,7 +15,7 @@ export async function openLead(l, reload) {
   const S = LEAD_STATUS[l.type], photos = +(l.detail?.photos || 0);
   const d = modal(html`<div class="modal__in"><h2>${l.name} <span class="tag">${LEAD_TYPES[l.type]}</span></h2>
     <p><a class="link" href="tel:${l.phone}">${phone(l.phone)}</a> <span class="muted">${new Date(toMs(l.createdAt)).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}, ${srcText(l)}</span></p>
-    <dl class="lead-d">${detailText(l) ? html`<dt>내용</dt><dd>${detailText(l)}</dd>` : ''}${l.message ? html`<dt>문의</dt><dd>${l.message}</dd>` : ''}${l.origin === 'web' ? html`<dt>동의</dt><dd>개인정보 동의 (${l.consentVer})</dd>` : ''}</dl>
+    <dl class="lead-d"><dt>신청 번호</dt><dd>${l.id.slice(0, 8).toUpperCase()}</dd>${l.detail?.kind || l.detail?.topic ? html`<dt>구분</dt><dd>${[l.detail.kind, l.detail.topic].filter(Boolean).join(': ')}</dd>` : ''}${l.detail?.slotDate ? html`<dt>확정 일정</dt><dd>${l.detail.slotDate} ${l.detail.slotTime}</dd>` : ''}${[l.detail?.purpose, l.detail?.timing, l.detail?.color, l.detail?.options].some(Boolean) ? html`<dt>조건</dt><dd>${[l.detail.purpose, l.detail.timing, l.detail.color, l.detail.options].filter(Boolean).join(', ')}</dd>` : ''}${detailText(l) ? html`<dt>내용</dt><dd>${detailText(l)}</dd>` : ''}${l.message ? html`<dt>문의</dt><dd>${l.message}</dd>` : ''}${l.origin === 'web' ? html`<dt>동의</dt><dd>개인정보 동의 (${l.consentVer})</dd>` : ''}</dl>
     ${photos ? html`<div class="lead-pics">${Array.from({ length: photos }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}">`)}</div>` : ''}
     <div class="grid grid--2"><label class="f"><span>진행 상태</span><select id="st">${opts(S, l.status)}</select></label><label class="f"><span>다음 연락일</span><input type="date" id="nx" value="${l.nextAt || ''}"></label></div>
     <label class="f"><span>상담 기록</span><textarea id="nt" rows="2" placeholder="통화 내용, 다음 할 일"></textarea></label>
@@ -25,6 +25,8 @@ export async function openLead(l, reload) {
   $('#sv', d).onclick = e => busy(e.currentTarget, '저장 중', async () => {
     const s = $('#st', d).value, nt = $('#nt', d).value.trim(), nx = $('#nx', d).value;
     const note = [s !== l.status ? `상태 변경: ${S[l.status]} → ${S[s]}` : '', nt].filter(Boolean).join('\n');
+    // 취소된 예약의 시간은 다시 열어 둔다
+    if (l.type === 'visit' && s === 'lost' && l.detail?.slotDate) { const { bookLead } = await import('./suite.js'); if (await act(() => bookLead(l, null, { status: s, nextAt: nx }, note || '예약 취소'), '저장했습니다. 예약 시간이 다시 열립니다')) { d.close(); reload(); } return; }
     if (await act(() => updateLead(l.id, { status: s, nextAt: nx }, note), '저장했습니다')) { d.close(); reload(); }
   });
   $('#dl', d).onclick = async () => { if (await confirmBox('상담 삭제', `${l.name} 고객의 이 상담과 첨부 사진을 영구 삭제합니다. 되돌릴 수 없습니다.`, '영구 삭제', true) && await act(() => removeLead(l.id, photos), '삭제했습니다')) { d.close(); reload(); } };

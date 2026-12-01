@@ -2,14 +2,15 @@
 import { $, html, set, num, man } from '../../js/core/util.js';
 import { STATUS, fullName, priceWarning } from '../../js/core/model.js';
 import * as api from './api.js';
-import { loadBiz, listLeads, save, today } from './data.js';
+import { loadBiz, list, listLeads, save, today } from './data.js';
+import { saveCustomer } from './suite.js';
 import { head, empty, table, formBox, act, signed, confirmBox, go } from './kit.js';
 import { opts } from './ui.js';
 import { confirmStatus } from './vehicles.js';
 
 export default async function (box, { label, alive }) {
-  let biz, leads, f = 'open';
-  const load = async () => { [biz, leads] = await Promise.all([loadBiz(), listLeads().catch(() => [])]); };
+  let biz, leads, custs = [], f = 'open';
+  const load = async () => { [biz, leads, custs] = await Promise.all([loadBiz(), listLeads().catch(() => []), list('customers').catch(() => [])]); };
   await load();
   const reload = async () => { await load(); if (alive()) draw(); };
   const T = { open: '판매 중', need: '판매가 입력 필요', sold: '판매 완료' };
@@ -27,12 +28,13 @@ export default async function (box, { label, alive }) {
   const R = e => biz.rows.find(r => r.v.id === e.target.closest('[data-id]')?.dataset.id);
   async function saleBox(r) {
     const buyers = leads.filter(l => l.type !== 'sell');
-    const o = await formBox({ title: '판매 정보', sub: fullName(r.v), data: { salePrice: r.f.salePrice ?? r.v.price, saleDate: r.f.saleDate || today(), buyerLeadId: r.f.buyerLeadId || '', saleNote: r.f.saleNote || '' },
-      fields: [{ k: 'salePrice', label: '최종 판매가', type: 'num', unit: '만원', req: 1 }, { k: 'saleDate', label: '출고일', type: 'date', req: 1 }, { k: 'buyerLeadId', label: '구매 고객(상담)', type: 'select', first: '연결 안 함', opts: Object.fromEntries(buyers.map(l => [l.id, `${l.name} (${l.phone.slice(-4)})`])), w: 1, hint: '연결하면 유입 경로별 계약 성과에 반영되고, 상담 상태가 출고 완료로 바뀝니다.' }, { k: 'saleNote', label: '메모', type: 'area', rows: 2 }] });
+    const o = await formBox({ title: '판매 정보', sub: fullName(r.v), data: { salePrice: r.f.salePrice ?? r.v.price, saleDate: r.f.saleDate || today(), buyerLeadId: r.f.buyerLeadId || '', customerId: r.f.customerId || '', contractDate: r.f.contractDate || '', saleNote: r.f.saleNote || '' },
+      fields: [{ k: 'contractDate', label: '계약일', type: 'date' }, { k: 'customerId', label: '구매 고객', type: 'select', first: '연결 안 함', opts: Object.fromEntries(custs.map(c => [c.id, `${c.name} (${String(c.phone || '').slice(-4) || '번호 없음'})`])), hint: '연결하면 고객 단계가 출고 완료로 바뀝니다.' }, { k: 'salePrice', label: '최종 판매가', type: 'num', unit: '만원', req: 1 }, { k: 'saleDate', label: '출고일', type: 'date', req: 1 }, { k: 'buyerLeadId', label: '구매 고객(상담)', type: 'select', first: '연결 안 함', opts: Object.fromEntries(buyers.map(l => [l.id, `${l.name} (${l.phone.slice(-4)})`])), w: 1, hint: '연결하면 유입 경로별 계약 성과에 반영되고, 상담 상태가 출고 완료로 바뀝니다.' }, { k: 'saleNote', label: '메모', type: 'area', rows: 2 }] });
     if (!o) return;
     await act(async () => {
       await save('vehicleFinance', r.v.id, { ...o, name: fullName(r.v), stockNo: r.v.stockNo });
       const l = buyers.find(x => x.id === o.buyerLeadId); if (l && l.status !== 'done') await (await import('./data.js')).updateLead(l.id, { status: 'done' }, `출고: ${fullName(r.v)}`);
+      const c = custs.find(x => x.id === o.customerId); if (c && c.stage !== 'delivered') await saveCustomer(c.id, { stage: 'delivered', stageAt: Date.now() }, { text: `출고: ${fullName(r.v)} (${r.v.stockNo})`, kind: 'stage', from: c.stage, to: 'delivered' });
     }, '저장했습니다'); reload();
   }
   box.addEventListener('change', async e => {
@@ -44,10 +46,10 @@ export default async function (box, { label, alive }) {
     const t = e.target.closest('[data-f]'); if (t) { f = t.dataset.f; return draw(); }
     const a = e.target.closest('[data-a]')?.dataset.a, r = a && R(e); if (!r) return;
     if (a === 'sale') return saleBox(r);
-    const o = await formBox({ title: '판매 가격 수정', sub: fullName(r.v), data: { p: r.v.price }, fields: [{ k: 'p', label: '판매 가격', type: 'num', unit: '만원', req: 1, check: v => v > 0 ? '' : '가격을 입력해 주세요.' }] });
+    const o = await formBox({ title: '판매 가격 수정', sub: fullName(r.v), data: { p: r.v.price }, fields: [{ k: 'p', label: '판매 가격', type: 'num', unit: '만원', req: 1, check: v => v > 0 ? '' : '가격을 입력해 주세요.' }, { k: 'why', label: '변경 이유(관리자 전용)', w: 1 }] });
     if (!o) return; const w = priceWarning(o.p);
     if (w && !await confirmBox('가격을 확인해 주세요', `${num(o.p)}만원. ${w}`, '이 가격으로 저장')) return;
-    if (await act(() => api.quick(r.v.id, { price: o.p }), '가격을 수정했습니다')) reload();
+    if (await act(() => api.quick(r.v.id, { price: o.p }, undefined, o.why), '가격을 수정했습니다')) reload();
   });
   draw();
 }

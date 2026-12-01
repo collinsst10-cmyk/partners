@@ -121,7 +121,7 @@ export const LEAD_TYPES = { buy: '구매 상담', sell: '판매 상담', visit: 
 export const LEAD_STATUS = {
   buy: { new: '신규', talk: '상담 중', visit: '방문 예정', contract: '계약', done: '출고 완료', lost: '종료' },
   sell: { new: '신규', talk: '상담 중', inspect: '방문 진단', offer: '가격 제안', done: '매입 완료', lost: '종료' },
-  visit: { new: '신규', confirm: '예약 확정', done: '방문 완료', contract: '계약', lost: '취소' },
+  visit: { new: '신규', confirm: '예약 확정', done: '방문 완료', follow: '후속 상담 필요', contract: '계약', lost: '취소' },
   want: { new: '신규', talk: '상담 중', match: '매물 안내', contract: '계약', done: '출고 완료', lost: '종료' },
 };
 // 개인정보 수집·이용 동의 내용. 바꾸면 버전도 올린다

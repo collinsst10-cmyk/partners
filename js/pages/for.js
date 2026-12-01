@@ -24,6 +24,12 @@ export function proposalView(p, cars, { dealer, home, preview }) {
     ${c.tel || c.kakao || form ? html`<div class="fbar">${c.kakao ? html`<a class="btn btn--light" href="${c.kakao}" target="_blank" rel="noopener">카카오톡 상담</a>` : ''}${form ? html`<a class="btn btn--red" href="${to('contact/?type=visit' + (main ? '&v=' + main.vid : ''))}">실차 확인 예약</a>` : c.tel ? html`<a class="btn btn--red" href="${c.tel}">전화 상담</a>` : ''}</div>` : ''}`;
 }
 export default async function (root, ctx) {
+  // 관리자 미리보기: 저장 전 내용을 부모 창에서 받아 같은 화면으로 그린다
+  if (new URLSearchParams(location.search).has('preview') && window.parent !== window) {
+    addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.type === 'for-preview') set(root, proposalView(e.data.p, e.data.cars, e.data)); });
+    document.addEventListener('click', e => { if (e.target.closest('a[href],button')) e.preventDefault(); }, true);
+    return parent.postMessage({ type: 'for-ready' }, location.origin);
+  }
   const id = new URLSearchParams(location.search).get('p') || '';
   const miss = () => set(root, html`<section class="pg"><div class="empty"><b>추천 페이지를 볼 수 없습니다</b>공개가 끝났거나 주소가 올바르지 않습니다.<br><a class="btn btn--light" href="${to('cars/')}">판매 중인 차량 보기</a></div></section>`);
   if (!configured || !/^[a-z0-9]{12,40}$/.test(id)) return miss();
