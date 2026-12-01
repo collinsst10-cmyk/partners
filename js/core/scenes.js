@@ -1,12 +1,13 @@
 // HOME 장면 전환. 영역마다 한 화면을 쓰고, 스크롤하면 메시지와 차량이 제자리에서 다음 장면으로 변한다.
 // 모션 감소 설정이거나 화면이 너무 낮으면 쓰지 않고 일반 스크롤로 보여준다.
 import { $, $$ } from './util.js';
+import { fitRig } from './fit.js';
 
 const LABEL = { top: '처음', inventory: '판매 차량', dealer: '대표 소개', battery: '차량 점검', youtube: '영상', reviews: '후기', find: '조건 찾기', finance: '할부', sell: '내 차 판매', select: '대표 매물', arrival: '신규 입고', lineup: '모델', poster: '브랜드' };
 // 장면별 차량의 자세: x(화면 너비 %), y(화면 높이 %), s(배율), o(밝기), l(헤드라이트)
 const POSE = {
-  top: [0, 0, 1, 1, 1], inventory: [0, 16, .8, .1, .5], dealer: [22, 2, 1.7, .26, .5], battery: [25, -4, 2.5, .2, 1], youtube: [0, 22, 1.15, .13, 1],
-  reviews: [24, 8, 1.5, .18, .7], find: [0, 12, 1.1, .34, 1], finance: [-22, 10, 1.5, .16, .6], sell: [0, 14, 1.25, .24, 1],
+  top: [0, 0, 1, 1, 1], inventory: [0, 16, .8, .08, .5], dealer: [24, 2, 1.7, .15, .5], battery: [25, -4, 2.5, .11, 1], youtube: [0, 22, 1.15, .1, 1],
+  reviews: [24, 8, 1.5, .13, .7], find: [0, 24, 1.1, .15, 1], finance: [-22, 10, 1.5, .08, .6], sell: [0, 18, 1.25, .1, 1],
 };
 const REST = [0, 14, 1, .1, .4];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), span = (a, b, t) => ease(clamp((t - a) / (b - a)));
@@ -26,7 +27,7 @@ export function startScenes() {
     if (!ok()) return stop();
     // 장면 표시를 먼저 붙여야 켜는 순간 엉뚱한 곳(하단 정보)으로 맞춰지지 않는다
     const els = [hero, ...$$('#secs > [data-sec]').filter(e => !e.hidden)]; els.forEach(e => e.classList.add('sc'));
-    root.classList.add('scenes'); vh = innerHeight; vw = innerWidth;
+    root.classList.add('scenes'); vh = innerHeight; vw = innerWidth; fitRig();
     layer.textContent = '';
     S = els.map(el => {
       const id = el.id || el.dataset.sec, src = el === hero ? [$('.hero__copy', el)] : el.dataset.sec === 'poster' ? [] : [$('.eyebrow', el), $('h2', el)].filter(Boolean);
@@ -89,7 +90,7 @@ export function startScenes() {
     });
     if (W > 0) for (let k = 0; k < 5; k++) P[k] /= W;
     if (vw < 981 && S[best].id === 'battery') P[0] *= 1 + mix;
-    const flash = clamp((1 - mix) * 2) * .22, h = clamp(S[0].r.bottom / vh);
+    const flash = clamp((1 - mix) * 2) * .14, h = clamp(S[0].r.bottom / vh);
     rig.style.transform = `translate(-50%,0) translate3d(${(P[0] * vw / 100).toFixed(1)}px,${(P[1] * vh / 100).toFixed(1)}px,0) scale(${P[2].toFixed(4)})`;
     rig.style.opacity = clamp(P[3] + flash).toFixed(3);
     root.style.setProperty('--lamp', P[4].toFixed(3)); root.style.setProperty('--h', span(.2, 1, h).toFixed(3));
