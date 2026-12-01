@@ -8,11 +8,11 @@ import { listing, trimOf, genOf, modelOf } from '../functions/lib/normalize.js';
 import { stats, peers, confidence, buyCalc, compete, gapOf, diff } from '../admin/js/mkcalc.js';
 let n = 0, bad = 0; const t = async (name, fn) => { try { await fn(); n++; console.log('  통과', name); } catch (e) { bad++; console.log('  실패', name, e.message); } };
 const KEY = 'test_key_SECRET_0001', ME = { uid: 'a', email: 'admin@partners.test' };
-const car = (i, o = {}) => ({ Id: String(38000000 + i), Manufacturer: '테슬라', Model: '모델 Y', Badge: 'Long Range AWD', Price: 4000 + i, Year: 202303, Mileage: 30000, OfficeCityState: '경기', ...o });
-function make({ total = 1016, handler } = {}) {
+const car = (i, o = {}) => ({ Id: String(38000000 + i), Manufacturer: '테슬라', Model: '모델 Y', Badge: 'Long Range AWD', Price: 4000 + i, Year: 202303, Mileage: 30000, SellType: '일반', OfficeCityState: '경기', ...o });
+function make({ total = 1016, size = 500, handler } = {}) {
   let T = Date.UTC(2026, 11, 2, 5), calls = []; const store = memoryStore(), secrets = memorySecrets();
   const fetch = async (u, o) => {
-    calls.push({ u: String(u), h: o.headers }); const p = u.searchParams, page = +p.get('page'), count = +p.get('count');
+    calls.push({ u: String(u), h: o.headers }); const p = u.searchParams, page = +p.get('page'), count = Math.min(size, +p.get('count'));
     const r = handler?.(calls.length, page, count); if (r instanceof Error) throw r; if (r) return r;
     const from = page * count, items = Array.from({ length: Math.max(0, Math.min(count, total - from)) }, (_, i) => car(from + i));
     return new Response(JSON.stringify({ total, page, count: items.length, results: items }), { headers: { 'x-ratelimit-limit': '100', 'x-ratelimit-remaining': String(100 - calls.length) } });
@@ -40,6 +40,11 @@ await t('조회 결과는 데이터베이스에 저장하지 않음', async () =
 await t('페이지가 밀려 겹친 매물은 한 번만', async () => { const m = await ready({ total: 600, handler: (c, page) => page === 1 ? res(200, { total: 600, page, results: Array.from({ length: 100 }, (_, i) => car(i)) }) : null }); assert.equal((await m.run('refresh', {})).items.length, 500); });
 await t('오류가 나도 앞선 결과를 지우지 않고 기록', async () => { let f = false; const m = await ready({ handler: () => f ? res(500) : null }); await m.run('refresh', {}); f = true; await m.run('test', {}).catch(() => {}); assert.equal((await m.run('get', {})).items.length, 1016); const e = (await m.run('status')).providers[0].errors; assert.equal(e.length, 1); assert.equal(e[0].code, 'upstream'); });
 
+await t('업체가 50대씩만 줘도 전부 조회(1,114대 23회)', async () => { const m = await ready({ total: 1114, size: 50 }); const r = await m.run('refresh', {}); assert.equal(r.items.length, 1114); assert.equal(r.calls, 23); assert.equal(r.complete, true); assert.equal((await m.run('status')).providers[0].perRefresh, 23); });
+await t('일부만 확보하면 완전하지 않음으로 표시', async () => { const m = await ready({ total: 1114, size: 50, handler: (c, page) => page >= 3 ? res(200, { total: 1114, page, results: [] }) : null }); const r = await m.run('refresh', {}); assert.equal(r.items.length, 150); assert.equal(r.complete, false); });
+await t('중간에 실패하면 받은 페이지부터 이어서 조회', async () => { let f = true; const m = await ready({ total: 500, size: 50, handler: (c, page) => f && page === 6 ? res(500) : null }); await code(m.run('refresh', {}), 'upstream'); f = false; const r = await m.run('refresh', {}); assert.equal(r.items.length, 500); assert.equal(m.calls.length, 11); });
+await t('진단은 원문과 키 없이 1회', async () => { const m = await ready(); const r = await m.run('probe', { page: 0 }); assert.equal(r.len, 50); assert.equal(m.calls.length, 1); assert.ok(!JSON.stringify(r).includes(KEY)); });
+
 console.log('[오류 처리]');
 for (const [s, c] of [[401, 'bad-key'], [403, 'bad-key'], [429, 'rate-limited'], [400, 'upstream'], [502, 'upstream']]) await t(`${s} → ${c}`, async () => { const m = await ready({ handler: () => res(s, { error: KEY }) }); await code(m.run('refresh', {}), c); assert.equal(m.calls.length, 1); assert.ok(!JSON.stringify(await m.run('status')).includes(KEY)); });
 await t('503은 한 번만 다시 시도', async () => { const m = await ready({ handler: () => res(503) }); await code(m.run('refresh', {}), 'upstream'); assert.equal(m.calls.length, 2); });
@@ -59,10 +64,10 @@ await t('남은 호출로 끝까지 못 받으면 1회만 쓰고 중단', async 
 await t('70·90·100% 구분', async () => { const m = await ready({ handler: () => res(500) }); await m.run('setCap', { day: 10 }); const L = []; for (let i = 0; i < 10; i++) { await m.run('test', {}).catch(() => {}); L.push((await m.run('status')).providers[0].quota.day.level); } assert.deepEqual(L, [0, 0, 0, 0, 0, 0, 70, 70, 90, 100]); });
 
 console.log('[정규화]');
-await t('모델·등급·세대', () => { assert.equal(modelOf('모델 3'), 'Model 3'); assert.equal(modelOf('Model Y'), 'Model Y'); assert.equal(modelOf('사이버트럭'), 'Cybertruck'); assert.equal(trimOf('Performance AWD'), 'Performance'); assert.equal(trimOf('롱 레인지 AWD'), 'Long Range AWD'); assert.equal(trimOf('Standard Range Plus RWD'), 'Standard Range Plus'); assert.equal(trimOf('RWD'), 'RWD'); assert.equal(trimOf('100D'), '100D'); assert.equal(trimOf('P100D'), 'P100D'); assert.equal(trimOf('Plaid'), 'Plaid'); assert.equal(trimOf('기본형'), null); assert.equal(genOf('모델 3 하이랜드'), '하이랜드'); assert.equal(genOf('모델 Y'), null); });
+await t('모델·등급·세대', () => { assert.equal(modelOf('모델 3'), 'Model 3'); assert.equal(modelOf('Model Y'), 'Model Y'); assert.equal(modelOf('사이버트럭'), 'Cybertruck'); assert.equal(trimOf('Performance AWD'), 'Performance'); assert.equal(trimOf('롱 레인지 AWD'), 'Long Range AWD'); assert.equal(trimOf('Standard Range Plus RWD'), 'Standard Range Plus'); assert.equal(trimOf('RWD'), 'RWD'); assert.equal(trimOf('100D'), '100D'); assert.equal(trimOf('P100D'), 'P100D'); assert.equal(trimOf('Plaid'), 'Plaid'); assert.equal(trimOf('기본형'), null); assert.equal(trimOf('프리미엄 RWD'), 'Premium RWD'); assert.equal(trimOf('프리미엄 롱 레인지 AWD'), 'Premium Long Range AWD'); assert.equal(trimOf('L AWD'), 'L AWD'); assert.equal(trimOf('스탠다드 RWD'), 'Standard RWD'); assert.equal(trimOf('스탠다드 레인지 RWD'), 'Standard Range'); assert.equal(listing({ id: 1, price: 4000, sellType: '리스' }).deal, 'lease'); assert.equal(listing({ id: 1, price: 4000, sellType: '일반' }).deal, null); assert.equal(genOf('모델 3 하이랜드'), '하이랜드'); assert.equal(genOf('모델 Y'), null); });
 await t('없는 값은 추정하지 않음', () => { const x = listing({ provider: 'p', id: 1, model: '모델 3', yearMonth: 202405, price: 4000 }); assert.equal(x.gen, null); assert.equal(x.trim, null); assert.equal(x.km, null); assert.equal(x.listedAt, null); assert.equal(x.year, 2024); assert.equal(x.month, 5); });
 await t('상담가 표시용 가격 구분', () => { for (const p of [0, 9999, 99999, 100]) assert.equal(listing({ id: 1, price: p }).priceOdd, true); assert.equal(listing({ id: 1, price: 4390 }).priceOdd, false); });
-await t('가격 인하 값은 객체와 문자열 모두 처리', () => { for (const d of [{ previousPrice: 4500, droppedAt: '2026-11-30' }, JSON.stringify({ previousPrice: 4500, droppedAt: '2026-11-30' })]) { const x = encarapi.parse({ total: 1, results: [car(1, { priceDrop: d })] }).items[0]; assert.equal(x.prevPrice, 4500); assert.equal(x.dropAt, '2026-11-30'); } assert.equal(encarapi.parse({ total: 1, results: [car(1, { priceDrop: 'yes' })] }).items[0].prevPrice, null); });
+await t('가격 인하 값은 객체와 문자열 모두 처리', () => { for (const d of [{ previousPrice: 4500, droppedAt: '2026-11-29T20:00:00.000Z' }, JSON.stringify({ previousPrice: 4500, droppedAt: '2026-11-30' })]) { const x = encarapi.parse({ total: 1, results: [car(1, { priceDrop: d })] }).items[0]; assert.equal(x.prevPrice, 4500); assert.equal(x.dropAt, '2026-11-30'); } assert.equal(encarapi.parse({ total: 1, results: [car(1, { priceDrop: 'yes' })] }).items[0].prevPrice, null); });
 await t('이상한 매물 번호로 링크를 만들지 않음', () => { assert.equal(encarapi.parse({ total: 1, results: [car(1, { Id: '"><script>' })] }).items[0].url, null); });
 
 console.log('[분석]');

@@ -10,7 +10,7 @@ export const AUTO_STEPS = [30, 60, 120, 240, 360, 720, 1440];
 
 export function createService({ store, secrets, fetch, test = false, baseUrl = null, now = Date.now, timeout = 20000 }) {
   // 조회 결과는 서버 메모리에 짧게만 두고 데이터베이스에 저장하지 않는다(저장 허용이 확인되지 않음)
-  const cache = new Map(), running = new Map();
+  const cache = new Map(), running = new Map(), parts = new Map();
   const pick = id => { const p = provider(id || DEFAULT); if (!p) throw new MarketError('bad-request', '없는 제공업체입니다.'); if (p.status !== 'ready') throw new MarketError('not-ready', '아직 연동하지 않은 제공업체입니다.'); return p; };
   const keyOf = async p => { const k = await secrets.get(p.id); if (!k) throw new MarketError('no-key', 'API 키를 먼저 등록해 주세요.'); return k; };
   const mark = (p, fn) => store.updateConfig(c => { c.p ??= {}; c.p[p.id] ??= {}; fn(c.p[p.id], c); return c; });
@@ -34,24 +34,31 @@ export function createService({ store, secrets, fetch, test = false, baseUrl = n
     try { return await r.json(); } catch { throw new MarketError('format', '응답을 읽을 수 없습니다.'); }
   }
   const fresh = p => { const c = cache.get(p.id); return c && now() - c.at < p.policy.cacheMinutes * 6e4 ? c : null; };
-  const out = (p, c, cached) => ({ provider: p.id, providerName: p.name, source: p.source, test, at: c.at, total: c.total, calls: c.calls, items: c.items, cached, until: c.at + p.policy.cacheMinutes * 6e4 });
+  const out = (p, c, cached) => ({ complete: c.complete, provider: p.id, providerName: p.name, source: p.source, test, at: c.at, total: c.total, calls: c.calls, items: c.items, cached, until: c.at + p.policy.cacheMinutes * 6e4 });
 
   async function load(p) {
-    const key = await keyOf(p); let items = [], total = 0, calls = 0, pages = 1;
+    const key = await keyOf(p); let calls = 0;
+    // 중간에 실패하면 받은 페이지를 잠시 두었다가 이어서 받는다(호출 절약)
+    let w = parts.get(p.id); if (!w || now() - w.at > p.policy.cacheMinutes * 6e4) parts.set(p.id, w = { at: now(), pages: [], total: 0, size: 0 });
     try {
-      for (let i = 0; i < pages; i++) {
-        const r = p.parse(await call(p, key, i)); calls++; items.push(...r.items); total = r.total;
-        pages = Math.ceil(total / p.pageSize);
-        if (pages > p.maxPages) throw new MarketError('format', `매물 수(${total})가 예상보다 많아 조회를 멈췄습니다.`);
-        if (i === 0 && pages > 1) { // 끝까지 받을 수 없으면 시작하지 않는다
-          const q = Q.view(p, await store.quota(p.id), now());
-          if (Math.min(q.day.left, q.month.left) < pages - 1) throw new MarketError('quota', `전체 조회에 ${pages}회가 필요하지만 남은 호출이 부족합니다.`);
+      for (let i = w.pages.length, pages = w.size ? Math.ceil(w.total / w.size) : 1; i < pages; i++) {
+        const r = p.parse(await call(p, key, i)); calls++;
+        if (!r.len) break; // 더 줄 것이 없다
+        w.pages.push(r.items); w.total = r.total;
+        if (i === 0) {
+          w.size = r.len; pages = Math.ceil(w.total / w.size);
+          if (pages > p.maxPages) throw new MarketError('format', `매물 수(${w.total})가 예상보다 많아 조회를 멈췄습니다.`);
+          if (pages > 1) { // 끝까지 받을 수 없으면 더 쓰지 않는다
+            const q = Q.view(p, await store.quota(p.id), now());
+            if (Math.min(q.day.left, q.month.left) < pages - 1) { parts.delete(p.id); throw new MarketError('quota', `전체 조회에 ${pages}회가 필요하지만 남은 호출이 부족합니다.`); }
+          }
         }
       }
     } catch (e) { await fail(p, e, 'refresh'); throw e; }
-    const c = { at: now(), total, calls, items: dedupe(items) };
+    parts.delete(p.id);
+    const items = dedupe(w.pages.flat()), c = { at: now(), total: w.total, calls, items, complete: items.length >= w.total * .97 };
     cache.set(p.id, c);
-    await mark(p, s => { s.lastOk = s.lastData = c.at; s.total = total; s.got = c.items.length; s.pages = calls; });
+    await mark(p, s => { s.lastOk = s.lastData = c.at; s.total = w.total; s.got = items.length; s.size = w.size; s.pages = w.pages.length; });
     return c;
   }
 
@@ -65,7 +72,7 @@ export function createService({ store, secrets, fetch, test = false, baseUrl = n
         const quota = Q.view(p, await store.quota(p.id), now());
         return { id: p.id, name: p.name, status: p.status, docs: p.docs, source: p.source, policy: p.policy, provides: p.provides, pageSize: p.pageSize, quota, hasKey, secretError,
           key: hasKey ? s.key || null : null, lastOk: s.lastOk || null, lastData: s.lastData || null, lastFail: s.lastFail || null, total: s.total ?? null, errors: s.errors || [], shape: s.shape || null,
-          perRefresh: s.total != null ? Math.max(1, Math.ceil(s.total / p.pageSize)) : null, state: !hasKey ? 'none' : (s.lastFail || 0) > (s.lastOk || 0) ? 'fail' : s.lastOk ? 'ok' : 'untested' };
+          perRefresh: s.pages || Math.max(1, Math.ceil((s.total ?? 1100) / (s.size || p.pageSize))), state: !hasKey ? 'none' : (s.lastFail || 0) > (s.lastOk || 0) ? 'fail' : s.lastOk ? 'ok' : 'untested' };
       }));
       return { test, now: now(), active: c.active || DEFAULT, providers: list, autoSteps: AUTO_STEPS, auto: { on: false } };
     },
@@ -73,7 +80,7 @@ export function createService({ store, secrets, fetch, test = false, baseUrl = n
     async setKey({ provider: id, key }, me) {
       const p = pick(id), k = typeof key === 'string' ? key.trim() : '';
       if (!KEY.test(k)) throw new MarketError('bad-request', 'API 키 형식을 확인해 주세요.');
-      await secrets.set(p.id, k); cache.delete(p.id);
+      await secrets.set(p.id, k); cache.delete(p.id); parts.delete(p.id);
       await mark(p, s => { s.key = { at: now(), by: me.email }; delete s.lastOk; delete s.lastFail; delete s.shape; });
       return {};
     },
@@ -92,6 +99,11 @@ export function createService({ store, secrets, fetch, test = false, baseUrl = n
         await mark(p, s => { s.lastOk = now(); s.total = r.total; s.shape = { at: now(), fields: shape, missing: res.missing }; });
         return res;
       } catch (e) { await fail(p, e, 'test'); throw e; }
+    },
+    // 응답 진단: 한 페이지를 받아 개수와 값의 종류만 돌려준다(원문과 키는 돌려주지 않음)
+    async probe({ provider: id, page, count }) {
+      const p = pick(id), key = await keyOf(p), pg = Number.isInteger(page) && page >= 0 && page < 200 ? page : 0, ct = Number.isInteger(count) && count >= 1 && count <= p.pageSize ? count : p.pageSize;
+      try { return p.inspect(await call(p, key, pg, ct)); } catch (e) { await fail(p, e, 'probe'); throw e; }
     },
     // 화면을 열 때: 보관 중인 결과만 돌려주고 외부 호출은 하지 않는다
     async get({ provider: id }) { const p = pick(id || (await store.config()).active), c = fresh(p); return c ? out(p, c, true) : { provider: p.id, empty: true }; },
