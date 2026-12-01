@@ -43,19 +43,49 @@ export const busy = async (btn, label, fn) => { const t = btn.innerHTML; btn.dis
 export const guard = { dirty: null };
 addEventListener('beforeunload', e => { if (guard.dirty?.()) { e.preventDefault(); e.returnValue = ''; } });
 
-/* 고객용 미리보기: 실제 상세 페이지를 그대로 띄우고 값을 넘긴다 */
-export function previewFrame(box, getData, mode = 'phone') {
-  set(box, html`<div class="pv pv--${mode}"><iframe title="고객 화면 미리보기" src="../car/?preview=1"></iframe></div>`);
-  const fr = $('iframe', box); let ready = false, T;
+/* 고객용 미리보기: 실제 고객 화면을 PC와 모바일 크기의 창 안에 그대로 띄운다 */
+const DEVICES = { pc: { label: 'PC 화면', w: 1440 }, phone: { label: '모바일 화면', w: 390 } };
+const PV_KEY = 'partners-pv';
+// 마지막에 고른 화면을 이 기기에서 기억한다. 처음에는 지금 쓰는 기기에 맞춘다
+const savedMode = () => { let m; try { m = localStorage.getItem(PV_KEY); } catch {} return DEVICES[m] ? m : matchMedia('(max-width:860px)').matches ? 'phone' : 'pc'; };
+export const deviceSeg = () => html`<div class="seg seg--dv" role="group" aria-label="미리보기 화면">${Object.entries(DEVICES).map(([m, d]) => html`<button type="button" data-m="${m}" aria-pressed="false">${d.label}</button>`)}</div>`;
+// fill: PC 화면을 남는 높이만큼 길게 보여준다(좁은 자리용)
+export function deviceFrame(box, seg, src, { mode, fill = false } = {}) {
+  set(box, html`<div class="pv"><p class="pv__cap" aria-live="polite"></p><div class="pv__stage"><div class="dv"><iframe title="고객 화면 미리보기" src="${src}"></iframe></div></div></div>`);
+  const stage = $('.pv__stage', box), dv = $('.dv', box), fr = $('iframe', box), cap = $('.pv__cap', box);
+  let m = mode || savedMode();
+  // 실제 휴대폰처럼 모바일 화면에서는 스크롤 막대가 너비를 차지하지 않게 한다
+  const bars = () => { try { fr.contentDocument.documentElement.style.scrollbarWidth = m === 'phone' ? 'none' : ''; } catch {} };
+  const fit = () => {
+    const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
+    // 휴대폰에서 모바일 화면을 볼 때는 기기 테두리 없이 화면을 가득 채운다
+    const bare = m === 'phone' && W <= 480 && matchMedia('(max-width:860px)').matches;
+    const b = bare ? 0 : m === 'phone' ? 9 : 1, cw = W - b * 2, ch = H - b * 2;
+    const w = bare ? cw : DEVICES[m].w, k0 = Math.min(1, cw / w);
+    const [lo, hi] = bare ? [ch, ch] : m === 'phone' ? [640, 844] : [700, fill ? 2400 : 1000];
+    const h = Math.round(Math.min(hi, Math.max(lo, ch / k0))), k = Math.min(k0, ch / h);
+    dv.className = `dv dv--${m}${bare ? ' dv--bare' : ''}`;
+    dv.style.cssText = `width:${w * k + b * 2}px;height:${h * k + b * 2}px`;
+    fr.style.cssText = `width:${w}px;height:${h}px;transform:scale(${k})`;
+    cap.textContent = `${DEVICES[m].label}, 너비 ${w}px 기준${k < .995 ? `, ${Math.round(k * 100)}% 크기로 표시` : ''}`;
+    bars();
+  };
+  const pick = x => { m = x; $$('[data-m]', seg).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); fit(); };
+  $$('[data-m]', seg).forEach(b => { b.onclick = () => { if (!mode) try { localStorage.setItem(PV_KEY, b.dataset.m); } catch {} pick(b.dataset.m); }; });
+  fr.addEventListener('load', bars);
+  new ResizeObserver(fit).observe(stage);
+  pick(m);
+  return fr;
+}
+// 차량 상세: 저장하지 않은 값을 넘겨 그린다
+export function previewFrame(box, seg, getData, opt) {
+  const fr = deviceFrame(box, seg, '../car/?preview=1', opt); let ready = false, T;
   const push = async () => { if (!ready || !fr.isConnected) return; const d = await getData(); fr.contentWindow.postMessage({ type: 'partners-preview', ...JSON.parse(JSON.stringify(d)) }, location.origin); };
   const onMsg = e => { if (!fr.isConnected) return removeEventListener('message', onMsg); if (e.source === fr.contentWindow && e.origin === location.origin && e.data?.type === 'partners-preview-ready') { ready = true; push(); } };
   addEventListener('message', onMsg);
-  const fit = () => { const pv = $('.pv', box); if (pv.classList.contains('pv--pc')) { const k = Math.min(1, pv.clientWidth / 1280); fr.style.transform = `scale(${k})`; fr.style.height = `${pv.clientHeight / k}px`; } else fr.style.cssText = ''; };
-  new ResizeObserver(fit).observe($('.pv', box));
-  return { update: () => { clearTimeout(T); T = setTimeout(push, 200); }, mode: m => { $('.pv', box).className = `pv pv--${m}`; fit(); } };
+  return { update: () => { clearTimeout(T); T = setTimeout(push, 200); } };
 }
 export function openPreview(title, getData) {
-  const d = modal(html`<div class="pvm__top"><h2>${title}</h2><div class="seg" role="group" aria-label="미리보기 화면"><button type="button" data-m="phone" aria-pressed="true">스마트폰</button><button type="button" data-m="pc" aria-pressed="false">PC</button></div><button class="icon" type="button" data-close aria-label="닫기">✕</button></div><div class="pvm__body"></div>`, 'pvm');
-  const p = previewFrame($('.pvm__body', d), getData);
-  $$('[data-m]', d).forEach(b => b.onclick = () => { $$('[data-m]', d).forEach(x => x.setAttribute('aria-pressed', x === b)); p.mode(b.dataset.m); });
+  const d = modal(html`<div class="pvm__top"><h2>${title}</h2>${deviceSeg()}<button class="icon" type="button" data-close aria-label="닫기">✕</button></div><div class="pvm__body"></div>`, 'pvm');
+  previewFrame($('.pvm__body', d), $('.seg', d), getData);
 }

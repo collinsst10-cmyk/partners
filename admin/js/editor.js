@@ -3,7 +3,7 @@ import { newVehicle, newPrivate, STATUS, TESLA, PHOTO_CATS, HISTORY, HV, HW, AP,
 import { mediaPath } from '../../js/core/firebase.js';
 import * as api from './api.js';
 import { sizesFrom, localUrls, decode, draw as drawTo } from './image.js';
-import { guard, modal, confirmBox, sortable, hydrate, opts, busy, previewFrame, openPreview } from './ui.js';
+import { guard, modal, confirmBox, sortable, hydrate, opts, busy, previewFrame, openPreview, deviceSeg } from './ui.js';
 import { publicLink, confirmStatus } from './vehicles.js';
 
 const TABS = { basic: '기본 정보', photo: '차량 사진', cond: '상태 및 옵션', sale: '판매 설정' };
@@ -85,11 +85,11 @@ export default async function (box, { id, alive }) {
   }
 
   set(box, html`<div class="ph ph--ed"><div><a class="backlink" href="#/vehicles">보유 차량</a><h1 id="edt"></h1></div>
-      <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><button class="btn" type="button" id="pvbtn">모바일 미리보기</button><button class="btn" type="button" id="copy" hidden>링크 복사</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
+      <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><button class="btn" type="button" id="pvbtn">크게 미리보기</button><button class="btn" type="button" id="copy" hidden>링크 복사</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
     <div id="bkbox"></div>
     <div class="ed"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`)}</div>
       ${Object.keys(TABS).map(k => html`<section class="panel" role="tabpanel" id="p-${k}" aria-labelledby="t-${k}"></section>`)}</div>
-      <aside class="ed__pv"><div class="seg" role="group" aria-label="미리보기 화면"><button type="button" data-m="phone" aria-pressed="true">스마트폰</button><button type="button" data-m="pc" aria-pressed="false">PC</button></div><div id="pv"></div></aside></div>`);
+      <aside class="ed__pv">${deviceSeg()}<div id="pv"></div></aside></div>`);
 
   const draw = { basic: () => set($('#p-basic', box), basicTab()), photo: () => { set($('#p-photo', box), photoTab()); bindPhotos(); }, cond: () => set($('#p-cond', box), condTab()), sale: () => { set($('#p-sale', box), saleTab()); fees(); pubInfo(); hint(); } };
   const drawAll = () => { Object.values(draw).forEach(f => f()); head(); hint(); };
@@ -259,5 +259,5 @@ export default async function (box, { id, alive }) {
   }
   drawAll(); showTab('basic');
   // PC에서는 옆에 미리보기를 함께 띄운다
-  if (matchMedia('(min-width:1320px)').matches) setTimeout(() => { if (!alive()) return; pv = previewFrame($('#pv', box), pvData); $$('.ed__pv [data-m]', box).forEach(b => b.onclick = () => { $$('.ed__pv [data-m]', box).forEach(z => z.setAttribute('aria-pressed', z === b)); pv.mode(b.dataset.m); }); }, 50);
+  if (matchMedia('(min-width:1320px)').matches) setTimeout(() => { if (!alive()) return; pv = previewFrame($('#pv', box), $('.ed__pv .seg', box), pvData, { mode: 'phone', fill: true }); }, 50);
 }
