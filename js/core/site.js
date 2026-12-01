@@ -62,15 +62,16 @@ function drawFoot(h, d) {
 export async function adminBar() {
   if (!configured || window.parent !== window || !adminHint()) return;
   try {
-    const admin = await import('../../admin/js/api.js');
+    const [admin, device] = await Promise.all([import('../../admin/js/api.js'), import('./device-view.js')]);
     admin.watchUser(u => {
-      $('.adminbar')?.remove(); document.body.classList.remove('has-adminbar');
+      $('.adminbar')?.remove(); document.body.classList.remove('has-adminbar'); device.closeMobile();
       if (!u || u.denied || u.error) return;
       // 고객 화면을 보는 동안에는 HOME에서 관리자 화면으로 자동 이동하지 않는다
       try { sessionStorage.setItem('partners-view', 'customer'); } catch {}
       const el = document.createElement('div'); el.className = 'adminbar';
       set(el, html`<span>관리자로 보는 중</span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${to('admin/')}">관리용</a></div>`);
       document.body.prepend(el); document.body.classList.add('has-adminbar');
+      device.deviceSwitch(el);
     });
   } catch (e) { console.error(e); }
 }
