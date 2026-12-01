@@ -149,7 +149,7 @@ console.log('\n[전환]');
 const before = (await rows('events')).length;
 await A.evaluate(() => document.querySelector('.hd .mode a').click()); await A.waitForSelector('.adminbar', { timeout: 10000 }); ck('고객용 → 실제 홈페이지와 전환 바', /view=customer/.test(A.url()) && await A.$eval('.adminbar [aria-current]', e => e.textContent) === '고객용'); await shot(A, 'p9-customer');
 await go(A, '/cars/'); await A.waitForSelector('.adminbar'); await go(A, '/car/?id=testcar00000'); await A.waitForSelector('.adminbar'); ck('모든 고객 화면에 전환 바', true); await go(A, '/'); await wait(600); ck('고객 화면을 보는 동안 HOME 유지', !/admin/.test(A.url()), A.url());
-ck('관리자 접속은 통계에서 제외', (await rows('events')).length === before); await A.evaluate(() => document.querySelector('.adminbar a:last-child').click()); await A.waitForSelector('.kpi', { timeout: 12000 }); ck('관리용으로 복귀', true);
+ck('관리자 접속은 통계에서 제외', (await rows('events')).length === before); await A.evaluate(() => document.querySelector('.adminbar .switch a:last-child').click()); await A.waitForSelector('.kpi', { timeout: 12000 }); ck('관리용으로 복귀', true);
 const F = await mobile(); await F.goto(BASE + '/cars/'); await F.evaluate(() => localStorage.setItem('partners-admin', '1')); await go(F, '/cars/'); await wait(2500); ck('표시값을 위조해도 전환 바 없음', !(await F.$('.adminbar')));
 
 console.log('\n[관리용 모바일]');
