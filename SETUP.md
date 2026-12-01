@@ -86,3 +86,10 @@ Google Cloud 콘솔 > 사용자 인증 정보에서 이 API 키의 HTTP 리퍼�
 - 이미 저장한 사진의 회전·가리기에는 위 5번(CORS) 설정이 필요합니다.
 - 색상 추가: `js/core/colors.js`, 촬영 구도와 권장 순서: `js/core/shots.js`
 - 미리보기 창: `admin/preview.html`(창), `admin/js/pvwin.js`(등록 화면 쪽). 실제 고객용 `/car/` 를 그대로 띄우므로 고객 화면을 바꾸면 자동으로 반영됩니다.
+
+## STEP 02~09 배포 순서
+1. `npx firebase-tools deploy --only firestore:rules,storage --project partners-8333e`
+2. 사이트 배포(main에 병합 후 푸시)
+3. 관리자 > 사업 설정 > 시스템 상태에서 'STEP 02~09 보안 규칙'이 작동인지 확인
+
+규칙보다 사이트가 먼저 나가면 가격 수정과 새 화면의 저장이 거부됩니다.
