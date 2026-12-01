@@ -12,6 +12,8 @@ await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-partners/databases/
 await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-partners/accounts', { method: 'DELETE' });
 const signUp = async (email, password) => (await (await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }) })).json()).localId;
 const adm = await signUp('admin@partners.test', 'test-pass-1'); await signUp('visitor@partners.test', 'test-pass-2');
+// 기본으로 꺼져 있는 '대표 매물' 구역을 켠 상태에서 확인한다
+await fetch('http://127.0.0.1:8080/v1/projects/demo-partners/databases/(default)/documents/homepageSettings/main', { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { homeVer: { integerValue: 2 }, sections: { arrayValue: { values: [{ mapValue: { fields: { id: { stringValue: 'select' }, on: { booleanValue: true } } } }] } } } }) });
 await fetch(`http://127.0.0.1:8080/v1/projects/demo-partners/databases/(default)/documents/users/${adm}`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: { role: { stringValue: 'admin' }, active: { booleanValue: true } } }) });
 
 const br = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ['--no-first-run', '--window-size=1500,950'] });

@@ -38,8 +38,12 @@ export function startTracking(home, page, vehicleId) {
   on = configured && home?.analytics === true && !framed && !adminHint();
   if (!on) return;
   trackOnce('visit', 's', { page });
+  if (page === 'home') trackOnce('home', 's', { page });
   document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href]'); if (!a) return;
+    // 버튼 클릭은 관심의 표시일 뿐이며 상담이나 계약으로 세지 않는다
+    if (a.dataset.hm) track('model', { page, q: { model: a.dataset.hm } });
+    if (a.dataset.ev) track(a.dataset.ev, { page, v: a.dataset.v });
     if (a.href.startsWith('tel:')) track('tel', { page, v: vehicleId });
     else if (/(^|\.)kakao\.com$|^kko\.to$/.test(a.hostname)) track('kakao', { page, v: vehicleId });
     else if (a.dataset.video) track('video', { page, v: a.dataset.video });

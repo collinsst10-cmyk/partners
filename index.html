@@ -6,136 +6,160 @@
   <title>PARTNERS | 테슬라 중고차 전문</title>
   <meta name="description" content="Model 3, Model Y, Model S, Model X. 배터리 상태와 옵션까지 확인하고 사는 테슬라 중고차 전문 사이트.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#101113">
+  <meta name="theme-color" content="#05070D">
   <meta name="format-detection" content="telephone=no">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Montserrat:wght@300;400&display=swap">
   <script src="js/admin-first.js"></script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="assets/hero/hero-car-900.avif 900w, assets/hero/hero-car-1710.avif 1710w" imagesizes="(min-width:981px) 66vw, 102vw">
+  <script src="js/intro.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">본문 바로가기</a>
 
 <header class="nav" id="nav"><a class="wordmark" href="./" data-brand>PARTNERS</a></header>
 
 <main id="main">
 
-  <!-- 1. 히어로 -->
+  <!-- 히어로: 배경, 차량, 헤드라이트, 문구, 버튼이 각각 독립된 요소다 -->
   <section class="hero" id="top">
+    <div class="hero__floor" aria-hidden="true"><i></i><i></i></div>
+    <div class="hero__banner" id="heroBanner" aria-hidden="true" hidden></div>
+    <picture class="hero__photo" id="heroPhoto" hidden></picture>
+
     <div class="hero__copy">
+      <p class="hero__en" id="heroEn" lang="en">YOUR NEXT TESLA</p>
+      <i class="hero__flare" aria-hidden="true"></i>
       <h1 id="heroTitle">테슬라, 두 번째 오너에게</h1>
-      <p id="heroSub">테슬라 중고차만 다룹니다</p>
+      <p class="hero__sub" id="heroSub">테슬라 중고차만 다룹니다.</p>
     </div>
 
-    <div class="hero__banner" id="heroBanner" aria-hidden="true" hidden></div>
-    <svg class="hero__car" viewBox="-660 -30 1320 700" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
-      <defs>
-        <linearGradient id="hBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1a2236"/><stop offset=".42" stop-color="#0b1222"/><stop offset=".72" stop-color="#03050a"/><stop offset="1" stop-color="#000"/>
-        </linearGradient>
-        <linearGradient id="hRoof" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#f3f4f7"/><stop offset=".5" stop-color="#a5a9b3"/><stop offset="1" stop-color="#4b505c"/>
-        </linearGradient>
-        <linearGradient id="hHood" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#e2e4ea"/><stop offset=".5" stop-color="#8b92a3"/><stop offset="1" stop-color="#2a3452"/>
-        </linearGradient>
-        <linearGradient id="hFall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1c2b52" stop-opacity=".95"/><stop offset="1" stop-color="#05070d" stop-opacity="0"/>
-        </linearGradient>
-        <linearGradient id="hEdge" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#aab4cc" stop-opacity=".55"/><stop offset="1" stop-color="#4b5e90" stop-opacity="0"/>
-        </linearGradient>
-        <linearGradient id="hGlass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#10141d"/><stop offset=".35" stop-color="#020305"/><stop offset="1" stop-color="#000"/>
-        </linearGradient>
-        <radialGradient id="hGlow"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#cfdcff" stop-opacity=".3"/><stop offset="1" stop-color="#5b7bd0" stop-opacity="0"/></radialGradient>
-        <filter id="soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
-        <filter id="soft2" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <div class="hero__stage" aria-hidden="true">
+      <div class="hero__rig" id="heroRig">
+        <img class="hero__halo" src="assets/hero/hero-halo.webp" alt="" width="800" height="568">
+        <picture><source type="image/avif" srcset="assets/hero/hero-car-900.avif 900w, assets/hero/hero-car-1710.avif 1710w" sizes="(min-width:981px) 66vw, 102vw"><img class="hero__body" src="assets/hero/hero-car-900.webp" srcset="assets/hero/hero-car-900.webp 900w, assets/hero/hero-car-1710.webp 1710w" sizes="(min-width:981px) 66vw, 102vw" alt="" width="1710" height="916" fetchpriority="high"></picture>
+        <picture><source type="image/avif" srcset="assets/hero/hero-lamps-900.avif 900w, assets/hero/hero-lamps-1710.avif 1710w" sizes="(min-width:981px) 66vw, 102vw"><img class="hero__lamps" src="assets/hero/hero-lamps-900.webp" srcset="assets/hero/hero-lamps-900.webp 900w, assets/hero/hero-lamps-1710.webp 1710w" sizes="(min-width:981px) 66vw, 102vw" alt="" width="1710" height="916"></picture>
+        <i class="hero__beam hero__beam--l"></i><i class="hero__beam hero__beam--r"></i>
+      </div>
+    </div>
 
-        <!-- 왼쪽 절반. 오른쪽은 좌우 반전으로 그린다 -->
-        <g id="hHalf">
-          <path d="M-322,17 C-352,32 -388,150 -424,262 C-404,250 -372,150 -346,86 C-336,60 -330,34 -318,22Z" fill="url(#hEdge)" filter="url(#soft2)"/>
-          <path d="M-424,262 C-470,296 -520,350 -556,414 C-530,392 -500,372 -470,352 C-440,332 -420,306 -404,280Z" fill="url(#hHood)" opacity=".5" filter="url(#soft2)"/>
-          <path d="M-404,282 C-392,322 -376,352 -346,388" fill="none" stroke="#b9c2d6" stroke-opacity=".5" stroke-width="2"/>
-          <path d="M-556,414 C-578,452 -580,540 -577,670" fill="none" stroke="url(#hEdge)" stroke-opacity=".5" stroke-width="3" filter="url(#soft2)"/>
-          <!-- 미러 -->
-          <path d="M-486,270 C-492,230 -497,214 -514,212 C-548,210 -566,216 -575,236 C-583,254 -582,268 -578,274 C-560,283 -520,288 -442,291 L-438,276Z" fill="#05070c"/>
-          <path d="M-486,270 C-492,230 -497,214 -514,212 C-548,210 -566,216 -575,236 C-583,254 -582,268 -578,274" fill="none" stroke="url(#hEdge)" stroke-width="3.5"/>
-        </g>
-        <g id="hLamp">
-          <path d="M-502,384 C-494,382 -486,384 -478,389 C-446,410 -424,428 -416,442 C-434,448 -452,446 -470,436 C-486,424 -496,406 -502,384Z"/>
-        </g>
-      </defs>
-
-      <path d="M-322,17 C-200,-2 200,-2 322,17 C354,30 388,150 424,262 C470,296 520,350 556,414 C582,460 580,560 577,670 L-577,670 C-580,560 -582,460 -556,414 C-520,350 -470,296 -424,262 C-388,150 -354,30 -322,17Z" fill="url(#hBody)"/>
-      <path d="M-322,17 C-200,-2 200,-2 322,17 C332,24 340,50 348,86 C200,58 -200,58 -348,86 C-340,50 -332,24 -322,17Z" fill="url(#hRoof)"/>
-      <path d="M-348,86 C-200,58 200,58 348,86 C366,130 388,200 406,268 C200,260 -200,260 -406,268 C-388,200 -366,130 -348,86Z" fill="url(#hGlass)"/>
-      <path d="M-406,276 C-200,268 200,268 406,276 C400,306 390,328 376,344 C330,326 190,322 0,322 C-190,322 -330,326 -376,344 C-390,328 -400,306 -406,276Z" fill="url(#hHood)" filter="url(#soft2)"/>
-      <path d="M-376,342 C-330,324 -190,320 0,320 C190,320 330,324 376,342 C362,372 350,384 340,392 C200,420 -200,420 -340,392 C-350,384 -362,372 -376,342Z" fill="url(#hFall)"/>
-      <use href="#hHalf"/><use href="#hHalf" transform="scale(-1,1)"/>
-      <path d="M-322,17 C-200,-2 200,-2 322,17" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/>
-
-      <g class="lamps">
-        <ellipse cx="-458" cy="416" rx="190" ry="120" fill="url(#hGlow)"/><ellipse cx="458" cy="416" rx="190" ry="120" fill="url(#hGlow)"/>
-        <g fill="#cfe0ff" filter="url(#soft)"><use href="#hLamp"/><use href="#hLamp" transform="scale(-1,1)"/></g>
-        <g fill="#fff"><use href="#hLamp"/><use href="#hLamp" transform="scale(-1,1)"/></g>
-      </g>
-    </svg>
-
-    <form class="finder" id="finder" hidden>
-      <label><span>모델</span>
-        <select name="model"><option value="all">전체 모델</option><option>Model 3</option><option>Model Y</option><option>Model S</option><option>Model X</option></select>
-      </label>
-      <label><span>예산</span>
-        <select name="budget"><option value="0">제한 없음</option><option value="3500">3,500만원 이하</option><option value="4500">4,500만원 이하</option><option value="6000">6,000만원 이하</option><option value="9000">9,000만원 이하</option></select>
-      </label>
-      <label><span>주행거리</span>
-        <select name="km"><option value="0">제한 없음</option><option value="20000">2만 km 이하</option><option value="50000">5만 km 이하</option><option value="80000">8만 km 이하</option></select>
-      </label>
-      <button class="btn btn--red" type="submit">매물 찾기</button>
-    </form>
+    <div class="hero__act">
+      <nav class="hero__models" id="heroModels" aria-label="모델별 판매 차량" lang="en"><a href="cars/?model=Model%203" data-hm="Model 3">MODEL 3</a><a href="cars/?model=Model%20Y" data-hm="Model Y">MODEL Y</a><a href="cars/?model=Model%20S" data-hm="Model S">MODEL S</a><a href="cars/?model=Model%20X" data-hm="Model X">MODEL X</a></nav>
+      <div class="hero__cta">
+        <a class="cta" href="cars/" data-ev="cta">판매 중인 차량 보기<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.500 8 8l-6 6.500"/></svg></a>
+        <a class="cta2" id="consultBtn" href="contact/" data-ev="consult">대표와 상담하기</a>
+      </div>
+    </div>
   </section>
 
+  <!-- 순서와 공개 여부는 관리자 설정(homeSections)에 따라 바뀐다 -->
   <div id="secs">
-  <!-- 대표 매물 -->
-  <section class="select" id="select" data-sec="select" aria-labelledby="selTitle" hidden>
-    <h2 id="selTitle">PARTNERS SELECT</h2>
-    <div class="select__list" id="selectList"></div>
-  </section>
-
-  <!-- 신규 입고 -->
-  <section class="select arrival" id="arrival" data-sec="arrival" aria-labelledby="arrTitle" hidden>
-    <h2 id="arrTitle">신규 입고</h2>
-    <div class="select__list" id="arrivalList"></div>
-  </section>
-
-  <!-- 매물 -->
   <section class="inventory" id="inventory" data-sec="inventory" aria-labelledby="invTitle">
-    <div class="inventory__head" id="invHead" hidden>
+    <div class="inventory__head" id="invHead">
       <div>
-        <h2 id="invTitle">지금 살 수 있는 차</h2>
+        <p class="eyebrow" lang="en">AVAILABLE NOW</p>
+        <h2 id="invTitle">당신의 다음 테슬라.</h2>
         <p class="muted"><span id="invCount" aria-live="polite"></span></p>
       </div>
-      <label class="sort"><span class="sr">정렬</span>
-        <select id="sort"><option value="new">최근 등록순</option><option value="low">낮은 가격순</option><option value="km">짧은 주행거리순</option><option value="soh">배터리 상태순</option></select>
+      <label class="sort" id="sortBox" hidden><span class="sr">정렬</span>
+        <select id="sort"><option value="pick">추천순</option><option value="new">최근 등록순</option><option value="low">낮은 가격순</option><option value="km">짧은 주행거리순</option><option value="soh">배터리 상태순</option></select>
       </label>
     </div>
     <div class="chips" id="chips" hidden role="group" aria-label="모델 필터"></div>
     <div class="active" id="activeFilters"></div>
     <div class="cards" id="cards"><p class="empty" role="status">차량을 불러오는 중입니다</p></div>
-    <p class="allcars" id="allCars" hidden><a class="btn btn--line" href="cars/">전체 차량 보기</a></p>
+    <p class="allcars" id="allCars" hidden><a class="btn btn--line" href="cars/">판매 중인 차량 모두 보기</a></p>
   </section>
 
-  <!-- 모델 -->
+  <!-- WHY PARTNERS -->
+  <section class="why" id="dealer" data-sec="dealer" aria-labelledby="whyTitle" hidden></section>
+
+  <section class="inspect" id="battery" data-sec="battery" aria-labelledby="insTitle">
+    <div class="inspect__head"><p class="eyebrow" lang="en">VEHICLE INSPECTION</p><h2 id="insTitle">주행거리계보다<br>배터리를 먼저 봅니다</h2>
+      <p>차마다 같은 항목을 확인하고 결과를 차량 상세에 공개합니다. 확인하지 못한 항목은 미확인으로 표시합니다.</p></div>
+    <dl class="checks">
+      <div><dt>배터리</dt><dd>출고 시 대비 잔존 용량, 측정일과 측정 방법, 남은 배터리 보증</dd></div>
+      <div><dt>사고와 정비 이력</dt><dd>보험 이력, 골격 사고, 침수·전손, 정비 내역</dd></div>
+      <div><dt>내외부 상태</dt><dd>외장 흠집과 교환, 실내 마모, 배터리 팩 하부</dd></div>
+      <div><dt>주요 기능과 옵션</dt><dd>HW3·HW4, EAP·FSD 적용과 승계 여부</dd></div>
+      <div><dt>구매 전 확인 사항</dt><dd>압류·저당, 성능점검기록부, 부대비용</dd></div>
+    </dl>
+  </section>
+
+  <section class="homesec" id="youtube" data-sec="youtube" aria-labelledby="ytTitle" hidden>
+    <p class="eyebrow" lang="en">YOUTUBE</p><h2 id="ytTitle">영상에서 본 그 차</h2><div class="vids vids--car" id="ytList"></div>
+  </section>
+
+  <section class="homesec" id="reviews" data-sec="reviews" aria-labelledby="rvTitle" hidden>
+    <p class="eyebrow" lang="en">CUSTOMER STORIES</p><h2 id="rvTitle">실제 출고 후기</h2><div class="revs" id="rvList"></div>
+    <p class="allcars"><a class="btn btn--line" href="reviews/">후기 모두 보기</a></p>
+  </section>
+
+  <section class="find" id="find" data-sec="find" aria-labelledby="findTitle">
+    <p class="eyebrow" lang="en">FIND YOUR TESLA</p><h2 id="findTitle">원하는 조건을 알려주세요</h2>
+    <form class="finder" id="finder">
+      <label><span>모델</span><select name="model"><option value="all">전체 모델</option><option>Model 3</option><option>Model Y</option><option>Model S</option><option>Model X</option></select></label>
+      <label><span>예산</span><select name="budget"><option value="0">제한 없음</option><option value="3500">3,500만원 이하</option><option value="4500">4,500만원 이하</option><option value="6000">6,000만원 이하</option><option value="9000">9,000만원 이하</option></select></label>
+      <label><span>주행거리</span><select name="km"><option value="0">제한 없음</option><option value="20000">2만 km 이하</option><option value="50000">5만 km 이하</option><option value="80000">8만 km 이하</option></select></label>
+      <button class="btn btn--red" type="submit">매물 찾기</button>
+    </form>
+    <p class="find__want">아직 없는 차라면 <a class="link" id="wantLink" href="contact/?type=want">희망 차량을 등록</a>해 두세요. 맞는 차가 들어오면 연락드립니다.</p>
+  </section>
+
+  <section class="finance" id="finance" data-sec="finance" aria-labelledby="finTitle">
+    <div class="finance__result">
+      <h2 id="finTitle">한 달에 얼마일까요</h2>
+      <p class="finance__pay"><span>월</span> <b id="finPay">0</b><span>원</span></p>
+      <p class="muted" id="finSum"></p>
+    </div>
+    <form class="finance__form" id="finForm">
+      <label><span>차량 가격 <output id="oPrice"></output></span><input type="range" name="price" min="2000" max="20000" step="10" value="4390"></label>
+      <label><span>선수금 <output id="oDown"></output></span><input type="range" name="down" min="0" max="70" step="5" value="30"></label>
+      <label><span>금리 <output id="oRate"></output></span><input type="range" name="rate" min="3" max="12" step="0.1" value="6.5"></label>
+      <fieldset><legend>기간</legend>
+        <label><input type="radio" name="term" value="24"><span>24개월</span></label>
+        <label><input type="radio" name="term" value="36"><span>36개월</span></label>
+        <label><input type="radio" name="term" value="48" checked><span>48개월</span></label>
+        <label><input type="radio" name="term" value="60"><span>60개월</span></label>
+      </fieldset>
+      <p class="fine">원리금 균등 상환 기준의 참고 금액입니다. 실제 금리와 한도는 금융사 심사에 따라 달라집니다.</p>
+    </form>
+  </section>
+
+  <section class="sell" id="sell" data-sec="sell" aria-labelledby="sellTitle">
+    <div class="sell__band" aria-hidden="true"></div>
+    <div class="sell__inner">
+      <h2 id="sellTitle">타던 테슬라,<br>제값에 다음 오너에게</h2>
+      <ol class="steps">
+        <li><h3>차량 등록</h3><p>모델과 연식, 주행거리를 알려주세요</p></li>
+        <li><h3>방문 진단</h3><p>배터리와 옵션, 외관을 확인합니다</p></li>
+        <li><h3>가격 제안</h3><p>진단 결과를 근거로 가격을 드립니다</p></li>
+        <li><h3>명의 이전</h3><p>대금 지급과 이전 서류를 처리합니다</p></li>
+      </ol>
+      <div class="sell__cta" id="sellCta"></div>
+    </div>
+  </section>
+
+  <section class="select" id="select" data-sec="select" aria-labelledby="selTitle" hidden>
+    <h2 id="selTitle">PARTNERS SELECT</h2>
+    <div class="select__list" id="selectList"></div>
+  </section>
+
+  <section class="select arrival" id="arrival" data-sec="arrival" aria-labelledby="arrTitle" hidden>
+    <h2 id="arrTitle">신규 입고</h2>
+    <div class="select__list" id="arrivalList"></div>
+  </section>
+
   <section class="lineup" id="lineup" data-sec="lineup" aria-labelledby="lineupTitle" hidden>
     <h2 id="lineupTitle">모델별 매물</h2>
     <div class="lineup__grid" id="lineupGrid"></div>
   </section>
 
-  <!-- 2. 포스터 -->
   <section class="poster" data-sec="poster" aria-labelledby="posterTitle">
     <div class="poster__scene">
       <svg class="poster__mt" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden="true">
@@ -164,79 +188,11 @@
       </li>
     </ul>
   </section>
-
-  <!-- 5. 진단 -->
-  <section class="battery" id="battery" data-sec="battery" aria-labelledby="batTitle">
-    <div class="battery__visual">
-      <div class="meter" aria-hidden="true"><div class="meter__fill" id="meterFill"></div></div>
-      <p class="battery__num"><b>SOH</b></p>
-      <p class="muted">출고 시 대비 남은 배터리 용량</p>
-    </div>
-    <div class="battery__copy">
-      <h2 id="batTitle">주행거리계보다<br>배터리를 먼저 봅니다</h2>
-      <p>같은 연식, 같은 주행거리라도 충전 습관에 따라 남은 용량은 다릅니다. 테슬라를 고를 때 꼭 봐야 할 네 가지를 차마다 확인합니다. 확인하지 못한 항목은 미확인으로 표시합니다.</p>
-      <dl class="checks">
-        <div><dt>배터리 잔존 용량</dt><dd>출고 시 대비 현재 사용 가능한 용량</dd></div>
-        <div><dt>급속 충전 비율</dt><dd>슈퍼차저와 완속 충전 사용 이력</dd></div>
-        <div><dt>하드웨어와 옵션</dt><dd>HW3·HW4, EAP·FSD, 제조 공장</dd></div>
-        <div><dt>사고와 하부 상태</dt><dd>보험 이력, 배터리 팩 하부 손상</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <!-- 6. 할부 -->
-  <section class="finance" id="finance" data-sec="finance" aria-labelledby="finTitle">
-    <div class="finance__result">
-      <h2 id="finTitle">한 달에 얼마일까요</h2>
-      <p class="finance__pay"><span>월</span> <b id="finPay">0</b><span>원</span></p>
-      <p class="muted" id="finSum"></p>
-    </div>
-    <form class="finance__form" id="finForm">
-      <label><span>차량 가격 <output id="oPrice"></output></span><input type="range" name="price" min="2000" max="20000" step="10" value="4390"></label>
-      <label><span>선수금 <output id="oDown"></output></span><input type="range" name="down" min="0" max="70" step="5" value="30"></label>
-      <label><span>금리 <output id="oRate"></output></span><input type="range" name="rate" min="3" max="12" step="0.1" value="6.5"></label>
-      <fieldset><legend>기간</legend>
-        <label><input type="radio" name="term" value="24"><span>24개월</span></label>
-        <label><input type="radio" name="term" value="36"><span>36개월</span></label>
-        <label><input type="radio" name="term" value="48" checked><span>48개월</span></label>
-        <label><input type="radio" name="term" value="60"><span>60개월</span></label>
-      </fieldset>
-      <p class="fine">원리금 균등 상환 기준의 참고 금액입니다. 실제 금리와 한도는 금융사 심사에 따라 달라집니다.</p>
-    </form>
-  </section>
-
-  <!-- 유튜브 -->
-  <section class="homesec" id="youtube" data-sec="youtube" aria-labelledby="ytTitle" hidden>
-    <h2 id="ytTitle">유튜브</h2><div class="vids" id="ytList"></div>
-  </section>
-
-  <!-- 후기 -->
-  <section class="homesec" id="reviews" data-sec="reviews" aria-labelledby="rvTitle" hidden>
-    <h2 id="rvTitle">고객 후기</h2><div class="revs" id="rvList"></div>
-    <p class="allcars"><a class="btn btn--line" href="reviews/">후기 모두 보기</a></p>
-  </section>
-
-  <!-- 7. 내 차 팔기 -->
-  <section class="sell" id="sell" data-sec="sell" aria-labelledby="sellTitle">
-    <div class="sell__band" aria-hidden="true"></div>
-    <div class="sell__inner">
-      <h2 id="sellTitle">타던 테슬라,<br>제값에 다음 오너에게</h2>
-      <ol class="steps">
-        <li><h3>차량 등록</h3><p>모델과 연식, 주행거리를 알려주세요</p></li>
-        <li><h3>방문 진단</h3><p>배터리와 옵션, 외관을 확인합니다</p></li>
-        <li><h3>가격 제안</h3><p>진단 결과를 근거로 가격을 드립니다</p></li>
-        <li><h3>명의 이전</h3><p>대금 지급과 이전 서류를 처리합니다</p></li>
-      </ol>
-      <div class="sell__cta" id="sellCta"></div>
-    </div>
-  </section>
-
-  <!-- 딜러 -->
-  <div class="dealerwrap" id="dealer" data-sec="dealer"></div>
   </div>
 </main>
 
 <footer class="foot" id="contact"></footer>
+<dialog class="consult" id="consult" aria-labelledby="consultT"></dialog>
 
 <script src="js/cars.js"></script>
 <script type="module" src="js/main.js"></script>

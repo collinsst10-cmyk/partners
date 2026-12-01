@@ -32,6 +32,7 @@ export async function getHome() {
   if (!configured) return { ...DEFAULT_HOME };
   const f = await fs(); const h = { ...DEFAULT_HOME, ...val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'main'))) };
   h.logoUrl = h.logoPath ? fileUrl(h.logoPath) : '';
+  h.heroM = h.heroImgM ? fileUrl(h.heroImgM) : ''; h.heroPc = h.heroImgPc ? fileUrl(h.heroImgPc) : '';
   return h;
 }
 export async function getBanners() {

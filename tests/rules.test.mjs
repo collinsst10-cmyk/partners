@@ -115,6 +115,7 @@ for (const [who, c] of [['비로그인', anon], ['일반 계정', env.authentica
 let k = 0; for (const ty of ['buy', 'sell', 'visit', 'want']) await t(`고객 접수: ${ty}`, ok(setDoc(doc(A, 'leads/w' + ty), LEAD({ type: ty, detail: { model: 'Model Y' }, vehicleId: 'a', vehicleName: 'b', src: { source: 'youtube', content: 'x' } }))));
 for (const [n2, o] of Object.entries({ '동의 없음': { consent: false }, '상태 위조': { status: 'done' }, '출처 위조': { origin: 'admin' }, '시각 위조': { createdAt: new Date(2020, 1, 1) }, '이름 없음': { name: '' }, '잘못된 번호': { phone: 'abc' }, '허용하지 않은 항목': { role: 'admin' }, '너무 긴 내용': { message: 'x'.repeat(1001) }, '상세 항목 추가': { detail: { memo: 'x' } }, '상세 과다': { detail: { model: 'x'.repeat(41) } }, '상세 숫자': { detail: { km: 1 } }, '유입 항목 추가': { src: { a: 'b' } }, '종류 위조': { type: 'x' } })) await t(`고객 접수 거부: ${n2}`, no(setDoc(doc(A, 'leads/b' + k++), LEAD(o))));
 await t('접수 덮어쓰기 차단', no(setDoc(doc(A, 'leads/wbuy'), LEAD())));
+for (const ty of ['home', 'cta', 'model', 'consult', 'vcar']) await t(`이용 기록: ${ty}`, ok(addDoc(collection(A, 'events'), EVT({ t: ty }))));
 await t('이용 기록', ok(addDoc(collection(A, 'events'), EVT({ q: { model: 'Model 3' }, n: 0, src: { source: 'youtube' }, v: 'x' }))));
 for (const [n2, o] of Object.entries({ '모르는 종류': { t: 'x' }, '개인정보 항목': { phone: '010' }, '시각 위조': { at: new Date(2020, 1, 1) }, '검색 항목 추가': { q: { name: 'x' } }, '긴 값': { page: 'x'.repeat(41) } })) await t(`이용 기록 거부: ${n2}`, no(addDoc(collection(A, 'events'), EVT(o))));
 const jpg = { contentType: 'image/jpeg' }, AS = anon.storage();

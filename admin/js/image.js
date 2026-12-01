@@ -25,5 +25,7 @@ export async function sizesFrom(src, sizes = SIZES) {
   return { blobs: out, w: L.width, h: L.height };
 }
 export async function single(file, max, png) { const i = await decode(file), b = await toBlob(draw(i, max, png ? '' : '#fff'), png ? 'image/png' : 'image/jpeg', .86); i.close?.(); return b; }
+// 화면 배경용 사진. WebP를 만들 수 없는 브라우저에서는 JPG로 저장한다
+export async function webp(file, max) { const i = await decode(file), c = draw(i, max, '#05070D'); i.close?.(); const b = await toBlob(c, 'image/webp', .82); return b.type === 'image/webp' ? b : toBlob(c, 'image/jpeg', .82); }
 export const localUrls = blobs => Object.fromEntries(Object.entries(blobs).map(([k, b]) => [k, URL.createObjectURL(b)]));
 export { decode, draw, toBlob };

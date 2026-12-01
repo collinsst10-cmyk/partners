@@ -13,7 +13,7 @@ export function card(v, opt = {}) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z"/></svg>
       </button></div>
     <p class="card__top"><span class="st st--${v.status}">${STATUS[v.status]}</span>${isArrival(v) ? html`<span class="newtag">신규 입고</span>` : ''}</p>
-    <h3><a class="card__link" href="${to('car/?id=' + v.id)}">${name}</a></h3>
+    ${opt.note ? html`<p class="card__note">${opt.note}</p>` : ''}<h3><a class="card__link" href="${to('car/?id=' + v.id)}">${name}</a></h3>
     <p class="card__meta">${[`${v.year}년`, km(v.km), v.extColor, v.ev.soh != null ? `배터리 ${v.ev.soh}%` : ''].filter(Boolean).join(', ')}</p>
     <div class="card__foot"><p class="card__price">${man(v.price)}</p>
       ${opt.compare ? html`<button type="button" data-cmp="${v.id}" aria-pressed="${compare.has(v.id)}">${compare.has(v.id) ? '비교 담김' : '비교 담기'}</button>` : html`<button type="button" data-calc="${v.price}" aria-label="${name} 할부 계산">할부 계산</button>`}</div>

@@ -194,11 +194,14 @@ export async function saveDealer(d, photo) {
   if (photo && old) removeFile(old);
   return data;
 }
-export async function saveHome(h, logo) {
+export async function saveHome(h, logo, imgs = {}) {
   // 다른 메뉴에서 저장한 값(메뉴, 접수, 통계)을 덮어쓰지 않도록 이 화면의 값만 합친다
   const f = await fs(), cur = await one('homepageSettings', 'main') || {}, data = { ...h }, old = cur.logoPath;
   if (logo) { data.logoPath = `site/logo_${uid()}.${logo.type === 'image/png' ? 'png' : 'jpg'}`; await upload(data.logoPath, logo); }
+  // 메인 이미지: 스마트폰용(heroImgM)과 PC용(heroImgPc)
+  for (const [k, b] of Object.entries(imgs)) if (b) { data[k] = `site/${k}_${uid()}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`; await upload(data[k], b); }
   await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...data, updatedAt: f.serverTimestamp() }, { merge: true });
+  for (const k of ['heroImgM', 'heroImgPc']) if (k in data && cur[k] && cur[k] !== data[k]) removeFile(cur[k]);
   if (old && old !== data.logoPath) removeFile(old);
   return data;
 }

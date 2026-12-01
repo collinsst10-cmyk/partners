@@ -50,11 +50,12 @@ export default async function (box, { p, label, alive }) {
       const none = count(ev.filter(e => e.t === 'empty'), e => Object.values(e.q || {}).join(', ')), views = count(ev.filter(e => e.t === 'view'), e => e.v).slice(0, 8), name = id => { const v = biz.vehicles.find(x => x.id === id); return v ? `${v.model} ${v.trim}` : '삭제된 차량'; };
       return html`${head(label, '자체 데이터는 최근 90일 검색·조회와 누적 희망 매물 기준입니다.', btns)}
         <div class="cols">${wantTbl('model', '모델별 관심')}${wantTbl('budget', '가격대별 관심')}${wantTbl('year', '연식별 관심')}${wantTbl('trim', '등급별 관심')}
-        ${sec('검색했지만 없던 매물', none.length ? hbars(none.slice(0, 8), { fmt: v => `${v}회` }) : off(home), own)}${sec('많이 본 차량', views.length ? hbars(views.map(([id, n]) => [name(id), n]), { fmt: v => `${v}회` }) : off(home), own)}</div>${sec('조사 자료', listOf('models'))}`;
+        ${sec('HOME 모델 선택', (m => m.length ? hbars(m, { fmt: v => `${v}회` }) : off(home))(count(ev.filter(e => e.t === 'model'), e => e.q?.model)), own)}${sec('검색했지만 없던 매물', none.length ? hbars(none.slice(0, 8), { fmt: v => `${v}회` }) : off(home), own)}${sec('많이 본 차량', views.length ? hbars(views.map(([id, n]) => [name(id), n]), { fmt: v => `${v}회` }) : off(home), own)}</div>${sec('조사 자료', listOf('models'))}`;
     },
     funnel() {
       const f = funnel(), B = (l, v, s) => html`<div><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
       return html`${head(label, '최근 90일. 버튼 클릭은 상담 성립과 다르며 따로 셉니다.', btns)}
+        ${sec('HOME 반응', home.analytics !== true ? off(home) : html`<div class="funnel">${[['HOME 방문', 'home'], ['판매 차량 보기', 'cta'], ['모델 선택', 'model'], ['영상 속 차량 보기', 'vcar'], ['상담 버튼 누름', 'consult']].map(([l, t]) => B(l, uniq(t), t === 'home' ? '세션' : `HOME 방문 대비 ${pct(uniq(t), uniq('home'))}`))}</div>`, own)}
         ${sec('구매 전환 단계', home.analytics !== true && !f.L ? off(home) : html`<div class="funnel">${B('방문', f.visit, '세션')}${B('차량 조회', f.view, `방문 대비 ${pct(f.view, f.visit)}`)}${B('상담 버튼 클릭', f.click, `조회 대비 ${pct(f.click, f.view)}`)}${B('온라인 접수', f.web, `접수 세션 ${f.webS}, 조회 대비 ${pct(f.webS, f.view)}`)}${B('전체 상담', f.L, '직접 등록 포함')}${B('계약', f.con, `상담 대비 ${pct(f.con, f.L)}`)}${B('출고', f.done, `계약 대비 ${pct(f.done, f.con)}`)}</div>`, own)}${sec('조사 자료', listOf('funnel'))}`;
     },
     strategy: () => html`${head(label, '고객층과 성과 자료를 바탕으로 한 실행 계획을 기록합니다.', btns)}${sec('전략', listOf('strategy'))}`,

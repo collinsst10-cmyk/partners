@@ -68,3 +68,8 @@ Google Cloud 콘솔 > 사용자 인증 정보에서 이 API 키의 HTTP 리퍼�
 | `events` | 수집이 켜진 동안 작성만 | 방문, 조회, 검색, 클릭, 접수 기록 |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights` | 차단 | 시장 자료, 수요분석 자료 |
+
+## HOME 개편 (2026-12-02)
+- HOME 전용 파일: `css/home.css`, `js/intro.js`(점등 연출 여부), `assets/hero/`(차량, 헤드라이트, 후광 이미지). 글자와 버튼은 이미지에 없습니다.
+- 새 이용 기록 종류(`home` `cta` `model` `consult` `vcar`)는 `firestore.rules` 를 배포해야 저장됩니다. 배포 전에는 이 기록만 저장되지 않고 화면은 정상입니다.
+- HOME 구역 구성이 크게 바뀌면 `js/core/model.js` 의 `HOME_VER` 를 올립니다. 이전에 저장한 순서는 쓰지 않습니다.

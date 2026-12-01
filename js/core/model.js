@@ -81,16 +81,20 @@ export function priceWarning(n) {
   if (n > 30000) return '3억원이 넘습니다. 금액을 다시 확인해 주세요.';
   return '';
 }
-export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '테슬라 중고차만 다룹니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담',
+export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '테슬라 중고차만 다룹니다.', heroEn: 'YOUR NEXT TESLA', heroModels: ['Model 3', 'Model Y', 'Model S', 'Model X'], heroImgM: '', heroImgPc: '', heroIntro: true, whyPoints: '테슬라 중고차만 다룹니다\n확인한 것은 수치로 공개합니다\n확인하지 못한 것은 미확인으로 표시합니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담',
   sections: null, menus: {}, formsOpen: false, analytics: false };
 
 /* 고객용 HOME 영역. 순서와 공개 여부를 관리자가 정한다 */
-export const HOME_SECTIONS = { select: '대표 매물', arrival: '신규 입고', inventory: '판매 중인 차량', lineup: '모델별 매물', poster: '브랜드 소개', battery: '차량 확인 기준', finance: '할부 계산', youtube: '유튜브', reviews: '고객 후기', sell: '내 차 판매', dealer: '대표 소개' };
+// 기본 순서는 구매 심리 흐름: 매물 → 판매자 신뢰 → 점검 → 영상 → 후기 → 조건 찾기
+export const HOME_SECTIONS = { inventory: '판매 중인 차량 (추천 차량 우선)', dealer: '대표 소개', battery: '차량 점검', youtube: '유튜브', reviews: '고객 후기', find: '조건으로 찾기', finance: '할부 계산', sell: '내 차 판매', select: '대표 매물 크게 보기', arrival: '신규 입고', lineup: '모델별 매물', poster: '브랜드 포스터' };
+const SECTION_OFF = ['select', 'arrival', 'lineup', 'poster'];
+// 구역 구성이 크게 바뀌면 올린다. 이전 구성에서 저장한 순서는 쓰지 않는다
+export const HOME_VER = 2;
 export function homeSections(h = {}) {
-  const ids = Object.keys(HOME_SECTIONS), saved = (h.sections || []).filter(s => ids.includes(s.id));
-  const legacy = { select: h.showFeatured !== false, dealer: h.showDealer !== false };
+  const ids = Object.keys(HOME_SECTIONS), saved = (h.homeVer === HOME_VER && h.sections || []).filter(s => ids.includes(s.id));
+  const on = id => id === 'dealer' ? h.showDealer !== false : !SECTION_OFF.includes(id);
   const rows = saved.map(s => ({ id: s.id, on: s.on !== false }));
-  ids.forEach((id, i) => { if (!rows.some(r => r.id === id)) rows.splice(Math.min(i, rows.length), 0, { id, on: legacy[id] ?? true }); });
+  ids.forEach((id, i) => { if (!rows.some(r => r.id === id)) rows.splice(Math.min(i, rows.length), 0, { id, on: on(id) }); });
   return rows;
 }
 /* 고객용 메뉴. path 는 사이트 루트 기준 */

@@ -158,7 +158,7 @@ service cloud.firestore {
     }
     function eventOk(d) {
       return d.keys().hasOnly(['t', 'sid', 'at', 'page', 'v', 'q', 'n', 'src', 'dev'])
-        && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video']
+        && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar']
         && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
         && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
         && (!('src' in d) || srcOk(d.src))

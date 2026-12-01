@@ -1,17 +1,18 @@
-import { $, $$, set, html, raw, num, man, km } from './core/util.js';
+import { $, $$, set, html, raw, num, man, km, safeUrl } from './core/util.js';
 import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
 import { fullName, canFeature, isArrival, homeSections, menuOn } from './core/model.js';
-import { dealerBlock } from './core/detail.js';
+import { contactLinks } from './core/detail.js';
 import { boot, wish, drawWishCount, ctaButtons, to } from './core/site.js';
 import { card, pic } from './core/card.js';
-import { video, review } from './core/blocks.js';
+import { video, review, paras } from './core/blocks.js';
 import { track } from './core/track.js';
 
 const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'], HOME_MAX = 6;
 const won = n => Math.round(n).toLocaleString('ko-KR');
 let CARS = [], failed = false;
-const DEFAULTS = { model: 'all', sort: 'new' };
+const DEFAULTS = { model: 'all', sort: 'pick' };
+let PICKS = new Map(); // 추천 차량 id → 순서와 추천 제목
 const state = { ...DEFAULTS };
 
 /* 할부 공식: 원리금 균등 */
@@ -23,6 +24,7 @@ function monthly(priceMan, downPct, rate, term) {
 /* 매물 */
 const t = v => v.createdAt?.toMillis?.() || 0;
 const SORT = {
+  pick: (a, b) => (PICKS.get(a.id)?.i ?? 99) - (PICKS.get(b.id)?.i ?? 99) || t(b) - t(a),
   new: (a, b) => t(b) - t(a),
   low: (a, b) => a.price - b.price,
   km: (a, b) => a.km - b.km,
@@ -32,9 +34,9 @@ const link = v => `car/?id=${v.id}`;
 
 function render() {
   const box = $('#cards'), any = CARS.length > 0;
-  for (const id of ['#invHead', '#chips', '#finder']) $(id).hidden = !any;
+  for (const id of ['#sortBox', '#chips', '#find .finder']) $(id).hidden = !any;
   if (!any) {
-    $('#allCars').hidden = true;
+    $('#allCars').hidden = true; $('#invCount').textContent = '';
     return set(box, failed
       ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인한 뒤 다시 시도해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : html`<div class="empty"><b>${configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다'}</b>차량이 준비되면 이곳에 공개합니다.</div>`);
@@ -43,9 +45,9 @@ function render() {
     .sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || SORT[state.sort](a, b));
 
   $('#invCount').textContent = `${list.length}대`;
-  set(box, html`${list.slice(0, HOME_MAX).map(v => card(v))}`);
+  set(box, html`${list.slice(0, HOME_MAX).map(v => card(v, { note: PICKS.get(v.id)?.title }))}`);
   $('#allCars').hidden = false;
-  $('#allCars a').textContent = list.length > HOME_MAX ? `${state.model === 'all' ? '전체 차량' : state.model} ${list.length}대 보기` : '조건으로 찾아보기';
+  $('#allCars a').textContent = list.length > HOME_MAX ? `${state.model === 'all' ? '전체 차량' : state.model} ${list.length}대 보기` : '판매 중인 차량 모두 보기';
   $('#allCars a').href = to(state.model === 'all' ? 'cars/' : `cars/?model=${encodeURIComponent(state.model)}`);
   const models = [...new Set(CARS.map(c => c.model))].sort((a, b) => MODELS.indexOf(a) - MODELS.indexOf(b));
   set($('#chips'), html`${['all', ...models].map(m => html`<button type="button" data-model="${m}" aria-pressed="${state.model === m}">${m === 'all' ? '전체' : m}</button>`)}`);
@@ -60,7 +62,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'home', v: d.wish }); drawWishCount(); rerender(`[data-wish="${d.wish}"]`); }
-  else if (d.model) { state.model = d.model; rerender(`#chips [data-model="${CSS.escape(d.model)}"]`); }
+  else if (d.model) { if (d.model !== 'all') track('model', { page: 'home', q: { model: d.model } }); state.model = d.model; rerender(`#chips [data-model="${CSS.escape(d.model)}"]`); }
   else if (d.lineup) { Object.assign(state, DEFAULTS, { model: d.lineup }); render(); goInventory(); }
   else if ('reload' in d) location.reload();
   else if (d.calc) { $('#finForm').price.value = d.calc; updateFinance(); $('#finance').scrollIntoView(); }
@@ -95,10 +97,34 @@ function renderLineup() {
 }
 $$('[data-car]').forEach(el => { el.innerHTML = window.carSVG(el.dataset.car, el.dataset.color); });
 
-/* 브랜드, 배너, 딜러 */
+/* 첫 화면 */
 function applyHome(h) {
-  $('#heroTitle').textContent = h.heroTitle; $('#heroSub').textContent = h.heroSub; $('#heroSub').hidden = !h.heroSub;
+  for (const [id, v] of [['#heroEn', h.heroEn], ['#heroTitle', h.heroTitle], ['#heroSub', h.heroSub]]) { $(id).textContent = v; $(id).hidden = !v; }
   document.title = `${h.brandName} | 테슬라 중고차 전문`;
+  const ms = MODELS.filter(m => (h.heroModels || MODELS).includes(m));
+  set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}">${m.toUpperCase()}</a>`)}`); $('#heroModels').hidden = !ms.length;
+  if (h.heroIntro === false) document.documentElement.classList.remove('intro');
+  try { const k = 'partners-intro'; if (h.heroIntro === false) localStorage.setItem(k, 'off'); else if (localStorage.getItem(k) === 'off') localStorage.removeItem(k); } catch {}
+}
+// 관리자가 등록한 메인 이미지. 스마트폰과 PC를 따로 쓰며, 실제로 열린 뒤에만 기본 차량과 교체한다
+function applyPhoto(h) {
+  const m = h.heroM || h.heroPc, pc = h.heroPc || h.heroM; if (!m) return false;
+  const box = $('#heroPhoto'), img = new Image(), s = document.createElement('source');
+  s.media = '(min-width:981px)'; s.srcset = pc; img.alt = '';
+  img.onload = () => { box.hidden = false; $('#top').classList.add('has-photo'); requestAnimationFrame(() => img.classList.add('is-on')); };
+  box.append(s, img); img.src = m; return true;
+}
+/* 상담: 연락 수단이 하나면 바로 연결하고, 여럿이면 고르게 한다 */
+function applyConsult(d, h) {
+  const c = contactLinks(d, h), b = $('#consultBtn'), form = h.formsOpen === true, dlg = $('#consult');
+  const rows = [c.kakao && html`<a class="btn btn--light" href="${c.kakao}" target="_blank" rel="noopener">카카오톡으로 상담</a>`, c.tel && html`<a class="btn btn--light" href="${c.tel}">전화 걸기 ${c.phone}</a>`,
+    form && html`<a class="btn btn--light" href="${to('contact/?type=visit')}">방문 예약</a>`, form && html`<a class="btn btn--light" href="${to('contact/')}">상담 신청 남기기</a>`].filter(Boolean);
+  if (!rows.length || !dlg.showModal) return;
+  if (rows.length === 1) { b.href = c.kakao || c.tel || to('contact/'); if (c.kakao) { b.target = '_blank'; b.rel = 'noopener'; } return; }
+  set(dlg, html`<div class="consult__in"><div class="who">${d?.photoUrl ? html`<img src="${d.photoUrl}" alt="" loading="lazy">` : ''}<div><h2 id="consultT">${d?.name ? `${d.name} ${d.title || ''}` : '상담'}</h2><p>${d?.hours ? `상담 시간 ${d.hours}` : '편한 방법을 골라 주세요'}</p></div></div>${rows}<button class="btn" type="button" data-x>닫기</button></div>`);
+  b.setAttribute('role', 'button'); b.setAttribute('aria-haspopup', 'dialog');
+  b.onclick = e => { e.preventDefault(); dlg.showModal(); };
+  dlg.onclick = e => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); };
 }
 function applyBanners(list) {
   if (!list.length) return;
@@ -117,15 +143,38 @@ function applyBanners(list) {
     els[n].classList.remove('is-on'); els[next].classList.add('is-on'); n = next;
   }, 6000);
 }
+/* 대표: 실제 등록한 사진, 소개, 판매 철학만 보여준다 */
 function applyDealer(d, home) {
-  set($('#dealer'), off.has('dealer') ? '' : dealerBlock(d, home, { cta: true }));
+  const c = contactLinks(d, home), pts = String(home.whyPoints || '').split('\n').map(s => s.trim()).filter(Boolean), sns = [['유튜브', d?.youtube], ['인스타그램', d?.instagram], ['SNS', d?.otherSns]].filter(x => safeUrl(x[1]));
+  $('#dealer').hidden = off.has('dealer') || !(d?.name || pts.length);
+  set($('#dealer'), html`<div class="why__in ${d?.photoUrl ? '' : 'why__in--text'}">${d?.photoUrl ? html`<img class="why__photo" src="${d.photoUrl}" alt="${d.name}" loading="lazy" width="640" height="800">` : ''}<div>
+    <p class="eyebrow" lang="en">WHY ${home.brandName}</p><h2 id="whyTitle">차량만큼 중요한 것은<br>판매하는 사람입니다.</h2>
+    ${d?.name ? html`<p class="why__name">${d.name}${d.title ? html` <small>${d.title}</small>` : ''}${d.specialty ? html` <small>${d.specialty}</small>` : ''}</p>` : ''}${d?.intro ? html`<div class="why__text">${paras(d.intro)}</div>` : ''}
+    <div id="whyPhil"></div>${pts.length ? html`<ul class="why__list" aria-label="판매 원칙">${pts.map(p => html`<li>${p}</li>`)}</ul>` : ''}
+    ${sns.length ? html`<p class="dealer__sns">${sns.map(([n, u]) => html`<a href="${safeUrl(u)}" target="_blank" rel="noopener">${n}</a>`)}</p>` : ''}
+    ${c.tel || c.kakao ? html`<p class="dealer__cta">${ctaButtons(d, home)}</p>` : ''}</div></div>`);
   set($('#sellCta'), html`${menuOn(home, 'sell') ? html`<a class="btn btn--light" href="${to('sell/')}">매입 견적 요청</a>` : ''}${ctaButtons(d, home, ['전화로 판매 상담', '카카오톡으로 판매 상담'])}`);
 }
+/* 영상에 나온 차량. 이미 팔렸으면 같은 모델 중 가격이 가까운 차를 안내한다 */
+async function videoCar(c) {
+  if (!c.vehicleId && !c.vehicleModel) return '';
+  let v = CARS.find(x => x.id === c.vehicleId), sold = false;
+  if (!v) {
+    sold = true; let price = null;
+    if (c.vehicleId) try { price = (await api.getVehicle(c.vehicleId))?.vehicle.price ?? null; } catch (e) { console.error(e); }
+    v = CARS.filter(x => x.status === 'available' && x.model === c.vehicleModel).sort((a, b) => price == null ? t(b) - t(a) : Math.abs(a.price - price) - Math.abs(b.price - price))[0];
+  }
+  if (!v) return failed ? '' : html`<a class="vidcar vidcar--none" href="${to('contact/?type=want')}"><span><b>영상 속 차량은 판매되었습니다</b>희망 차량으로 등록하기</span></a>`;
+  return html`<a class="vidcar" href="${link(v)}" data-ev="vcar" data-v="${v.id}"><img src="${api.urls(v.id, v.cover.mid).s}" alt="" loading="lazy"><span>${sold ? '영상 속 차량은 판매 완료, 비슷한 차' : '영상 속 차량'}<b>${fullName(v)}</b>${v.year}년, ${man(v.price)}</span></a>`;
+}
 async function applyContents(home) {
-  const get = async (type, n) => off.has(type === 'youtube' ? 'youtube' : 'reviews') ? [] : (await api.getContents(type, n).catch(e => { console.error(e); return []; }));
-  const [yt, rv] = await Promise.all([get('youtube', 4), menuOn(home, 'reviews') ? get('review', 3) : []]);
-  $('#youtube').hidden = !yt.length; set($('#ytList'), html`${yt.map(video)}`);
+  const get = async (type, n, hide) => hide ? [] : (await api.getContents(type, n).catch(e => { console.error(e); return []; }));
+  const [yt, rv, st] = await Promise.all([get('youtube', 4, off.has('youtube')), get('review', 3, off.has('reviews') || !menuOn(home, 'reviews')), get('story', 100, off.has('dealer') || !menuOn(home, 'story'))]);
+  const cars = await Promise.all(yt.map(videoCar));
+  $('#youtube').hidden = !yt.length; set($('#ytList'), html`${yt.map((y, i) => html`<div>${video(y)}${cars[i]}</div>`)}`);
   $('#reviews').hidden = !rv.length; set($('#rvList'), html`${rv.map(review)}`);
+  const ph = st.filter(s => s.category === '판매 철학').slice(0, 1);
+  if ($('#whyPhil')) set($('#whyPhil'), html`${ph.map(s => html`<div class="why__phil"><h3>${s.title}</h3><div class="why__text">${paras(s.body)}</div></div>`)}`);
 }
 /* 관리자가 정한 영역 순서와 공개 여부 */
 let off = new Set();
@@ -133,7 +182,7 @@ function applySections(home) {
   const box = $('#secs'), rows = homeSections(home);
   off = new Set(rows.filter(r => !r.on).map(r => r.id));
   document.body.classList.toggle('no-fin', off.has('finance'));
-  for (const r of rows) { const el = $(`[data-sec="${r.id}"]`, box); if (!el) continue; box.append(el); if (['poster', 'battery', 'finance', 'sell', 'inventory'].includes(r.id)) el.hidden = !r.on; }
+  for (const r of rows) { const el = $(`[data-sec="${r.id}"]`, box); if (!el) continue; box.append(el); if (['poster', 'battery', 'finance', 'sell', 'inventory', 'find'].includes(r.id)) el.hidden = !r.on; }
 }
 
 /* 할부 계산 */
@@ -149,12 +198,6 @@ function updateFinance() {
 $('#finForm').addEventListener('input', updateFinance);
 $('#finForm').addEventListener('submit', e => e.preventDefault());
 
-/* 배터리 게이지 */
-const fill = () => { $('#meterFill').style.transform = 'scaleX(1)'; };
-if ('IntersectionObserver' in window) {
-  new IntersectionObserver((en, o) => { if (en.some(x => x.isIntersecting)) { fill(); o.disconnect(); } }, { threshold: .3 }).observe($('.meter'));
-} else fill();
-
 updateFinance();
 (async () => {
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });
@@ -162,7 +205,10 @@ updateFinance();
   const [cars, featured, banners] = !configured ? [[], [], []] : await Promise.all([
     api.getListed().catch(e => { console.error(e); failed = true; return []; }), safe(api.getFeatured(), []), safe(api.getBanners(), [])]);
   const { home, dealer } = await start;
-  CARS = cars; applySections(home); applyHome(home); if (home.bannerEnabled) applyBanners(banners);
+  CARS = cars; PICKS = new Map(featured.map((f, i) => [f.id, { i, title: f.title }]));
+  applySections(home); applyHome(home); applyConsult(dealer, home);
+  // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
+  if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   render(); renderLineup(); renderSelect(featured, home); renderArrival(); applyDealer(dealer, home); drawWishCount();
   if (configured) await applyContents(home);
   // 다른 화면에서 #inventory 로 들어온 경우, 내용이 채워진 뒤 위치를 다시 맞춘다

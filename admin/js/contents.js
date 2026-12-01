@@ -1,6 +1,6 @@
 // 홈페이지 콘텐츠 관리: 가이드, 이야기, 유튜브, 고객 후기
 import { $, html, set, raw, safeUrl, toast } from '../../js/core/util.js';
-import { GUIDE_CATS, STORY_CATS, menuOn } from '../../js/core/model.js';
+import { GUIDE_CATS, STORY_CATS, STATUS, fullName, menuOn } from '../../js/core/model.js';
 import { ytId } from '../../js/core/public-api.js';
 import { fileUrl } from '../../js/core/firebase.js';
 import * as api from './api.js';
@@ -12,20 +12,23 @@ import { single } from './image.js';
 const CFG = {
   guide: { page: 'guide', sub: '조건과 시점에 따라 달라지는 내용은 근거와 기준일을 적어 주세요.', fields: [{ k: 'category', label: '주제', type: 'select', opts: GUIDE_CATS }, { k: 'title', label: '제목', req: 1, w: 1 }, { k: 'body', label: '내용', type: 'area', rows: 10 }, { k: 'url', label: '관련 유튜브 링크', w: 1 }, { k: 'basis', label: '근거와 기준일', w: 1, ph: '예: 2026년 12월 테슬라코리아 홈페이지 기준' }] },
   story: { page: 'story', sub: '업체와 대표 소개, 판매 철학을 글로 소개합니다.', fields: [{ k: 'category', label: '구분', type: 'select', opts: STORY_CATS }, { k: 'title', label: '제목', req: 1, w: 1 }, { k: 'body', label: '내용', type: 'area', rows: 10 }] },
-  youtube: { page: '', sub: 'HOME에는 위에서부터 4개, 이야기 화면에는 전체가 나옵니다.', fields: [{ k: 'title', label: '영상 제목', req: 1, w: 1 }, { k: 'url', label: '유튜브 주소', req: 1, w: 1, check: v => ytId(v) ? '' : '유튜브 영상 주소를 확인해 주세요.' }, { k: 'body', label: '한 줄 설명', w: 1 }] },
+  youtube: { page: '', sub: 'HOME에는 위에서부터 4개, 이야기 화면에는 전체가 나옵니다. 영상 속 차량을 연결하면 HOME에서 바로 열 수 있고, 판매되면 비슷한 차량을 안내합니다.', fields: [{ k: 'title', label: '영상 제목', req: 1, w: 1 }, { k: 'url', label: '유튜브 주소', req: 1, w: 1, check: v => ytId(v) ? '' : '유튜브 영상 주소를 확인해 주세요.' }, { k: 'body', label: '한 줄 설명', w: 1 }, { k: 'vehicleId', label: '영상에 나온 차량', type: 'select', first: '연결 안 함', w: 1 }] },
   review: { page: 'reviews', sub: '게시에 동의한 실제 고객의 후기만 공개할 수 있습니다.', fields: [{ k: 'title', label: '제목', req: 1, w: 1 }, { k: 'author', label: '고객 표시 이름', ph: '예: 김**' }, { k: 'vehicleName', label: '구매 차량' }, { k: 'date', label: '작성 시기', ph: '예: 2026년 12월' }, { k: 'body', label: '후기', type: 'area', rows: 7 }, { k: 'permit', label: '고객에게 게시 동의를 받았습니다', type: 'check' }] },
 };
 export default async function (box, { p, label, alive }) {
-  const type = p.type, C = CFG[type]; let L = [];
+  const type = p.type, C = CFG[type]; let L = [], cars = [];
   const home = await api.getHome();
   const load = async () => { L = (await list('contents')).filter(x => x.type === type).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); };
   await load();
+  if (type === 'youtube') cars = (await api.listVehicles()).filter(v => !v.isTest && !v.deletedAt);
   const reload = async () => { await load(); if (alive()) draw(); };
   const menuId = type === 'review' ? 'reviews' : type === 'youtube' ? null : type;
   async function edit(x = {}) {
-    const o = await formBox({ title: x.id ? '수정' : '새로 등록', data: x, del: !!x.id, fields: C.fields.map(f => f.k === 'url' && !f.check ? { ...f, check: v => !v || ytId(v) ? '' : '유튜브 영상 주소를 확인해 주세요.' } : f) });
+    const o = await formBox({ title: x.id ? '수정' : '새로 등록', data: x, del: !!x.id, fields: C.fields.map(f => f.k === 'vehicleId' ? { ...f, opts: Object.fromEntries([...(x.vehicleId && !cars.some(v => v.id === x.vehicleId) ? [[x.vehicleId, '삭제된 차량']] : []), ...cars.map(v => [v.id, `${fullName(v)}, ${v.year || ''}년, ${v.stockNo} (${STATUS[v.status]})`])]) } : f.k === 'url' && !f.check ? { ...f, check: v => !v || ytId(v) ? '' : '유튜브 영상 주소를 확인해 주세요.' } : f) });
     if (!o) return;
     if (o === 'delete') { if (await act(async () => { await remove('contents', x.id); if (x.photoPath) await api.removeSite(x.photoPath); }, '삭제했습니다')) reload(); return; }
+    // 차량이 내려간 뒤에도 같은 모델을 안내할 수 있도록 모델명을 함께 남긴다
+    if (type === 'youtube') o.vehicleModel = !o.vehicleId ? '' : cars.find(v => v.id === o.vehicleId)?.model || x.vehicleModel || '';
     if (type === 'review' && !o.permit && x.published) o.published = false;
     if (await act(() => save('contents', x.id, { ...o, type, ...(x.id ? {} : { published: false, order: L.length }) }), x.id ? '저장했습니다' : '비공개로 등록했습니다. 확인 후 공개를 켜 주세요')) reload();
   }
