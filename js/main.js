@@ -7,6 +7,7 @@ import { boot, wish, drawWishCount, ctaButtons, to } from './core/site.js';
 import { card, pic } from './core/card.js';
 import { video, review, paras } from './core/blocks.js';
 import { track } from './core/track.js';
+import { startScenes } from './core/scenes.js';
 
 const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'], HOME_MAX = 6;
 const won = n => Math.round(n).toLocaleString('ko-KR');
@@ -213,6 +214,12 @@ updateFinance();
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   render(); renderLineup(); renderSelect(featured, home); renderArrival(); applyDealer(dealer, home); drawWishCount();
   if (configured) await applyContents(home);
+  // 점등 연출이 끝난 뒤 장면 전환을 시작한다
+  const wait = document.documentElement.classList.contains('intro') ? 1300 - performance.now() : 0;
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  startScenes();
   // 다른 화면에서 #inventory 로 들어온 경우, 내용이 채워진 뒤 위치를 다시 맞춘다
-  if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+  // 브라우저가 먼저 시작한 부드러운 이동이 중간에 끊길 수 있어 한 번 더 맞춘다
+  const jump = () => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
+  if (location.hash.length > 1) { jump(); setTimeout(jump, 350); }
 })();
