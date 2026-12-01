@@ -75,7 +75,7 @@ const click = async (p, s) => { await p.$eval(s, e => e.click()); await wait(250
 
 console.log('\n[판매 차량 목록]');
 let C = await mobile(); await go(C, '/cars/'); await shot(C, 's1-list'); await shot(C, 's1-list-full', true);
-ck('구매 가능 대수와 계약 진행을 구분', /구매할 수 있는 차 5대, 계약 진행 1대/.test(await txt(C, '#cnt')), await txt(C, '#cnt'));
+ck('구매 가능 대수와 계약 진행을 구분', /판매 중 5대, 계약 진행 1대/.test(await txt(C, '#cnt')), await txt(C, '#cnt'));
 ck('한 줄에 한 대, 사진이 화면 너비', await C.$$eval('.car__img', a => a.every(e => Math.round(e.getBoundingClientRect().width) === 390)));
 ck('카드: 이름, 등급, 연식·주행거리·색상, 가격, 추천 문구', /Model Y\s*Long Range AWD/.test(await txt(C, '.car')) && /2023년식 · 32,400km · 화이트/.test(await txt(C, '.car')) && /3,490만원/.test(await txt(C, '.car')) && /가족과 함께/.test(await txt(C, '.car__note')));
 ck('추천 문구가 없으면 만들지 않음', await cnt(C, '.car__note') === 2);
@@ -131,7 +131,7 @@ await click(D, '.viewer [data-x]'); await wait(500); ck('닫으면 원래 위치
 console.log('\n[영상, 관련 차량, 상담]');
 ck('누르기 전에는 재생기 없음', !(await D.$('.vid__box iframe'))); await click(D, '[data-play]'); ck('누르면 화면 안에서 재생', /youtube-nocookie\.com\/embed\/aaaaaaaaaaa/.test(await D.$eval('.vid__box iframe', f => f.src)) && /유튜브에서 보기/.test(await body(D)));
 ck('관련 차량: 지정 차량 먼저, 자신과 계약 진행 제외', await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join('')) === '5214' || (await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join(''))).startsWith('5') && !/[03]/.test(await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join(''))), await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join('')));
-ck('하단: 가격, 카카오톡, 실차 확인 문의', /3,490만원\s*카카오톡\s*실차 확인 문의/.test(await D.$eval('.bar', e => e.innerText)), await D.$eval('.bar', e => e.innerText)); ck('카카오톡 연결', await D.$eval('.bar a', a => a.href) === 'https://pf.kakao.com/_test');
+ck('하단: 가격, 카카오톡, 실차 확인 문의', /3,490만원\s*카카오톡 상담\s*실차 확인 문의/.test(await D.$eval('.bar', e => e.innerText)), await D.$eval('.bar', e => e.innerText)); ck('카카오톡 연결', await D.$eval('.sheet .quick a', a => a.href) === 'https://pf.kakao.com/_test');
 await click(D, '[data-cta]'); await wait(350); ck('실차 확인: 전화·카카오톡', await D.$eval('.sheet', s => s.open && !!s.querySelector('a[href="tel:01000000000"]') && !!s.querySelector('a[href^="https://pf.kakao"]')) && !/예약이 완료/.test(await body(D))); await shot(D, 's5-sheet'); await click(D, '.sheet [data-close]');
 await go(D, '/car/?id=showcar00002'); ck('영상과 추천 이유가 없으면 영역도 없음', !(await D.$('.vid')) && !(await D.$('.why')) && !(await D.$('.explore')) && !(await D.$('.gal__cats'))); ck('확인 안 된 배터리는 수치로 쓰지 않음', !/SOH/.test(await txt(D, '.stats')) && /배터리 건강도\s*미확인/.test(await body(D))); await shot(D, 's3-car-min');
 await go(D, '/car/?id=showcar00003'); ck('계약 진행 안내', /바로 구매할 수 없으며/.test(await body(D)) && /대기 문의/.test(await txt(D, '.bar'))); await shot(D, 's3-wait');

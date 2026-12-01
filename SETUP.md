@@ -73,3 +73,10 @@ Google Cloud 콘솔 > 사용자 인증 정보에서 이 API 키의 HTTP 리퍼�
 - HOME 전용 파일: `css/home.css`, `js/intro.js`(점등 연출 여부), `assets/hero/`(차량, 헤드라이트, 후광 이미지). 글자와 버튼은 이미지에 없습니다.
 - 새 이용 기록 종류(`home` `cta` `model` `consult` `vcar`)는 `firestore.rules` 를 배포해야 저장됩니다. 배포 전에는 이 기록만 저장되지 않고 화면은 정상입니다.
 - HOME 구역 구성이 크게 바뀌면 `js/core/model.js` 의 `HOME_VER` 를 올립니다. 이전에 저장한 순서는 쓰지 않습니다.
+
+## STEP 03 디지털 쇼룸 (2026-12-02)
+- 보안 규칙 변경은 없습니다. 사이트만 배포하면 됩니다.
+- 화면: `js/pages/buy.js`(목록, 필터) `js/core/showcard.js`(카드) `js/core/detail.js`(상세) `js/core/move.js`(위치 복원, 전환) `css/showroom.css` `css/car.css`
+- 차량 문서에 추가된 값: `purposes`(구매 목적) `related`(관련 차량) `videoTitle` `videoKind` `showDrop`. `priceWas` `priceDropAt` 은 공개 중인 가격을 내릴 때 자동으로 기록됩니다. 예전 차량은 빈 값으로 처리됩니다.
+- 새로 올리는 사진은 화면용(s, m)을 WebP로 저장합니다. 파일 이름은 그대로 .jpg 이고 형식은 contentType 으로 구분합니다.
+- '신규 입고'는 등록 후 30일, '가격 인하'는 관리자가 켠 뒤 30일까지만 표시됩니다.

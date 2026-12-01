@@ -59,20 +59,20 @@ for (const [w, h] of [[360, 560], [390, 664], [430, 800]]) { const p = await mob
 ck('HOME은 6대만, 전체 보기 연결', await C.$$eval('#cards .card', e => e.length) === 6 && /전체 차량 8대/.test(await txt(C, '#allCars'))); await shot(C, 'm1-home'); await shot(C, 'm1-home-full', true);
 ck('고객 화면에 관리자 전환·메뉴 없음', !(await C.$('.adminbar')) && !/관리용|관리자/.test(await body(C)));
 for (const w of [360, 390, 430]) for (const u of PAGES) { const p = await mobile(w, 780); await go(p, u); const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, small: [...document.querySelectorAll('button,a.btn,.tabbar a,select,.lead input')].filter(e => e.offsetParent && !e.closest('.gal,.finder') && e.getBoundingClientRect().height < 40 && e.getBoundingClientRect().height > 0 && e.type !== 'checkbox' && !e.classList.contains('hp') && e.type !== 'file').map(e => e.outerHTML.slice(0, 80)) })); ck(`${w}px ${u} 가로 넘침 없음`, m.sw <= w && m.iw <= w, m); if (w === 390) ck(`${u} 누르기 쉬운 크기`, !m.small.length, m.small); await p.browserContext().close(); }
-for (const [n, ua] of [['카카오톡 인앱', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 11.0.0'], ['Android Chrome', 'Mozilla/5.0 (Linux; Android 15; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36']]) { const p = await mobile(390, 700, ua); await go(p, '/cars/'); ck(`${n} UA 차량 목록`, await p.$$eval('.card', e => e.length) === 8); await p.browserContext().close(); }
+for (const [n, ua] of [['카카오톡 인앱', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 11.0.0'], ['Android Chrome', 'Mozilla/5.0 (Linux; Android 15; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36']]) { const p = await mobile(390, 700, ua); await go(p, '/cars/'); ck(`${n} UA 차량 목록`, await p.$$eval('.car', e => e.length) === 8); await p.browserContext().close(); }
 
 console.log('\n[고객용: 차량 찾기]');
-await go(C, '/cars/'); ck('전체 8대', /8대/.test(await txt(C, '#cnt'))); await shot(C, 'm2-cars');
-await C.click('#filter [data-model="Model Y"]'); await wait(200); ck('모델 필터', await C.$$eval('.card', e => e.length) === 3 && /model=Model/.test(C.url()));
-ck('등급은 해당 모델 것만', await C.$$eval('[name=trim] option', o => o.length) === 4);
-await C.select('[name=price]', '4000-5000'); await wait(200); ck('가격대 필터', await C.$$eval('.card', e => e.length) === 2, await txt(C, '#cnt'));
-await C.reload({ waitUntil: 'networkidle0' }); ck('새로고침해도 조건 유지', await C.$$eval('.card', e => e.length) === 2);
-await C.select('[name=year]', '2024'); await wait(200); ck('결과 없음 안내', /조건에 맞는 차가 없습니다/.test(await txt(C, '#cards'))); await C.click('[data-reset]'); await wait(200);
+await go(C, '/cars/'); ck('전체 8대', /7대, 계약 진행 1대/.test(await txt(C, '#cnt'))); await shot(C, 'm2-cars');
+await C.click('#filter [data-model="Model Y"]'); await wait(200); ck('모델 필터', await C.$$eval('.car', e => e.length) === 3 && /model=Model/.test(C.url()));
+await C.click('#fopen'); await wait(400); ck('등급은 해당 모델 것만', await C.$$eval('.fs [data-k=trim]', o => o.length) === 3);
+await C.select('.fs [data-s=lo]', '4000'); await wait(100); await C.select('.fs [data-s=hi]', '5000'); await wait(100); await C.click('.fs [data-go]'); await wait(500); ck('가격대 필터', await C.$$eval('.car', e => e.length) === 2, await txt(C, '#cnt'));
+await C.reload({ waitUntil: 'networkidle0' }); ck('새로고침해도 조건 유지', await C.$$eval('.car', e => e.length) === 2);
+await go(C, '/cars/?model=Model%20Y&price=4000-5000&year=2024'); ck('결과 없음 안내', /조건에 맞는 차가 없습니다/.test(await txt(C, '#cards'))); await C.click('[data-reset]'); await wait(200);
 await C.evaluate(() => document.querySelectorAll('[data-cmp]')[0].click()); await wait(150); await C.evaluate(() => document.querySelectorAll('[data-cmp]')[2].click()); await wait(200); await shot(C, 'm2-cmpbar');
 await C.click('[data-cmpopen]'); await wait(400); ck('차량 비교', await C.$eval('.cmp', d => d.open && d.querySelectorAll('thead th').length === 2 && /미확인/.test(d.innerText))); await shot(C, 'm2-compare'); await C.click('.cmp [data-x]'); await wait(200); await C.click('[data-cmpclear]');
-await C.evaluate(() => document.querySelector('[data-wish]').click()); await wait(200); ck('관심 개수 표시', await txt(C, '.tabbar [data-wishcount]') === '1'); await go(C, '/cars/?wish=1'); ck('관심 차량만 보기', await C.$$eval('.card', e => e.length) === 1);
-await go(C, '/'); await C.evaluate(() => { const f = document.querySelector('#finder'); f.model.value = 'Model 3'; f.budget.value = '4500'; f.requestSubmit(); }); await wait(2500); ck('HOME 검색이 차량 구매로 연결', /cars\/\?model=Model/.test(C.url()) && await C.$$eval('.card', e => e.length) === 3, C.url());
-await go(C, '/car/?id=testcar00000'); ck('상세 관심 버튼', !!(await C.$('.bar__wish'))); await shot(C, 'm3-car');
+await C.evaluate(() => document.querySelector('[data-wish]').click()); await wait(200); ck('관심 개수 표시', await txt(C, '.tabbar [data-wishcount]') === '1'); await go(C, '/cars/?wish=1'); ck('관심 차량만 보기', await C.$$eval('.car', e => e.length) === 1);
+await go(C, '/'); await C.evaluate(() => { const f = document.querySelector('#finder'); f.model.value = 'Model 3'; f.budget.value = '4500'; f.requestSubmit(); }); await wait(2500); ck('HOME 검색이 차량 구매로 연결', /cars\/\?model=Model/.test(C.url()) && await C.$$eval('.car', e => e.length) === 3, C.url());
+await go(C, '/car/?id=testcar00000'); ck('상세 관심 버튼', !!(await C.$('#wish'))); await shot(C, 'm3-car');
 ck('비공개 정보 미노출', !/비밀메모|12가3456.*메모/.test(await C.content()));
 
 console.log('\n[접수 꺼짐 상태]');
@@ -119,7 +119,7 @@ await ahash('#/finance/vehicles'); ck('확정 수익 = 8,800-8,000-50', /\+750�
 await ahash('#/finance'); ck('월 매출 반영', /8,800만원/.test(await body(A))); await shot(A, 'p4-sales'); await ahash('#/finance/turnover'); ck('판매 소요 20일', /20일/.test(await body(A))); await shot(A, 'p4-turnover');
 await ahash('#/marketing/youtube'); ck('영상별 계약·매출 기여', /8,800만원/.test(await body(A)), (await body(A)).slice(0, 700)); await shot(A, 'p5-youtube');
 await ahash('#/demand/models'); ck('검색·희망·없는 매물 반영', /Model Y/.test(await body(A)) && /Model S/.test(await body(A))); await shot(A, 'p6-models'); await ahash('#/demand/funnel'); ck('전환 단계', /구매 전환 단계/.test(await body(A))); await shot(A, 'p6-funnel');
-C = await mobile(); await go(C, '/cars/'); ck('판매 완료 차량은 고객 목록에서 제외', /7대/.test(await txt(C, '#cnt')));
+C = await mobile(); await go(C, '/cars/'); ck('판매 완료 차량은 고객 목록에서 제외', /판매 중 6대, 계약 진행 1대/.test(await txt(C, '#cnt')));
 await ahash('#/vehicles/sales'); await A.click('[data-id=testcar00001] [data-a=price]'); await wait(300); await setF(A, { p: '2890' }); await submit(A); await wait(1200); await go(C, '/cars/'); ck('가격 변경이 고객 화면에 반영', /2,890만원/.test(await body(C)));
 const leak = await C.evaluate(async D => { const o = {}; for (const c of ['vehicleFinance/testcar00005', 'expenses', 'leads', 'events', 'insights', 'marketListings', 'vehicles/testcar00000/private/data', 'users', 'vehicleStatusHistory', 'appSettings']) o[c] = (await fetch(`${D}/${c}`)).status; return o; }, DOCS); ck('고객이 내부 데이터를 직접 호출해도 차단', Object.values(leak).every(s => s === 403), leak);
 

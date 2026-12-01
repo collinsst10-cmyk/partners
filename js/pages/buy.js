@@ -69,7 +69,7 @@ export default async function (root) {
     const any = cars.length > 0, list = cars.filter(c => match(c, st)).sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || CMP[st.sort](a, b));
     const sale = list.filter(c => c.status === 'available').length, wait = list.length - sale;
     $('#ttl').textContent = st.wish ? '관심 차량' : '판매 차량';
-    $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `지금 구매할 수 있는 차 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
+    $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     set($('#models'), html`${[['', '전체'], ...models.map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}">${l}</button>`)}`);
     const n = active(st).length;
