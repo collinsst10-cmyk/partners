@@ -7,18 +7,31 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#101113">
   <meta name="format-detection" content="telephone=no">
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firebasestorage.googleapis.com">
+  <link rel="modulepreload" href="../js/core/util.js">
+  <link rel="modulepreload" href="../js/core/firebase.js">
+  <link rel="modulepreload" href="../js/core/public-api.js">
+  <link rel="modulepreload" href="../js/core/detail.js">
+  <link rel="modulepreload" href="../js/core/site.js">
+  <link rel="modulepreload" href="../js/core/showcard.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/car.css">
+  <link rel="stylesheet" href="../css/report.css">
   <link rel="stylesheet" href="../css/buy.css">
+  <style>@view-transition{navigation:auto}</style>
 </head>
-<body class="car">
+<body class="car-page">
 <header class="top">
   <button type="button" id="back" aria-label="뒤로 가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
   <a class="wordmark" href="../" data-brand>PARTNERS</a>
-  <button type="button" id="share" aria-label="차량 공유"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg></button>
+  <div class="top__r"><button type="button" id="wish" aria-pressed="false" aria-label="관심 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.700 4.700 0 0 1 12 6.600a4.700 4.700 0 0 1 8.500 2.700c0 6.200-8.500 11.200-8.500 11.200z"/></svg></button>
+  <button type="button" id="share" aria-label="차량 공유"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg></button></div>
 </header>
-<main id="root"><div class="skel" role="status"><span class="sr">차량 정보를 불러오는 중입니다</span><i></i><b></b><b></b><b></b></div></main>
+<main id="root"><div class="skel" role="status"><span class="sr">차량 정보를 불러오는 중입니다</span><b></b><b></b><i></i><b></b><b></b></div></main>
+<script src="../js/car-first.js"></script>
 <noscript><p style="padding:24px">이 페이지를 보려면 자바스크립트를 켜 주세요.</p></noscript>
 <script type="module" src="../js/car.js"></script>
 </body>

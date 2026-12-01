@@ -1,67 +1,134 @@
-import { $, set, html, num, man, km, toast } from '../core/util.js';
+// 판매 차량: 구매할 수 있는 차를 발견하는 디지털 쇼룸
+import { $, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
-import { TESLA, STATUS, HISTORY, HV, HW, AP, fullName } from '../core/model.js';
+import { TESLA, STATUS, HISTORY, HV, HW, AP, PURPOSES, fullName, confirmedOptions } from '../core/model.js';
 import { wish, compare, drawWishCount, to } from '../core/site.js';
-import { card } from '../core/card.js';
+import { showCard } from '../core/showcard.js';
+import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce } from '../core/track.js';
 
-const PRICE = [['', '전체 가격'], ['0-3000', '3,000만원 이하'], ['3000-4000', '3,000~4,000만원'], ['4000-5000', '4,000~5,000만원'], ['5000-7000', '5,000~7,000만원'], ['7000-', '7,000만원 초과']];
-const KM = [['', '전체 주행거리'], ['20000', '2만 km 이하'], ['50000', '5만 km 이하'], ['80000', '8만 km 이하'], ['100000', '10만 km 이하']];
-const SORTS = { new: '최근 등록순', low: '낮은 가격순', high: '높은 가격순', km: '짧은 주행거리순', year: '연식 최신순', soh: '배터리 상태순' };
-const t = v => v.createdAt?.toMillis?.() || 0;
-const CMP = { new: (a, b) => t(b) - t(a), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, km: (a, b) => a.km - b.km, year: (a, b) => b.year - a.year, soh: (a, b) => (b.ev.soh ?? -1) - (a.ev.soh ?? -1) };
-const KEYS = ['model', 'trim', 'price', 'year', 'km'];
-const uniq = a => [...new Set(a)];
+const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
+const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
+// 한 가지만 고르는 조건과 여러 개를 고르는 조건
+const ONE = ['model', 'price', 'year', 'km', 'purpose'], MANY = ['trim', 'ext', 'int', 'drive', 'status', 'opt'];
+const blank = () => ({ model: '', price: '', year: '', km: '', purpose: '', trim: [], ext: [], int: [], drive: [], status: [], opt: [] });
+const uniq = a => [...new Set(a.filter(Boolean))];
+const t = v => toMs(v.createdAt);
+
+export const alone = true;
 
 export default async function (root) {
-  let cars = [], failed = false;
-  set(root, html`<section class="pg pg--cars"><div class="pg__head"><h1>차량 구매</h1><p class="muted" id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div>
-    <form class="filter" id="filter" aria-label="차량 조건"></form><div class="active" id="act"></div><div class="cards" id="cards"></div>
-    <aside class="wantbox"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
+  const restore = keepScroll(); morphFrom(root);
+  let cars = [], feats = [], failed = false;
+  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">판매 차량</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><label class="sorts" id="tools" hidden><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div>
+    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
+    <div id="purposes"></div>
+    <div class="act" id="act"></div>
+    <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
+    <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><a class="btn btn--light" href="${to('contact/?type=want')}">희망 매물 신청</a></aside></section>
     <div class="cmpbar" id="cmpbar" hidden></div>`);
-  if (configured) try { cars = await api.getListed(); } catch (e) { console.error(e); failed = true; }
-  const q = new URLSearchParams(location.search), st = { model: '', trim: '', price: '', year: '', km: '', sort: 'new', wish: q.get('wish') === '1' };
-  for (const k of [...KEYS, 'sort']) if (q.get(k)) st[k] = q.get(k).slice(0, 40);
-  if (!SORTS[st.sort]) st.sort = 'new';
+  if (configured) try { [cars, feats] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; })]); } catch (e) { console.error(e); failed = true; }
+  $('#cards').removeAttribute('aria-busy');
+  const rank = new Map(feats.map((f, i) => [f.id, i])), OPT = new Map(cars.map(c => [c.id, confirmedOptions(c)]));
+  const CMP = { new: (a, b) => t(b) - t(a), pick: (a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99) || t(b) - t(a), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, km: (a, b) => a.km - b.km, year: (a, b) => b.year - a.year || t(b) - t(a) };
+
+  /* 주소에 담긴 조건 */
+  const q = new URLSearchParams(location.search), st = { ...blank(), sort: SORTS[q.get('sort')] ? q.get('sort') : 'new', wish: q.get('wish') === '1' };
+  for (const k of ONE) st[k] = (q.get(k) || '').slice(0, 40);
+  for (const k of MANY) st[k] = q.getAll(k).map(x => x.slice(0, 40)).filter(Boolean).slice(0, 20);
+  if (!/^\d*-\d*$/.test(st.price)) st.price = ''; if (!Object.hasOwn(PURPOSES, st.purpose)) st.purpose = '';
+  for (const k of ['year', 'km']) if (!/^\d+$/.test(st[k])) st[k] = '';
   // 판매되거나 내려간 차량은 비교 목록에서 정리한다
   if (!failed && configured) { const ids = new Set(cars.map(c => c.id)); compare.list().forEach(i => ids.has(i) || compare.set(i, false)); }
 
-  const models = uniq([...Object.keys(TESLA).filter(m => cars.some(c => c.model === m)), ...cars.map(c => c.model)]);
-  const ok = c => {
-    const [lo, hi] = st.price.split('-');
-    return (!st.model || c.model === st.model) && (!st.trim || c.trim === st.trim) && (!st.price || (c.price > (+lo || 0) && (!hi || c.price <= +hi)))
-      && (!st.year || c.year >= +st.year) && (!st.km || c.km <= +st.km) && (!st.wish || wish.has(c.id));
-  };
-  const opts = (list, v) => html`${list.map(([k, l]) => html`<option value="${k}" ${String(k) === v ? html`selected` : ''}>${l}</option>`)}`;
-  const priceLabel = v => PRICE.find(x => x[0] === v)?.[1] || `${num(v.split('-')[1] || 0)}만원 이하`;
-  const f = $('#filter');
-  function drawFilter() {
-    const trims = uniq(cars.filter(c => !st.model || c.model === st.model).map(c => c.trim)).sort(), ys = uniq(cars.map(c => c.year)).sort((a, b) => b - a);
-    const P = PRICE.some(x => x[0] === st.price) ? PRICE : [...PRICE, [st.price, priceLabel(st.price)]], K = KM.some(x => x[0] === st.km) ? KM : [...KM, [st.km, `${num(st.km)}km 이하`]];
-    set(f, html`<div class="chips" role="group" aria-label="모델">${[['', '전체'], ...(models.length ? models : Object.keys(TESLA)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}">${l}</button>`)}</div>
-      <div class="filter__row"><label><span class="sr">가격대</span><select name="price">${opts(P, st.price)}</select></label><label><span class="sr">등급</span><select name="trim">${opts([['', '전체 등급'], ...trims.map(x => [x, x])], st.trim)}</select></label><label><span class="sr">연식</span><select name="year">${opts([['', '전체 연식'], ...ys.map(y => [y, `${y}년 이후`])], st.year)}</select></label><label><span class="sr">주행거리</span><select name="km">${opts(K, st.km)}</select></label><label><span class="sr">정렬</span><select name="sort">${opts(Object.entries(SORTS), st.sort)}</select></label></div>`);
+  const models = uniq([...Object.keys(TESLA), ...cars.map(c => c.model)]);
+  function match(c, s) {
+    const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
+    return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
+      && (!s.purpose || c.purposes.includes(s.purpose)) && has('trim', c.trim) && has('ext', c.extColor) && has('int', c.intColor) && has('drive', c.drive) && has('status', c.status)
+      && s.opt.every(o => OPT.get(c.id).includes(o)) && (!st.wish || wish.has(c.id));
   }
+  const priceLabel = p => { const [lo, hi] = p.split('-').map(Number); return lo && hi ? `${num(lo)}~${num(hi)}만원` : hi ? `${num(hi)}만원 이하` : `${num(lo)}만원 이상`; };
+  const label = (k, v) => k === 'price' ? priceLabel(v) : k === 'km' ? `${num(v)}km 이하` : k === 'year' ? `${v}년 이후` : k === 'status' ? STATUS[v] || v : v;
+  // 화면에 따로 드러나는 조건(모델, 구매 목적)은 적용한 필터 수에서 뺀다
+  const active = s => [...ONE.filter(k => !['model', 'purpose'].includes(k) && s[k]).map(k => [k, s[k]]), ...MANY.flatMap(k => s[k].map(v => [k, v]))];
+
+  // 카드는 한 번만 만들어 다시 쓴다. 조건을 바꿔도 사진을 새로 그리지 않아 반응이 빠르다
+  const nodes = new Map();
+  const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id) })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
+  function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
   let T;
   function logSearch(n) {
     clearTimeout(T);
-    const c = Object.fromEntries(KEYS.filter(k => st[k]).map(k => [k, st[k]])); if (!Object.keys(c).length) return;
+    const c = {}; for (const k of ['model', 'price', 'year', 'km']) if (st[k]) c[k] = st[k].slice(0, 20); if (st.trim.length) c.trim = st.trim.join(',').slice(0, 40);
+    if (!Object.keys(c).length) return;
     T = setTimeout(() => { const k = JSON.stringify(c); trackOnce('search', k, { page: 'buy', q: c, n }); if (!n) trackOnce('empty', k, { page: 'buy', q: c }); }, 1500);
   }
   function draw(user) {
-    const list = cars.filter(ok).sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || CMP[st.sort](a, b));
-    $('#cnt').textContent = failed || !cars.length ? '' : `${st.wish ? '관심 차량 ' : ''}${list.length}대`;
-    const act = KEYS.filter(k => k !== 'model' && st[k]).map(k => [k, k === 'price' ? priceLabel(st.price) : k === 'km' ? `${num(st.km)}km 이하` : k === 'year' ? `${st.year}년 이후` : st[k]]);
-    if (st.wish) act.push(['wish', '관심 차량만']);
-    set($('#act'), html`${act.map(([k, l]) => html`<button type="button" data-clear="${k}" aria-label="${l} 조건 해제">${l} ✕</button>`)}`);
-    f.hidden = !cars.length;
-    set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b><button type="button" data-reload>다시 시도</button></div>`
-      : list.length ? html`${list.map((v, i) => card(v, { compare: true, eager: i < 2 }))}`
-      : html`<div class="empty"><b>${!cars.length ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '담아 둔 관심 차량이 없습니다' : '조건에 맞는 차가 없습니다'}</b>${cars.length ? html`<button type="button" data-reset>전체 차량 보기</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
-    const p = new URLSearchParams(); [...KEYS, 'sort'].forEach(k => { if (st[k] && !(k === 'sort' && st[k] === 'new')) p.set(k, st[k]); }); if (st.wish) p.set('wish', 1);
-    if (user) history.replaceState(null, '', String(p) ? '?' + p : location.pathname);
-    drawCmp(); if (!failed && cars.length && !st.wish) logSearch(list.length);
+    const any = cars.length > 0, list = cars.filter(c => match(c, st)).sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || CMP[st.sort](a, b));
+    const sale = list.filter(c => c.status === 'available').length, wait = list.length - sale;
+    $('#ttl').textContent = st.wish ? '관심 차량' : '판매 차량';
+    $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `지금 구매할 수 있는 차 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
+    $('#filter').hidden = $('#tools').hidden = !any;
+    set($('#models'), html`${[['', '전체'], ...models.map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}">${l}</button>`)}`);
+    const n = active(st).length;
+    set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>필터</span>${n ? html`<b>${n}</b>` : ''}`);
+    const ps = Object.keys(PURPOSES).map(k => [k, cars.filter(c => c.purposes.includes(k) && (!st.model || c.model === st.model)).length]).filter(x => x[1] || x[0] === st.purpose);
+    set($('#purposes'), ps.length && !st.wish ? html`<div class="purp" role="group" aria-label="구매 목적">${ps.map(([k, c]) => html`<button type="button" data-purpose="${k}" aria-pressed="${st.purpose === k}">${PURPOSES[k][0]}<span>${c}</span></button>`)}</div>${st.purpose ? html`<p class="purp__d">${PURPOSES[st.purpose][1]}</p>` : ''}` : '');
+    const act = active(st); if (st.wish) act.push(['wish', '']);
+    set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
+    $('#sort').value = st.sort;
+    if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); }
+    else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
+      : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '담아 둔 관심 차량이 없습니다' : '조건에 맞는 차가 없습니다'}</b>${any ? html`<button type="button" data-reset>전체 차량 보기</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
+    const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
+    if (user) history.replaceState(history.state, '', String(p) ? '?' + p : location.pathname);
+    drawCmp(); if (!failed && any && !st.wish) logSearch(list.length);
   }
+  // 조건을 바꾸면 목록의 시작이 보이게 한다. 이미 위에 있으면 움직이지 않는다
+  const toTop = () => { const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };
+
+  /* 상세 필터: 아래에서 올라오는 창. 적용을 눌러야 목록이 바뀐다 */
+  function openFilter() {
+    const s = structuredClone(Object.fromEntries([...ONE, ...MANY].map(k => [k, st[k]]))), d = document.createElement('dialog');
+    d.className = 'fs'; d.setAttribute('aria-label', '상세 필터');
+    set(d, html`<div class="fs__top"><h2>상세 필터</h2><button type="button" data-x aria-label="닫기">✕</button></div><div class="fs__body" tabindex="-1"></div><div class="fs__foot"><button class="btn btn--line" type="button" data-init>초기화</button><button class="btn btn--light" type="button" data-go></button></div>`);
+    const body = $('.fs__body', d), chips = (k, list, many) => html`<div class="fchips">${list.map(([v, l]) => html`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${many ? s[k].includes(v) : s[k] === v}">${l}</button>`)}</div>`;
+    const group = (title, inner) => html`<section><h3>${title}</h3>${inner}</section>`, sel = (k, lab, list, v) => html`<label><span class="sr">${lab}</span><select data-s="${k}">${list.map(([x, l]) => html`<option value="${x}" ${String(x) === String(v) ? raw('selected') : ''}>${l}</option>`)}</select></label>`;
+    function paint() {
+      const y = body.scrollTop, inModel = cars.filter(c => !s.model || c.model === s.model), vals = f => uniq(inModel.map(f)).sort().map(x => [x, x]);
+      const trims = vals(c => c.trim), ext = vals(c => c.extColor), int = vals(c => c.intColor), drv = vals(c => c.drive), sts = uniq(cars.map(c => c.status)).map(x => [x, STATUS[x]]), op = uniq([...s.opt, ...inModel.flatMap(c => OPT.get(c.id))]).slice(0, 24).map(x => [x, x]);
+      s.trim = s.trim.filter(x => trims.some(y => y[0] === x));
+      const [lo, hi] = s.price ? s.price.split('-') : ['', ''], pl = v => uniq([...PRICES, +v]).sort((a, b) => a - b), years = uniq(cars.map(c => c.year)).sort((a, b) => b - a), pp = Object.entries(PURPOSES).filter(([k]) => cars.some(c => c.purposes.includes(k))).map(([k, [n]]) => [k, n]);
+      set(body, html`${group('차량 모델', chips('model', [['', '전체'], ...models.map(m => [m, m])]))}
+        ${trims.length ? group('세부 등급', chips('trim', trims, 1)) : ''}
+        ${group('판매 가격', html`<div class="frow">${sel('lo', '최저 가격', [['', '최저'], ...pl(lo).map(n => [n, `${num(n)}만원`])], lo)}<i aria-hidden="true">~</i>${sel('hi', '최고 가격', [['', '최고'], ...pl(hi).map(n => [n, `${num(n)}만원`])], hi)}</div>`)}
+        ${group('연식', chips('year', [['', '전체'], ...years.map(y => [String(y), `${y}년 이후`])]))}
+        ${group('주행거리', chips('km', [['', '전체'], ...uniq([...KM, +s.km]).sort((a, b) => a - b).map(n => [String(n), `${num(n)}km 이하`])]))}
+        ${pp.length ? group('구매 목적', chips('purpose', [['', '전체'], ...pp])) : ''}
+        ${ext.length ? group('외장 색상', chips('ext', ext, 1)) : ''}${int.length ? group('내장 색상', chips('int', int, 1)) : ''}${drv.length ? group('구동 방식', chips('drive', drv, 1)) : ''}
+        ${op.length ? group('확인된 주요 옵션', chips('opt', op, 1)) : ''}${sts.length > 1 ? group('판매 상태', chips('status', sts, 1)) : ''}`);
+      body.scrollTop = y;
+      const n = cars.filter(c => match(c, s)).length, b = $('[data-go]', d); b.textContent = n ? `차량 ${n}대 보기` : '조건에 맞는 차가 없습니다'; b.disabled = !n;
+    }
+    const close = () => { if (d.classList.contains('is-out')) return; d.classList.add('is-out'); setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180); };
+    d.addEventListener('change', e => { const k = e.target.dataset.s; if (!k) return; let [lo, hi] = s.price ? s.price.split('-') : ['', '']; if (k === 'lo') lo = e.target.value; else hi = e.target.value; if (+lo && +hi && +lo > +hi) [lo, hi] = [hi, lo]; s.price = lo || hi ? `${lo}-${hi}` : ''; paint(); $(`[data-s=${k}]`, d).focus({ preventScroll: true }); });
+    d.onclick = e => {
+      const b = e.target.closest('button');
+      if (e.target === d || (b && 'x' in b.dataset)) return close();
+      if (!b) return;
+      const { k, v } = b.dataset;
+      if (k) { if (MANY.includes(k)) s[k] = s[k].includes(v) ? s[k].filter(x => x !== v) : [...s[k], v]; else s[k] = v; if (k === 'model') s.trim = []; paint(); $(`.fchips [data-k="${k}"][data-v="${CSS.escape(v)}"]`, d)?.focus({ preventScroll: true }); }
+      else if ('init' in b.dataset) { Object.assign(s, blank()); paint(); }
+      else if ('go' in b.dataset) { Object.assign(st, s); close(); draw(1); toTop(); }
+    };
+    d.oncancel = e => { e.preventDefault(); close(); }; d.onclose = () => { document.documentElement.style.overflow = ''; d.remove(); $('#fopen').focus({ preventScroll: true }); };
+    document.body.append(d);
+    // 누른 표시를 먼저 보여준 다음 창을 연다
+    requestAnimationFrame(() => setTimeout(() => { if (d.isConnected) d.showModal(); document.documentElement.style.overflow = 'hidden'; paint(); body.focus({ preventScroll: true }); }));
+  }
+
   function drawCmp() {
     const n = compare.size(), b = $('#cmpbar'); b.hidden = !n; document.body.classList.toggle('has-cmp', n > 0);
     set(b, html`<span>비교할 차량 ${n}대</span><button class="btn btn--line" type="button" data-cmpclear>비우기</button><button class="btn btn--red" type="button" data-cmpopen ${n < 2 ? html`disabled` : ''}>비교하기</button>`);
@@ -76,18 +143,23 @@ export default async function (root) {
     set(d, html`<div class="cmp__top"><h2>차량 비교</h2><button type="button" data-x aria-label="닫기">✕</button></div><div class="cmp__scroll"><table><thead><tr><td></td>${vs.map(v => html`<th scope="col"><img src="${api.urls(v.id, v.cover.mid).s}" alt=""><span>${fullName(v)}</span></th>`)}</tr></thead><tbody>${R.map(([l, fn]) => html`<tr><th scope="row">${l}</th>${vs.map(v => html`<td>${fn(v)}</td>`)}</tr>`)}</tbody></table></div><p class="muted">미확인은 아직 확인하지 않은 항목이며, 이력이 없다는 뜻이 아닙니다.</p>`);
     document.body.append(d); d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => d.remove(); d.showModal();
   }
-  f.addEventListener('change', e => { st[e.target.name] = e.target.value; draw(1); });
-  f.onsubmit = e => e.preventDefault();
-  document.addEventListener('click', e => {
+
+  $('#sort').onchange = e => { st.sort = e.target.value; draw(1); };
+  root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-    if ('model' in d) { st.model = d.model; st.trim = ''; drawFilter(); draw(1); $(`#filter [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); }
-    else if (d.clear) { st[d.clear] = d.clear === 'wish' ? false : ''; drawFilter(); draw(1); }
-    else if ('reset' in d) { Object.assign(st, { model: '', trim: '', price: '', year: '', km: '', wish: false }); drawFilter(); draw(1); }
+    if (b.id === 'fopen') openFilter();
+    else if ('model' in d) { const x = $('#models').scrollLeft; st.model = d.model; st.trim = []; draw(1); $('#models').scrollLeft = x; $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
+    else if (d.purpose) { const x = $('.purp').scrollLeft; st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); if ($('.purp')) $('.purp').scrollLeft = x; $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
+    else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = ''; draw(1); }
+    else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     else if ('reload' in d) location.reload();
-    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'buy', v: d.wish }); drawWishCount(); draw(); $(`[data-wish="${d.wish}"]`)?.focus({ preventScroll: true }); }
-    else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); draw(); $(`[data-cmp="${d.cmp}"]`)?.focus({ preventScroll: true }); }
-    else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); draw(); }
-    else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));
+    // 관심과 비교는 목록을 다시 그리지 않고 누른 버튼만 바꾼다
+    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'buy', v: d.wish }); drawWishCount(); if (st.wish) draw(); else b.setAttribute('aria-pressed', on); }
+    else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); marks(); drawCmp(); }
+    else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); marks(); drawCmp(); }
+    else if ('cmpopen' in d) openCompare();
   });
-  drawFilter(); draw();
+  // 상세에서 관심을 바꾸고 돌아온 경우
+  addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } });
+  draw(); restore();
 }

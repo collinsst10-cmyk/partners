@@ -198,6 +198,8 @@ function updateFinance() {
 $('#finForm').addEventListener('input', updateFinance);
 $('#finForm').addEventListener('submit', e => e.preventDefault());
 
+// 차량 상세의 '할부 계산'에서 넘어온 가격
+const calc = +new URLSearchParams(location.search).get('calc'); if (calc > 0) $('#finForm').price.value = calc;
 updateFinance();
 (async () => {
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });

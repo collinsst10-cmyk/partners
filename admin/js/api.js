@@ -93,6 +93,11 @@ async function commit({ id, isNew, change, privChange, media, featuredWish, reas
     const v = change(old ? structuredCloneSafe(old) : newVehicle(), old);
     const priv = { ...newPrivate(), ...(ps.exists() ? ps.data() : {}), ...privChange };
     derive(v, priv);
+    // 공개 중인 가격을 내린 기록. 고객 화면 표시는 관리자가 따로 켜야 하며, 가격을 바꿀 때마다 다시 꺼진다
+    if (old && old.price > 0 && v.price > 0 && v.price !== old.price) {
+      const down = old.published && old.status !== 'sold' && v.price < old.price;
+      v.priceWas = down ? old.price : null; v.priceDropAt = down ? now : null; v.showDrop = false;
+    }
     if (v.published) { const p = publishProblems(v, ds.exists() ? ds.data() : null, media || null, priv); if (p.length) throw new PublishError(p); }
     v.rev = (old?.rev || 0) + 1; v.updatedAt = now;
     if (isNew) {
@@ -120,11 +125,11 @@ async function commit({ id, isNew, change, privChange, media, featuredWish, reas
       const n = { order: of?.order ?? Date.now(), title: of?.title || '', copy: of?.copy || '', visible: of?.visible ?? true };
       tx.set(D('featuredVehicles', id), { ...n, active: n.visible && canFeature(v) });
     }
-    return { id, stockNo: v.stockNo, rev: v.rev };
+    return { id, stockNo: v.stockNo, rev: v.rev, priceWas: v.priceWas ?? null, showDrop: v.showDrop === true };
   });
 }
-const structuredCloneSafe = v => { const c = clone(v); for (const k of ['createdAt', 'updatedAt', 'statusAt', 'deletedAt']) if (v[k]) c[k] = v[k]; return c; };
-const EDITABLE = Object.keys(newVehicle()).filter(k => !['stockNo', 'isTest', 'deletedAt', 'rev'].includes(k));
+const structuredCloneSafe = v => { const c = clone(v); for (const k of ['createdAt', 'updatedAt', 'statusAt', 'deletedAt', 'priceDropAt']) if (v[k]) c[k] = v[k]; return c; };
+const EDITABLE = Object.keys(newVehicle()).filter(k => !['stockNo', 'isTest', 'deletedAt', 'rev', 'priceWas', 'priceDropAt'].includes(k));
 
 // 등록·수정 화면의 저장. media는 화면의 순서 그대로, 새 사진은 blobs를 가진다
 export async function saveVehicle({ id, isNew, data, priv, media, removed, baseRev, featuredWish, isTest }, onProgress) {
