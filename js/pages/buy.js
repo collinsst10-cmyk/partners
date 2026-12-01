@@ -26,7 +26,7 @@ export default async function (root) {
     <div id="purposes"></div>
     <div class="act" id="act"></div>
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
-    <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><a class="btn btn--light" href="${to('contact/?type=want')}">희망 매물 신청</a></aside></section>
+    <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
     <div class="cmpbar" id="cmpbar" hidden></div>`);
   if (configured) try { [cars, feats] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; })]); } catch (e) { console.error(e); failed = true; }
   $('#cards').removeAttribute('aria-busy');
@@ -157,7 +157,7 @@ export default async function (root) {
     else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'buy', v: d.wish }); drawWishCount(); if (st.wish) draw(); else b.setAttribute('aria-pressed', on); }
     else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); marks(); drawCmp(); }
     else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); marks(); drawCmp(); }
-    else if ('cmpopen' in d) openCompare();
+    else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));
   });
   // 상세에서 관심을 바꾸고 돌아온 경우
   addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } });

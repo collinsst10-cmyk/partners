@@ -84,7 +84,7 @@ async function sections(root, v) {
   const [rep, val, docs, hist] = await Promise.all([S.getReport(v.id), S.getValue(v.id), S.getDocs(v.id), S.getPriceHistory(v.id)]);
   const last = hist[0];
   // 실제 변경 이력이 있을 때만 인하를 표시한다
-  if (last && v.priceWas == null && last.to === v.price && last.from > last.to) $('.price', root)?.insertAdjacentHTML('afterend', String(html`<p class="pdrop">${man(last.from)}에서 ${num(last.from - last.to)}만원 낮춤 <small>${dateText(last.at)}</small></p>`));
+  if (last && !('showDrop' in v) && last.to === v.price && last.from > last.to) $('.price', root)?.insertAdjacentHTML('afterend', String(html`<p class="pdrop">${man(last.from)}에서 ${num(last.from - last.to)}만원 낮춤 <small>${dateText(last.at)}</small></p>`));
   const out = [];
   if (rep) out.push(html`<section class="sec rep"><div class="rep__h"><h2>PARTNERS REPORT</h2><span class="muted">${rep.checkedAt ? `점검 ${rep.checkedAt}` : ''}</span></div>${summaryOf(rep)}<a class="btn btn--line btn--w" href="${to('report/?id=' + v.id)}">차량 상태 자세히 보기</a></section>`);
   if (docs.length) out.push(html`<section class="sec"><h2>점검·증빙 자료</h2><ul class="doclist">${docs.map(d => html`<li><a href="${d.url}" target="_blank" rel="noopener"><b>${d.title}</b><small>${d.kind}${d.date ? `, ${d.date}` : ''}</small></a></li>`)}</ul></section>`);
