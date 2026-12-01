@@ -1,6 +1,7 @@
 import { SDK, getApp, fs, emulator, mediaPath, fileUrl } from '../../js/core/firebase.js';
 import { newVehicle, newPrivate, withDefaults, canFeature, publishProblems, DEFAULT_HOME } from '../../js/core/model.js';
 import { uid, clone, toMs } from '../../js/core/util.js';
+import { ADMIN_HINT } from '../../js/core/track.js';
 
 /* ---------- 로그인 ---------- */
 let authP;
@@ -13,15 +14,18 @@ export function auth() {
   })().catch(e => { authP = null; throw e; });
 }
 let me = null;
+// 고객 화면에서 전환 바를 확인할지 정하는 표시일 뿐이며 권한이 아니다
+const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localStorage.removeItem(ADMIN_HINT); } catch {} };
 export const currentUser = () => me;
 export async function watchUser(cb) {
   const m = await auth();
   m.onAuthStateChanged(m.au, async u => {
     me = null;
-    if (!u) return cb(null);
+    if (!u) { hint(false); return cb(null); }
     try {
       const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
-      if (d?.role === 'admin' && d.active === true) { me = { uid: u.uid, email: u.email, name: d.name || '' }; return cb(me); }
+      if (d?.role === 'admin' && d.active === true) { me = { uid: u.uid, email: u.email, name: d.name || '' }; hint(true); return cb(me); }
+      hint(false);
       cb({ denied: true, email: u.email, uid: u.uid });
     } catch (e) { console.error(e); cb({ error: true, email: u.email }); }
   });
@@ -50,6 +54,7 @@ async function upload(path, blob) {
   await s.uploadBytes(s.ref(s.st, path), blob, { contentType: blob.type, cacheControl: 'public,max-age=3600' });
 }
 async function removeFile(path) { try { const s = await storage(); await s.deleteObject(s.ref(s.st, path)); } catch (e) { if (e.code !== 'storage/object-not-found') console.warn('파일 삭제 실패', path, e); } }
+export const removeLeadPhotos = (id, n) => Promise.all(Array.from({ length: n }, (_, i) => removeFile(`leads/${id}/${i}.jpg`)));
 export const removeMediaFiles = (vid, mid) => Promise.all(['s', 'm', 'l'].map(z => removeFile(mediaPath(vid, mid, z))));
 
 /* ---------- 차량 ---------- */
@@ -190,9 +195,10 @@ export async function saveDealer(d, photo) {
   return data;
 }
 export async function saveHome(h, logo) {
-  const f = await fs(), data = { ...h }, old = (await one('homepageSettings', 'main'))?.logoPath;
+  // 다른 메뉴에서 저장한 값(메뉴, 접수, 통계)을 덮어쓰지 않도록 이 화면의 값만 합친다
+  const f = await fs(), cur = await one('homepageSettings', 'main') || {}, data = { ...h }, old = cur.logoPath;
   if (logo) { data.logoPath = `site/logo_${uid()}.${logo.type === 'image/png' ? 'png' : 'jpg'}`; await upload(data.logoPath, logo); }
-  await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...data, updatedAt: f.serverTimestamp() });
+  await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...data, updatedAt: f.serverTimestamp() }, { merge: true });
   if (old && old !== data.logoPath) removeFile(old);
   return data;
 }
@@ -210,6 +216,12 @@ export async function saveBanners(list, removed) {
   for (const id of removed) for (const z of ['m', 'l']) removeFile(`site/banner_${id}_${z}.jpg`);
 }
 
+// 홈페이지 설정 중 일부 값만 바꾼다
+export async function patchHome(p) { const f = await fs(); await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...p, updatedAt: f.serverTimestamp() }, { merge: true }); }
+export async function uploadSite(name, blob) { const p = `site/${name}_${uid()}.jpg`; await upload(p, blob); return p; }
+export const removeSite = removeFile;
+export async function listUsers() { const f = await fs(); return (await f.getDocs(f.collection(f.db, 'users'))).docs.map(d => ({ id: d.id, ...d.data() })); }
+
 /* ---------- 설정 ---------- */
 export async function addSamples(list) {
   const COLORS = { silver: '실버', white: '화이트', red: '레드', black: '블랙', blue: '블루' };
@@ -223,6 +235,7 @@ export async function backup() {
   const f = await fs(), vs = await listVehicles(), out = { exportedAt: new Date().toISOString(), vehicles: [] };
   for (const v of vs) { const x = await loadVehicle(v.id); out.vehicles.push(x); }
   out.featured = await listFeatured(); out.dealer = await getDealer(); out.home = await getHome(); out.banners = await listBanners();
+  for (const c of ['leads', 'vehicleFinance', 'expenses', 'marketListings', 'insights', 'contents']) out[c] = (await f.getDocs(f.collection(f.db, c))).docs.map(d => ({ id: d.id, ...d.data() }));
   out.history = (await f.getDocs(f.collection(f.db, 'vehicleStatusHistory'))).docs.map(d => d.data());
   return out;
 }

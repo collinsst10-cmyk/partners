@@ -39,7 +39,7 @@ service cloud.firestore {
         && v.status in ['preparing', 'available', 'contract', 'sold']
         && v.stage in ['draft', 'complete'] && v.rev is int
         // 내부 정보가 공개 문서에 섞여 저장되는 것을 막는다
-        && !v.keys().hasAny(['memo', 'plate', 'purchasePrice', 'cost', 'profit']);
+        && !v.keys().hasAny(['memo', 'plate', 'purchasePrice', 'cost', 'profit', 'margin', 'finance', 'salePrice']);
     }
     // 판매 불가 차량이 추천 영역에 남지 않도록 같은 저장 안에서 함께 내려야 한다
     function featuredOk(vid, v) {
@@ -110,5 +110,66 @@ service cloud.firestore {
     match /appSettings/{id} {
       allow read, write: if isAdmin();
     }
+
+    /* ---------- 홈페이지 콘텐츠: 공개한 것만 누구나 ---------- */
+    match /contents/{id} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.published is bool
+        && request.resource.data.type in ['guide', 'youtube', 'review', 'story']
+        // 고객 후기는 게시 동의를 받은 것만 공개할 수 있다
+        && (request.resource.data.type != 'review' || request.resource.data.published == false || request.resource.data.permit == true);
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- 고객 접수와 이용 기록: 쓰기만 가능, 읽기는 관리자만 ---------- */
+    function siteOn(key) {
+      return get(/databases/$(database)/documents/homepageSettings/main).data.get(key, false) == true;
+    }
+    function str(m, k, n) { return !(k in m) || (m[k] is string && m[k].size() <= n); }
+    function srcOk(m) {
+      return m is map && m.keys().hasOnly(['source', 'medium', 'campaign', 'content', 'ref'])
+        && str(m, 'source', 60) && str(m, 'medium', 60) && str(m, 'campaign', 80) && str(m, 'content', 80) && str(m, 'ref', 80);
+    }
+    function leadDetailOk(m) {
+      return m is map && m.keys().hasOnly(['model', 'trim', 'year', 'km', 'budget', 'price', 'color', 'accident', 'visitDate', 'visitTime', 'photos'])
+        && str(m, 'model', 40) && str(m, 'trim', 40) && str(m, 'year', 20) && str(m, 'km', 20) && str(m, 'budget', 20) && str(m, 'price', 20)
+        && str(m, 'color', 40) && str(m, 'accident', 60) && str(m, 'visitDate', 10) && str(m, 'visitTime', 20) && str(m, 'photos', 2);
+    }
+    match /leads/{id} {
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.origin == resource.data.origin;
+      allow create: if isAdmin() && request.resource.data.origin == 'admin' && request.resource.data.createdAt == request.time;
+      allow create: if siteOn('formsOpen') && publicLeadOk(request.resource.data);
+    }
+    function publicLeadOk(d) {
+      return d.keys().hasOnly(['type', 'origin', 'status', 'name', 'phone', 'message', 'vehicleId', 'vehicleName', 'detail', 'consent', 'consentVer', 'src', 'sid', 'createdAt'])
+        && d.keys().hasAll(['type', 'origin', 'status', 'name', 'phone', 'detail', 'consent', 'consentVer', 'createdAt'])
+        && d.type in ['buy', 'sell', 'visit', 'want'] && d.origin == 'web' && d.status == 'new'
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && d.phone is string && d.phone.matches('^[0-9]{9,12}$')
+        && str(d, 'message', 1000) && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && str(d, 'sid', 20)
+        && str(d, 'consentVer', 20) && d.consent == true && leadDetailOk(d.detail)
+        && (!('src' in d) || srcOk(d.src)) && d.createdAt == request.time;
+    }
+    match /events/{id} {
+      allow read, delete: if isAdmin();
+      allow update: if false;
+      allow create: if siteOn('analytics') && eventOk(request.resource.data);
+    }
+    function eventOk(d) {
+      return d.keys().hasOnly(['t', 'sid', 'at', 'page', 'v', 'q', 'n', 'src', 'dev'])
+        && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video']
+        && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
+        && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
+        && (!('src' in d) || srcOk(d.src))
+        && (!('q' in d) || (d.q is map && d.q.keys().hasOnly(['model', 'trim', 'price', 'year', 'km'])
+          && str(d.q, 'model', 40) && str(d.q, 'trim', 40) && str(d.q, 'price', 20) && str(d.q, 'year', 20) && str(d.q, 'km', 20)));
+    }
+
+    /* ---------- 사업 데이터: 관리자만 ---------- */
+    match /vehicleFinance/{id} { allow read, write: if isAdmin(); }
+    match /expenses/{id} { allow read, write: if isAdmin(); }
+    match /marketListings/{id} { allow read, write: if isAdmin(); }
+    match /insights/{id} { allow read, write: if isAdmin(); }
   }
 }

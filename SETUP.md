@@ -37,3 +37,34 @@ Google Cloud 콘솔 > 사용자 인증 정보에서 이 API 키의 HTTP 리퍼�
 
 ## 정식 공개 전
 `index.html` 과 `car/index.html` 의 `robots` noindex 를 지우면 검색에 노출됩니다.
+
+## 고객용·관리용 분리 (2026-12-01)
+새 메뉴는 **보안 규칙을 먼저 배포한 뒤** 사이트를 배포해야 동작합니다. 순서가 바뀌면 관리용의 상담·손익·시장·수요 화면이 열리지 않습니다.
+
+    npx firebase-tools deploy --only firestore:rules,storage --project partners-8333e
+
+1. 규칙 배포
+2. 사이트 배포(커밋·푸시)
+3. 관리용 로그인 > 사업 설정 > 데이터 연동 설정에서 확인 후 켜기
+   - 온라인 접수: 개인정보 처리방침을 준비하고 수집 항목·보유 기간(`js/core/model.js`의 `CONSENT`)을 확인한 뒤
+   - 이용 통계: 처리방침에 이용 기록 수집을 안내한 뒤
+   - 둘 다 기본은 꺼짐이며, 꺼져 있으면 서버가 쓰기를 거부합니다.
+4. 관리용 > 수요분석 > 파일 불러오기에서 `private/수요분석-기초자료.json` 선택
+   - `private/` 는 저장소에 올라가지 않습니다. 저장소가 공개이므로 페르소나·전략 자료를 코드에 넣지 마세요.
+
+온라인 접수를 공개하기 전에 Firebase App Check(reCAPTCHA) 적용을 권장합니다. 규칙으로 형식·크기·시간을 제한하지만 대량 자동 접수까지 막지는 못합니다.
+
+### 화면 구조
+| 영역 | 주소 | 코드 |
+|---|---|---|
+| 고객용 | `/` `/cars/` `/car/` `/sell/` `/guide/` `/story/` `/reviews/` `/contact/` | `js/core/site.js`(공통 틀), `js/pages/` |
+| 관리용 | `/admin/` | `admin/js/menu.js`(메뉴와 화면 연결), `admin/js/` |
+
+### 데이터 구조
+| 저장소 | 고객 | 내용 |
+|---|---|---|
+| `vehicles`, `featuredVehicles`, `dealerProfiles`, `homepageSettings`, `contents` | 공개한 것만 읽기 | 차량, 추천, 업체, 홈페이지 설정, 콘텐츠 |
+| `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담 |
+| `events` | 수집이 켜진 동안 작성만 | 방문, 조회, 검색, 클릭, 접수 기록 |
+| `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
+| `marketListings`, `insights` | 차단 | 시장 자료, 수요분석 자료 |

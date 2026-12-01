@@ -19,6 +19,14 @@ service firebase.storage {
       allow create, update: if isAdmin() && isImage();
       allow delete: if isAdmin();
     }
+    // 내 차 판매 접수 사진: 접수 직후 30분 동안 최대 6장을 올릴 수만 있고, 열람은 관리자만
+    match /leads/{lid}/{file} {
+      function lead() { return firestore.get(/databases/(default)/documents/leads/$(lid)).data; }
+      allow get, list, delete: if isAdmin();
+      allow create: if resource == null && file.matches('^[0-5][.]jpg$')
+        && request.resource.size < 3 * 1024 * 1024 && request.resource.contentType == 'image/jpeg'
+        && lead().type == 'sell' && lead().origin == 'web' && request.time < lead().createdAt + duration.value(30, 'm');
+    }
     // 로고, 배너, 딜러 프로필
     match /site/{file} {
       allow get: if true;

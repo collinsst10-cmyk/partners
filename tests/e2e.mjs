@@ -155,7 +155,7 @@ await ahash('#/vehicles'); await shot(A, 'a-list2');
 await ahash('#/vehicles/new'); await fill('km', '5'); await A.evaluate(() => { location.hash = '#/'; }); await wait(600); ck('저장하지 않고 이동하면 확인', await has(A, 'dialog [data-ok]')); await A.$$eval('dialog', d => d.forEach(x => x.close())); await wait(300); ck('취소하면 입력 유지', await A.$eval('[data-k=km]', e => e.value === '5'));
 await A.evaluate(() => { location.hash = '#/settings'; }); await wait(500); await confirmOk(); await wait(900); await A.click('#del'); await confirmOk(); ck('테스트 차량 삭제', await toast(/삭제했습니다/));
 console.log('\n[홈페이지 관리]');
-await ahash('#/home'); await fill('heroTitle', '바뀐 제목'); await (await A.$('#bf')).uploadFile(files[0], files[1]); await A.waitForFunction(() => document.querySelectorAll('.bn').length === 2, { timeout: 20000 }); await A.click('#save'); ck('배너 저장', await toast(/홈페이지에 반영/)); await shot(A, 'a-home');
+await ahash('#/home'); await fill('heroTitle', '바뀐 제목'); await A.click('#save'); ck('HOME 문구 저장', await toast(/저장했습니다/)); await wait(800); await ahash('#/site/banners'); await (await A.$('#bf')).uploadFile(files[0], files[1]); await A.waitForFunction(() => document.querySelectorAll('.bn').length === 2, { timeout: 20000 }); await A.click('#save'); ck('배너 저장', await toast(/홈페이지에 반영/)); await shot(A, 'a-home');
 C = await mobile(); await go(C, '/'); await wait(1500); ck('배너와 제목 HOME 반영', await txt(C, '#heroTitle') === '바뀐 제목' && await C.$eval('#top', e => e.classList.contains('has-banner'))); await shot(C, 'm-banner');
 console.log('\n[관리자 모바일]');
 const AM = await br.newPage(); await AM.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); watch(AM, '관리자 모바일');

@@ -75,7 +75,7 @@ export default async function (box, { id, alive }) {
     const l = F.legal;
     return html`<h3>판매와 공개</h3><div class="grid">${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', hint: ' ' })}
       <label class="f"><span>판매 상태</span><select id="status">${opts(STATUS, F.status)}</select></label></div>
-      <div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><div id="pubinfo" aria-live="polite"></div></div>
+      <div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><label class="sw"><input type="checkbox" data-k="arrival" data-t="bool" ${F.arrival ? raw('checked') : ''}><i></i><span>신규 입고 표시</span></label><div id="pubinfo" aria-live="polite"></div></div>
       <h3>소개</h3><div class="grid">${area('intro', '차량 소개 문구', F.intro)}${area('dealerNote', '담당 딜러 추천 문구', F.dealerNote)}${area('publicNotes', '고객에게 공개할 특이사항', F.publicNotes)}</div>
       <h3>차량가 외 별도 비용</h3><div id="fees"></div><button class="btn" type="button" id="addfee">비용 추가</button>
       <h3>법정 게재 정보</h3><p class="muted">인터넷 중고차 광고에 필요한 항목입니다. 고객 화면 하단 ‘차량 이력 및 판매자 정보’에 표시됩니다.</p>
@@ -84,7 +84,7 @@ export default async function (box, { id, alive }) {
       <h3>관리자 전용</h3><div class="grid"><label class="f f--w"><span>관리자 메모</span><textarea data-p="memo" rows="4">${P.memo}</textarea><small class="hint">별도의 비공개 문서에 저장되며 고객은 접근할 수 없습니다.</small></label></div>`;
   }
 
-  set(box, html`<div class="ph ph--ed"><div><a class="backlink" href="#/vehicles">판매 차량 관리</a><h1 id="edt"></h1></div>
+  set(box, html`<div class="ph ph--ed"><div><a class="backlink" href="#/vehicles">보유 차량</a><h1 id="edt"></h1></div>
       <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><button class="btn" type="button" id="pvbtn">모바일 미리보기</button><button class="btn" type="button" id="copy" hidden>링크 복사</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
     <div id="bkbox"></div>
     <div class="ed"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" data-tab="${k}">${l}</button>`)}</div>

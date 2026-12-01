@@ -1,0 +1,64 @@
+// 관리자 전용 데이터 접근. 서버 규칙이 관리자 계정만 허용한다.
+import { fs } from '../../js/core/firebase.js';
+import { uid, toMs } from '../../js/core/util.js';
+import { withDefaults } from '../../js/core/model.js';
+import * as api from './api.js';
+
+export async function list(col, opt = {}) {
+  const f = await fs(); let q = f.collection(f.db, col);
+  if (opt.since) q = f.query(q, f.where(opt.field || 'createdAt', '>=', new Date(opt.since)));
+  return (await f.getDocs(q)).docs.map(d => ({ ...d.data(), id: d.id }));
+}
+export async function save(col, id, data) {
+  const f = await fs(), x = { ...data, updatedAt: f.serverTimestamp() }; delete x.id;
+  if (!id) { id = uid(16); x.createdAt = f.serverTimestamp(); }
+  for (const k in x) if (x[k] === undefined) delete x[k];
+  await f.setDoc(f.doc(f.db, col, id), x, { merge: true });
+  return id;
+}
+export async function remove(col, id) { const f = await fs(); await f.deleteDoc(f.doc(f.db, col, id)); }
+
+/* ---------- 상담 ---------- */
+export const listLeads = async () => (await list('leads')).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+export async function addLead(d) {
+  const f = await fs(), id = uid(20), x = { ...d, origin: 'admin', status: d.status || 'new', createdAt: f.serverTimestamp() }; delete x.id;
+  await f.setDoc(f.doc(f.db, 'leads', id), x); return id;
+}
+export async function updateLead(id, patch, note) {
+  const f = await fs(), u = { ...patch, updatedAt: f.serverTimestamp() };
+  if (note) u.log = f.arrayUnion({ at: Date.now(), by: api.currentUser()?.email || '', text: note });
+  await f.updateDoc(f.doc(f.db, 'leads', id), u);
+}
+export async function removeLead(id, photos) {
+  if (photos) await api.removeLeadPhotos(id, photos);
+  await remove('leads', id);
+}
+
+/* ---------- 이용 기록 ---------- */
+export const listEvents = days => list('events', { field: 'at', since: Date.now() - days * 864e5 });
+
+/* ---------- 손익: 차량·매입 판매·비용 원본을 한곳에서 합친다 ---------- */
+const DAY = 864e5, ms = d => d ? +new Date(d + 'T00:00:00') : 0;
+// 날짜는 항상 이 기기의 시간대로 만든다
+export const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const today = () => dayOf(Date.now());
+export async function loadBiz() {
+  const [vs, fin, exp] = await Promise.all([api.listVehicles(), list('vehicleFinance'), list('expenses')]);
+  const F = new Map(fin.map(x => [x.id, x]));
+  const rows = vs.filter(v => !v.isTest && !(v.deletedAt && !F.has(v.id))).map(v => row(v, F.get(v.id), exp));
+  return { rows, expenses: exp.sort((a, b) => (b.date || '').localeCompare(a.date || '')), vehicles: vs };
+}
+function row(v, f = {}, exp) {
+  v = withDefaults(v);
+  const costs = exp.filter(e => e.vehicleId === v.id), cost = costs.reduce((s, e) => s + (+e.amount || 0), 0);
+  const buy = f.purchasePrice ?? null, sale = f.salePrice ?? null, sold = v.status === 'sold';
+  const start = ms(f.purchaseDate) || toMs(v.createdAt), end = sold ? ms(f.saleDate) || toMs(v.statusAt) : Date.now();
+  return { v, f, costs, cost, buy, sale, sold, days: Math.max(0, Math.round((end - start) / DAY)), hasBuyDate: !!f.purchaseDate,
+    expected: !sold && buy != null && v.price ? v.price - buy - cost : null,
+    profit: sold && buy != null && sale != null ? sale - buy - cost : null,
+    month: sold ? (f.saleDate || (toMs(v.statusAt) ? dayOf(toMs(v.statusAt)) : '')).slice(0, 7) : '' };
+}
+export const months = n => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (n - 1 - i)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+export const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+export const count = (arr, key) => { const m = new Map(); arr.forEach(x => { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
+export const pct = (a, b) => b ? `${Math.round(a / b * 1000) / 10}%` : '-';

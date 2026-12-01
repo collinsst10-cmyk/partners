@@ -49,7 +49,7 @@ function facts(v) {
 }
 
 export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt = {}) {
-  const c = contactLinks(dealer, home), name = fullName(v);
+  const c = contactLinks(dealer, home), name = fullName(v), form = home.formsOpen === true;
   const wait = v.status === 'contract', sold = v.status === 'sold';
   if (sold) return renderSold(root, v, media);
   const cta = wait ? '대기 문의' : (home.ctaLabel || '구매 상담');
@@ -108,15 +108,17 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt
         ${sellerRows(dealer)}${row('정보 수정일', dateText(v.updatedAt))}</dl></details>
     </div>
   </article>
-  ${c.tel || c.kakao ? html`<div class="bar"><div class="bar__in">
+  ${c.tel || c.kakao || form ? html`<div class="bar"><div class="bar__in">
     <p><small>${wait ? '계약 진행 중' : '판매 가격'}</small><b>${man(v.price)}</b></p>
-    ${c.tel && c.kakao ? html`<button class="btn btn--main" type="button" data-cta aria-haspopup="dialog">${cta}</button>`
+    <button class="bar__wish" type="button" data-wish="${v.id || ''}" aria-pressed="false" aria-label="관심 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z"/></svg></button>
+    ${(c.tel && c.kakao) || form ? html`<button class="btn btn--main" type="button" data-cta aria-haspopup="dialog">${cta}</button>`
       : html`<a class="btn btn--main" href="${c.tel || c.kakao}" ${c.kakao ? raw('target="_blank" rel="noopener"') : ''}>${cta}</a>`}
   </div></div>
   <dialog class="sheet" aria-label="${cta}"><div class="sheet__in">
     <h2>${cta}</h2><p class="muted">${name}${v.stockNo ? `, 관리번호 ${v.stockNo}` : ''}</p>
-    <a class="btn btn--main" href="${c.tel}">전화 걸기 ${c.phone}</a>
-    <a class="btn btn--line" href="${c.kakao}" target="_blank" rel="noopener">카카오톡으로 상담</a>
+    ${c.tel ? html`<a class="btn btn--main" href="${c.tel}">전화 걸기 ${c.phone}</a>` : ''}
+    ${c.kakao ? html`<a class="btn btn--line" href="${c.kakao}" target="_blank" rel="noopener">카카오톡으로 상담</a>` : ''}
+    ${form ? html`<a class="btn btn--line" href="../contact/?type=visit&v=${v.id}">방문 예약</a><a class="btn btn--line" href="../contact/?type=buy&v=${v.id}">상담 신청 남기기</a>` : ''}
     <button class="btn" type="button" data-close>닫기</button></div></dialog>` : ''}`);
 
   bindGallery(root, media);
@@ -143,12 +145,12 @@ function renderSold(root, v) {
   set(root, html`<article class="detail detail--sold"><div class="soldbox">
     <span class="st st--sold">판매 완료</span><h1>${fullName(v)}</h1>
     <p>판매가 완료된 차량입니다. 관심 가져주셔서 감사합니다.</p>
-    <a class="btn btn--main" href="../#inventory">판매 중인 다른 차량 보기</a></div>
+    <a class="btn btn--main" href="../cars/">판매 중인 다른 차량 보기</a></div>
     <section class="others" id="others" hidden><h2>지금 판매 중인 차량</h2><div class="others__list"></div></section></article>`);
 }
 export function renderMissing(root, msg = '공개되지 않았거나 삭제된 차량입니다.', retry = false) {
   set(root, html`<article class="detail detail--sold"><div class="soldbox"><h1>차량을 볼 수 없습니다</h1><p>${msg}</p>
-    ${retry ? html`<button class="btn btn--main" type="button" onclick="location.reload()">다시 시도</button>` : html`<a class="btn btn--main" href="../#inventory">판매 중인 차량 보기</a>`}</div>
+    ${retry ? html`<button class="btn btn--main" type="button" onclick="location.reload()">다시 시도</button>` : html`<a class="btn btn--main" href="../cars/">판매 중인 차량 보기</a>`}</div>
     <section class="others" id="others" hidden><h2>지금 판매 중인 차량</h2><div class="others__list"></div></section></article>`);
 }
 export async function shareLink(title, url) {

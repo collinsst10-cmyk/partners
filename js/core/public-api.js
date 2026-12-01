@@ -1,5 +1,5 @@
 // 고객 화면의 읽기 전용 데이터 접근
-import { fs, fileUrl, mediaPath, configured } from './firebase.js';
+import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured } from './firebase.js';
 import { withDefaults, isListed, DEFAULT_HOME } from './model.js';
 
 const val = s => s.exists() ? s.data() : null;
@@ -39,3 +39,22 @@ export async function getBanners() {
   const s = await f.getDocs(f.query(f.collection(f.db, 'homepageSettings', 'main', 'banners'), f.where('visible', '==', true)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order).map(b => ({ m: fileUrl(`site/banner_${b.id}_m.jpg`), l: fileUrl(`site/banner_${b.id}_l.jpg`) }));
 }
+export async function getContents(type, max = 100) {
+  if (!configured) return [];
+  const f = await fs();
+  const s = await f.getDocs(f.query(f.collection(f.db, 'contents'), f.where('published', '==', true), f.where('type', '==', type)));
+  return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).slice(0, max)
+    .map(c => ({ ...c, photoUrl: c.photoPath ? fileUrl(c.photoPath) : '' }));
+}
+// 접수 문서를 만들고 번호를 돌려준다. 고객은 만든 뒤 다시 읽을 수 없다
+export async function createLead(id, lead) {
+  const f = await fs();
+  await f.setDoc(f.doc(f.db, 'leads', id), { ...lead, origin: 'web', status: 'new', createdAt: f.serverTimestamp() });
+}
+export async function uploadLeadPhoto(id, n, blob) {
+  const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js')]);
+  const st = m.getStorage(a); if (emulator && !st._ep) { m.connectStorageEmulator(st, '127.0.0.1', 9199); st._ep = true; }
+  await m.uploadBytes(m.ref(st, `leads/${id}/${n}.jpg`), blob, { contentType: 'image/jpeg' });
+}
+// 유튜브 주소에서 영상 ID만 꺼낸다
+export const ytId = u => (String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/) || [])[1] || '';

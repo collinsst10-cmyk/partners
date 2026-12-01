@@ -11,28 +11,15 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&display=swap">
+  <script src="js/admin-first.js"></script>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
 </head>
 <body>
 <a class="skip" href="#main">본문 바로가기</a>
 
-<p class="beta" id="beta" hidden>판매 준비 중입니다.</p>
-
-<header class="nav" id="nav">
-  <a class="wordmark" href="#top" data-brand>PARTNERS</a>
-  <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">
-    <a href="#inventory">매물 보기</a>
-    <a href="#lineup">모델</a>
-    <a href="#battery">차량 진단</a>
-    <a href="#finance">할부 계산</a>
-    <a href="#sell">내 차 팔기</a>
-  </nav>
-  <div class="nav__end">
-    <button class="nav__wish" id="wishToggle" type="button" aria-pressed="false">관심 <b id="wishCount">0</b></button>
-    <button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button>
-  </div>
-</header>
+<header class="nav" id="nav"><a class="wordmark" href="./" data-brand>PARTNERS</a></header>
 
 <main id="main">
 
@@ -112,14 +99,21 @@
     </form>
   </section>
 
-  <!-- 추천 차량 -->
-  <section class="select" id="select" aria-labelledby="selTitle" hidden>
+  <div id="secs">
+  <!-- 대표 매물 -->
+  <section class="select" id="select" data-sec="select" aria-labelledby="selTitle" hidden>
     <h2 id="selTitle">PARTNERS SELECT</h2>
     <div class="select__list" id="selectList"></div>
   </section>
 
+  <!-- 신규 입고 -->
+  <section class="select arrival" id="arrival" data-sec="arrival" aria-labelledby="arrTitle" hidden>
+    <h2 id="arrTitle">신규 입고</h2>
+    <div class="select__list" id="arrivalList"></div>
+  </section>
+
   <!-- 매물 -->
-  <section class="inventory" id="inventory" aria-labelledby="invTitle">
+  <section class="inventory" id="inventory" data-sec="inventory" aria-labelledby="invTitle">
     <div class="inventory__head" id="invHead" hidden>
       <div>
         <h2 id="invTitle">지금 살 수 있는 차</h2>
@@ -132,16 +126,17 @@
     <div class="chips" id="chips" hidden role="group" aria-label="모델 필터"></div>
     <div class="active" id="activeFilters"></div>
     <div class="cards" id="cards"><p class="empty" role="status">차량을 불러오는 중입니다</p></div>
+    <p class="allcars" id="allCars" hidden><a class="btn btn--line" href="cars/">전체 차량 보기</a></p>
   </section>
 
   <!-- 모델 -->
-  <section class="lineup" id="lineup" aria-labelledby="lineupTitle" hidden>
+  <section class="lineup" id="lineup" data-sec="lineup" aria-labelledby="lineupTitle" hidden>
     <h2 id="lineupTitle">모델별 매물</h2>
     <div class="lineup__grid" id="lineupGrid"></div>
   </section>
 
   <!-- 2. 포스터 -->
-  <section class="poster" aria-labelledby="posterTitle">
+  <section class="poster" data-sec="poster" aria-labelledby="posterTitle">
     <div class="poster__scene">
       <svg class="poster__mt" viewBox="0 0 1600 420" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0,170 L120,110 190,150 290,70 380,160 470,130 600,250 760,300 900,290 1040,310 1180,220 1270,240 1370,90 1430,120 1520,10 1600,0 V420 H0Z" fill="#8894a4"/>
@@ -171,7 +166,7 @@
   </section>
 
   <!-- 5. 진단 -->
-  <section class="battery" id="battery" aria-labelledby="batTitle">
+  <section class="battery" id="battery" data-sec="battery" aria-labelledby="batTitle">
     <div class="battery__visual">
       <div class="meter" aria-hidden="true"><div class="meter__fill" id="meterFill"></div></div>
       <p class="battery__num"><b>SOH</b></p>
@@ -190,7 +185,7 @@
   </section>
 
   <!-- 6. 할부 -->
-  <section class="finance" id="finance" aria-labelledby="finTitle">
+  <section class="finance" id="finance" data-sec="finance" aria-labelledby="finTitle">
     <div class="finance__result">
       <h2 id="finTitle">한 달에 얼마일까요</h2>
       <p class="finance__pay"><span>월</span> <b id="finPay">0</b><span>원</span></p>
@@ -210,8 +205,19 @@
     </form>
   </section>
 
+  <!-- 유튜브 -->
+  <section class="homesec" id="youtube" data-sec="youtube" aria-labelledby="ytTitle" hidden>
+    <h2 id="ytTitle">유튜브</h2><div class="vids" id="ytList"></div>
+  </section>
+
+  <!-- 후기 -->
+  <section class="homesec" id="reviews" data-sec="reviews" aria-labelledby="rvTitle" hidden>
+    <h2 id="rvTitle">고객 후기</h2><div class="revs" id="rvList"></div>
+    <p class="allcars"><a class="btn btn--line" href="reviews/">후기 모두 보기</a></p>
+  </section>
+
   <!-- 7. 내 차 팔기 -->
-  <section class="sell" id="sell" aria-labelledby="sellTitle">
+  <section class="sell" id="sell" data-sec="sell" aria-labelledby="sellTitle">
     <div class="sell__band" aria-hidden="true"></div>
     <div class="sell__inner">
       <h2 id="sellTitle">타던 테슬라,<br>제값에 다음 오너에게</h2>
@@ -226,16 +232,11 @@
   </section>
 
   <!-- 딜러 -->
-  <div class="dealerwrap" id="dealer"></div>
+  <div class="dealerwrap" id="dealer" data-sec="dealer"></div>
+  </div>
 </main>
 
-<footer class="foot" id="contact">
-  <div class="foot__top">
-    <p class="wordmark" data-brand>PARTNERS</p>
-    <dl class="rows" id="footRows"></dl>
-  </div>
-  <p class="fine"><span data-brand-text>PARTNERS</span>는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>
-</footer>
+<footer class="foot" id="contact"></footer>
 
 <script src="js/cars.js"></script>
 <script type="module" src="js/main.js"></script>

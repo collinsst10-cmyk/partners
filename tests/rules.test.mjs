@@ -6,9 +6,9 @@ import { ref, uploadBytes, getBytes, deleteObject, listAll } from 'firebase/stor
 import assert from 'node:assert';
 const R = process.env.ROOT;
 const env = await initializeTestEnvironment({ projectId: 'demo-partners',
-  firestore: { rules: readFileSync(R + '/firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
-  storage: { rules: readFileSync(R + '/storage.rules', 'utf8'), host: '127.0.0.1', port: 9199 } });
-await env.clearFirestore();
+  firestore: { rules: readFileSync(R + '/firestore.rules', 'utf8'), host: '127.0.0.1', port: +(process.env.FS_PORT || 8080) },
+  storage: { rules: readFileSync(R + '/storage.rules', 'utf8'), host: '127.0.0.1', port: +(process.env.ST_PORT || 9199) } });
+await env.clearFirestore(); await env.withSecurityRulesDisabled(c => deleteObject(ref(c.storage(), 'leads/wsell/0.jpg')).catch(() => 0));
 const V = (o = {}) => ({ stockNo: 'T', isTest: false, stage: 'complete', model: 'Model 3', trim: 'RWD', year: 2023, km: 100, price: 3000,
   status: 'available', published: false, deletedAt: null, rev: 1, cover: { mid: 'a', actual: true },
   legal: { plate: '테스트', lien: 'none', presentationNo: '1', inspectionNo: '1', inspectionUrl: '', saleType: 'direct' }, ...o });
@@ -84,5 +84,57 @@ await t('관리자: 휴지통 이동', ok(updateDoc(doc(D, 'vehicles/n1'), { pub
 await t('비로그인: 삭제 차량 차단', no(getDoc(doc(A, 'vehicles/n1'))));
 await t('관리자: 이력 기록', ok(setDoc(doc(D, 'vehicleStatusHistory/h'), { by: 'adm', at: serverTimestamp() })));
 await t('관리자: 이력 수정 차단', no(updateDoc(doc(D, 'vehicleStatusHistory/h'), { by: 'x' })));
+
+/* ---------- 고객 접수, 이용 기록, 사업 데이터 ---------- */
+const LEAD = (o = {}) => ({ type: 'buy', origin: 'web', status: 'new', name: '홍길동', phone: '01012345678', message: '문의', detail: {}, consent: true, consentVer: 'v1', src: {}, sid: 'a', createdAt: serverTimestamp(), ...o });
+const EVT = (o = {}) => ({ t: 'view', sid: 'abc', at: serverTimestamp(), dev: 'm', page: 'car', ...o });
+const { addDoc } = await import('firebase/firestore');
+const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights'];
+await t('접수 꺼짐: 고객 접수 거부', no(setDoc(doc(A, 'leads/l0'), LEAD())));
+await t('통계 꺼짐: 기록 거부', no(addDoc(collection(A, 'events'), EVT())));
+await env.withSecurityRulesDisabled(async c => {
+  const d = c.firestore(); await setDoc(doc(d, 'homepageSettings/main'), { formsOpen: true, analytics: true });
+  for (const b of BIZ) await setDoc(doc(d, `${b}/x`), { v: 1 });
+  await setDoc(doc(d, 'leads/l1'), { ...LEAD(), createdAt: new Date() }); await setDoc(doc(d, 'events/e1'), { t: 'view' });
+  await setDoc(doc(d, 'contents/pub'), { type: 'guide', published: true }); await setDoc(doc(d, 'contents/hid'), { type: 'guide', published: false });
+});
+for (const [who, c] of [['비로그인', anon], ['일반 계정', env.authenticatedContext('cust')], ['중지된 관리자', env.authenticatedContext('off')]]) {
+  const F = c.firestore();
+  for (const b of [...BIZ, 'leads', 'events']) {
+    await t(`${who}: ${b} 목록 차단`, no(getDocs(collection(F, b))));
+    await t(`${who}: ${b} 문서 차단`, no(getDoc(doc(F, b, b === 'leads' ? 'l1' : b === 'events' ? 'e1' : 'x'))));
+  }
+  for (const b of BIZ) await t(`${who}: ${b} 쓰기 차단`, no(setDoc(doc(F, b, 'y'), { v: 1 })));
+  await t(`${who}: 접수 수정 차단`, no(updateDoc(doc(F, 'leads/l1'), { status: 'done' })));
+  await t(`${who}: 접수 삭제 차단`, no(deleteDoc(doc(F, 'leads/l1'))));
+  await t(`${who}: 접수 스위치 변조 차단`, no(setDoc(doc(F, 'homepageSettings/main'), { formsOpen: false })));
+  await t(`${who}: 공개 콘텐츠 조회`, ok(getDocs(query(collection(F, 'contents'), where('published', '==', true), where('type', '==', 'guide')))));
+  await t(`${who}: 비공개 콘텐츠 차단`, no(getDoc(doc(F, 'contents/hid'))));
+  await t(`${who}: 콘텐츠 쓰기 차단`, no(setDoc(doc(F, 'contents/z'), { type: 'guide', published: true })));
+}
+let k = 0; for (const ty of ['buy', 'sell', 'visit', 'want']) await t(`고객 접수: ${ty}`, ok(setDoc(doc(A, 'leads/w' + ty), LEAD({ type: ty, detail: { model: 'Model Y' }, vehicleId: 'a', vehicleName: 'b', src: { source: 'youtube', content: 'x' } }))));
+for (const [n2, o] of Object.entries({ '동의 없음': { consent: false }, '상태 위조': { status: 'done' }, '출처 위조': { origin: 'admin' }, '시각 위조': { createdAt: new Date(2020, 1, 1) }, '이름 없음': { name: '' }, '잘못된 번호': { phone: 'abc' }, '허용하지 않은 항목': { role: 'admin' }, '너무 긴 내용': { message: 'x'.repeat(1001) }, '상세 항목 추가': { detail: { memo: 'x' } }, '상세 과다': { detail: { model: 'x'.repeat(41) } }, '상세 숫자': { detail: { km: 1 } }, '유입 항목 추가': { src: { a: 'b' } }, '종류 위조': { type: 'x' } })) await t(`고객 접수 거부: ${n2}`, no(setDoc(doc(A, 'leads/b' + k++), LEAD(o))));
+await t('접수 덮어쓰기 차단', no(setDoc(doc(A, 'leads/wbuy'), LEAD())));
+await t('이용 기록', ok(addDoc(collection(A, 'events'), EVT({ q: { model: 'Model 3' }, n: 0, src: { source: 'youtube' }, v: 'x' }))));
+for (const [n2, o] of Object.entries({ '모르는 종류': { t: 'x' }, '개인정보 항목': { phone: '010' }, '시각 위조': { at: new Date(2020, 1, 1) }, '검색 항목 추가': { q: { name: 'x' } }, '긴 값': { page: 'x'.repeat(41) } })) await t(`이용 기록 거부: ${n2}`, no(addDoc(collection(A, 'events'), EVT(o))));
+const jpg = { contentType: 'image/jpeg' }, AS = anon.storage();
+await t('판매 접수 사진 올리기', ok(uploadBytes(ref(AS, 'leads/wsell/0.jpg'), img, jpg)));
+await t('접수 사진 열람 차단', no(getBytes(ref(AS, 'leads/wsell/0.jpg'))));
+await t('접수 사진 덮어쓰기 차단', no(uploadBytes(ref(AS, 'leads/wsell/0.jpg'), img, jpg)));
+await t('접수 사진 7장째 차단', no(uploadBytes(ref(AS, 'leads/wsell/6.jpg'), img, jpg)));
+await t('접수 사진 이름 차단', no(uploadBytes(ref(AS, 'leads/wsell/a.jpg'), img, jpg)));
+await t('이미지 외 차단', no(uploadBytes(ref(AS, 'leads/wsell/1.jpg'), img, { contentType: 'text/html' })));
+await t('구매 접수에는 사진 차단', no(uploadBytes(ref(AS, 'leads/wbuy/0.jpg'), img, jpg)));
+await t('없는 접수에는 사진 차단', no(uploadBytes(ref(AS, 'leads/none/0.jpg'), img, jpg)));
+await t('30분 지난 접수 사진 차단', (async () => { await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'leads/old'), { ...LEAD({ type: 'sell' }), createdAt: new Date(Date.now() - 31 * 6e4) })); await no(uploadBytes(ref(AS, 'leads/old/0.jpg'), img, jpg)); })());
+await t('관리자: 접수 사진 열람', ok(getBytes(ref(adm.storage(), 'leads/wsell/0.jpg'))));
+for (const b of [...BIZ, 'leads', 'events', 'contents']) await t(`관리자: ${b} 조회`, ok(getDocs(collection(D, b))));
+await t('관리자: 접수 상태 변경', ok(updateDoc(doc(D, 'leads/wbuy'), { status: 'talk' })));
+await t('관리자: 접수 시각 변조 차단', no(updateDoc(doc(D, 'leads/wbuy'), { createdAt: new Date() })));
+await t('관리자: 상담 직접 등록', ok(setDoc(doc(D, 'leads/adm1'), { type: 'buy', origin: 'admin', status: 'new', name: 'a', createdAt: serverTimestamp() })));
+await t('관리자: 동의 없는 후기 공개 차단', no(setDoc(doc(D, 'contents/r1'), { type: 'review', published: true, permit: false })));
+await t('관리자: 동의한 후기 공개', ok(setDoc(doc(D, 'contents/r1'), { type: 'review', published: true, permit: true })));
+await t('관리자: 이용 기록 수정 차단', no(updateDoc(doc(D, 'events/e1'), { t: 'lead' })));
+await t('관리자: 매입가를 공개 차량에 저장 차단', no(updateDoc(doc(D, 'vehicles/pub'), { purchasePrice: 1, rev: 2 })));
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();

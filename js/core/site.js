@@ -1,0 +1,94 @@
+// 고객용 공통 틀: 상단 메뉴, 모바일 하단 바, 하단 정보, 관리자 전환 바
+import { $, $$, set, html } from './util.js';
+import { configured } from './firebase.js';
+import * as api from './public-api.js';
+import { SITE_MENU, menuOn, DEFAULT_HOME } from './model.js';
+import { sellerRows, contactLinks } from './detail.js';
+import { startTracking, adminHint } from './track.js';
+
+export const ROOT = new URL('../../', import.meta.url).href;
+export const to = p => ROOT + p;
+
+/* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
+const store = key => {
+  let s; try { s = new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(x => typeof x === 'string')); } catch { s = new Set(); }
+  const save = () => { try { localStorage.setItem(key, JSON.stringify([...s])); } catch {} };
+  return { has: i => s.has(i), list: () => [...s], size: () => s.size, set: (i, on) => { on ? s.add(i) : s.delete(i); save(); } };
+};
+export const wish = store('wish'), compare = store('compare');
+export const drawWishCount = () => $$('[data-wishcount]').forEach(e => { e.textContent = wish.size(); e.hidden = !wish.size(); });
+
+const I = {
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', buy: 'M3 15l2-6h14l2 6v4H3zM7 19v2M17 19v2M6 15h2M16 15h2', sell: 'M20 12l-8 8-9-9V3h8zM7.500 7.500h.01',
+  wish: 'M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z', contact: 'M4 5h16v11H9l-5 4z',
+};
+const icon = k => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+const brand = h => h.logoUrl ? html`<img src="${h.logoUrl}" alt="${h.brandName}">` : html`${h.brandName}`;
+export const menuLabel = (m, h) => m.id === 'story' ? `${h.brandName} 이야기` : m.label;
+
+let navScroll = null;
+function drawNav(page, h) {
+  const nav = $('#nav'); if (!nav) return;
+  const items = SITE_MENU.filter(m => menuOn(h, m.id));
+  set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
+    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}</nav>
+    <div class="nav__end"><a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
+  const btn = $('#menuBtn');
+  const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
+  btn.onclick = () => open(!nav.classList.contains('is-open'));
+  $('#navLinks').onclick = e => { if (e.target.closest('a')) open(false); };
+  nav.onkeydown = e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { open(false); btn.focus(); } };
+  matchMedia('(min-width:981px)').onchange = e => { if (e.matches) open(false); };
+  if (navScroll) removeEventListener('scroll', navScroll);
+  navScroll = () => nav.classList.toggle('is-solid', page !== 'home' || scrollY > 40);
+  addEventListener('scroll', navScroll, { passive: true }); navScroll();
+}
+function drawTabbar(page, h) {
+  $('.tabbar')?.remove();
+  const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page;
+  const t = [['home', '홈', ''], ['buy', '차량', 'cars/'], menuOn(h, 'sell') && ['sell', '내 차 판매', 'sell/'], ['wish', '관심', 'cars/?wish=1'], ['contact', '상담', 'contact/']].filter(Boolean);
+  const el = document.createElement('nav'); el.className = 'tabbar'; el.setAttribute('aria-label', '빠른 메뉴');
+  set(el, html`${t.map(([k, l, p]) => html`<a href="${to(p)}" class="tabbar__${k}" ${k === cur ? html`aria-current="page"` : ''}>${icon(k)}<span>${l}</span>${k === 'wish' ? html`<b data-wishcount hidden>0</b>` : ''}</a>`)}`);
+  document.body.append(el); document.body.classList.add('has-tabbar');
+}
+function drawFoot(h, d) {
+  const el = $('#contact'); if (!el) return;
+  const c = contactLinks(d, h), row = (k, v) => v ? html`<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  set(el, html`<div class="foot__top"><p class="wordmark" data-brand>${brand(h)}</p>
+    <dl class="rows" id="footRows">${d?.phone ? row('상담 전화', c.tel ? html`<a href="${c.tel}">${d.phone}</a>` : d.phone) : ''}${row('상담 시간', d?.hours)}${row('전시장', d?.address)}${sellerRows(d)}</dl></div>
+    <p class="fine">${h.brandName}는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>`);
+}
+// 관리자에게만 보이는 전환 바. 이 기기에서 관리자 로그인을 한 적이 있을 때만 확인하며, 서버가 관리자로 인정해야 표시된다
+export async function adminBar() {
+  if (!configured || window.parent !== window || !adminHint()) return;
+  try {
+    const admin = await import('../../admin/js/api.js');
+    admin.watchUser(u => {
+      $('.adminbar')?.remove(); document.body.classList.remove('has-adminbar');
+      if (!u || u.denied || u.error) return;
+      // 고객 화면을 보는 동안에는 HOME에서 관리자 화면으로 자동 이동하지 않는다
+      try { sessionStorage.setItem('partners-view', 'customer'); } catch {}
+      const el = document.createElement('div'); el.className = 'adminbar';
+      set(el, html`<span>관리자로 보는 중</span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${to('admin/')}">관리용</a></div>`);
+      document.body.prepend(el); document.body.classList.add('has-adminbar');
+    });
+  } catch (e) { console.error(e); }
+}
+// 모든 고객 화면의 시작점
+export async function boot(page) {
+  const safe = (p, d) => p.catch(e => { console.error(e); return d; });
+  const ready = configured ? Promise.all([safe(api.getHome(), { ...DEFAULT_HOME }), safe(api.getDealer(), null)]) : Promise.resolve([{ ...DEFAULT_HOME }, null]);
+  const draw = h => { drawNav(page, h); drawTabbar(page, h); };
+  draw(DEFAULT_HOME); drawWishCount(); adminBar();
+  if (!configured) { const b = document.createElement('p'); b.className = 'beta'; b.textContent = '판매 준비 중입니다.'; document.body.prepend(b); document.body.classList.add('has-beta'); }
+  const [home, dealer] = await ready;
+  // 기본 화면과 다를 때만 다시 그린다
+  if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
+  drawFoot(home, dealer); drawWishCount(); startTracking(home, page);
+  return { home, dealer };
+}
+export const ctaButtons = (d, h, words = ['전화 상담', '카카오톡 상담']) => {
+  const c = contactLinks(d, h);
+  return html`${c.kakao ? html`<a class="btn btn--light" href="${c.kakao}" target="_blank" rel="noopener">${words[1]}</a>` : ''}${c.tel ? html`<a class="btn btn--line" href="${c.tel}">${words[0]}</a>` : ''}`;
+};
+export const noContact = (d, h) => { const c = contactLinks(d, h); return !c.tel && !c.kakao; };

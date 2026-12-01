@@ -34,11 +34,11 @@ async function loadPlates(list) {
   return plates = new Map(rows);
 }
 
-export default async function (box, { q, alive }) {
+export default async function (box, { q, alive, label = '보유 차량' }) {
   let list = await api.listVehicles(); plates = null;
   const st = { f: FILTERS[q.get('f')] ? q.get('f') : 'all', real: q.get('real') === '1', text: '', sort: q.get('f') === 'sold' ? 'updated' : 'created' };
   const feats = new Set((await api.listFeatured()).map(f => f.id));
-  set(box, html`<div class="ph"><h1>판매 차량 관리</h1><a class="btn btn--main" href="#/vehicles/new">신규 차량 등록</a></div>
+  set(box, html`<div class="ph"><h1>${label}</h1><a class="btn btn--main" href="#/vehicles/new">신규 차량 등록</a></div>
     <div class="tabs" role="group" aria-label="차량 분류" id="tabs"></div>
     <div class="tools"><label class="search"><span class="sr">차량 검색</span><input id="q" type="search" placeholder="모델, 등급, 연식, 색상, 관리번호, 차량번호" autocomplete="off"></label>
       <label><span class="sr">정렬</span><select id="sort">${opts(SORTS, st.sort)}</select></label>
@@ -49,7 +49,7 @@ export default async function (box, { q, alive }) {
 
   const item = v => html`<article class="vc vc--${v.status} ${v.isTest ? 'vc--test' : ''}" data-id="${v.id}">
     <a class="vc__img" href="#/vehicles/${v.id}" tabindex="-1" aria-hidden="true">${v.cover ? html`<img data-path="${mediaPath(v.id, v.cover.mid, 's')}" alt="" loading="lazy">` : html`<span>사진 없음</span>`}</a>
-    <div class="vc__main"><p class="vc__tags"><span class="st st--${v.status}">${STATUS[v.status]}</span>${v.deletedAt ? '' : html`<span class="${v.published ? 'good' : 'muted'}">${v.published ? '공개 중' : '비공개'}</span>`}${feats.has(v.id) ? html`<span>추천</span>` : ''}${v.stage === 'draft' ? html`<span class="warn">임시 저장</span>` : ''}${v.isTest ? html`<span class="warn">테스트 차량</span>` : ''}</p>
+    <div class="vc__main"><p class="vc__tags"><span class="st st--${v.status}">${STATUS[v.status]}</span>${v.deletedAt ? '' : html`<span class="${v.published ? 'good' : 'muted'}">${v.published ? '공개 중' : '비공개'}</span>`}${feats.has(v.id) ? html`<span>추천</span>` : ''}${v.arrival ? html`<span>신규 입고</span>` : ''}${v.stage === 'draft' ? html`<span class="warn">임시 저장</span>` : ''}${v.isTest ? html`<span class="warn">테스트 차량</span>` : ''}</p>
       <h2><a href="#/vehicles/${v.id}">${v.make} ${fullName(v)}</a></h2>
       <p class="vc__meta">${[v.stockNo, v.year ? `${v.year}년` : '', v.km != null ? km(v.km) : '', v.extColor].filter(Boolean).join(', ')}</p></div>
     <p class="vc__price">${man(v.price)}</p>
@@ -85,12 +85,14 @@ export default async function (box, { q, alive }) {
     const d = modal(html`<div class="modal__in"><h2>추가 설정</h2><p class="muted">${fullName(v)}</p><div class="menu">
       <button type="button" data-m="price">판매 가격 수정</button><button type="button" data-m="pub">${v.published ? '비공개로 전환' : '고객용 홈페이지에 공개'}</button>
       <button type="button" data-m="feat">${feats.has(v.id) ? '추천 차량에서 제외' : '추천 차량에 추가'}</button>
+      <button type="button" data-m="arr">${v.arrival ? '신규 입고 표시 해제' : '신규 입고로 표시'}</button>
       <button type="button" data-m="del" class="bad">삭제</button></div><div class="modal__btns"><button class="btn" data-close type="button">닫기</button></div></div>`, 'modal--sm');
     d.addEventListener('click', async e => {
       const m = e.target.closest('[data-m]')?.dataset.m; if (!m) return; d.close();
       if (m === 'price') priceBox(v);
       if (m === 'pub') { if (v.published) { if (await confirmBox('비공개로 전환', '고객 화면과 공유 링크에서 볼 수 없게 됩니다.', '비공개')) act(() => api.quick(v.id, { published: false }), '비공개로 전환했습니다'); } else if (await confirmBox('홈페이지에 공개', '누구나 이 차량을 볼 수 있게 됩니다. 미리보기로 확인한 뒤 공개해 주세요.', '공개')) act(() => api.quick(v.id, { published: true }), '공개했습니다'); }
       if (m === 'feat') { if (!feats.has(v.id) && !canFeature(v)) return toast('판매 가능하고 공개 중인 차량만 추천할 수 있습니다', 'bad'); act(() => api.quick(v.id, {}, !feats.has(v.id)), feats.has(v.id) ? '추천에서 제외했습니다' : '추천에 추가했습니다'); }
+      if (m === 'arr') act(() => api.quick(v.id, { arrival: !v.arrival }), v.arrival ? '신규 입고 표시를 해제했습니다' : '신규 입고로 표시했습니다');
       if (m === 'del' && await confirmBox('차량 삭제', `${fullName(v)} (${v.stockNo})을 휴지통으로 옮깁니다. 공유 링크도 열리지 않습니다. 휴지통에서 복원할 수 있습니다.`, '휴지통으로 이동', true)) act(() => api.trash(v.id), '휴지통으로 옮겼습니다');
     });
   }

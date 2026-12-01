@@ -33,7 +33,7 @@ export function toast(msg, kind = '') {
   let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); }
   // 열린 대화상자보다 위에 보이도록 최상위 레이어를 쓴다
   if (t.showPopover) { document.body.append(t); t.popover = 'manual'; try { t.hidePopover(); } catch {} t.showPopover(); }
-  else ($('dialog[open]').at(-1) || document.body).append(t);
+  else ($$('dialog[open]').at(-1) || document.body).append(t);
   t.className = 'toast ' + kind; t.textContent = msg; requestAnimationFrame(() => t.classList.add('is-on'));
   clearTimeout(tT); tT = setTimeout(() => t.classList.remove('is-on'), kind === 'bad' ? 6000 : 3000);
 }

@@ -5,9 +5,9 @@ import { busy, confirmBox } from './ui.js';
 
 export default async function (box) {
   const u = api.currentUser(), tests = (await api.listVehicles()).filter(v => v.isTest);
-  set(box, html`<div class="ph"><h1>환경 설정</h1></div>
-    <h3>계정</h3><p>${u.email}</p><p class="muted">관리자 추가와 중지는 Firebase 콘솔에서만 할 수 있습니다.</p><button class="btn" type="button" id="pw">비밀번호 재설정 메일 받기</button>
-    <h3>데이터 백업</h3><p class="muted">차량, 관리자 메모, 추천, 딜러, 홈페이지 설정을 파일로 내려받습니다. 사진 파일은 포함되지 않습니다. 차량번호와 메모가 들어 있으니 안전하게 보관하세요.</p><button class="btn" type="button" id="bk">백업 파일 내려받기</button>
+  set(box, html`<div class="ph"><h1>시스템 설정</h1></div>
+    <h3>내 계정</h3><p>${u.email}</p><button class="btn" type="button" id="pw">비밀번호 재설정 메일 받기</button>
+    <h3>데이터 백업</h3><p class="muted">차량, 고객 상담, 손익, 시장·수요 자료, 홈페이지 설정을 파일로 내려받습니다. 사진 파일은 포함되지 않습니다. 고객 연락처와 내부 정보가 들어 있으니 안전하게 보관하세요.</p><button class="btn" type="button" id="bk">백업 파일 내려받기</button>
     <h3>테스트 차량</h3><p class="muted">기능 확인용 가상 차량입니다. 서버 규칙으로 공개가 차단되어 고객 화면에는 나오지 않습니다. 현재 ${tests.length}대.</p><div class="ph__btns"><button class="btn" type="button" id="add">테스트 차량 ${SAMPLES.length}대 넣기</button>${tests.length ? html`<button class="btn btn--bad" type="button" id="del">테스트 차량 모두 삭제</button>` : ''}</div>`);
   const run = (id, label, fn) => { const b = $(id, box); if (b) b.onclick = () => busy(b, label, async () => { try { await fn(); } catch (e) { console.error(e); toast(api.errText(e), 'bad'); } }); };
   const reload = () => dispatchEvent(new HashChangeEvent('hashchange'));

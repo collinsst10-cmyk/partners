@@ -23,7 +23,7 @@ export function newVehicle() {
   return {
     stockNo: '', isTest: false, stage: 'draft', make: 'Tesla', model: '', trim: '', year: null, firstReg: '', km: null,
     fuel: '전기', drive: '', extColor: '', intColor: '', price: null, fees: [],
-    status: 'preparing', published: false, deletedAt: null,
+    status: 'preparing', published: false, arrival: false, deletedAt: null,
     intro: '', dealerNote: '', publicNotes: '', videoUrl: '',
     condition: { accident: hist(), frame: hist(), flood: hist(), total: hist(), insurance: hist(), usage: hist(),
       maintenance: '', exterior: '', interior: '', options: '', features: '', flaws: '' },
@@ -41,6 +41,7 @@ export function withDefaults(v) {
 }
 export const fullName = v => [v.make === 'Tesla' ? '' : v.make, v.model, v.trim].filter(Boolean).join(' ') || '이름 미입력 차량';
 export const canFeature = v => v.published === true && v.status === 'available' && !v.deletedAt;
+export const isArrival = v => v.arrival === true && v.published === true && v.status === 'available';
 export const isListed = v => v.published === true && ['available', 'contract'].includes(v.status);
 
 // 등록 완료에 필요한 기본 항목
@@ -80,4 +81,41 @@ export function priceWarning(n) {
   if (n > 30000) return '3억원이 넘습니다. 금액을 다시 확인해 주세요.';
   return '';
 }
-export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '테슬라 중고차만 다룹니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담' };
+export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '테슬라 중고차만 다룹니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담',
+  sections: null, menus: {}, formsOpen: false, analytics: false };
+
+/* 고객용 HOME 영역. 순서와 공개 여부를 관리자가 정한다 */
+export const HOME_SECTIONS = { select: '대표 매물', arrival: '신규 입고', inventory: '판매 중인 차량', lineup: '모델별 매물', poster: '브랜드 소개', battery: '차량 확인 기준', finance: '할부 계산', youtube: '유튜브', reviews: '고객 후기', sell: '내 차 판매', dealer: '대표 소개' };
+export function homeSections(h = {}) {
+  const ids = Object.keys(HOME_SECTIONS), saved = (h.sections || []).filter(s => ids.includes(s.id));
+  const legacy = { select: h.showFeatured !== false, dealer: h.showDealer !== false };
+  const rows = saved.map(s => ({ id: s.id, on: s.on !== false }));
+  ids.forEach((id, i) => { if (!rows.some(r => r.id === id)) rows.splice(Math.min(i, rows.length), 0, { id, on: legacy[id] ?? true }); });
+  return rows;
+}
+/* 고객용 메뉴. path 는 사이트 루트 기준 */
+export const SITE_MENU = [
+  { id: 'buy', label: '차량 구매', path: 'cars/', core: true },
+  { id: 'sell', label: '내 차 판매', path: 'sell/' },
+  { id: 'guide', label: '테슬라 가이드', path: 'guide/' },
+  { id: 'story', label: 'PARTNERS 이야기', path: 'story/' },
+  { id: 'reviews', label: '고객 후기', path: 'reviews/', off: true },
+  { id: 'contact', label: '상담', path: 'contact/', core: true },
+];
+// 후기는 실제 후기가 등록된 뒤 관리자가 켠다
+export const menuOn = (h, id) => { const m = SITE_MENU.find(x => x.id === id); return m?.core ? true : h?.menus?.[id] ?? !m?.off; };
+
+export const CONTENT_TYPES = { guide: '테슬라 가이드', youtube: '유튜브 콘텐츠', review: '고객 후기', story: 'PARTNERS 이야기' };
+export const GUIDE_CATS = ['모델별 특징', '연식별 차이', '트림과 하드웨어', 'FSD', '충전과 유지비', '배터리', '중고차 구매 가이드', '자주 묻는 질문'];
+export const STORY_CATS = ['업체 소개', '대표 소개', '판매 철학', '테슬라 전문성'];
+
+/* 상담 접수 */
+export const LEAD_TYPES = { buy: '구매 상담', sell: '판매 상담', visit: '방문 예약', want: '희망 매물' };
+export const LEAD_STATUS = {
+  buy: { new: '신규', talk: '상담 중', visit: '방문 예정', contract: '계약', done: '출고 완료', lost: '종료' },
+  sell: { new: '신규', talk: '상담 중', inspect: '방문 진단', offer: '가격 제안', done: '매입 완료', lost: '종료' },
+  visit: { new: '신규', confirm: '예약 확정', done: '방문 완료', contract: '계약', lost: '취소' },
+  want: { new: '신규', talk: '상담 중', match: '매물 안내', contract: '계약', done: '출고 완료', lost: '종료' },
+};
+// 개인정보 수집·이용 동의 내용. 바꾸면 버전도 올린다
+export const CONSENT = { ver: '2026-12-01', items: '이름, 연락처, 상담 내용(내 차 판매는 차량 정보와 사진 포함)', purpose: '차량 구매·판매 상담과 방문 예약 안내', keep: '상담 종료 후 1년', deny: '동의하지 않아도 전화나 카카오톡으로 상담할 수 있습니다.' };
