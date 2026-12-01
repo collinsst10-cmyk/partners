@@ -1,5 +1,6 @@
 import { html, set, $, $$, raw } from '../../js/core/util.js';
 import { adminUrl } from './api.js';
+import { demo } from '../../js/core/demo-flag.js';
 
 // <img data-src-path="..."> 를 관리자 주소로 채운다
 export function hydrate(root) {
@@ -57,6 +58,7 @@ const PV_KEY = 'partners-pv';
 const savedMode = () => { let m; try { m = localStorage.getItem(PV_KEY); } catch {} return DEVICES[m] ? m : matchMedia('(max-width:860px)').matches ? 'phone' : 'pc'; };
 export const deviceSeg = () => html`<div class="seg seg--dv" role="group" aria-label="미리보기 화면">${Object.entries(DEVICES).map(([m, d]) => html`<button type="button" data-m="${m}" aria-pressed="false">${d.label}</button>`)}</div>`;
 export function deviceFrame(box, seg, src, { mode } = {}) {
+  if (demo) src += (src.includes('?') ? '&' : '?') + 'demo=1';
   set(box, html`<div class="pv"><p class="pv__cap" aria-live="polite"></p><div class="pv__stage"><div class="dv"><iframe title="고객 화면 미리보기" src="${src}"></iframe></div></div></div>`);
   const stage = $('.pv__stage', box), dv = $('.dv', box), fr = $('iframe', box), cap = $('.pv__cap', box);
   let m = mode || savedMode();

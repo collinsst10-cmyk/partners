@@ -1,4 +1,4 @@
-import { SDK, getApp, fs, emulator, mediaPath, fileUrl } from '../../js/core/firebase.js';
+import { SDK, getApp, fs, emulator, mediaPath, fileUrl, demo, demoStore } from '../../js/core/firebase.js';
 import { newVehicle, newPrivate, withDefaults, canFeature, publishProblems, DEFAULT_HOME } from '../../js/core/model.js';
 import { uid, clone, toMs } from '../../js/core/util.js';
 import { ADMIN_HINT } from '../../js/core/track.js';
@@ -18,6 +18,8 @@ let me = null;
 const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localStorage.removeItem(ADMIN_HINT); } catch {} };
 export const currentUser = () => me;
 export async function watchUser(cb) {
+  // 예시 미리보기: 로그인도 서버도 쓰지 않는다. 실제 자료에 접근하지 않으므로 권한이 필요 없다
+  if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자' }; return cb(me); }
   const m = await auth();
   m.onAuthStateChanged(m.au, async u => {
     me = null;
@@ -31,13 +33,14 @@ export async function watchUser(cb) {
   });
 }
 export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
-export async function logout() { const m = await auth(); await m.signOut(m.au); }
+export async function logout() { if (demo) { await (await demoStore()).clear(); location.href = '?demo=0#/'; return; } const m = await auth(); await m.signOut(m.au); }
 export async function resetPassword(email) { const m = await auth(); await m.sendPasswordResetEmail(m.au, email); }
 
 /* ---------- 파일 ---------- */
 let stP;
 function storage() {
   return stP ??= (async () => {
+    if (demo) return (await demoStore()).storage;
     const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js'), auth()]);
     const st = m.getStorage(a); st.maxUploadRetryTime = 20000; /* 끊긴 연결을 10분 동안 붙잡지 않고 다시 시도를 안내한다 */ if (emulator) m.connectStorageEmulator(st, '127.0.0.1', 9199);
     return { ...m, st };
@@ -276,6 +279,7 @@ export async function backup() {
 }
 export function errText(e) {
   const c = e?.code || '';
+  if (demo && /예시 미리보기/.test(e?.message)) return e.message;
   if (e instanceof ConflictError || e instanceof UploadError) return e.message;
   if (e instanceof PublishError) return `공개할 수 없습니다. 부족한 항목: ${e.problems.map(p => p.label).join(', ')}`;
   if (/permission-denied|unauthorized/.test(c)) return '저장 권한이 없거나 공개 조건을 충족하지 못했습니다. 다시 로그인한 뒤 시도해 주세요.';

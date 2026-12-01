@@ -157,3 +157,5 @@
 @media(max-width:980px){.nav__wish{display:none}}
 .pg>.chips--type{margin:0 0 20px;padding:0;flex-wrap:wrap}
 .sub .nav.is-solid{background:var(--bg)}
+.adminbar--demo{background:#7a4a00}
+@media(max-width:520px){.adminbar__x{display:none}}

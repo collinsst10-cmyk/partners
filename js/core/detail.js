@@ -2,6 +2,7 @@
 import { html, raw, set, $, $$, num, man, km, safeUrl, telHref, dateText, copyText, toast } from './util.js';
 import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, homeSections } from './model.js';
 import { ytId } from './public-api.js';
+import { demo } from './demo-flag.js';
 import { openViewer } from './viewer.js';
 import { isFlaw, photoLabel } from './shots.js';
 
@@ -202,6 +203,7 @@ export function renderMissing(root, msg = '공개되지 않았거나 삭제된 �
     ${others('지금 구매할 수 있는 차량')}</article>`);
 }
 export async function shareLink(title, url) {
+  if (demo) return toast('예시 미리보기에서는 공유하지 않습니다');
   if (navigator.share) { try { await navigator.share({ title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   toast(await copyText(url) ? '링크를 복사했습니다' : `복사하지 못했습니다. 주소: ${url}`);
 }

@@ -1,6 +1,7 @@
 // 유입 경로와 이용 기록. 개인을 식별하는 정보는 담지 않으며, 관리자가 수집을 켠 경우에만 기록한다.
 import { fs, configured } from './firebase.js';
 import { uid } from './util.js';
+import { demo } from './demo-flag.js';
 
 const ss = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 export const ADMIN_HINT = 'partners-admin';
@@ -35,7 +36,7 @@ export function trackOnce(t, key, d) { const k = `ev:${t}:${key}`; if (!on || ss
 
 // 관리자와 미리보기 화면은 집계하지 않는다
 export function startTracking(home, page, vehicleId) {
-  on = configured && home?.analytics === true && !framed && !adminHint();
+  on = configured && home?.analytics === true && !framed && !demo && !adminHint();
   if (!on) return;
   trackOnce('visit', 's', { page });
   if (page === 'home') trackOnce('home', 's', { page });

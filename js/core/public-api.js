@@ -1,5 +1,5 @@
 // 고객 화면의 읽기 전용 데이터 접근
-import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured } from './firebase.js';
+import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured, demo } from './firebase.js';
 import { withDefaults, isListed, DEFAULT_HOME } from './model.js';
 
 const val = s => s.exists() ? s.data() : null;
@@ -59,6 +59,7 @@ export async function createLead(id, lead) {
 }
 export async function uploadLeadPhoto(id, n, blob) {
   noWrite();
+  if (demo) return;
   const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js')]);
   const st = m.getStorage(a); if (emulator && !st._ep) { m.connectStorageEmulator(st, '127.0.0.1', 9199); st._ep = true; }
   await m.uploadBytes(m.ref(st, `leads/${id}/${n}.jpg`), blob, { contentType: 'image/jpeg' });

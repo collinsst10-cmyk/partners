@@ -1,5 +1,5 @@
 // 맞춤 추천·리포트·예약·고객·매입의 관리자 데이터 접근
-import { SDK, getApp, fs, emulator } from '../../js/core/firebase.js';
+import { SDK, getApp, fs, emulator, demo, demoStore } from '../../js/core/firebase.js';
 import { uid } from '../../js/core/util.js';
 import * as api from './api.js';
 
@@ -12,6 +12,7 @@ export async function audit(kind, text, ref = {}) {
 
 /* ---------- 파일 ---------- */
 async function st() {
+  if (demo) return (await demoStore()).storage;
   const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-storage.js'), api.auth()]); const s = m.getStorage(a);
   if (emulator) try { m.connectStorageEmulator(s, '127.0.0.1', 9199); } catch {}
   return { ...m, s };

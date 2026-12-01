@@ -241,3 +241,5 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .flaws img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
 .flaws b{display:block;font-weight:600}
 @media(min-width:900px){.flaws{grid-template-columns:1fr 1fr;gap:16px 24px}}
+.adminbar--demo{background:#7a4a00}
+@media(max-width:520px){.adminbar__x{display:none}}

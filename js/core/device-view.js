@@ -1,5 +1,6 @@
 // 관리자 전환 바의 PC·모바일 화면 전환. 관리자로 확인된 뒤에만 불러오므로 고객은 내려받지 않는다.
 import { $, $$, set, html } from './util.js';
+import { demo } from './demo-flag.js';
 
 const CSS = `
 .devsw{display:flex;margin-left:auto;padding:3px;border-radius:7px;background:rgba(255,255,255,.14)}
@@ -19,7 +20,7 @@ export function closeMobile() {
   ro?.disconnect(); ro = null; $('.mpv')?.remove(); document.documentElement.classList.remove('is-mpv');
 }
 function openMobile() {
-  const u = new URL(location.href); u.searchParams.delete('view'); u.searchParams.set('pv', '1');
+  const u = new URL(location.href); u.searchParams.delete('view'); u.searchParams.set('pv', '1'); if (demo) u.searchParams.set('demo', '1');
   const el = document.createElement('div'); el.className = 'mpv';
   set(el, html`<div class="mpv__dv"><iframe title="모바일 화면 미리보기" src="${u.href}"></iframe></div>`);
   document.body.append(el); document.documentElement.classList.add('is-mpv');
@@ -37,7 +38,7 @@ function openMobile() {
 function backToPc() {
   let next = '';
   try {
-    const u = new URL($('.mpv iframe').contentWindow.location.href); u.searchParams.delete('pv');
+    const u = new URL($('.mpv iframe').contentWindow.location.href); u.searchParams.delete('pv'); u.searchParams.delete('demo');
     if (u.origin === location.origin && (u.pathname !== location.pathname || u.searchParams.get('id') !== new URLSearchParams(location.search).get('id'))) next = u.href;
   } catch {}
   if (next) location.href = next; else closeMobile();

@@ -297,3 +297,9 @@ p.muted+:is(.btn,label.btn,.seclist,.ph__btns,.banners){margin-top:8px}
 .secrow b{white-space:nowrap}
 .login .warnline{margin:-8px 0 14px}
 @media(max-width:860px){.kpi--auto b{font-size:16.5px}.mode a{padding:0 9px}.secrow>.muted{text-align:right;font-size:13px;padding-right:10px}}
+/* 예시 미리보기 */
+.demobar{display:flex;align-items:center;gap:12px;padding:5px 12px;border-radius:8px;background:#FFE9C7;color:#6B4200;font-size:13px;white-space:nowrap}
+.demobar a{text-decoration:underline}
+.demolink{padding:5px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;white-space:nowrap}
+.demolink:hover{border-color:var(--accent)}
+@media(max-width:860px){.demobar{position:fixed;inset:auto 0 0;z-index:25;justify-content:center;border-radius:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}.hd .demolink{display:none}}

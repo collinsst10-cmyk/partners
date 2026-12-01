@@ -1,6 +1,7 @@
 import { $, $$, html, set, raw, uid, clone, getPath, setPath, num, toast, copyText } from '../../js/core/util.js';
 import { newVehicle, newPrivate, STATUS, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, PURPOSES, VIDEO_KIND, fullName, basicProblems, publishProblems, priceWarning, canFeature } from '../../js/core/model.js';
 import { EXT_COLORS, INT_COLORS, OTHER_COLOR, colorsFor, colorCode } from '../../js/core/colors.js';
+import { demo } from '../../js/core/demo-flag.js';
 import * as api from './api.js';
 import { guard, confirmBox, opts, busy } from './ui.js';
 import { photoPanel } from './photos.js';
@@ -27,7 +28,7 @@ export default async function (box, { id, alive }) {
   const [dealer, home] = await Promise.all([api.dealerWithUrl(), api.getHome()]);
 
   /* 입력 중 사고에 대비한 이 기기 백업(글자 입력만, 사진 제외) */
-  const BK = 'editor:' + (id || 'new');
+  const BK = (demo ? 'demo-editor:' : 'editor:') + (id || 'new');
   let bk = null; try { bk = JSON.parse(localStorage.getItem(BK) || 'null'); } catch {}
   let bT; const backup = () => { clearTimeout(bT); bT = setTimeout(() => { try { localStorage.setItem(BK, JSON.stringify({ at: Date.now(), rev: baseRev, F: { ...F, createdAt: null, updatedAt: null, statusAt: null }, P })); } catch {} }, 500); };
   const clearBk = () => { clearTimeout(bT); try { localStorage.removeItem(BK); } catch {} };
