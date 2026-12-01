@@ -15,3 +15,5 @@
 에뮬레이터 포트를 바꿔 쓰는 경우 `FS_PORT` `AU_PORT` `ST_PORT` 를 지정합니다.
 
 차량 등록 화면(미리보기 창, 색상, 사진 관리)은 `node e2e-editor.mjs` 로 확인합니다. `storage.rules` 를 함께 복사해야 합니다.
+
+STEP 02, 04~09는 `node calc.test.mjs`(계산)와 `node e2e-suite.mjs`(화면과 업무 흐름)로 확인합니다. e2e-suite는 `SITE` `OUT` `FS` `AU` `ST` 로 사이트 주소, 화면 저장 폴더, 에뮬레이터 포트를 지정합니다.
