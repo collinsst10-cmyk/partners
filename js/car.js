@@ -5,6 +5,7 @@ import { renderDetail, renderMissing, otherCard, shareLink } from './core/detail
 import { fullName, isListed } from './core/model.js';
 import { adminBar, wish } from './core/site.js';
 import { startTracking, trackOnce, track } from './core/track.js';
+import { enhance } from './core/buyflow.js';
 
 const root = $('#root'), q = new URLSearchParams(location.search);
 const preview = q.has('preview') && window.parent !== window;
@@ -23,7 +24,7 @@ if (preview) {
   document.body.classList.add('is-preview');
   addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'partners-preview') return;
-    const y = scrollY; brand(e.data.home); renderDetail(root, e.data, { preview: true }); scrollTo(0, y);
+    const y = scrollY; brand(e.data.home); renderDetail(root, e.data, { preview: true }); enhance(root, { ...e.data, preview: true }); scrollTo(0, y);
   });
   // 미리보기 안에서는 다른 페이지로 이동하지 않는다
   document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a) { e.preventDefault(); toast(`연결: ${a.getAttribute('href')}`); } if (e.target.closest('#back,#share')) e.stopImmediatePropagation(); }, true);
@@ -42,6 +43,7 @@ async function main() {
     const name = fullName(d.vehicle);
     document.title = `${name}${d.vehicle.status === 'sold' ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
     renderDetail(root, { ...d, dealer, home: home || {} });
+    enhance(root, { vehicle: d.vehicle, dealer, home: home || {} });
     startTracking(home, 'car', id); trackOnce('view', id, { page: 'car', v: id });
     const w = $('[data-wish]', root);
     if (w) { w.setAttribute('aria-pressed', wish.has(id)); w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); if (on) track('wish', { page: 'car', v: id }); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); }; }

@@ -137,5 +137,64 @@ await t('관리자: 동의 없는 후기 공개 차단', no(setDoc(doc(D, 'conte
 await t('관리자: 동의한 후기 공개', ok(setDoc(doc(D, 'contents/r1'), { type: 'review', published: true, permit: true })));
 await t('관리자: 이용 기록 수정 차단', no(updateDoc(doc(D, 'events/e1'), { t: 'lead' })));
 await t('관리자: 매입가를 공개 차량에 저장 차단', no(updateDoc(doc(D, 'vehicles/pub'), { purchasePrice: 1, rev: 2 })));
+
+/* ---------- STEP 02~09 ---------- */
+await env.withSecurityRulesDisabled(async c => {
+  const d = c.firestore();
+  await setDoc(doc(d, 'vehicles/pub'), V({ published: true }));
+  await setDoc(doc(d, 'vehicles/sld'), V({ published: true, status: 'sold' }));
+  for (const v of ['pub', 'hid', 'sld']) {
+    await setDoc(doc(d, `vehicles/${v}/report/main`), { published: true });
+    await setDoc(doc(d, `vehicles/${v}/documents/a`), { pub: true }); await setDoc(doc(d, `vehicles/${v}/documents/b`), { pub: false });
+    await setDoc(doc(d, `vehicles/${v}/priceHistory/a`), { from: 2, to: 1 });
+    await uploadBytes(ref(c.storage(), `vehicles/${v}/doc_a.pdf`), img, { contentType: 'application/pdf' });
+  }
+  await setDoc(doc(d, 'vehicles/pub/report/value'), { published: false });
+  await uploadBytes(ref(c.storage(), 'privateDocs/pub/doc_a.pdf'), img, { contentType: 'application/pdf' });
+  await setDoc(doc(d, 'proposals/on'), { active: true, expiresAt: null, items: [] }); await setDoc(doc(d, 'proposals/off'), { active: false, expiresAt: null, items: [] });
+  await setDoc(doc(d, 'proposals/old'), { active: true, expiresAt: new Date(Date.now() - 3600000), items: [] });
+  await setDoc(doc(d, 'proposalNotes/on'), { name: '고객' }); await setDoc(doc(d, 'bookingSlots/2027-01-01'), { taken: ['10:00'] });
+  for (const k of ['bookingOwners', 'customers', 'auctionListings', 'collectionLogs', 'aiUsageLogs', 'auditLogs']) await setDoc(doc(d, k + '/x'), { a: 1 });
+});
+await t('맞춤 추천: 주소로 열기', ok(getDoc(doc(A, 'proposals/on'))));
+await t('맞춤 추천: 공개 중단 차단', no(getDoc(doc(A, 'proposals/off'))));
+await t('맞춤 추천: 기간 만료 차단', no(getDoc(doc(A, 'proposals/old'))));
+await t('맞춤 추천: 목록 조회 차단', no(getDocs(query(collection(A, 'proposals'), where('active', '==', true)))));
+await t('맞춤 추천: 고객 메모 차단', no(getDoc(doc(A, 'proposalNotes/on'))));
+await t('맞춤 추천: 공개 문서에 연락처 저장 차단', no(setDoc(doc(D, 'proposals/n'), { active: true, title: '', message: '', items: [], expiresAt: null, phone: '010' })));
+await t('맞춤 추천: 관리자 저장', ok(setDoc(doc(D, 'proposals/n'), { active: true, title: '', message: '', items: [], mainId: '', expiresAt: null })));
+await t('맞춤 추천: 고객 변조 차단', no(updateDoc(doc(A, 'proposals/on'), { title: 'x' })));
+await t('리포트: 공개 차량', ok(getDoc(doc(A, 'vehicles/pub/report/main'))));
+await t('리포트: 비공개 차량 차단', no(getDoc(doc(A, 'vehicles/hid/report/main'))));
+await t('리포트: 판매 완료 차단', no(getDoc(doc(A, 'vehicles/sld/report/main'))));
+await t('리포트: 공개 안 한 시세 차단', no(getDoc(doc(A, 'vehicles/pub/report/value'))));
+await t('시세: 비교 자료 3건 미만 공개 차단', no(setDoc(doc(D, 'vehicles/pub/report/value'), { published: true, n: 2 })));
+await t('시세: 3건 이상 공개', ok(setDoc(doc(D, 'vehicles/pub/report/value'), { published: true, n: 3 })));
+await t('문서: 공개용 목록', ok(getDocs(query(collection(A, 'vehicles/pub/documents'), where('pub', '==', true)))));
+await t('문서: 관리자용 차단', no(getDoc(doc(A, 'vehicles/pub/documents/b'))));
+await t('문서: 전체 목록 차단', no(getDocs(collection(A, 'vehicles/pub/documents'))));
+await t('문서 파일: 공개 차량', ok(getBytes(ref(anon.storage(), 'vehicles/pub/doc_a.pdf'))));
+await t('문서 파일: 판매 완료 차단', no(getBytes(ref(anon.storage(), 'vehicles/sld/doc_a.pdf'))));
+await t('문서 파일: 비공개 차량 차단', no(getBytes(ref(anon.storage(), 'vehicles/hid/doc_a.pdf'))));
+await t('문서 파일: 관리자 원본 차단', no(getBytes(ref(anon.storage(), 'privateDocs/pub/doc_a.pdf'))));
+await t('문서 파일: 이름 규칙 위반 PDF 차단', no(uploadBytes(ref(adm.storage(), 'vehicles/pub/evil.pdf'), img, { contentType: 'application/pdf' })));
+await t('문서 파일: 관리자 업로드', ok(uploadBytes(ref(adm.storage(), 'privateDocs/pub/doc_b.pdf'), img, { contentType: 'application/pdf' })));
+await t('가격 이력: 조회', ok(getDocs(collection(A, 'vehicles/pub/priceHistory'))));
+await t('가격 이력: 이유 등 내부 정보 저장 차단', no(setDoc(doc(D, 'vehicles/pub/priceHistory/z'), { from: 1, to: 2, at: serverTimestamp(), by: 'x' })));
+await t('가격 이력: 수정 차단', no(updateDoc(doc(D, 'vehicles/pub/priceHistory/a'), { from: 9 })));
+await t('예약 시간: 조회', ok(getDoc(doc(A, 'bookingSlots/2027-01-01'))));
+await t('예약 시간: 고객 정보 저장 차단', no(setDoc(doc(D, 'bookingSlots/2027-01-02'), { taken: [], name: 'x' })));
+await t('예약 시간: 고객 변조 차단', no(setDoc(doc(A, 'bookingSlots/2027-01-02'), { taken: ['10:00'] })));
+for (const k of ['bookingOwners', 'customers', 'auctionListings', 'collectionLogs', 'aiUsageLogs', 'auditLogs']) {
+  await t(`${k}: 비로그인 차단`, no(getDoc(doc(A, k + '/x'))));
+  await t(`${k}: 일반 계정 차단`, no(getDoc(doc(env.authenticatedContext('cust').firestore(), k + '/x'))));
+  await t(`${k}: 관리자 조회`, ok(getDoc(doc(D, k + '/x'))));
+}
+for (const k of ['collectionLogs', 'aiUsageLogs', 'auditLogs']) await t(`${k}: 기록 수정 차단`, no(updateDoc(doc(D, k + '/x'), { a: 2 })));
+await t('감사 기록: 다른 사람 이름 차단', no(setDoc(doc(D, 'auditLogs/y'), { by: 'other', at: serverTimestamp() })));
+await t('판매 사례: 동의 없이 공개 차단', no(setDoc(doc(D, 'contents/c1'), { type: 'case', published: true, permit: false })));
+await t('판매 사례: 동의 후 공개', ok(setDoc(doc(D, 'contents/c1'), { type: 'case', published: true, permit: true })));
+await t('FAQ: 초안 저장', ok(setDoc(doc(D, 'contents/f1'), { type: 'faq', published: false })));
+await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();

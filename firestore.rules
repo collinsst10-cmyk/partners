@@ -73,6 +73,31 @@ service cloud.firestore {
       match /private/{doc} {
         allow read, write: if isAdmin();
       }
+      // 판매 중이거나 계약 진행 중인 공개 차량인지
+      function onSale() {
+        let v = get(/databases/$(database)/documents/vehicles/$(vid)).data;
+        return v.published == true && v.status in ['available', 'contract'];
+      }
+      // PARTNERS REPORT(main)와 시세 비교(value): 공개를 켠 것만, 판매 중인 차량에서만
+      match /report/{doc} {
+        allow get: if isAdmin() || (resource.data.published == true && onSale());
+        allow list: if isAdmin();
+        allow create, update: if isAdmin() && doc in ['main', 'value'] && request.resource.data.published is bool
+          // 비교 자료가 3건 미만이면 시세를 공개할 수 없다
+          && (doc != 'value' || request.resource.data.published == false || request.resource.data.n >= 3);
+        allow delete: if isAdmin();
+      }
+      // 증빙 문서: 공개용으로 올린 것만 고객이 볼 수 있다
+      match /documents/{did} {
+        allow read: if isAdmin() || (resource.data.pub == true && onSale());
+        allow write: if isAdmin();
+      }
+      // 가격 변경 이력: 덧붙이기만 가능. 이유와 담당자는 auditLogs에 따로 둔다
+      match /priceHistory/{hid} {
+        allow read: if isAdmin() || onSale();
+        allow create: if isAdmin() && request.resource.data.keys().hasOnly(['from', 'to', 'at']) && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
       match /vehicleMedia/{mid} {
         allow read: if isAdmin()
           || get(/databases/$(database)/documents/vehicles/$(vid)).data.published == true;
@@ -115,9 +140,9 @@ service cloud.firestore {
     match /contents/{id} {
       allow read: if resource.data.published == true || isAdmin();
       allow create, update: if isAdmin() && request.resource.data.published is bool
-        && request.resource.data.type in ['guide', 'youtube', 'review', 'story']
+        && request.resource.data.type in ['guide', 'youtube', 'review', 'story', 'faq', 'case']
         // 고객 후기는 게시 동의를 받은 것만 공개할 수 있다
-        && (request.resource.data.type != 'review' || request.resource.data.published == false || request.resource.data.permit == true);
+        && (!(request.resource.data.type in ['review', 'case']) || request.resource.data.published == false || request.resource.data.permit == true);
       allow delete: if isAdmin();
     }
 
@@ -131,9 +156,11 @@ service cloud.firestore {
         && str(m, 'source', 60) && str(m, 'medium', 60) && str(m, 'campaign', 80) && str(m, 'content', 80) && str(m, 'ref', 80);
     }
     function leadDetailOk(m) {
-      return m is map && m.keys().hasOnly(['model', 'trim', 'year', 'km', 'budget', 'price', 'color', 'accident', 'visitDate', 'visitTime', 'photos'])
+      return m is map && m.keys().hasOnly(['model', 'trim', 'year', 'km', 'budget', 'price', 'color', 'accident', 'visitDate', 'visitTime', 'photos',
+          'kind', 'topic', 'timing', 'purpose', 'make', 'options', 'summary'])
         && str(m, 'model', 40) && str(m, 'trim', 40) && str(m, 'year', 20) && str(m, 'km', 20) && str(m, 'budget', 20) && str(m, 'price', 20)
-        && str(m, 'color', 40) && str(m, 'accident', 60) && str(m, 'visitDate', 10) && str(m, 'visitTime', 20) && str(m, 'photos', 2);
+        && str(m, 'color', 40) && str(m, 'accident', 60) && str(m, 'visitDate', 10) && str(m, 'visitTime', 20) && str(m, 'photos', 2)
+        && str(m, 'kind', 20) && str(m, 'topic', 60) && str(m, 'timing', 40) && str(m, 'purpose', 60) && str(m, 'make', 40) && str(m, 'options', 120) && str(m, 'summary', 500);
     }
     match /leads/{id} {
       allow read, delete: if isAdmin();
@@ -158,12 +185,43 @@ service cloud.firestore {
     }
     function eventOk(d) {
       return d.keys().hasOnly(['t', 'sid', 'at', 'page', 'v', 'q', 'n', 'src', 'dev'])
-        && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar']
+        && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar',
+          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent']
         && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
         && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
         && (!('src' in d) || srcOk(d.src))
         && (!('q' in d) || (d.q is map && d.q.keys().hasOnly(['model', 'trim', 'price', 'year', 'km'])
           && str(d.q, 'model', 40) && str(d.q, 'trim', 40) && str(d.q, 'price', 20) && str(d.q, 'year', 20) && str(d.q, 'km', 20)));
+    }
+
+    /* ---------- 고객 맞춤 추천: 주소를 받은 사람만 한 건씩 열 수 있고, 목록은 관리자만 ---------- */
+    match /proposals/{pid} {
+      allow get: if isAdmin() || (resource.data.active == true && (resource.data.expiresAt == null || request.time < resource.data.expiresAt));
+      allow list, delete: if isAdmin();
+      // 고객 이름·연락처·메모가 공개 문서에 들어가지 않도록 항목을 제한한다
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['active', 'title', 'message', 'items', 'mainId', 'expiresAt', 'createdAt', 'updatedAt'])
+        && request.resource.data.active is bool && request.resource.data.items is list && request.resource.data.items.size() <= 12;
+    }
+    match /proposalNotes/{pid} { allow read, write: if isAdmin(); }
+
+    /* ---------- 방문 예약 시간: 고객은 예약이 찬 시각만 볼 수 있다 ---------- */
+    match /bookingSlots/{day} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['taken']) && request.resource.data.taken is list;
+      allow delete: if isAdmin();
+    }
+    match /bookingOwners/{day} { allow read, write: if isAdmin(); }
+
+    /* ---------- 고객 관리·매입·AI: 관리자만 ---------- */
+    match /customers/{id} { allow read, write: if isAdmin(); }
+    match /auctionListings/{id} { allow read, write: if isAdmin(); }
+    match /collectionLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
+    match /aiUsageLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
+    match /auditLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      allow update, delete: if false;
     }
 
     /* ---------- 사업 데이터: 관리자만 ---------- */

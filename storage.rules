@@ -10,14 +10,24 @@ service firebase.storage {
       return request.resource.size < 8 * 1024 * 1024
         && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
     }
+    function isPdf(file) {
+      return file.matches('^doc_[a-z0-9]+[.]pdf$') && request.resource.size < 10 * 1024 * 1024 && request.resource.contentType == 'application/pdf';
+    }
     // 차량 사진: 차량이 공개 중일 때만 누구나, 그 외에는 관리자만
     match /vehicles/{vid}/{file} {
       allow get: if (request.auth == null
-          && firestore.get(/databases/(default)/documents/vehicles/$(vid)).data.published == true)
+          && firestore.get(/databases/(default)/documents/vehicles/$(vid)).data.published == true
+          // 증빙 문서(doc_)는 판매가 끝나면 닫는다
+          && (!file.matches('^doc_.*') || firestore.get(/databases/(default)/documents/vehicles/$(vid)).data.status != 'sold'))
         || isAdmin();
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && isImage();
+      allow create, update: if isAdmin() && (isImage() || isPdf(file));
       allow delete: if isAdmin();
+    }
+    // 관리자 전용 증빙 원본
+    match /privateDocs/{vid}/{file} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAdmin() && (isImage() || isPdf(file));
     }
     // 내 차 판매 접수 사진: 접수 직후 30분 동안 최대 6장을 올릴 수만 있고, 열람은 관리자만
     match /leads/{lid}/{file} {

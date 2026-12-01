@@ -109,11 +109,14 @@ export const SITE_MENU = [
 // 후기는 실제 후기가 등록된 뒤 관리자가 켠다
 export const menuOn = (h, id) => { const m = SITE_MENU.find(x => x.id === id); return m?.core ? true : h?.menus?.[id] ?? !m?.off; };
 
-export const CONTENT_TYPES = { guide: '테슬라 가이드', youtube: '유튜브 콘텐츠', review: '고객 후기', story: 'PARTNERS 이야기' };
+export const CONTENT_TYPES = { guide: '테슬라 가이드', youtube: '유튜브 콘텐츠', review: '고객 후기', story: 'PARTNERS 이야기', faq: '자주 묻는 질문', case: '판매 사례' };
+export const FAQ_CATS = ['배터리', '충전', '보증', '차량 상태', '사고 및 정비 이력', '구매 절차', '이전 등록', '할부', '기존 차량 판매', '소프트웨어 옵션', '출고 이후 문의'];
 export const GUIDE_CATS = ['모델별 특징', '연식별 차이', '트림과 하드웨어', 'FSD', '충전과 유지비', '배터리', '중고차 구매 가이드', '자주 묻는 질문'];
 export const STORY_CATS = ['업체 소개', '대표 소개', '판매 철학', '테슬라 전문성'];
 
 /* 상담 접수 */
+/* 고객 구매 진행 단계. 상담 단계와 계약 완료를 구분한다 */
+export const STAGES = { new: '신규 문의', talk: '상담 진행', recommend: '차량 추천', review: '구매 검토', visit: '방문·시승 예정', seen: '실차 확인 완료', deal: '계약 협의', contract: '계약 완료', delivered: '출고 완료', closed: '상담 종료' };
 export const LEAD_TYPES = { buy: '구매 상담', sell: '판매 상담', visit: '방문 예약', want: '희망 매물' };
 export const LEAD_STATUS = {
   buy: { new: '신규', talk: '상담 중', visit: '방문 예정', contract: '계약', done: '출고 완료', lost: '종료' },

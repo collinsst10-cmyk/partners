@@ -1,0 +1,41 @@
+// 계산 로직 단위 테스트: node tests/calc.test.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+// 저장소에 package.json이 없어 .js를 모듈로 읽도록 임시 사본을 불러온다
+const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '../js/core/calc.js');
+const tmp = path.join(process.env.TEMP || '/tmp', `calc-${process.pid}.mjs`); fs.writeFileSync(tmp, fs.readFileSync(src));
+const C = await import(pathToFileURL(tmp).href); fs.unlinkSync(tmp);
+let n = 0; const t = (name, fn) => { try { fn(); n++; console.log('통과', name); } catch (e) { console.log('실패', name, e.message); process.exitCode = 1; } };
+const near = (a, b, d = .01) => assert.ok(Math.abs(a - b) <= d, `${a} != ${b}`);
+
+t('할부: 3000만원 6% 48개월', () => { const l = C.loan(3000, 6, 48); near(l.pay, 70.4551, .001); near(l.interest, 381.84, .05); });
+t('할부: 0% 금리', () => { const l = C.loan(3600, 0, 36); assert.equal(l.pay, 100); assert.equal(l.interest, 0); });
+t('할부: 원금 0', () => assert.equal(C.loan(0, 6, 36).pay, 0));
+t('할부: 음수 금리·기간 0 방어', () => { assert.equal(C.loan(100, -3, 0).pay, 100); });
+t('할부: 선수금이 차량가보다 크면 원금 0과 초과 표시', () => { const p = C.loanPlan({ price: 3000, down: 3500, rate: 6, months: 36 }); assert.equal(p.principal, 0); assert.equal(p.over, 500); assert.equal(p.pay, 0); });
+t('할부: 부대비용 포함 여부', () => { assert.equal(C.loanPlan({ price: 3000, down: 1000, rate: 0, months: 10, extra: 100 }).initial, 1100); const p = C.loanPlan({ price: 3000, down: 1000, rate: 0, months: 10, extra: 100, includeExtra: true }); assert.equal(p.principal, 2100); assert.equal(p.initial, 1000); });
+t('총비용: 대차가 더 크면 필요 금액 0', () => { const x = C.totalCost({ price: 3000, items: [{ amount: 200 }, { amount: null }], tradeIn: 5000 }); assert.equal(x.total, 3200); assert.equal(x.need, 0); });
+t('에너지: 연 1.5만km', () => { const e = C.energy({ kmYear: 15000, kmpl: 12, fuelPrice: 1700, eff: 5.5, homePrice: 200, publicPrice: 350, homeRatio: 60, loss: 10 }); near(e.fuel, 2125000, 1); near(e.unit, 260); near(e.ev, 780000, 1); near(e.diff, 1345000, 2); });
+t('에너지: 전기차가 더 비싼 경우도 그대로', () => assert.ok(C.energy({ kmYear: 10000, kmpl: 25, fuelPrice: 1500, eff: 4, homePrice: 400, publicPrice: 450, homeRatio: 0, loss: 10 }).diff < 0));
+t('에너지: 연비 0이면 계산하지 않음', () => assert.equal(C.energy({ kmYear: 1, kmpl: 0, eff: 5 }), null));
+t('소유 비용: 잔존 가치 차감', () => { const o = C.ownership({ years: 3, buy: 4000, interest: 300, energyYear: 80, insuranceYear: 120, taxYear: 13, maintYear: 20, residual: 2000 }); assert.equal(o.run, 699); assert.equal(o.total, 2999); });
+t('통계: 중앙값', () => { assert.equal(C.stats([3, 1, 2, 10]).med, 2.5); assert.equal(C.stats([]).n, 0); assert.equal(C.stats([0, null, 5]).n, 1); });
+t('비교 자료: 호가와 실거래를 섞지 않음', () => { const R = [{ kind: 'ask', model: 'Model 3', year: 2022, km: 30000, price: 1 }, { kind: 'deal', model: 'Model 3', year: 2022, km: 30000, price: 2 }, { kind: 'ask', model: 'Model 3', year: 2018, km: 30000, price: 3 }, { kind: 'ask', model: 'Model Y', year: 2022, price: 4 }]; assert.deepEqual(C.comparables(R, { model: 'Model 3', year: 2022, km: 35000 }).map(x => x.price), [1]); });
+t('입찰 상한가 공식', () => { assert.equal(C.bidCap({ sale: 4000, cost: 150, target: 200, reserve: 50 }), 3600); assert.equal(C.bidCap({ sale: null, target: 1 }), null); assert.equal(C.bidCap({ sale: 1, target: null }), null); });
+t('거래 이익과 수익률', () => { const p = C.dealProfit({ sale: 4000, buy: 3500, cost: 100 }); assert.equal(p.profit, 400); near(p.roi, 11.111, .01); });
+const S = { minProfit: 200, minRoi: 5, reserve: 50, refurb: 50, delivery: 20, targetDays: 45 }, M = { comps: C.stats([3900, 4000, 4100, 4200]), ownDays: 30, ownN: 4, wants: 3, stock: 0 };
+const X = { model: 'Model 3', year: 2022, km: 30000, buyPrice: 3400, accident: 'none', flood: 'none', total: 'none', soh: 92, hw: 'HW3', refurb: 40, delivery: 10, fee: 30 };
+t('매입 평가: 조건이 좋으면 추천', () => { const r = C.evaluate(X, S, M); assert.ok(['strong', 'buy'].includes(r.verdict), r.verdict + r.score); assert.equal(r.cap, 3900 - 80 - 200 - 50); assert.equal(r.profit.low.profit, 420); });
+t('매입 평가: 배점 합계 100', () => assert.equal(Object.values(C.DEFAULT_STRATEGY.weights).reduce((a, b) => a + b, 0), 100));
+t('매입 평가: 침수는 점수와 관계없이 제외', () => assert.equal(C.evaluate({ ...X, flood: 'yes' }, S, M).verdict, 'no'));
+t('매입 평가: 비교 자료가 없으면 자료 부족과 상한가 없음', () => { const r = C.evaluate(X, S, { ...M, comps: C.stats([4000]) }); assert.equal(r.verdict, 'lack'); assert.equal(r.cap, null); });
+t('매입 평가: 사고 미확인은 자료 부족', () => assert.equal(C.evaluate({ ...X, accident: 'unknown' }, S, M).verdict, 'lack'));
+t('매입 평가: 모르는 항목에 점수를 주지 않음', () => { const r = C.evaluate({ ...X, refurb: null, delivery: null }, { ...S, refurb: null, delivery: null }, { ...M, ownN: 0, wants: 0 }); assert.equal(r.parts.find(p => p.k === 'turnover').score, 0); assert.equal(r.parts.find(p => p.k === 'refurb').score, 0); assert.ok(r.score < C.evaluate(X, S, M).score); });
+t('매입 평가: 상한가보다 비싸면 추천하지 않음', () => assert.ok(!['strong', 'buy'].includes(C.evaluate({ ...X, buyPrice: 3700 }, S, M).verdict)));
+t('매입 평가: 배점을 바꾸면 100점 기준으로 환산', () => { const r = C.evaluate(X, { ...S, weights: { profit: 100, turnover: 0, condition: 0, market: 0, refurb: 0, delivery: 0 } }, M); assert.ok(r.score <= 100 && r.score > 0); });
+t('희망 차량: 다른 모델은 제외', () => assert.equal(C.matchWant({ model: 'Model Y' }, { model: 'Model 3' }), null));
+t('희망 차량: 예산 문구 해석', () => { const v = { model: 'Model 3', trim: 'RWD', price: 3900, year: 2022, km: 45000, extColor: '화이트' }; const r = C.matchWant({ model: 'Model 3', budget: '4,000만원 이하', km: '5만 km 이하', year: '2021년 이후' }, v); assert.equal(r.miss.length, 0); assert.ok(r.why.includes('예산 이내')); });
+t('맞춤 찾기: 예산 초과 차량 제외, 없으면 빈 목록', () => { const c = [{ model: 'Model Y', trim: 'Long Range AWD', price: 6000 }]; assert.equal(C.findFit({ budget: 4000, people: 'many' }, c).length, 0); assert.equal(C.findFit({ people: 'many', distance: 'long' }, c).length, 1); });
+console.log(`\n통과 ${n}건`);

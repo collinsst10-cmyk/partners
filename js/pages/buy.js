@@ -18,7 +18,7 @@ export default async function (root) {
   let cars = [], failed = false;
   set(root, html`<section class="pg pg--cars"><div class="pg__head"><h1>차량 구매</h1><p class="muted" id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div>
     <form class="filter" id="filter" aria-label="차량 조건"></form><div class="active" id="act"></div><div class="cards" id="cards"></div>
-    <aside class="wantbox"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><a class="btn btn--light" href="${to('contact/?type=want')}">희망 매물 신청</a></aside></section>
+    <aside class="wantbox"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
     <div class="cmpbar" id="cmpbar" hidden></div>`);
   if (configured) try { cars = await api.getListed(); } catch (e) { console.error(e); failed = true; }
   const q = new URLSearchParams(location.search), st = { model: '', trim: '', price: '', year: '', km: '', sort: 'new', wish: q.get('wish') === '1' };
@@ -87,7 +87,7 @@ export default async function (root) {
     else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'buy', v: d.wish }); drawWishCount(); draw(); $(`[data-wish="${d.wish}"]`)?.focus({ preventScroll: true }); }
     else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); draw(); $(`[data-cmp="${d.cmp}"]`)?.focus({ preventScroll: true }); }
     else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); draw(); }
-    else if ('cmpopen' in d) openCompare();
+    else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));
   });
   drawFilter(); draw();
 }
