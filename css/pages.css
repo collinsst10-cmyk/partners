@@ -188,3 +188,5 @@
 .ls__left.is-ready{color:var(--good)}
 .lead__go.is-wait{opacity:.55}
 @media(max-width:400px){.ls{padding:18px 14px 20px}.lsbar li{font-size:12.5px}}
+.adminbar--demo{background:#7a4a00}
+@media(max-width:520px){.adminbar__x{display:none}}

@@ -1,6 +1,6 @@
 // 고객용 공통 틀: 상단 메뉴, 모바일 하단 바, 하단 정보, 관리자 전환 바
 import { $, $$, set, html } from './util.js';
-import { configured } from './firebase.js';
+import { configured, demo, demoStore } from './firebase.js';
 import * as api from './public-api.js';
 import { SITE_MENU, menuOn, DEFAULT_HOME } from './model.js';
 import { sellerRows, contactLinks } from './detail.js';
@@ -10,7 +10,8 @@ export const ROOT = new URL('../../', import.meta.url).href;
 export const to = p => ROOT + p;
 
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
-const store = key => {
+const store = name => {
+  const key = demo ? 'demo-' + name : name; // 예시 차량이 실제 관심 목록에 섞이지 않게 한다
   const read = () => { try { return new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(x => typeof x === 'string')); } catch { return new Set(); } };
   let s = read();
   const save = () => { try { localStorage.setItem(key, JSON.stringify([...s])); } catch {} };
@@ -61,6 +62,7 @@ function drawFoot(h, d) {
 }
 // 관리자에게만 보이는 전환 바. 이 기기에서 관리자 로그인을 한 적이 있을 때만 확인하며, 서버가 관리자로 인정해야 표시된다
 export async function adminBar() {
+  if (demo) { if (window.parent === window) try { const [m, device] = await Promise.all([demoStore(), import('./device-view.js')]); m.bar(device); } catch (e) { console.error(e); } return; }
   if (!configured || window.parent !== window || !adminHint()) return;
   try {
     const [admin, device] = await Promise.all([import('../../admin/js/api.js'), import('./device-view.js')]);
@@ -70,7 +72,7 @@ export async function adminBar() {
       // 고객 화면을 보는 동안에는 HOME에서 관리자 화면으로 자동 이동하지 않는다
       try { sessionStorage.setItem('partners-view', 'customer'); } catch {}
       const el = document.createElement('div'); el.className = 'adminbar';
-      set(el, html`<span>관리자로 보는 중</span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${to('admin/')}">관리용</a></div>`);
+      set(el, html`<span>관리자로 보는 중 <a class="link" href="${ROOT}?view=customer&demo=1">예시 보기</a></span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${to('admin/')}">관리용</a></div>`);
       document.body.prepend(el); document.body.classList.add('has-adminbar');
       device.deviceSwitch(el);
     });

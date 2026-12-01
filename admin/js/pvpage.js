@@ -56,5 +56,5 @@ $$('[data-m]').forEach(b => { b.onclick = () => pick(b.dataset.m); });
 new ResizeObserver(fit).observe(stage);
 fr.addEventListener('load', bars);
 if (!opener) msg.textContent = '차량 등록 화면에서 ‘미리보기’를 눌러 열어 주세요.';
-else { fr.src = '../car/?preview=1'; ping(); setInterval(ping, 2500); }
+else { fr.src = '../car/?preview=1' + (opener.name === 'partners-demo' ? '&demo=1' : ''); ping(); setInterval(ping, 2500); }
 fit();
