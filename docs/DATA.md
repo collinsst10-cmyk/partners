@@ -17,6 +17,7 @@
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
 | `collectionLogs`, `aiUsageLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
 | `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
+| `marketData/{업체}`(+`parts/{n}`), `marketDaily/{업체}_{YYYY-MM}` | 브라우저 전부 차단 | 외부 API 매물 누적·가격 이력, 날짜별 시세 통계. 서버 함수 전용, 관리자는 `market` 함수로만 읽음 |
 
 ## Storage
 | 경로 | 접근 |
@@ -30,7 +31,7 @@
 ## 저장 정책
 - 고객에게 공개하는 문서는 허용한 필드만 쓸 수 있게 규칙에서 제한한다.
 - 접수·통계는 기본 꺼짐. 꺼져 있으면 서버가 쓰기를 거부한다. 동의 항목·보유 기간은 `js/core/model.js` `CONSENT`.
-- 외부 시장 API 결과는 DB에 저장하지 않는다(→ `API.md`).
+- 외부 시장 API 결과는 업체 `policy`가 허용하는 범위에서만 서버 DB에 둔다. 영구 저장이 확인되지 않은 업체(현재 encar-api.com)는 매물·가격 이력을 마지막 확인 뒤 `retainDays`(30일)가 지나면 지운다. 날짜별 통계는 매물 번호·링크 없는 집계라 계속 둔다(→ `API.md`).
 - 업무 완료 체크(`appSettings/homeTasks`)는 오늘 날짜만 저장.
 - 예전 문서의 새 필드는 빈 값으로 처리한다(`withDefaults`). 기존 데이터 형식과 링크를 깨지 않는다.
 
