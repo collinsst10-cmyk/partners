@@ -40,3 +40,4 @@
 .mk-more{display:block;margin:12px auto 0}
 @media(max-width:860px){.mk-cards{grid-template-columns:1fr 1fr}.mk-card{padding:11px 12px}.mk-bar .btn{flex:1}.mk-filter{grid-template-columns:1fr 1fr}.mk-filter .f--w{grid-column:1/-1}}
 .mk-dl+.tblw{margin-top:12px}
+.mk-hist summary{cursor:pointer;color:var(--ink);font-size:13.5px;white-space:nowrap}.mk-hist ol{margin:6px 0 0;padding-left:18px;font-size:13px;white-space:nowrap}.mk-hist li{margin:2px 0}
