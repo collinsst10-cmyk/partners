@@ -18,7 +18,7 @@ export const encarapi = {
   provides: { model: true, trim: '원문 표기에 있을 때', gen: '원문 표기에 있을 때', year: true, km: true, price: true, region: true, priceDrop: true,
     listedAt: false, origin: false, extColor: false, intColor: false, hw: false, battery: false, fsd: false, accident: false, warranty: false, photo: false, saleType: true },
   headers: key => ({ 'x-api-key': key }),
-  request: (page, count = 500 /* 한도가 문서대로 바뀌면 더 크게 받는다. 실제 크기는 응답으로 확인 */) => ({ path: '/cars', query: { manufacturer: 'Tesla', page, count } }),
+  request: (page, count = 500 /* 한도가 문서대로 바뀌면 더 크게 받는다. 실제 크기는 응답으로 확인 */) => ({ path: '/cars', query: { manufacturer: 'Tesla', page, count, sort: 'priceAsc' /* 최신순은 조회 중 새 매물이 끼어 페이지가 밀린다 */ } }),
   rate(h) {
     const g = k => { const v = h.get(k); return v == null || v === '' ? NaN : Number(v); };
     return { limit: g('x-ratelimit-limit'), remaining: g('x-ratelimit-remaining'), reset: g('x-ratelimit-reset') };
