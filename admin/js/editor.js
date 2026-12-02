@@ -23,13 +23,13 @@ const inp = (k, label, v, o = {}) => html`<label class="f ${o.cls || ''}"><span>
 const area = (k, label, v, ph = '', rows = 3) => html`<label class="f f--w"><span>${label}</span><textarea data-k="${k}" rows="${rows}" placeholder="${ph}">${v ?? ''}</textarea></label>`;
 const sel = (k, label, o, v, hint) => html`<label class="f"><span>${label}</span><select data-k="${k}">${opts(o, v)}</select>${hint ? html`<small class="hint">${hint}</small>` : ''}</label>`;
 
-export default async function (box, { id, alive }) {
+export default async function (box, { id, q, alive }) {
   const isNewPage = !id;
   let x = id ? await api.loadVehicle(id) : null;
   if (id && !x) { set(box, html`<div class="note note--bad"><b>차량을 찾을 수 없습니다</b><p>삭제된 차량일 수 있습니다.</p><a class="btn" href="#/vehicles">목록으로</a></div>`); return; }
   let isNew = isNewPage, savedPrice = x?.vehicle?.price; const vid = id || uid();
   const F = x ? x.vehicle : newVehicle(), P = x ? x.priv : newPrivate();
-  const S = { media: x ? x.media : [], removed: [], pending: [], adding: 0 };
+  const S = { media: x ? x.media : [], removed: [], pending: [], adding: 0, look: x?.look || { style: '' } };
   let baseRev = F.rev || 0, featured = !!x?.featured, dirty = false, saving = false, lastDraft = false, tab = 'basic', tried = '';
   const seen = new Set(isNewPage ? [] : ['cond']);
   const orig = { published: F.published, status: F.status };
@@ -199,7 +199,7 @@ export default async function (box, { id, alive }) {
   }
 
   /* ---------- 사진 ---------- */
-  const photo = photoPanel({ box, vid, S, mark: () => mark(), changed: () => pubInfo(), retry: () => save(lastDraft) });
+  const photo = photoPanel({ box, vid, S, mark: () => mark(), changed: () => pubInfo(), retry: () => save(lastDraft), save: () => save(F.stage === 'draft'), title: () => fullName(F) || '신규 차량' });
 
   /* ---------- 저장 ---------- */
   async function save(asDraft) {
@@ -218,7 +218,7 @@ export default async function (box, { id, alive }) {
     saving = S.saving = true; const btn = $(asDraft ? '#draft' : '#save', box);
     try {
       const snapshot = clone({ ...F, createdAt: null, updatedAt: null, statusAt: null });
-      const r = await busy(btn, '저장 중', () => api.saveVehicle({ id: vid, isNew, data: snapshot, priv: clone(P), media: S.media, removed: S.removed, baseRev, featuredWish: featured }, (a, b, m, p) => { btn.textContent = `사진 저장 ${a} / ${b}`; photo.progress(a, b, m, p); }));
+      const r = await busy(btn, '저장 중', () => api.saveVehicle({ id: vid, isNew, data: snapshot, priv: clone(P), media: S.media, look: S.look, removed: S.removed, baseRev, featuredWish: featured }, (a, b, m, p) => { btn.textContent = `사진 저장 ${a} / ${b}`; photo.progress(a, b, m, p); }));
       if (S.media.some(m => m.origFail)) { S.media.forEach(m => { delete m.origFail; }); toast('저장했습니다. 원본 사진은 보관하지 못했습니다(저장소 규칙 배포 필요).', 'bad'); }
       else toastOk(asDraft);
       applySaved(r);
@@ -296,5 +296,7 @@ export default async function (box, { id, alive }) {
     $('#bkN', box).onclick = () => { clearBk(); $('#bkbox', box).innerHTML = ''; };
   }
   drawAll(); showTab('basic');
+  // PHOTO STUDIO 메뉴에서 차량을 고르면 사진 단계에서 바로 연다
+  if (q?.get('studio')) { showTab('photo'); if (S.media.length) photo.studio(); }
   attachPreview(pvData, () => alive() && box.isConnected);
 }
