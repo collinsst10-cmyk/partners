@@ -1,0 +1,45 @@
+# DATA
+
+권한의 원본은 `firestore.rules`, `storage.rules`다. 바꾸면 규칙 테스트(`tests/rules.test.mjs`)와 이 표를 함께 고친다.
+
+## Firestore
+| 컬렉션 | 고객(비로그인) | 내용 |
+|---|---|---|
+| `vehicles` | 공개한 것만 읽기 | 차량. 하위 `vehicleMedia`(사진), `report`(리포트·시세), `documents`(`pub==true`만), `priceHistory`, `private`(관리자 전용) |
+| `featuredVehicles`, `dealerProfiles`, `homepageSettings`(+`banners`), `contents` | 공개분 읽기 | 추천, 업체·딜러, 홈페이지 설정(`homepageSettings/cost` 비용 기본값), 가이드·후기·FAQ 등 |
+| `proposals` | 활성·미만료 문서를 ID로 읽기 | 맞춤 추천 페이지. 고객 이름·연락처는 저장 불가(허용 항목만). 메모는 `proposalNotes`(관리자) |
+| `bookingSlots` | 날짜별 읽기(찬 시각 `taken`만) | 예약자는 `bookingOwners`(관리자) |
+| `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담 |
+| `events` | 수집이 켜진 동안 작성만 | 방문, 조회, 검색, 클릭, 접수 (임시 번호, 이름·연락처 없음) |
+| `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`). 지정은 Firebase 콘솔에서만 |
+| `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks` 등) |
+| `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
+| `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
+| `collectionLogs`, `aiUsageLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
+| `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
+
+## Storage
+| 경로 | 접근 |
+|---|---|
+| `vehicles/{id}/` | 공개 차량 사진(화면용 WebP, 이름은 .jpg), 공개 문서 PDF |
+| `privateDocs/{id}/` | 관리자 |
+| `originals/{id}/` | 관리자. 촬영 위치·가리기 전 번호판 포함 원본 |
+| `leads/{id}/` | 고객 작성만(내 차 판매 사진 0~5.jpg) |
+| `site/` | 홈페이지 이미지 |
+
+## 저장 정책
+- 고객에게 공개하는 문서는 허용한 필드만 쓸 수 있게 규칙에서 제한한다.
+- 접수·통계는 기본 꺼짐. 꺼져 있으면 서버가 쓰기를 거부한다. 동의 항목·보유 기간은 `js/core/model.js` `CONSENT`.
+- 외부 시장 API 결과는 DB에 저장하지 않는다(→ `API.md`).
+- 업무 완료 체크(`appSettings/homeTasks`)는 오늘 날짜만 저장.
+- 예전 문서의 새 필드는 빈 값으로 처리한다(`withDefaults`). 기존 데이터 형식과 링크를 깨지 않는다.
+
+## 실제·테스트·예시 데이터 구분
+| 구분 | 위치 |
+|---|---|
+| 실제 | 배포 주소에서만 운영 Firebase에 연결 |
+| 테스트 | 주소가 localhost면 항상 에뮬레이터(`demo-partners`). 운영에 테스트 자료를 넣지 않는다 |
+| 예시 | 예시 모드: 탭 메모리, '예시 이미지' 표시, 끝내면 삭제 |
+| 비공개 원본 | `private/`(git 제외). 수요분석 자료 등. 관리자가 직접 불러와 `insights`에 저장 |
+
+Markdown 문서에 API 키, 고객 개인정보, 매입가·전략 자료를 적지 않는다.
