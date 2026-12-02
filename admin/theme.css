@@ -73,26 +73,6 @@ input[type=search]{padding-left:36px;background-image:url("data:image/svg+xml,%3
 .drop.is-over{background:var(--accent-soft);border-color:var(--accent)}
 
 /* ---------- 틀: 사이드바와 상단 ---------- */
-.side{background:var(--side-bg);color:var(--side-text);padding:16px 10px;scrollbar-color:var(--side-on) transparent}
-.side .wordmark{color:var(--side-on-text)}
-.side__brand{padding:4px 10px 14px;border-bottom:1px solid var(--side-line)}
-.side__brand small,.side__end{color:var(--side-text)}
-.side__brand small{font-size:11.5px;opacity:.85}
-.side nav{margin-top:12px;gap:2px}
-.side__g{min-height:40px;border-radius:var(--r-ctl);color:var(--side-text);font-size:14.5px;transition:background var(--ease),color var(--ease)}
-.side__g:hover,.side__sub a:hover{background:var(--side-hover);color:#fff}
-.side__g.is-on{color:var(--side-on-text)}
-a.side__g.is-on,.side__sub a[aria-current]{background:var(--side-on);color:var(--side-on-text)}
-button.side__g::after{border-color:var(--side-text);opacity:.8}
-.side__sub>div{padding:0}
-.side__sub a{min-height:33px;margin-left:19px;padding:0 10px 0 19px;border-radius:0 var(--r-ctl) var(--r-ctl) 0;border-left:1px solid var(--side-line);color:var(--side-sub);font-size:13.5px;transition:background var(--ease),color var(--ease)}
-.side__sub a[aria-current]{border-left-color:#8FA4BF}
-.side__g[aria-expanded=true]+.side__sub>div{padding:2px 0 8px}
-.side__end{border-top:1px solid var(--side-line);margin-top:auto;padding:14px 10px 2px;font-size:12.5px}
-.side nav{padding-bottom:18px}
-.side__end .btn,.side__end .btn:hover{color:#DCE4EE;background:none}
-.side__end a{color:#DCE4EE}
-.side__end a:hover{text-decoration:underline;text-underline-offset:3px}
 .hd{min-height:54px;border-color:var(--line)}
 .hd__crumb b{font-size:15px}
 .hd__new{background:var(--st-action-bg);color:var(--st-action-ink);border:1px solid #EBCFCD;padding:3px 11px}
@@ -105,10 +85,6 @@ button.side__g::after{border-color:var(--side-text);opacity:.8}
 .ph{margin-bottom:16px}
 .boot{animation:boot .2s .25s both}
 @keyframes boot{from{opacity:0}}
-@media(min-width:861px){
-  .side{width:var(--side-w)}
-  .hd,.page{margin-left:var(--side-w)}
-}
 
 /* ---------- 카드 ---------- */
 .sec,.dash{padding:14px 18px 16px;border-color:var(--line);border-radius:var(--r-card);margin-bottom:var(--gap)}

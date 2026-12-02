@@ -1,0 +1,107 @@
+/* 관리자 HOME: 지표 → 오늘의 업무·확인 사항 → 빠른 실행 순서. 관리자 화면에서만 불러온다 */
+.hm{display:grid;gap:var(--gap)}
+.hm>*{margin:0}
+.hm__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.hm__head h1{font-size:21px}
+.hm__head p{color:var(--muted-ink);font-size:14px;white-space:nowrap}
+
+/* 핵심 지표: 숫자가 먼저 보이게 */
+.hm__kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hm__kpi a{display:grid;gap:2px;padding:14px 18px 13px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);min-width:0;transition:border-color var(--ease),background var(--ease)}
+.hm__kpi a:hover{border-color:#B9C7D6;background:var(--hover)}
+.hm__kpi span{color:var(--muted-ink);font-size:13.5px}
+.hm__kpi b{font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text)}
+.hm__kpi small{color:var(--muted-ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 오늘의 업무와 확인이 필요한 사항: 같은 높이, 목록이 길면 안에서 스크롤 */
+.hm__pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap)}
+.hm__box{display:flex;flex-direction:column;min-height:0;height:clamp(300px,calc(100dvh - 400px),520px);padding:14px 18px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
+.hm__box>ul{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
+.hm__bh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.hm__bh h2{font-size:15.5px;font-weight:600}
+.hm__stat{color:var(--muted-ink);font-size:13px;font-variant-numeric:tabular-nums}
+.hm__none{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted-ink);font-size:14px;padding:20px 8px}
+.hm__bar{height:6px;border-radius:3px;background:var(--active);overflow:hidden;margin-bottom:6px}
+.hm__bar i{display:block;height:100%;width:0;border-radius:inherit;background:var(--accent);transition:width .2s ease}
+.hm__done{margin-top:8px;color:var(--st-sold-ink);font-size:13.5px;text-align:center;animation:hmin .2s ease}
+@keyframes hmin{from{opacity:0;transform:translateY(2px)}}
+
+/* 업무 한 줄: 체크 버튼과 내용 */
+.tk{display:flex;align-items:center;gap:10px;border-top:1px solid #EBEEF2}
+.tk:first-child{border-top:0}
+.tk__c{flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0;padding:0;border:1.5px solid var(--line-strong);border-radius:6px;background:var(--panel);cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.tk__c:hover{border-color:var(--accent)}
+.tk__c svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .2s ease}
+.tk__c:disabled{cursor:default}
+.tk.is-done .tk__c{background:var(--st-sold);border-color:var(--st-sold)}
+.tk.is-done .tk__c svg{stroke-dashoffset:0}
+.tk__b{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border:0;background:none;text-align:left;font-size:14px;color:var(--text)}
+.tk__b b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .18s ease}
+.tk__b small{flex:none;color:var(--muted-ink);font-size:13px}
+a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-offset:3px}
+.tk.is-done .tk__b b{color:var(--muted);font-weight:400;text-decoration:line-through;text-decoration-color:var(--line-strong)}
+
+/* 확인 사항: 중요도 점, 제목, 건수 */
+.als li+li{border-top:1px solid #EBEEF2}
+.al{display:flex;align-items:center;gap:12px;padding:9px 2px;border-radius:6px;transition:background var(--ease)}
+.al:hover{background:var(--hover)}
+.al i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--st-preparing)}
+.al--3 i{background:var(--st-action)}
+.al--2 i{background:var(--st-contract)}
+.al span{flex:1;min-width:0}
+.al b{display:block;font-weight:600;font-size:14px}
+.al small{display:block;color:var(--muted-ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al em{flex:none;font-style:normal;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.al--3 em{color:var(--st-action-ink)}
+.al em small{display:inline;margin-left:2px;font-size:12.5px;font-weight:400;color:var(--muted-ink)}
+.hm__rule{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted-ink);font-size:12.5px}
+.hm__rule .link{margin-left:4px;padding:0;border:0;background:none;color:var(--accent);font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* 빠른 업무 실행 */
+.hm__quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hm__quick a,.hm__quick button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);color:var(--text);font-size:14.5px;font-weight:600;cursor:pointer;transition:border-color var(--ease),background var(--ease)}
+.hm__quick a:hover,.hm__quick button:hover{border-color:var(--accent);background:var(--accent-soft)}
+.hm__quick svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* 기존 대시보드와 업무 상세: 접어 둘 수 있다 */
+.hm__more{border-top:1px solid var(--line);padding-top:4px}
+.hm__more>summary{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;font-size:15px;font-weight:600;color:var(--text);list-style:none}
+.hm__more>summary::-webkit-details-marker{display:none}
+.hm__more>summary::before{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .18s ease}
+.hm__more[open]>summary::before{transform:rotate(45deg)}
+.hm__more[open]>summary{margin-bottom:8px}
+.hm .startbox{margin:0}
+
+/* 매물 공유 창 */
+.shl{display:grid;margin:12px 0 4px;max-height:min(420px,55dvh);overflow-y:auto}
+.shl li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.shl li:first-child{border-top:0}
+.shl b{display:block;font-weight:600}
+.shl small{color:var(--muted-ink);font-size:13px}
+.shl__b{display:flex;gap:6px;flex:none}
+
+@media(max-width:1180px){
+  .hm__kpi b{font-size:26px}
+}
+/* 휴대폰: 지표와 긴급 업무를 먼저, 높이는 내용만큼 */
+@media(max-width:860px){
+  .hm__head h1{font-size:20px}
+  .hm__kpi{grid-template-columns:1fr 1fr;gap:8px}
+  .hm__kpi a{padding:11px 13px}
+  .hm__kpi b{font-size:24px}
+  .hm__pair{grid-template-columns:1fr}
+  .hm__alert{order:-1}
+  .hm__box{height:auto;max-height:none}
+  .hm__box>ul{overflow:visible}
+  /* 현장에서 바로 쓰는 실행 버튼을 지표 바로 아래로 */
+  .hm__pair,.hm>.startbox,.hm__more{order:1}
+  .hm__quick{grid-template-columns:1fr 1fr;gap:8px}
+  .hm__quick a,.hm__quick button{min-height:52px}
+  .tk__b{flex-wrap:wrap;row-gap:0}
+  .tk__b b{white-space:normal}
+  .tk__c{width:28px;height:28px}
+  .shl li{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){
+  .hm *,.hm__done{transition:none!important;animation:none!important}
+}

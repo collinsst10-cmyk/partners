@@ -82,11 +82,12 @@ ck('통계 꺼짐: 기록 없음', (await rows('events')).length === 0);
 console.log('\n[관리용: 로그인과 메뉴]');
 await go(A, '/admin/'); await A.waitForSelector('#lf', { timeout: 15000 }).catch(() => 0); ck('비로그인 차단', !!(await A.$('#lf')) && !(await A.$('.side')));
 await A.$eval('#lf', f => { f.email.value = 'admin@partners.test'; f.pw.value = 'test-pass-1'; f.requestSubmit(); }); await A.waitForSelector('.kpi', { timeout: 15000 }); await wait(800);
-ck('10개 상위 메뉴', await A.$$eval('.side__g', b => b.map(x => x.innerText.trim()).join()) === 'HOME,차량 관리,고객 관리,수요분석,중고차 시장분석,매입 레이더,매출 및 손익,마케팅 분석,홈페이지 관리,사업 설정', await A.$$eval('.side__g', b => b.map(x => x.innerText)));
+ck('10개 상위 메뉴', await A.$$eval('.side nav .side__g', b => b.map(x => x.innerText.trim()).join()) === 'HOME,차량 관리,고객 관리,매입 레이더,매출 및 손익,수요분석,중고차 시장분석,마케팅 분석,홈페이지 관리,사업 설정', await A.$$eval('.side nav .side__g', b => b.map(x => x.innerText)));
+ck('그룹 구분 3개', await A.$$eval('.side__sec', b => b.map(x => x.innerText.trim()).join()) === '영업 관리,사업 분석,운영 관리');
 ck('전환: 관리용 선택 표시', await A.$eval('.hd .mode [aria-current]', e => e.textContent) === '관리용'); await shot(A, 'p1-dash', true);
 const links = await A.$$eval('.side nav a', a => [...new Set(a.map(x => x.getAttribute('href')))]); ck('하위 메뉴 수', links.length >= 43, links.length);
 for (const l of links) { await ahash(l); const r = await A.evaluate(() => ({ bad: !!document.querySelector('.note--bad'), title: document.querySelector('#mtitle').textContent, cur: document.querySelector('.side a[aria-current]')?.textContent || '', over: document.documentElement.scrollWidth > innerWidth, undef: /undefined|NaN|\[object/.test(document.querySelector('.page').innerText) })); ck(`메뉴 ${l} ${r.title}`, !r.bad && !r.over && !r.undef && (r.cur.trim() === r.title || l === '#/'), r); }
-await ahash('#/'); ck('데이터 없으면 빈 상태', /데이터 수집 전/.test(await body(A)));
+await ahash('#/'); await A.evaluate(() => document.querySelectorAll('details[data-more]').forEach(d => { d.open = true; })); ck('데이터 없으면 빈 상태', /데이터 수집 전/.test(await body(A)));
 
 console.log('\n[데이터 연동: 접수와 통계 켜기]');
 await ahash('#/settings/data'); await shot(A, 'p-integrations'); await A.click('label:has([data-k=formsOpen])'); await confirmOk(); ck('접수 시작', await toast(A, /시작했습니다/)); await wait(400); await A.click('label:has([data-k=analytics])'); await confirmOk(); await wait(700);
@@ -104,7 +105,7 @@ const ev = await rows('events'), T = ev.map(e => e.f.t.stringValue); ck('이용 
 const ld = await rows('leads'); ck('접수 4건, 유입 경로 포함', ld.length === 4 && ld.every(l => l.f.src.mapValue.fields.source.stringValue === 'youtube'), ld.length);
 
 console.log('\n[관리용: 고객·매입·판매·손익]');
-await ahash('#/'); ck('대시보드 신규 접수 반영', /신규 구매 상담\s*1/.test(await body(A)) && /신규 매입 상담\s*1/.test(await body(A)) && /예정된 방문\s*1/.test(await body(A)), (await body(A)).slice(0, 500)); await shot(A, 'p1-dash2', true);
+await ahash('#/'); await A.evaluate(() => document.querySelectorAll('details[data-more]').forEach(d => { d.open = true; })); ck('대시보드 신규 접수 반영', /신규 구매 상담\s*1/.test(await body(A)) && /신규 매입 상담\s*1/.test(await body(A)) && /예정된 방문\s*1/.test(await body(A)), (await body(A)).slice(0, 500)); await shot(A, 'p1-dash2', true);
 await A.reload({ waitUntil: 'networkidle0' }); await wait(800); ck('헤더 신규 접수 알림', /신규 접수 4/.test(await txt(A, '#newleads')));
 await A.evaluate(() => [...document.querySelectorAll('.kpi--auto a')].find(a => /매입 상담/.test(a.textContent)).click()); await wait(1200); ck('요약 카드 → 해당 메뉴', /customers\/sell/.test(A.url()) && /김판매/.test(await body(A))); await shot(A, 'p2-leads');
 await A.click('[data-open]'); await wait(1500); ck('상담 상세: 사진과 입력 내용', await A.$$eval('.lead-pics img', async i => { await Promise.all(i.map(x => x.decode().catch(() => 0))); return i.length === 2 && i.every(x => x.naturalWidth > 0); }) && /42,000km/.test(await txt(A, 'dialog')) && !(await A.$('dialog dd b')), await txt(A, 'dialog')); await shot(A, 'p2-lead');

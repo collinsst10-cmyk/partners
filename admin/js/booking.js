@@ -10,7 +10,7 @@ import { openLead, newLead, phone } from './customers.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const when = l => l.detail?.slotDate ? { d: l.detail.slotDate, t: l.detail.slotTime, fixed: true } : { d: l.detail?.visitDate || '', t: l.detail?.visitTime || '', fixed: false };
-export default async function (box, { label, alive }) {
+export default async function (box, { label, alive, q }) {
   let L, B, tab = 'list', f = 'open', ym = seoulToday().slice(0, 7);
   const load = async () => { [L, B] = await Promise.all([listLeads(), S.getBooking()]); L = L.filter(l => l.type === 'visit'); };
   await load(); const reload = async () => { await load(); if (alive()) draw(); };
@@ -57,4 +57,6 @@ export default async function (box, { label, alive }) {
     ({ ok: () => decide(l), cancel: () => cancel(l), done: () => done(l, 'done'), follow: () => done(l, 'follow'), open: () => openLead(l, reload) })[a.dataset.a]();
   });
   draw();
+  // HOME의 '상담 예약'에서 온 경우: 예약 등록 창을 연다
+  if (q?.get('new')) { history.replaceState(null, '', '#/booking'); newLead('visit', reload); }
 }

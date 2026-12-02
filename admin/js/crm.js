@@ -63,4 +63,6 @@ export default async function (box, { label, q, alive }) {
   box.addEventListener('dragover', e => { const k = e.target.closest('[data-stage]'); if (k && drag) { e.preventDefault(); $$('.kb__c', box).forEach(x => x.classList.toggle('is-over', x === k)); } });
   box.addEventListener('drop', async e => { const k = e.target.closest('[data-stage]'); if (!k || !drag) return; e.preventDefault(); const c = drag; drag = null; if (c.stage !== k.dataset.stage) { await setStage(c, k.dataset.stage); reload(); } });
   draw(); if (q.get('id')) { const c = C.find(x => x.id === q.get('id')); if (c) detail(c); }
+  // HOME의 '고객 등록'에서 온 경우: 등록 창을 열고 주소에서 표시를 지운다
+  if (q.get('new')) { history.replaceState(null, '', '#/crm'); edit(null); }
 }

@@ -2,7 +2,8 @@ import { $, $$, set, html, toast } from '../../js/core/util.js';
 import { configured, emulator, demo, demoStore } from '../../js/core/firebase.js';
 import * as api from './api.js';
 import { guard, confirmBox, busy } from './ui.js';
-import { MENU, resolve } from './menu.js';
+import { resolve } from './menu.js';
+import { sideHtml, bindSide, markSide } from './side.js';
 import { listLeads } from './data.js';
 import { canDemo } from '../../js/core/demo-flag.js';
 
@@ -33,20 +34,16 @@ function shell(u) {
       <p class="hd__crumb"><span id="mgroup"></span><b id="mtitle"></b></p>${demo ? html`<span class="demobar"><b>예시 미리보기</b><a href="#" data-demo-reset>처음 상태로</a><a href="?demo=0#/" data-demo-end>끝내기</a></span>` : html`${emulator ? html`<span class="warnline">테스트 서버</span>` : ''}${canDemo ? html`<a class="demolink" data-demolink href="?demo=1#/" title="등록한 자료가 없어도 이 화면이 어떻게 보이는지 예시로 확인합니다">예시로 보기</a>` : ''}`}
       <a class="hd__new" id="newleads" href="#/customers/buy" hidden></a>${modeSwitch()}
       <a class="icon" href="#/vehicles/new" aria-label="신규 차량 등록" title="신규 차량 등록"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a></header>
-    <aside class="side" id="side"><p class="side__brand"><span class="wordmark">PARTNERS</span><small>BUSINESS</small></p>
-      <nav aria-label="관리자 메뉴">${MENU.map((m, i) => m.items.length === 1 ? html`<a class="side__g" href="#/${m.items[0][1]}" data-g="${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>${m.label}</a>`
-        : html`<button class="side__g" type="button" data-g="${i}" aria-expanded="false" aria-controls="sg${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>${m.label}</button><div class="side__sub" id="sg${i}"><div>${m.items.map(s => html`<a href="#/${s[1]}">${s[0]}</a>`)}</div></div>`)}</nav>
-      <div class="side__end"><a href="../?view=customer">고객용 홈페이지</a>${!demo && canDemo ? html`<a data-demolink href="?demo=1#/">이 화면 예시로 보기</a>` : ''}<p>${u.email}</p><button class="btn btn--text" type="button" id="out">로그아웃</button></div></aside>
+    ${sideHtml(html`${!demo && canDemo ? html`<a class="side__lnk" data-demolink href="?demo=1#/">이 화면 예시로 보기</a>` : ''}<p>${u.email}</p><button class="btn btn--text" type="button" id="out">로그아웃</button>`)}
     <div class="scrim" id="scrim"></div><main class="page" id="page" tabindex="-1"></main>`);
-  $('.side nav').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) openGroup(b.getAttribute('aria-expanded') === 'true' ? -1 : +b.dataset.g); });
+  bindSide();
   if (demo) demoStore().then(m => m.bindEnd($('.hd')));
   newLeads();
   const tog = o => { document.body.classList.toggle('menu-open', o); $('#mbtn').setAttribute('aria-expanded', o); };
   $('#mbtn').onclick = () => tog(!document.body.classList.contains('menu-open'));
-  $('#scrim').onclick = () => tog(false); $('#side').addEventListener('click', e => { if (e.target.closest('a')) tog(false); });
+  $('#scrim').onclick = () => tog(false); $('#side').addEventListener('click', e => { if (e.target.closest('a')) tog(false); }); $('#sidefly').addEventListener('click', e => { if (e.target.closest('a')) tog(false); });
   $('#out').onclick = async () => { if (guard.dirty?.() && !await confirmBox('저장하지 않은 내용이 있습니다', '로그아웃하면 변경한 내용이 사라집니다.', '로그아웃', true)) return; guard.dirty = null; api.logout(); };
 }
-const openGroup = i => $$('.side button[data-g]').forEach(b => b.setAttribute('aria-expanded', +b.dataset.g === i));
 // 상단 헤더의 신규 접수 알림. 화면을 옮길 때 확인한다
 async function newLeads() {
   try {
@@ -66,9 +63,7 @@ async function route() {
   guard.dirty = null; shown = h;
   const r = resolve(h);
   const my = ++seq, page = $('#page'); if (!page) return;
-  const gi = MENU.findIndex(m => m.label === r.group); if (gi >= 0) openGroup(gi);
-  $$('.side nav a').forEach(a => { const p = a.getAttribute('href').slice(2); a.toggleAttribute('aria-current', p === r.path); });
-  $$('.side__g').forEach(b => b.classList.toggle('is-on', +b.dataset.g === gi));
+  markSide(r);
   $('#mgroup').textContent = r.group === 'HOME' ? '' : r.group; $('#mtitle').textContent = r.label;
   // 특정 차량이나 고객을 보던 중이면 그 목록의 예시로 보낸다
   const dh = /^#\/vehicles\/[a-z0-9]{12}$/.test(h) ? '#/vehicles' : h.replace(/\?(id|new)=.*/, '');
