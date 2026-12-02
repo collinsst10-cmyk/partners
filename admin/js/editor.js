@@ -5,6 +5,7 @@ import { demo } from '../../js/core/demo-flag.js';
 import * as api from './api.js';
 import { guard, confirmBox, opts, busy } from './ui.js';
 import { photoPanel } from './photos.js';
+import { varsOf } from './studio-text.js';
 import { attachPreview, touchPreview, openPreviewWindow } from './pvwin.js';
 import { publicLink, confirmStatus } from './vehicles.js';
 import { needs, mark as markField, goTo, eul } from './guide.js';
@@ -200,10 +201,13 @@ export default async function (box, { id, q, alive }) {
   }
 
   /* ---------- 사진 ---------- */
-  const photo = photoPanel({ box, vid, S, mark: () => mark(), changed: () => pubInfo(), retry: () => save(lastDraft), save: () => save(F.stage === 'draft'), title: () => fullName(F) || '신규 차량' });
+  const photo = photoPanel({ box, vid, S, mark: () => mark(), changed: () => pubInfo(), retry: () => save(lastDraft), save: () => save(F.stage === 'draft'), title: () => fullName(F) || '신규 차량', vars: () => varsOf(F) });
 
   /* ---------- 저장 ---------- */
   async function save(asDraft) {
+    if (saving) return;
+    // 글자에 차량 정보를 넣은 사진은 바뀐 정보로 다시 만든 뒤 저장한다
+    if (!S.adding && await photo.syncText()) toast('차량 정보가 바뀌어 글자를 넣은 사진을 다시 만들었습니다');
     if (saving || S.adding) return;
     lastDraft = asDraft; fuel();
     const prevStage = F.stage;

@@ -23,16 +23,16 @@ const MAIN = ['ext', 'int', 'func'];
 const icon = k => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`);
 const isImg = f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
 
-export function photoPanel({ box, vid, S, mark, changed, retry, save, title }) {
+export function photoPanel({ box, vid, S, mark, changed, retry, save, title, vars }) {
   const el = s => $(s, box), idOf = t => t.closest('[data-id]')?.dataset.id, byId = id => S.media.find(m => m.id === id);
   const sel = new Set(); let group = 'ext', preset = '', styleName = '', styleList = [], filter = '';
   S.look ??= { style: '' };
   // 분류별 보기: '' 전체, 'none' 기타·미분류
   const inFilter = m => !filter || (filter === 'none' ? !groupOf(m) : groupOf(m) === filter);
   // 보정 결과는 순서대로 한 장씩 만든다. 끝날 때마다 목록을 다시 그린다
-  const kit = mediaKit({ vid, S, onChange: st => { sync(); const p = el('#prog'); if (p && st.busy) p.textContent = `사진 보정 중 ${Math.min(st.done + 1, st.total)} / ${st.total}`; else if (p && /보정 중/.test(p.textContent)) p.textContent = st.failed ? `보정하지 못한 사진 ${st.failed}장` : ''; if (!st.busy) draw(); studio?.refresh(); } });
+  const kit = mediaKit({ vid, S, vars, onChange: st => { sync(); const p = el('#prog'); if (p && st.busy) p.textContent = `사진 보정 중 ${Math.min(st.done + 1, st.total)} / ${st.total}`; else if (p && /보정 중/.test(p.textContent)) p.textContent = st.failed ? `보정하지 못한 사진 ${st.failed}장` : ''; if (!st.busy) draw(); studio?.refresh(); } });
   let studio = null;
-  const openStudio = async (m, tool) => { if (studio) return; const mod = await import('./studio-ui.js'); studio = mod.openStudio({ vid, S, kit, title: title?.() || '', at: m ? kit.key(m) : '', tool, mark: () => mark(), save, onClose: () => { studio = null; draw(); } }); };
+  const openStudio = async (m, tool) => { if (studio) return; const mod = await import('./studio-ui.js'); studio = mod.openStudio({ vid, S, kit, vars, title: title?.() || '', at: m ? kit.key(m) : '', tool, mark: () => mark(), save, onClose: () => { studio = null; draw(); } }); };
   loadStyles().then(st => { styleName = vehicleStyle(st, S.look).name; styleList = allStyles(st); if (el('#photos')) { summary(); if (!S.media.length) grid(); } }).catch(() => {});
 
   /* 주소: 새 사진은 이 기기의 파일, 저장한 사진은 관리자용 주소(한 번 받은 주소는 다시 쓴다) */
@@ -323,6 +323,8 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title }) {
   }
   return {
     draw: shell, sum: summary, refresh: () => { el('#prog').textContent = ''; draw(); }, studio: () => openStudio(S.media[0]),
+    // 차량 정보가 바뀌어 글자를 넣은 사진을 다시 만들어야 하면 끝날 때까지 기다린다
+    syncText: async () => { const n = kit.syncText(); if (n) await kit.idle(); return n; },
     // 저장 중 사진별 진행 상태
     progress: (n, total, m, p) => { m.prog = p; const f = $(`.ph-i[data-id="${m.id}"]`, box); if (f) { f.classList.toggle('is-fail', m.up === 'fail'); set($('.ph-i__up', f), up(m)); } el('#prog').textContent = n < total ? `사진 올리는 중 ${n} / ${total}` : ''; },
   };

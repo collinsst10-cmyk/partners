@@ -75,7 +75,7 @@ export async function loadVehicle(id) {
   const pd = ph?.exists() ? ph.data() : {}, eds = pd.ed || {};
   const edOf = (x, e) => !e ? null : e.base === 'screen' && !x.orig ? { ...e, st: null, ao: false, mn: {}, rot: 0, tilt: 0, crop: null, masks: [] } : e;
   const media = m.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order).map(x => ({ ...x, ed: edOf(x, eds[x.id]) }));
-  return { vehicle: snap(v), priv: { ...newPrivate(), ...(p.exists() ? p.data() : {}) }, media, featured: ft.exists() ? ft.data() : null, look: { style: pd.style || '' } };
+  return { vehicle: snap(v), priv: { ...newPrivate(), ...(p.exists() ? p.data() : {}) }, media, featured: ft.exists() ? ft.data() : null, look: { style: pd.style || '', tpl: pd.tpl || '' } };
 }
 export async function mediaWithUrls(vid, media) {
   return Promise.all(media.map(async m => m.local ? { ...m, s: m.local.s, m: m.local.m, l: m.local.l } : { ...m, ...Object.fromEntries(await Promise.all(['s', 'm', 'l'].map(async z => [z, await adminUrl(mediaPath(vid, m.id, z)).catch(() => '')]))) }));
@@ -125,9 +125,9 @@ async function commit({ id, isNew, change, privChange, media, look, featuredWish
     if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);
     if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', shot: m.shot || '', note: (m.note || '').slice(0, 200), hash: m.hash || '', orig: m.orig || '', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0 }));
     // 사진별 보정 기록과 이 차량의 스타일은 고객이 읽을 수 없는 private 아래에 둔다
-    if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
+    if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', tpl: look.tpl || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
     // 사진별 보정 기록과 이 차량의 스타일은 고객이 읽을 수 없는 private 아래에 둔다
-    if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
+    if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', tpl: look.tpl || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
     // 추천: 판매 완료·삭제되면 목록에서 제외, 비공개·계약 진행이면 노출만 중단
     const of = fs_.exists() ? fs_.data() : null;
     if (v.status === 'sold' || v.deletedAt || featuredWish === false) { if (of) tx.delete(D('featuredVehicles', id)); }

@@ -7,29 +7,80 @@ import * as api from './api.js';
 import * as S_ from './suite.js';
 import { decode, sizesFrom, localUrls } from './image.js';
 import { addTone, newEd, logEd, analyze, autoTone, sceneOf, quality, render } from './develop.js';
+import { TEMPLATES, slim, full, resolve } from './studio-text.js';
 
 /* ---------- 스타일 ---------- */
 // 기본 제공 스타일은 지우거나 고칠 수 없고 복제해서 쓴다. 'none'은 보정 없이 크기만 맞춘다
+// cat: ext 외관 | int 실내 | special 특수 | promo 홍보. ip: 실내 사진에 대신 쓸 실내 스타일(자동 적용 때)
+// 채도·색온도는 엔진에서 ±30으로 묶인다. 매물 사진은 Natural 계열을 우선하고, Cinematic은 홍보용으로만 표시한다
+export const CATS = { ext: '외관', int: '실내', special: '특수', promo: '홍보' };
 export const BUILTIN = [
-  { id: 'natural', name: 'Natural', desc: '색은 그대로, 사진마다 밝기만 고르게', v: {}, auto: true },
-  { id: 'premium', name: 'Premium', desc: '깊은 대비와 또렷한 윤곽', v: { contrast: 14, highlights: -18, shadows: 8, saturation: 6, sharp: 25 }, auto: true },
-  { id: 'clean', name: 'Clean', desc: '밝고 깨끗한 톤', v: { brightness: 10, contrast: 4, highlights: -12, shadows: 14, sharp: 15 }, auto: true },
-  { id: 'interior', name: 'Interior', desc: '어두운 실내를 밝고 선명하게', v: { brightness: 8, contrast: -4, highlights: -22, shadows: 28, sharp: 12 }, auto: true },
-  { id: 'none', name: '보정 안 함', desc: '촬영한 그대로, 크기만 맞춤', v: {}, auto: false },
-].map(s => ({ ...s, builtin: true }));
+  { id: 'natural', cat: 'ext', name: 'Natural', desc: '실제 색 그대로, 밝기만 고르게', v: {}, ip: 'int-natural' },
+  { id: 'clean', cat: 'ext', name: 'Clean', desc: '밝고 깨끗한 이미지', v: { brightness: 16, contrast: 6, highlights: -18, shadows: 22, saturation: -6, sharp: 15 }, ip: 'int-bright' },
+  { id: 'premium', cat: 'ext', name: 'Premium', desc: '깊은 명암과 고급스러운 색감', v: { exposure: -10, contrast: 30, highlights: -30, shadows: -10, saturation: 10, temp: -4, sharp: 28 }, ip: 'int-detail' },
+  { id: 'studio', cat: 'ext', name: 'Studio', desc: '고른 빛, 균형 잡힌 스튜디오 톤', v: { contrast: 8, highlights: -40, shadows: 30, saturation: -8, temp: -5, sharp: 18 }, ip: 'int-natural' },
+  { id: 'crisp', cat: 'ext', name: 'Crisp Detail', desc: '차체 윤곽과 휠 디테일 강조', v: { contrast: 16, highlights: -14, shadows: 8, saturation: 4, sharp: 85 }, ip: 'int-detail' },
+  { id: 'cloudy', cat: 'ext', name: 'Cloudy Recovery', desc: '흐린 날 사진의 노출·대비 회복', v: { exposure: 30, contrast: 24, highlights: -16, shadows: 20, saturation: 14, temp: 8, sharp: 22 }, ip: 'int-bright' },
+  { id: 'int-natural', cat: 'int', name: 'Interior Natural', desc: '실내 색과 소재를 자연스럽게', v: { highlights: -20, shadows: 22, sharp: 10 } },
+  { id: 'int-bright', cat: 'int', name: 'Interior Bright', desc: '어두운 실내를 밝게', v: { exposure: 24, brightness: 16, contrast: -6, highlights: -28, shadows: 40, sharp: 12 } },
+  { id: 'int-detail', cat: 'int', name: 'Interior Detail', desc: '디스플레이와 소재 질감 강조', v: { contrast: 18, highlights: -34, shadows: 26, saturation: 6, sharp: 60 } },
+  { id: 'int-low', cat: 'int', name: 'Interior Low Light', desc: '아주 어두운 실내 + 노이즈 감소', v: { exposure: 45, brightness: 12, highlights: -36, shadows: 55, noise: 45, sharp: 8 } },
+  { id: 'night', cat: 'special', name: 'Night Clarity', desc: '야간 사진 노출·노이즈 개선', v: { exposure: 38, contrast: 12, highlights: -55, shadows: 45, temp: -6, noise: 65, sharp: 10 } },
+  { id: 'cinematic', cat: 'promo', name: 'Cinematic', desc: '홍보용 영화 같은 분위기(매물 기본 사진 비권장)', v: { exposure: -14, contrast: 30, highlights: -34, shadows: -14, saturation: -14, temp: 6, split: 24, sharp: 15 }, promo: true },
+  { id: 'none', cat: 'ext', name: '보정 안 함', desc: '촬영한 그대로, 크기만 맞춤', v: {}, auto: false },
+].map(s => ({ auto: true, ...s, builtin: true }));
+// 예전 이름: 'interior'는 Interior Bright로 이어 쓴다
+const ALIAS = { interior: 'int-bright' };
 const FIRST = 'natural';
 let stylesP = null;
-export const loadStyles = (fresh) => (!fresh && stylesP) || (stylesP = S_.read('appSettings', 'photoStyles').catch(() => null).then(d => ({ def: d?.def || FIRST, list: (d?.list || []).map(s => ({ ...s, v: addTone(s.v) })) })));
-export async function saveStyles(st) { await S_.write(['appSettings', 'photoStyles'], { def: st.def, list: st.list.map(s => ({ id: s.id, name: s.name, v: addTone(s.v), auto: s.auto !== false, thumb: s.thumb || '', at: s.at || Date.now() })) }); stylesP = Promise.resolve(st); }
+export const loadStyles = (fresh) => (!fresh && stylesP) || (stylesP = S_.read('appSettings', 'photoStyles').catch(() => null).then(d => ({ def: d?.def || FIRST, fav: d?.fav || [], list: (d?.list || []).map(s => ({ ...s, v: addTone(s.v) })) })));
+export async function saveStyles(st) { await S_.write(['appSettings', 'photoStyles'], { def: st.def, fav: (st.fav || []).filter(id => findStyle(st, id)), list: st.list.map(s => ({ id: s.id, name: s.name, v: addTone(s.v), auto: s.auto !== false, cat: s.cat || 'ext', thumb: s.thumb || '', at: s.at || Date.now() })) }); stylesP = Promise.resolve(st); }
 export const allStyles = st => [...BUILTIN, ...st.list];
-export const findStyle = (st, id) => allStyles(st).find(s => s.id === id) || null;
+export const findStyle = (st, id) => allStyles(st).find(s => s.id === (ALIAS[id] || id)) || null;
+const BI = id => BUILTIN.find(s => s.id === id);
+
+/* ---------- 사진 유형과 추천 스타일 ---------- */
+// 구도(촬영할 때 고른 것)를 먼저 따르고, 없으면 밝기로 외관·실내를 짐작한다(추정 표시)
+export const TYPES = { ext: '외관', int: '실내', wheel: '휠', display: '디스플레이', func: '수납·기능', cond: '차량 상태' };
+export function typeOf(m) {
+  const sh = m.shot, g = SHOTS[sh]?.g;
+  if (sh === 'wheel' || sh === 'wheeldmg') return { t: 'wheel', guess: false };
+  if (sh === 'display' || sh === 'battery') return { t: 'display', guess: false };
+  if (g) return { t: g, guess: false };
+  const c = m.category || ''; if (/휠/.test(c)) return { t: 'wheel', guess: false }; if (/디스플레이/.test(c)) return { t: 'display', guess: false };
+  return { t: m.ed?.scene === 'int' ? 'int' : 'ext', guess: true };
+}
+// 사진 유형과 밝기로 고르는 추천 스타일(차량 상태 사진은 있는 그대로 Natural)
+export function recommend(m) {
+  const { t } = typeOf(m), sm = m.ed?.sm || {}, dark = sm.p50 != null && sm.p50 < .2, flat = sm.rng != null && sm.rng < .55;
+  if (t === 'cond') return BI('natural');
+  if (t === 'wheel') return BI('crisp');
+  if (t === 'display') return BI('int-detail');
+  if (t === 'int' || t === 'func') return BI(dark ? 'int-low' : sm.p50 != null && sm.p50 < .34 ? 'int-bright' : 'int-natural');
+  if (dark && (sm.hi || 0) > .004) return BI('night');
+  if (flat && (sm.sat ?? 1) < .16) return BI('cloudy');
+  return BI('natural');
+}
+// 실내 사진에 외관용 기본 스타일이 걸리면 짝이 되는 실내 스타일로(사진 유형에 맞춘 자동 최적화)
+export const fitStyle = (s, scene) => scene === 'int' && s?.ip ? BI(s.ip) || s : s;
+const brief = st => ({ p50: st.p50, rng: Math.round((st.p98 - st.p02) * 1000) / 1000, sat: st.sat, hi: st.hi });
+
+/* ---------- 글자 디자인 템플릿 ---------- */
+// 기본 제공 11종 + 직접 만든 템플릿(appSettings/textTemplates: def 기본, fav 즐겨찾기, list)
+let tplP = null;
+export const loadTpls = (fresh) => (!fresh && tplP) || (tplP = S_.read('appSettings', 'textTemplates').catch(() => null).then(d => ({ def: d?.def || '', fav: d?.fav || [], list: (d?.list || []).map(t => ({ ...t, layers: full(t.layers) })) })));
+export async function saveTpls(st) { await S_.write(['appSettings', 'textTemplates'], { def: findTpl(st, st.def) ? st.def : '', fav: (st.fav || []).filter(id => findTpl(st, id)), list: st.list.map(t => ({ id: t.id, name: t.name, layers: slim(t.layers).map(({ id, ...L }) => L), at: t.at || Date.now() })) }); tplP = Promise.resolve(st); }
+export const allTpls = st => [...TEMPLATES, ...st.list];
+export const findTpl = (st, id) => allTpls(st).find(t => t.id === id) || null;
+// 결과 사진에 들어간 글자(차량 정보를 넣은 뒤). 차량 정보가 바뀌면 달라진다
+export const txSig = (ed, vars) => ed?.tx?.length ? JSON.stringify(ed.tx.map(L => [L, L.hide ? '' : resolve(L.text, vars || {})])) : '';
 // 지워진 스타일을 가리키면 처음 기본값으로
 export const defStyle = st => findStyle(st, st.def) || findStyle(st, FIRST);
 export const vehicleStyle = (st, look) => (look?.style && findStyle(st, look.style)) || defStyle(st);
 // 사진에는 스타일의 사본을 남긴다
-export const snap = s => s && s.id !== 'none' ? { id: s.id, name: s.name, v: addTone(s.v) } : null;
-export function withStyle(ed, s, by = '') {
-  ed.st = snap(s); ed.ao = !!s && s.id !== 'none' && s.auto !== false; ed.mn = {};
+export const snap = s => s && s.id !== 'none' ? { id: s.id, name: s.name, v: addTone(s.v), ...(s.promo || s.cat === 'promo' ? { promo: true } : {}) } : null;
+export function withStyle(ed, s, by = '', k = 100) {
+  ed.st = snap(s); ed.ao = !!s && s.id !== 'none' && s.auto !== false; ed.mn = {}; ed.k = k;
   return logEd(ed, `${s ? s.name : '보정 없음'} 스타일 적용${by ? ` (${by})` : ''}`);
 }
 
@@ -39,14 +90,17 @@ const groupOf = m => SHOTS[m.shot]?.g || '';
 export async function freshPhoto(file, style, shot = '') {
   const img = await decode(file);
   try {
-    const { st, w, h } = analyze(img), scene = sceneOf(SHOTS[shot]?.g || '', st), ed = newEd({ scene, q: quality(st, w, h) });
-    ed.au = autoTone(st, scene); withStyle(ed, style, '자동');
+    const { st, w, h } = analyze(img), scene = sceneOf(SHOTS[shot]?.g || '', st), ed = newEd({ scene, q: quality(st, w, h), sm: brief(st) });
+    // 실내로 확실할 때만(실내 구도를 골랐거나 아주 어두운 사진) 실내 스타일로 바꾼다
+    const s = SHOTS[shot]?.g === 'int' || (!SHOTS[shot]?.g && scene === 'int' && st.mean < .25) ? fitStyle(style, 'int') : style;
+    ed.au = autoTone(st, scene); withStyle(ed, s, s !== style ? `자동, 실내 사진이라 ${style.name} 대신` : '자동');
     const r = await sizesFrom(render(img, ed));
     return { ...r, ed };
   } finally { img.close?.(); }
 }
 
-export function mediaKit({ vid, S, onChange = () => {} }) {
+// vars: 지금 차량 정보로 만든 글자 변수(studio-text.js varsOf). 글자 레이어가 있는 사진에 쓴다
+export function mediaKit({ vid, S, onChange = () => {}, vars = () => ({}) }) {
   const blobs = new Map(), previews = new Map();
   const keep = (map, k, v, n) => { map.delete(k); map.set(k, v); while (map.size > n) { const [ok, ov] = map.entries().next().value; map.delete(ok); ov?.then?.(b => b?.close?.()).catch(() => {}); } return v; };
   const key = m => (m.k ??= uid(8));
@@ -84,7 +138,7 @@ export function mediaKit({ vid, S, onChange = () => {} }) {
     if (m.ed?.au) return m.ed;
     const { img, base } = await preview(m), { st, w, h } = analyze(img), ed = edit(m);
     if (!ed.sceneSet) ed.scene = sceneOf(groupOf(m), st);
-    ed.au = autoTone(st, ed.scene); ed.q = quality(st, m.w || w, m.h || h); ed.base = base;
+    ed.au = autoTone(st, ed.scene); ed.q = quality(st, m.w || w, m.h || h); ed.base = base; ed.sm = brief(st);
     if (base !== 'orig') delete m.recheck;
     return ed;
   }
@@ -95,8 +149,10 @@ export function mediaKit({ vid, S, onChange = () => {} }) {
   const want = new Map(); let running = false, total = 0, done = 0;
   const state = () => ({ busy: running || want.size > 0, total, done, failed: S.media.filter(m => m.devErr).length });
   // 결과 사진에 영향을 주는 값만 비교한다(개별 편집 표시·이력은 다시 만들 필요 없음)
-  const sig = ed => JSON.stringify(ed ? [ed.st?.v, ed.ao && ed.au, ed.mn, ed.rot, ed.tilt, ed.crop, ed.masks] : null);
+  const sig = ed => JSON.stringify(ed ? [ed.st?.v, ed.k ?? 100, ed.ao && ed.au, ed.mn, ed.rot, ed.tilt, ed.crop, ed.masks, txSig(ed, vars())] : null);
   const differs = (a, b) => sig(a) !== sig(b);
+  // 차량 정보가 바뀌어 결과 사진의 글자가 옛 값이면 다시 만든다. 다시 만들 사진 수를 돌려준다
+  const syncText = () => { const l = S.media.filter(m => m.ed?.tx?.length && (m.ed.txv ?? '') !== txSig(m.ed, vars())); l.forEach(queue); return l.length; };
   function queue(m) { const k = key(m); if (!want.has(k)) { want.set(k, true); total++; S.adding++; } delete m.devErr; onChange(state()); run(); }
   async function run() {
     if (running) return; running = true;
@@ -108,7 +164,8 @@ export function mediaKit({ vid, S, onChange = () => {} }) {
         try {
           await ensure(m);
           const src = await sourceBlob(m), img = await decode(src.blob);
-          let r; try { m.ed.base = src.base; r = await sizesFrom(render(img, m.ed)); } finally { img.close?.(); }
+          const vv = vars();
+          let r; try { m.ed.base = src.base; r = await sizesFrom(render(img, m.ed, { vars: vv })); m.ed.txv = txSig(m.ed, vv); } finally { img.close?.(); }
           m = S.media.find(x => x.k === k);
           if (m) {
             const n = { ...m, id: uid(), blobs: r.blobs, local: localUrls(r.blobs), w: r.w, h: r.h, sent: undefined, up: '', devErr: '' };
@@ -124,7 +181,7 @@ export function mediaKit({ vid, S, onChange = () => {} }) {
   }
   const idle = () => new Promise(r => { const t = () => (running || want.size ? setTimeout(t, 120) : r()); t(); });
   const retryFailed = () => S.media.filter(m => m.devErr).forEach(queue);
-  return { key, edit, differs, preview, ensure, queue, state, idle, retryFailed, sourceBlob };
+  return { key, edit, differs, preview, ensure, queue, state, idle, retryFailed, sourceBlob, syncText, vars };
 }
 
 // 바꿔 넣기: 저장된 사진이면 저장할 때 서버에서 지우도록 남긴다. 분류·원본·순서는 이어진다

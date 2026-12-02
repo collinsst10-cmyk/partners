@@ -1,5 +1,6 @@
 // PHOTO STUDIO 보정 엔진 단위 테스트(에뮬레이터·브라우저 불필요). 실행: node tests/studio.test.mjs
-import { TONE, addTone, toneOf, applyTone, curve, stats, autoTone, sceneOf, quality, frameSuggest, newEd, coverScale } from '../admin/js/develop.js';
+import { TONE, addTone, toneOf, applyTone, curve, stats, autoTone, sceneOf, quality, frameSuggest, subjectBox, newEd, coverScale, scaleTone } from '../admin/js/develop.js';
+import { resolve, varsOf, TEMPLATES, fresh, slim, full, LAYER, usesVars } from '../admin/js/studio-text.js';
 let pass = 0, fail = 0; const ck = (n, ok, x = '') => { ok ? pass++ : fail++; console.log(ok ? '  통과' : '  실패', n, ok ? '' : JSON.stringify(x)); };
 // 시험 사진: 회색 바탕 가운데 윤곽이 많은 '차량' 상자
 function img(w, h, bg, box = null, noise = 0, seed = 1) {
@@ -56,4 +57,29 @@ ck('이미 꽉 찬 사진은 제안하지 않음', frameSuggest(img(400, 300, 12
 console.log('[편집 기록]');
 const e = newEd(); ck('새 기록은 원본에서 시작, 가리기 없음', e.base === 'orig' && e.masks.length === 0 && e.crop === null);
 ck('수평 보정 확대 비율', coverScale(400, 300, 0) === 1 && coverScale(400, 300, 5 * Math.PI / 180) > 1.05);
+console.log('[효과 강도·노이즈]');
+ck('강도 50%는 스타일 값만 절반', JSON.stringify(toneOf({ st: { v: { contrast: 20, shadows: 10 } }, k: 50, ao: true, au: { exposure: 10 }, mn: { contrast: 4 } })) === JSON.stringify({ exposure: 10, contrast: 14, shadows: 5 }));
+ck('강도 0%는 스타일 없음과 같음', JSON.stringify(toneOf({ st: { v: { contrast: 20 } }, k: 0 })) === '{}' && scaleTone({ a: 10 }, 0).a === 0);
+ck('강도 기록이 없는 예전 사진은 100%', toneOf({ st: { v: { contrast: 20 } } }).contrast === 20 && newEd().k === 100);
+const nz = img(80, 60, 120, [30, 20, 50, 40], 18, 7), nz0 = Uint8ClampedArray.from(nz); applyTone(nz, 80, 60, { noise: 80 });
+const dev = d => { let s = 0, s2 = 0, n = 0; for (let y = 2; y < 18; y++) for (let x = 2; x < 28; x++) { const v = d[(y * 80 + x) * 4]; s += v; s2 += v * v; n++; } return Math.sqrt(s2 / n - (s / n) ** 2); };
+ck('노이즈 감소: 평평한 곳의 잔물결이 줄어듦', dev(nz) < dev(nz0) * .8, [dev(nz0), dev(nz)]);
+const edge = d => Math.abs(d[(30 * 80 + 33) * 4] - d[(30 * 80 + 36) * 4]) + Math.abs(d[(25 * 80 + 40) * 4] - d[(29 * 80 + 40) * 4]);
+ck('노이즈 감소: 윤곽(흠집 같은 큰 차이)은 남음', edge(nz) > edge(nz0) * .8, [edge(nz0), edge(nz)]);
+const sb = subjectBox(img(400, 300, 128, [100, 90, 300, 210]), 400, 300);
+ck('차량 영역 찾기', sb && Math.abs(sb.x - .25) < .05 && Math.abs(sb.x + sb.w - .75) < .05 && Math.abs(sb.y - .3) < .05, sb);
+console.log('[TEXT 변수]');
+const V = varsOf({ make: 'Tesla', model: 'Model Y', trim: 'Long Range', drive: '사륜(AWD)', year: 2023, firstReg: '2023-04-12', km: 21000, price: 4380 });
+ck('차량 정보로 변수 값', V.모델명 === 'Model Y' && V.연식 === '2023년식' && V.주행거리 === '21,000km' && V.판매가격 === '4,380만원' && V.최초등록일 === '2023.04.12' && V.구동방식 === '사륜(AWD)', V);
+ck('변수 바꾸기', resolve('{모델명} {세부등급}', V) === 'Model Y Long Range');
+const V2 = varsOf({ model: 'Model 3', trim: '', km: null, price: null, year: 2022 }), T2 = '{모델명}\n주행 {주행거리}\n{판매가격}\n{연식}';
+ck('없는 정보가 든 줄은 빼고 지어내지 않음', resolve(T2, V2) === 'Model 3\n2022년식', resolve(T2, V2));
+ck('가격 0은 표시하지 않음, 주행 0km는 표시', varsOf({ price: 0, km: 0 }).판매가격 === '' && varsOf({ km: 0 }).주행거리 === '0km');
+ck('모르는 이름은 그대로(자리 표시)', resolve('{모델명} {없는이름}', {}) === '{모델명} {없는이름}' && usesVars('가격 {판매가격}') && !usesVars('PARTNERS'));
+console.log('[TEXT 템플릿]');
+ck('기본 템플릿 11종', TEMPLATES.length === 11 && TEMPLATES.map(t => t.name).join() === 'Minimal,Editorial,Highlight,Campaign,Luxury,Technical,Sporty,Dark Premium,Clean Information,Price Highlight,Vehicle Specification');
+const tf = fresh(TEMPLATES.find(t => t.id === 'campaign').layers);
+ck('템플릿을 넣으면 새 번호·새 그룹, 기본값 채움', tf.every(L => L.id && L.size > 0 && 'lock' in L) && tf[0].g && tf[0].g === tf[1].g && tf[0].g !== 'a');
+ck('저장용으로 줄였다가 되살리면 같음', JSON.stringify(full(slim(tf))) === JSON.stringify(tf) && Object.keys(slim(tf)[0]).length < Object.keys(LAYER).length);
+ck('템플릿 위치는 사진 안(0~1)', TEMPLATES.every(t => t.layers.every(L => (L.x ?? .5) >= 0 && (L.x ?? .5) <= 1 && (L.y ?? .5) >= 0 && (L.y ?? .5) <= 1)));
 console.log(`\n통과 ${pass}, 실패 ${fail}`); process.exit(fail ? 1 : 0);
