@@ -54,20 +54,7 @@ Google Cloud 콘솔 > 사용자 인증 정보에서 이 API 키의 HTTP 리퍼�
 
 온라인 접수를 공개하기 전에 Firebase App Check(reCAPTCHA) 적용을 권장합니다. 규칙으로 형식·크기·시간을 제한하지만 대량 자동 접수까지 막지는 못합니다.
 
-### 화면 구조
-| 영역 | 주소 | 코드 |
-|---|---|---|
-| 고객용 | `/` `/cars/` `/car/` `/sell/` `/guide/` `/story/` `/reviews/` `/contact/` | `js/core/site.js`(공통 틀), `js/pages/` |
-| 관리용 | `/admin/` | `admin/js/menu.js`(메뉴와 화면 연결), `admin/js/` |
-
-### 데이터 구조
-| 저장소 | 고객 | 내용 |
-|---|---|---|
-| `vehicles`, `featuredVehicles`, `dealerProfiles`, `homepageSettings`, `contents` | 공개한 것만 읽기 | 차량, 추천, 업체, 홈페이지 설정, 콘텐츠 |
-| `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담 |
-| `events` | 수집이 켜진 동안 작성만 | 방문, 조회, 검색, 클릭, 접수 기록 |
-| `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
-| `marketListings`, `insights` | 차단 | 시장 자료, 수요분석 자료 |
+화면 구조는 `docs/FEATURES.md`, 데이터 구조와 권한은 `docs/DATA.md` 에 있습니다.
 
 ## HOME 개편 (2026-12-02)
 - HOME 전용 파일: `css/home.css`, `js/intro.js`(점등 연출 여부), `assets/hero/`(차량, 헤드라이트, 후광 이미지). 글자와 버튼은 이미지에 없습니다.
@@ -122,4 +109,4 @@ https://www.encar-api.com/ko 에서 이메일로 무료 키를 받습니다. 결
 관리용 > 중고차 시장분석 > API 연동 관리에서 키 등록 → 연결 테스트(1회) → 시장 현황에서 매물 조회(50대씩, 1,100대 기준 약 23회. 하루 최대 4번).
 '응답 구조'에 빠진 항목이 표시되면 `functions/lib/providers/encarapi.js` 를 실제 응답에 맞춥니다.
 
-설계와 확장 방법은 `docs/MARKET.md` 에 있습니다.
+설계와 정책은 `docs/API.md`, 2·3단계 계획은 `docs/TASKS.md` 에 있습니다.
