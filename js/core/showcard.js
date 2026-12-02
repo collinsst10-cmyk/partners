@@ -5,13 +5,14 @@ import * as api from './public-api.js';
 import { wish, compare, to } from './site.js';
 
 export const heart = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.500 3.500 9.300A4.700 4.700 0 0 1 12 6.600a4.700 4.700 0 0 1 8.500 2.700c0 6.200-8.500 11.200-8.500 11.200z"/></svg>');
-// 실제 등록일, 가격 변경 기록, 관리자 설정에 근거한 표시만
-export const badges = (v, featured) => [v.status !== 'available' && STATUS[v.status], isArrival(v) && '신규 입고', priceDrop(v) && '가격 인하', featured && v.status === 'available' && '추천 차량'].filter(Boolean);
+// 실제 등록일, 가격 변경 기록, 관리자 추천, 관리자 화면이 집계한 관심 변화에 근거한 표시만. 카드가 복잡해지지 않게 2개까지
+export const badges = (v, featured, hot) => [v.status !== 'available' && STATUS[v.status], priceDrop(v) && '가격 인하', hot === 'rising' && v.status === 'available' && '관심 증가', isArrival(v) && 'NEW',
+  featured && v.status === 'available' && 'PARTNERS PICK', hot === 'steady' && v.status === 'available' && '꾸준한 관심'].filter(Boolean).slice(0, 2);
 export const metaText = v => [v.year ? `${v.year}년식` : '', v.km == null ? '' : km(v.km), v.extColor].filter(Boolean).join(' · ');
 const first = t => String(t || '').split(/\n+/).map(s => s.trim()).find(Boolean) || '';
 
-export function showCard(v, { eager, featured } = {}) {
-  const name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured), note = first(v.dealerNote), was = priceDrop(v);
+export function showCard(v, { eager, featured, hot } = {}) {
+  const name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
   return html`<article class="car ${v.status === 'contract' ? 'car--wait' : ''}" data-car="${v.id}">
     <div class="car__img"><img src="${u.m}" srcset="${u.s} 480w, ${u.m} 1080w" sizes="(min-width:1100px) 400px, (min-width:720px) 46vw, 100vw" alt="${name}" ${eager ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">
       ${b.length ? html`<p class="car__tags">${b.map(x => html`<span>${x}</span>`)}</p>` : ''}

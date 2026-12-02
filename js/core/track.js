@@ -21,11 +21,15 @@ export const src = (() => {
   ss.set('src', o); return o;
 })();
 
+// 같은 기기를 하루 넘게 구분하기 위한 임시 번호. 수집이 켜진 경우에만 만들고, 이름·연락처와 연결하지 않는다
+const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const visitor = () => { let v = ls.get('pvid'); if (typeof v !== 'string' || !/^[a-z0-9]{16}$/.test(v)) ls.set('pvid', v = uid(16)); return v; };
+
 let on = false;
 export async function track(t, d = {}) {
   if (!on) return;
   try {
-    const f = await fs(), e = { t, sid, at: f.serverTimestamp(), dev: matchMedia('(max-width:860px)').matches ? 'm' : 'pc' };
+    const f = await fs(), e = { t, sid, vid: visitor(), at: f.serverTimestamp(), dev: matchMedia('(max-width:860px)').matches ? 'm' : 'pc' };
     for (const k of ['page', 'v', 'q', 'n']) if (d[k] != null && d[k] !== '') e[k] = d[k];
     if (Object.keys(src).length) e.src = src;
     await f.addDoc(f.collection(f.db, 'events'), e);
@@ -33,6 +37,17 @@ export async function track(t, d = {}) {
 }
 // 같은 세션에서 한 번만 세는 기록
 export function trackOnce(t, key, d) { const k = `ev:${t}:${key}`; if (!on || ss.get(k)) return; ss.set(k, 1); track(t, d); }
+// 차량 조회: 같은 기기에서 같은 차는 24시간에 한 번만 센다(새로고침·재방문 포함)
+const DAY = 864e5;
+export function trackView(id, page = 'car') {
+  if (!on || !id) return;
+  const now = Date.now(), m = ls.get('pview') || {};
+  for (const k in m) if (!(now - m[k] < DAY)) delete m[k];
+  if (m[id]) return ls.set('pview', m);
+  m[id] = now; ls.set('pview', m); track('view', { page, v: id });
+}
+// 관심 등록과 해제. 현재 인원은 관리자 화면에서 기기별 마지막 상태로 계산한다
+export const trackWish = (id, added, page) => track(added ? 'wish' : 'unwish', { page, v: id });
 
 // 관리자와 미리보기 화면은 집계하지 않는다
 export function startTracking(home, page, vehicleId) {

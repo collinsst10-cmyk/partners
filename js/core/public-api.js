@@ -26,6 +26,16 @@ export async function getFeatured() {
   const s = await f.getDocs(f.query(f.collection(f.db, 'featuredVehicles'), f.where('active', '==', true)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order);
 }
+// 관리자 화면이 실제 관심 기록으로 정한 배지(관심 증가·꾸준한 관심). 집계 후 8일이 지나면 표시하지 않는다. 숫자는 담지 않는다
+export async function getInterest() {
+  if (!configured || demo) return {};
+  try {
+    const f = await fs(), d = val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'interest'))), o = {};
+    if (!d || !(Date.now() - (+d.at || 0) < 8 * 864e5)) return o;
+    for (const k of ['steady', 'rising']) for (const id of Array.isArray(d[k]) ? d[k] : []) o[id] = k;
+    return o;
+  } catch { return {}; }
+}
 export async function getDealer() {
   const f = await fs(); const d = val(await f.getDoc(f.doc(f.db, 'dealerProfiles', 'main')));
   return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' };

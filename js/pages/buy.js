@@ -6,7 +6,7 @@ import { TESLA, STATUS, HISTORY, HV, HW, AP, PURPOSES, fullName, confirmedOption
 import { wish, compare, drawWishCount, to } from '../core/site.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
-import { track, trackOnce } from '../core/track.js';
+import { track, trackOnce, trackWish } from '../core/track.js';
 
 const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
@@ -20,7 +20,7 @@ export const alone = true;
 
 export default async function (root) {
   const restore = keepScroll(); morphFrom(root);
-  let cars = [], feats = [], failed = false;
+  let cars = [], feats = [], hot = {}, failed = false;
   set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">판매 차량</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><label class="sorts" id="tools" hidden><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div>
     <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
     <div id="purposes"></div>
@@ -28,7 +28,7 @@ export default async function (root) {
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
     <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
     <div class="cmpbar" id="cmpbar" hidden></div>`);
-  if (configured) try { [cars, feats] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; })]); } catch (e) { console.error(e); failed = true; }
+  if (configured) try { [cars, feats, hot] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest()]); } catch (e) { console.error(e); failed = true; }
   $('#cards').removeAttribute('aria-busy');
   const rank = new Map(feats.map((f, i) => [f.id, i])), OPT = new Map(cars.map(c => [c.id, confirmedOptions(c)]));
   const CMP = { new: (a, b) => t(b) - t(a), pick: (a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99) || t(b) - t(a), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, km: (a, b) => a.km - b.km, year: (a, b) => b.year - a.year || t(b) - t(a) };
@@ -56,7 +56,7 @@ export default async function (root) {
 
   // 카드는 한 번만 만들어 다시 쓴다. 조건을 바꿔도 사진을 새로 그리지 않아 반응이 빠르다
   const nodes = new Map();
-  const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id) })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
+  const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id] })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
   let T;
   function logSearch(n) {
@@ -154,7 +154,7 @@ export default async function (root) {
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     else if ('reload' in d) location.reload();
     // 관심과 비교는 목록을 다시 그리지 않고 누른 버튼만 바꾼다
-    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'buy', v: d.wish }); drawWishCount(); if (st.wish) draw(); else b.setAttribute('aria-pressed', on); }
+    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); trackWish(d.wish, on, 'buy'); drawWishCount(); if (st.wish) draw(); else b.setAttribute('aria-pressed', on); }
     else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); marks(); drawCmp(); }
     else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); marks(); drawCmp(); }
     else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));

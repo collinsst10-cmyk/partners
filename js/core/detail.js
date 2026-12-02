@@ -78,7 +78,7 @@ function flawShots(media) {
   return html`<h3>실제 차량의 흠집과 특이사항</h3><ul class="flaws">${list.map(([m, i]) => html`<li><button type="button" data-i="${i}" aria-label="${photoLabel(m)} 크게 보기"><img src="${m.s}" alt="" loading="lazy" decoding="async" width="480" height="360"></button><p><b>${photoLabel({ ...m, note: '' })}</b>${m.note || ''}</p></li>`)}</ul>`;
 }
 
-export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt = {}) {
+export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot }, opt = {}) {
   if (v.status === 'sold') return renderSold(root, v);
   const c = contactLinks(dealer, home), name = fullName(v), form = home.formsOpen === true, wait = v.status === 'contract';
   // 관리자가 바꾼 버튼 문구가 있으면 그대로 쓴다
@@ -86,7 +86,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {} }, opt
   const t = v.tesla, cond = v.condition, l = v.legal, ev = v.ev, groups = photoGroups(media), samples = media.some(m => !m.actual), was = priceDrop(v);
   const texts = [['정비 이력', cond.maintenance], ['외관 상태', cond.exterior], ['실내 상태', cond.interior]].filter(x => x[1]);
   const opts = lines(cond.options), U = (m, x) => unk(x) ? UNK : m[x], insp = safeUrl(l.inspectionUrl), ways = [c.tel, c.kakao, form].filter(Boolean).length;
-  const tag = [wait ? STATUS.contract : v.status !== 'available' ? STATUS[v.status] : '', isArrival(v) && '신규 입고', was && '가격 인하'].filter(Boolean);
+  const tag = [wait ? STATUS.contract : v.status !== 'available' ? STATUS[v.status] : '', was && '가격 인하', !wait && hot === 'rising' && '관심 증가', isArrival(v) && 'NEW', !wait && hot === 'steady' && '꾸준한 관심'].filter(Boolean).slice(0, 3);
 
   set(root, html`
   <article class="detail">

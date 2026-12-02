@@ -123,6 +123,10 @@ for (const [n2, o] of Object.entries({ '동의 없음': { consent: false }, '상
 await t('접수 덮어쓰기 차단', no(setDoc(doc(A, 'leads/wbuy'), LEAD())));
 for (const ty of ['home', 'cta', 'model', 'consult', 'vcar']) await t(`이용 기록: ${ty}`, ok(addDoc(collection(A, 'events'), EVT({ t: ty }))));
 await t('이용 기록', ok(addDoc(collection(A, 'events'), EVT({ q: { model: 'Model 3' }, n: 0, src: { source: 'youtube' }, v: 'x' }))));
+await t('이용 기록: 관심 해제·기기 번호', ok(addDoc(collection(A, 'events'), EVT({ t: 'unwish', vid: 'abcdefgh12345678', v: 'x' }))));
+await t('이용 기록 거부: 긴 기기 번호', no(addDoc(collection(A, 'events'), EVT({ vid: 'x'.repeat(21) }))));
+await t('관심 배지 문서: 고객 읽기 가능', ok(getDoc(doc(A, 'homepageSettings/interest'))));
+await t('관심 배지 문서: 고객 쓰기 차단', no(setDoc(doc(A, 'homepageSettings/interest'), { at: 1, rising: ['x'] })));
 for (const [n2, o] of Object.entries({ '모르는 종류': { t: 'x' }, '개인정보 항목': { phone: '010' }, '시각 위조': { at: new Date(2020, 1, 1) }, '검색 항목 추가': { q: { name: 'x' } }, '긴 값': { page: 'x'.repeat(41) } })) await t(`이용 기록 거부: ${n2}`, no(addDoc(collection(A, 'events'), EVT(o))));
 const jpg = { contentType: 'image/jpeg' }, AS = anon.storage();
 await t('판매 접수 사진 올리기', ok(uploadBytes(ref(AS, 'leads/wsell/0.jpg'), img, jpg)));

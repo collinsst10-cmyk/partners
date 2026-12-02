@@ -6,7 +6,7 @@ import { fullName, relatedCars } from './core/model.js';
 import { adminBar, wish } from './core/site.js';
 import { miniCard } from './core/showcard.js';
 import { goBack, morphFrom } from './core/move.js';
-import { startTracking, trackOnce, track } from './core/track.js';
+import { startTracking, track, trackView, trackWish } from './core/track.js';
 import { enhance } from './core/buyflow.js';
 
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
@@ -69,16 +69,16 @@ async function main() {
   if (!/^[a-z0-9]{6,40}$/.test(id)) { renderMissing(root, '주소가 올바르지 않습니다. 받으신 링크를 다시 확인해 주세요.'); return related({ id }, true); }
   addEventListener('pageshow', e => { if (e.persisted && Date.now() - opened > 3e5) location.reload(); });
   try {
-    const [d, dealer, home] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null)]);
+    const [d, dealer, home, hot] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest()]);
     brand(home);
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
-    renderDetail(root, { ...d, dealer, home: home || {} }, { onVideo: n => track('video', { page: 'car', v: n }) });
+    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id] }, { onVideo: n => track('video', { page: 'car', v: n }) });
     enhance(root, { vehicle: v, dealer, home: home || {} });
-      startTracking(home, 'car', id); trackOnce('view', id, { page: 'car', v: id });
+      startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
-    w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); if (on) track('wish', { page: 'car', v: id }); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
+    w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); trackWish(id, on, 'car'); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
     $('#share').onclick = () => shareLink(document.title, location.href.split('#')[0]);
     if (sold) related(v, true); else (window.requestIdleCallback || setTimeout)(() => related(v), { timeout: 1500 });
   } catch (e) { console.error(e); renderMissing(root, '차량 정보를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', true); }

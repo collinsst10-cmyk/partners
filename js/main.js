@@ -6,7 +6,7 @@ import { contactLinks } from './core/detail.js';
 import { boot, wish, drawWishCount, ctaButtons, to } from './core/site.js';
 import { card, pic } from './core/card.js';
 import { video, review, paras } from './core/blocks.js';
-import { track } from './core/track.js';
+import { track, trackWish } from './core/track.js';
 import { startScenes } from './core/scenes.js';
 import { watchRig } from './core/fit.js';
 
@@ -63,7 +63,7 @@ const goInventory = () => $('#inventory').scrollIntoView();
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); if (on) track('wish', { page: 'home', v: d.wish }); drawWishCount(); rerender(`[data-wish="${d.wish}"]`); }
+  if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); trackWish(d.wish, on, 'home'); drawWishCount(); rerender(`[data-wish="${d.wish}"]`); }
   else if (d.model) { if (d.model !== 'all') track('model', { page: 'home', q: { model: d.model } }); state.model = d.model; rerender(`#chips [data-model="${CSS.escape(d.model)}"]`); }
   else if (d.lineup) { Object.assign(state, DEFAULTS, { model: d.lineup }); render(); goInventory(); }
   else if ('reload' in d) location.reload();

@@ -6,7 +6,7 @@ import { to } from '../core/site.js';
 import { card } from '../core/card.js';
 import { wish, drawWishCount } from '../core/site.js';
 import { findFit } from '../core/calc.js';
-import { trackOnce, track } from '../core/track.js';
+import { trackOnce, track, trackWish } from '../core/track.js';
 
 const Q = [
   ['budget', '희망 예산은 어느 정도인가요?', [['3500', '3,500만원 이하'], ['4500', '4,500만원 이하'], ['6000', '6,000만원 이하'], ['9000', '9,000만원 이하']]],
@@ -37,7 +37,7 @@ export default async function (root, { home }) {
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.v) { a[Q[i][0]] = d.v; next(); } else if ('skip' in d) { delete a[Q[i][0]]; next(); } else if ('back' in d) { i--; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; step(); }
-    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); b.setAttribute('aria-pressed', on); drawWishCount(); if (on) track('wish', { page: 'find', v: d.wish }); }
+    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); b.setAttribute('aria-pressed', on); drawWishCount(); trackWish(d.wish, on, 'find'); }
     else if (d.calc) { const id = b.closest('.card')?.querySelector('[data-wish]')?.dataset.wish; if (id) location.href = to('cost/?id=' + id); }
   });
   step();
