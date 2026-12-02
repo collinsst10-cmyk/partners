@@ -92,7 +92,7 @@ await t('관리자: 이력 수정 차단', no(updateDoc(doc(D, 'vehicleStatusHis
 const LEAD = (o = {}) => ({ type: 'buy', origin: 'web', status: 'new', name: '홍길동', phone: '01012345678', message: '문의', detail: {}, consent: true, consentVer: 'v1', src: {}, sid: 'a', createdAt: serverTimestamp(), ...o });
 const EVT = (o = {}) => ({ t: 'view', sid: 'abc', at: serverTimestamp(), dev: 'm', page: 'car', ...o });
 const { addDoc } = await import('firebase/firestore');
-for (const c of ['marketApi/config', 'marketQuota/encarapi']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
+for (const c of ['marketApi/config', 'marketQuota/encarapi', 'marketData/encarapi', 'marketData/encarapi/parts/0', 'marketDaily/encarapi_2026-12']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
   await t(`${who}: ${c} 읽기 차단`, no(getDoc(doc(F, c)))); await t(`${who}: ${c} 쓰기 차단`, no(setDoc(doc(F, c), { dayUsed: 0 })));
 }
 const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights'];

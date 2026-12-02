@@ -232,5 +232,8 @@ service cloud.firestore {
     // 시장분석 API의 연결 상태와 호출량은 서버 함수만 읽고 쓴다
     match /marketApi/{id} { allow read, write: if false; }
     match /marketQuota/{id} { allow read, write: if false; }
+    // 외부 업체에서 받은 매물 누적·날짜별 통계: 서버 함수만 읽고 쓴다(관리자도 서버 함수를 거쳐 본다)
+    match /marketData/{rest=**} { allow read, write: if false; }
+    match /marketDaily/{id} { allow read, write: if false; }
   }
 }
