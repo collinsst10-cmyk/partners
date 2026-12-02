@@ -13,6 +13,8 @@ export const encarapi = {
     official: false, terms: false, commercial: '업체 안내에는 판매업체 홈페이지가 주 용도로 적혀 있음. 이용약관 문서는 없음',
     cacheMinutes: 5, // FAQ: 몇 분 동안 서버에 보관할 수 있고, 예약 수집보다 사용자가 볼 때 요청하라고 안내
     store: false, auto: false, photos: false, // 저장·자동 수집·사진 사용을 허용한다는 문서를 찾지 못함
+    // 영구 저장 허용이 확인되지 않아 매물은 마지막 확인 뒤 30일까지만 둔다. 날짜별 통계는 매물 번호·링크 없는 집계라 계속 둔다
+    retainDays: 30, keepStats: true,
   },
   // 문서에 있는 항목과 없는 항목
   provides: { model: true, trim: '원문 표기에 있을 때', gen: '원문 표기에 있을 때', year: true, km: true, price: true, region: true, priceDrop: true,

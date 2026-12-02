@@ -12,7 +12,8 @@
 | 위치 | 역할 |
 |---|---|
 | `functions/index.js` | 관리자 확인(로그인 토큰 + `users/{uid}`), 오류 정리 |
-| `functions/lib/service.js` | 키, 연결 테스트, 조회, 임시 보관, 오류 기록 |
+| `functions/lib/service.js` | 키, 연결 테스트, 조회, 저장 자료 우선 응답, 오류 기록 |
+| `functions/lib/history.js` `store.js` | 매물 합치기·가격 이력·보관 기한, 날짜별 통계 / Firestore 읽기·쓰기 |
 | `functions/lib/quota.js` | 요청 전 차감, 일·월 한도, 응답 머리글 반영 |
 | `functions/lib/providers/` | 업체별 어댑터(`policy` `quota` `provides`). 추가 시 파일 생성 후 `index.js`에 등록 |
 | `functions/lib/normalize.js` | 공통 매물 구조. 원문에 없는 값은 null(미확인) |
@@ -22,16 +23,20 @@
 - 호출량: 무료 일 100회·월 3,000회. 실제 응답은 한 번에 50대(문서상 500), 가격순(`priceAsc`)으로 받아야 누락이 없다. 전체 약 23회 → 하루 최대 4번. 확보율 97% 미만이면 화면 경고.
 - 확인된 무료 한도는 낮출 수만 있다. 실패한 요청도 센다.
 - 호출은 관리자가 누를 때만. 화면 이동·고객 접속은 호출하지 않는다. 자동 갱신은 서버가 거절(`setAuto`).
-- 결과 보관: 서버 메모리 5분, 관리자 브라우저 `localStorage`(`mkSnap:v1`, uid별, 갱신 버튼으로만 교체). DB 저장 안 함. 사진 사용 안 함.
+- 결과 저장: 불러온 매물은 서버 DB에 누적한다. `get`(화면 열기)은 저장 자료만 읽고 외부 호출이 없다. `refresh`(최신 데이터 불러오기)는 5분 안에 저장한 자료가 있으면 그것을 돌려주고(키를 바꾼 뒤는 예외), 아니면 API를 부른 뒤 저장한다. 실패하면 저장 자료를 그대로 둔다.
+- 중복 방지: 출처+고유번호(`provider:id`)로 하나만 둔다. 같은 조회 안에서 겹친 매물도 합친다.
+- 가격 이력: 값이 바뀔 때만 `hist`에 {at, p}를 더한다(최근 30건). `first` `firstPrice` `last` `active` `goneAt`을 함께 둔다.
+- 판매 종료 추정: 전체를 받은 조회(확보 97% 이상)에서 빠진 매물만 `active: false`. 일부만 받은 조회로는 판단하지 않는다. 다시 나오면 판매 중으로 되돌린다.
+- 날짜별 통계(한국 날짜): 그날 마지막 조회의 전체·모델·모델|트림별 매물 수, 중앙값, 사분위, 최저·최고·평균과 그날 합계 신규·인하·인상·종료 수. 첫 수집일은 신규로 세지 않는다.
+- 보관 기한: 업체 `policy.store`가 false면 `policy.retainDays`(encar-api.com 30일) 뒤 삭제, `policy.keepStats`가 true면 통계는 유지. 저장 문서에 키를 두지 않는다. 사진은 사용하지 않는다.
 - 세대(하이랜드·주니퍼) 표기가 거의 없어 동급 비교에 세대가 섞일 수 있다.
 - 정책 값은 어댑터 `policy`에 확인일과 근거 주소를 함께 적는다. 평가 기준은 `appSettings/market`(`min` `low` `high`).
 - 허용 도메인은 `functions/.env` `MARKET_ORIGINS`.
 
-### 2단계 설계안 (미확정, 서면 허용 후 `policy.store` `policy.auto`를 근거와 함께 바꾼 뒤 구현)
-- `mkListings/{업체:번호}`: source, firstAt, lastAt, 기본 정보, firstPrice, price, state(selling·unseen·soldConfirmed). 바뀐 매물만 쓰기. 하위 `history`(at, kind, from, to)
-- `mkDaily/{날짜}_{업체}`: 모델·트림·세대별 매물 수, 중앙값, 평균, 신규, 인하. `mkWatch/{업체:번호}`: 관심 매물
-- 조회에 없으면 unseen, 판매 완료는 근거가 있을 때만. 업체 간 매물을 합치지 않는다
-- 자동 갱신은 Cloud Scheduler → 같은 `refresh`, 남은 호출에서 수동 조회 몫(9회) 확보
+### 남은 설계 (미확정)
+- 영구 저장: 서면 허용을 받으면 `policy.store`를 근거와 함께 true로 바꾼다(보관 기한 해제).
+- 자동 갱신: 서면 허용 후 Cloud Scheduler → 같은 `refresh`, 남은 호출에서 수동 조회 몫 확보. 관심 매물(`watch`)은 미구현.
+- 판매 완료 확정은 근거가 있을 때만. 업체 간 매물을 합치지 않는다.
 
 ## AI (`admin/js/ai-service.js`)
 - 비밀 키를 브라우저에 두지 않는다. 승인된 https 중계 서버 주소가 `appSettings/ai`에 설정된 경우에만 호출(로그인 토큰 전달).

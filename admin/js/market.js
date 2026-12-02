@@ -54,7 +54,7 @@ export default async function (box, { p, label, alive }) {
       const c = calc, R = c.model ? L.filter(x => x.kind !== 'new' && x.model === c.model && (!c.trim || x.trim === c.trim) && (!c.year || Math.abs(x.year - c.year) <= 1) && (!c.km || x.km == null || Math.abs(x.km - c.km) <= 20000)) : [];
       const deal = stat(R.filter(x => x.kind === 'deal')), ask = stat(R.filter(x => x.kind === 'ask')), own = biz.rows.filter(r => r.sold && r.sale != null && r.v.model === c.model && (!c.trim || r.v.trim === c.trim));
       const base = c.sale || (deal.n >= MIN ? deal.med : null), calcd = buyCalc({ ...c, sale: base, target: c.margin }), cap = calcd.cap;
-      const near = D.S.snap ? peers(D.S.snap.items, { model: c.model, trim: c.trim, gen: c.gen || null, year: c.year, km: c.km }) : [], mk = askStats(near), gens = [...new Set((D.S.snap?.items || []).filter(x => x.model === c.model && x.gen).map(x => x.gen))];
+      const near = D.S.snap ? peers(D.live(), { model: c.model, trim: c.trim, gen: c.gen || null, year: c.year, km: c.km }) : [], mk = askStats(near), gens = [...new Set(D.live().filter(x => x.model === c.model && x.gen).map(x => x.gen))];
       const wants = leads.filter(l => l.type === 'want' && l.detail?.model === c.model && !['done', 'lost'].includes(l.status)).length, stock = biz.rows.filter(r => !r.sold && r.v.model === c.model).length, days = own.filter(r => r.hasBuyDate && r.f.saleDate).map(r => r.days);
       const f = (k, l, u, ph) => html`<label class="f"><span>${l}</span><span class="unit"><input data-c="${k}" inputmode="numeric" value="${c[k] ?? ''}" placeholder="${ph || ''}"><i>${u}</i></span></label>`;
       const M = Object.keys(TESLA);

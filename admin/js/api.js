@@ -68,11 +68,14 @@ export async function listVehicles() {
 }
 export async function loadVehicle(id) {
   const f = await fs();
-  const [v, p, m, ft] = await Promise.all([f.getDoc(f.doc(f.db, 'vehicles', id)), f.getDoc(f.doc(f.db, 'vehicles', id, 'private', 'data')),
-    f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia')), f.getDoc(f.doc(f.db, 'featuredVehicles', id))]);
+  const [v, p, m, ft, ph] = await Promise.all([f.getDoc(f.doc(f.db, 'vehicles', id)), f.getDoc(f.doc(f.db, 'vehicles', id, 'private', 'data')),
+    f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia')), f.getDoc(f.doc(f.db, 'featuredVehicles', id)), f.getDoc(f.doc(f.db, 'vehicles', id, 'private', 'photos')).catch(() => null)]);
   if (!v.exists()) return null;
-  const media = m.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order);
-  return { vehicle: snap(v), priv: { ...newPrivate(), ...(p.exists() ? p.data() : {}) }, media, featured: ft.exists() ? ft.data() : null };
+  // PHOTO STUDIO 보정 기록(관리자 전용). 원본이 없는 사진은 보정이 이미 사진에 들어 있으므로 기록만 남기고 값은 비운다
+  const pd = ph?.exists() ? ph.data() : {}, eds = pd.ed || {};
+  const edOf = (x, e) => !e ? null : e.base === 'screen' && !x.orig ? { ...e, st: null, ao: false, mn: {}, rot: 0, tilt: 0, crop: null, masks: [] } : e;
+  const media = m.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order).map(x => ({ ...x, ed: edOf(x, eds[x.id]) }));
+  return { vehicle: snap(v), priv: { ...newPrivate(), ...(p.exists() ? p.data() : {}) }, media, featured: ft.exists() ? ft.data() : null, look: { style: pd.style || '' } };
 }
 export async function mediaWithUrls(vid, media) {
   return Promise.all(media.map(async m => m.local ? { ...m, s: m.local.s, m: m.local.m, l: m.local.l } : { ...m, ...Object.fromEntries(await Promise.all(['s', 'm', 'l'].map(async z => [z, await adminUrl(mediaPath(vid, m.id, z)).catch(() => '')]))) }));
@@ -87,7 +90,7 @@ function derive(v, priv) {
   v.legal.plate = v.status !== 'sold' && v.legal.showPlate ? (priv.plate || '') : '';
   return v;
 }
-async function commit({ id, isNew, change, privChange, media, featuredWish, reason }) {
+async function commit({ id, isNew, change, privChange, media, look, featuredWish, reason }) {
   const f = await fs(), D = (...p) => f.doc(f.db, ...p), now = f.serverTimestamp();
   return f.runTransaction(f.db, async tx => {
     const [vs, ps, fs_, ds, cs] = await Promise.all([tx.get(D('vehicles', id)), tx.get(D('vehicles', id, 'private', 'data')), tx.get(D('featuredVehicles', id)), tx.get(D('dealerProfiles', 'main')), isNew ? tx.get(D('appSettings', 'counter')) : null]);
@@ -121,6 +124,10 @@ async function commit({ id, isNew, change, privChange, media, featuredWish, reas
     tx.set(D('vehicles', id), strip(v));
     if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);
     if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', shot: m.shot || '', note: (m.note || '').slice(0, 200), hash: m.hash || '', orig: m.orig || '', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0 }));
+    // 사진별 보정 기록과 이 차량의 스타일은 고객이 읽을 수 없는 private 아래에 둔다
+    if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
+    // 사진별 보정 기록과 이 차량의 스타일은 고객이 읽을 수 없는 private 아래에 둔다
+    if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
     // 추천: 판매 완료·삭제되면 목록에서 제외, 비공개·계약 진행이면 노출만 중단
     const of = fs_.exists() ? fs_.data() : null;
     if (v.status === 'sold' || v.deletedAt || featuredWish === false) { if (of) tx.delete(D('featuredVehicles', id)); }
@@ -158,7 +165,7 @@ async function uploadPhotos(id, list, onProgress) {
   if (failed.length) throw new UploadError(failed);
 }
 // 등록·수정 화면의 저장. media는 화면의 순서 그대로, 새 사진은 blobs를 가진다
-export async function saveVehicle({ id, isNew, data, priv, media, removed, baseRev, featuredWish, isTest }, onProgress) {
+export async function saveVehicle({ id, isNew, data, priv, media, look, removed, baseRev, featuredWish, isTest }, onProgress) {
   // 사진을 먼저 올린다. 중간에 실패하면 차량 정보는 바뀌지 않는다
   await uploadPhotos(id, media.filter(m => m.blobs), onProgress);
   const wantPublished = data.published;
@@ -169,7 +176,7 @@ export async function saveVehicle({ id, isNew, data, priv, media, removed, baseR
     v.cover = media[0] ? { mid: media[0].id, actual: media[0].actual === true } : null; v.photoCount = media.length; v.photosChecked = media.every(m => m.checked === true);
     return v;
   };
-  let r = await commit({ id, isNew, change: put(isNew ? false : wantPublished), privChange: priv, media, featuredWish });
+  let r = await commit({ id, isNew, change: put(isNew ? false : wantPublished), privChange: priv, media, look, featuredWish });
   // 서버 규칙상 신규 차량은 비공개로만 만들어진다. 공개를 요청했다면 이어서 공개한다
   if (isNew && wantPublished) try { r = await commit({ id, change: v => { v.published = true; return v; }, media, featuredWish }); } catch (e) { e.saved = r; throw e; }
   const f = await fs();
@@ -190,6 +197,7 @@ export async function destroy(id) {
   const f = await fs(), ms = await f.getDocs(f.collection(f.db, 'vehicles', id, 'vehicleMedia'));
   for (const m of ms.docs) { await removeMediaFiles(id, m.id); const o = m.data().orig; if (o) await removeFile(originalPath(id, o)); await f.deleteDoc(m.ref); }
   await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'data'));
+  await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'photos'));
   await f.deleteDoc(f.doc(f.db, 'featuredVehicles', id));
   await f.deleteDoc(f.doc(f.db, 'vehicles', id));
 }

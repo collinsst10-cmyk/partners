@@ -23,6 +23,7 @@ const ART = {
   dent: flaw('<circle class="hl" cx="43" cy="30" r="5"/><path class="hl" d="M41 29q2 3 4 0"/>'),
   wheeldmg: wheel + '<path class="hl" d="M52 41l5 5M55 37l6 3M48 45l2 6"/>',
   intdmg: '<path d="M28 46V34q0-4 4-4h16q4 0 4 4v12zM31 30l1-15q.5-4 4-4h8q3.5 0 4 4l1 15"/><circle class="hl" cx="42" cy="20" r="3.5"/><path class="hl" d="M36 38l7 3"/>',
+  seatdmg: '<path d="M26 46V33q0-4 4-4h20q4 0 4 4v13zM29 29l1.5-16q.5-4 4.5-4h10q4 0 4.5 4L51 29"/><path class="hl" d="M34 36l5 2l3-3l5 2M37 16q3 2 6 0"/>',
   flawetc: '<path d="M40 10l22 38H18z"/><path class="hl" d="M40 23v13M40 41v1"/>',
 };
 export const art = k => ART[k] ? `<svg class="art" viewBox="0 0 80 60" aria-hidden="true">${ART[k]}</svg>` : '';

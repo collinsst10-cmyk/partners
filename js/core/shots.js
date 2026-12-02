@@ -25,12 +25,16 @@ export const SHOTS = {
   dent: { g: 'cond', label: '찍힘', cat: FLAW, rank: 8.1 },
   wheeldmg: { g: 'cond', label: '휠 손상', cat: FLAW, rank: 8.2 },
   intdmg: { g: 'cond', label: '실내 오염·손상', cat: FLAW, rank: 8.3 },
+  seatdmg: { g: 'cond', label: '시트 상태', cat: FLAW, rank: 8.35 },
   flawetc: { g: 'cond', label: '기타 특이사항', cat: FLAW, rank: 8.4 },
   misc: { g: '', label: '기타 사진', cat: '기타', rank: 7.5 },
 };
 const CAT_RANK = { '외관 전면': 2, '외관 측면': 2.5, '외관 후면': 2.3, 실내: 4.5, 디스플레이: 5, '글라스 루프': 4.1, 트렁크: 6.2, '휠 및 타이어': 7, '주요 옵션': 5.3, [FLAW]: 8.5 };
 export const shotOf = m => SHOTS[m?.shot] || null;
 export const isFlaw = m => m.category === FLAW;
+// 관리 화면의 네 분류(외관·실내·수납·기능·차량 상태). 구도가 없으면 고객 화면 분류로 정한다. '' 는 기타·미분류
+const CAT_G = { '외관 전면': 'ext', '외관 측면': 'ext', '외관 후면': 'ext', '휠 및 타이어': 'ext', 실내: 'int', 디스플레이: 'int', '글라스 루프': 'int', 트렁크: 'func', '주요 옵션': 'func', [FLAW]: 'cond' };
+export const groupOf = m => shotOf(m)?.g ?? CAT_G[m.category] ?? '';
 // 분류하지 않은 사진. 예전에 '기타'로 둔 사진도 여기에 든다
 export const unsorted = m => !shotOf(m) && (!m.category || m.category === '기타');
 export const photoLabel = m => [shotOf(m)?.label || (m.category === '기타' ? '' : m.category), isFlaw(m) && m.note, m.actual ? '' : '예시 이미지'].filter(Boolean).join(', ');
