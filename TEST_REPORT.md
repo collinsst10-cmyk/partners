@@ -4,7 +4,8 @@
 
 | 테스트 | 결과 |
 |---|---|
-| 보안 규칙 tests/rules.test.mjs | 293 통과 |
+| 보안 규칙 tests/rules.test.mjs | 318 통과 (2026-12-03, 차량 관심도 반영 d116612) |
+| 차량 관심도 집계 tests/interest.test.mjs | 8 통과 (2026-12-03) |
 | 계산 tests/calc.test.mjs | 26 통과 |
 | STEP 02·04~09 tests/e2e-suite.mjs | 110 통과 |
 | STEP 01 업무 흐름 tests/e2e.mjs | 100 통과 |
