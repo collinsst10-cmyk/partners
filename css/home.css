@@ -22,7 +22,7 @@
 .hero h1,.msg h1{font-size:clamp(27px,8vw,34px);line-height:1.22;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 .hero__sub{margin-top:6px;font-size:16px;color:#c9cfdb}
 .hero__stage{position:relative;flex:1 1 150px;min-height:150px}
-.hero__rig{--rb-k:.26;--rb-o:-74px;position:absolute;left:50%;bottom:calc(26% - 74px);transform:translateX(-50%);width:min(102vw,calc((100vh - 350px)*1.9),calc(var(--rig-max,9999px)*1.867));width:min(102vw,calc((100svh - 350px)*1.9),calc(var(--rig-max,9999px)*1.867));aspect-ratio:1710/916}
+.hero__rig{--rb-k:.26;--rb-o:-74px;position:absolute;left:50%;bottom:calc(26% - 74px);transform:translateX(-50%);width:min(102vw,calc((100vh - 350px)*1.9));width:min(102vw,calc(var(--rig-max,calc(100svh - 350px))*1.867));aspect-ratio:1710/916}
 .hero__rig img{position:absolute;display:block;max-width:none}
 /* 차체 아래는 어둠으로 이어진다 */
 .hero__rig::before{content:"";position:absolute;inset:62% -60vw -70%;background:linear-gradient(transparent,rgba(5,7,13,.94) 34%,rgba(5,7,13,.9) 60%,transparent)}
@@ -153,7 +153,7 @@
   .hero__flare{width:320px;margin:clamp(12px,2.6svh,30px) auto}
   .hero h1,.msg h1{font-size:clamp(34px,min(3.9vw,6.4svh),60px)}
   .hero__sub{font-size:clamp(17px,1.5vw,22px);margin-top:8px}
-  .hero__rig{--rb-k:0;--rb-o:-96px;bottom:-96px;width:min(66vw,calc((100svh - 466px)*1.867),calc(var(--rig-max,9999px)*1.867))}
+  .hero__rig{--rb-k:0;--rb-o:-96px;bottom:-96px;width:min(66vw,calc(var(--rig-max,calc(100svh - 466px))*1.867))}
   .hero__floor{height:190px}
   .hero__floor i{width:8%}
   .hero__floor i:first-child{left:calc(50% - var(--rig-w,72vw)*.54 - 5%)}
