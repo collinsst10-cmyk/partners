@@ -59,6 +59,7 @@ const by = await body(); ck('상한가 4,000-200-200=3,600, 이익 200, 수익�
 console.log('[갱신과 오류]');
 await ahash('#/market/api'); const u1 = await used(); ck('전체 조회는 21회(50대씩)', u1 === 23, u1); await ahash('#/market'); await click('[data-refresh]'); await wait(1500); await ahash('#/market/api'); ck('5분 안의 재조회는 호출 없음', await used() === u1, await used());
 for (let i = 0; i < 5; i++) { await ahash('#/market/rivals'); await ahash('#/market'); } await ahash('#/market/api'); ck('화면 이동은 호출 없음', await used() === u1); await shot('mk7-api-ok');
+await A.reload({ waitUntil: 'networkidle0' }); await A.waitForSelector('.side', { timeout: 15000 }); await ahash('#/market/prices'); const kb = await body(); ck('창을 다시 열어도 보관한 결과 표시', /매물 1,016대 조회/.test(kb) && /브라우저에 보관한 결과/.test(kb), kb.slice(0, 300)); ck('갱신 버튼에 호출 수 표시', /다시 조회 \(약 \d+회\)/.test(kb), kb.slice(0, 200)); await ahash('#/market/api'); ck('창을 다시 열면 호출 없음', await used() === u1, await used());
 await A.evaluate(async () => { const D = await import('/admin/js/mkdata.js'); D.S.snap.at -= 6e5; }); await fetch(`${MOCK}/_set?mode=500`); await A.type('[name=key]', KEY); await click('[data-keyform] button'); await until(/연결 확인 전/); await wait(400); // 키를 다시 등록하면 서버 캐시가 비워진다
 await ahash('#/market'); await click('[data-refresh]'); ck('조회 실패 원인 표시', await until(/연결 실패[\s\S]*제공업체 오류\(500\)/), (await body()).slice(0, 300)); ck('실패해도 화면 유지', /모델별 시장 현황/.test(await body()) && !!await A.$('[data-refresh]'));
 await fetch(`${MOCK}/_set?mode=ok&gen=0`); await click('[data-refresh]'); ck('다시 시도하면 복구', await until(/매물 1,016대 조회/));

@@ -27,8 +27,8 @@ const cars = v => `${num(v)}대`;
 const bar = () => {
   const p = D.active(), s = D.S, test = s.status?.test || s.snap?.test ? html`<p class="mk-test">테스트 데이터입니다. 실제 시장 자료가 아닙니다.</p>` : '';
   const line = (kind, title, sub, btn = '') => html`${test}<div class="mk-bar mk-bar--${kind}" role="status"><p><b>${title}</b>${sub ? html`<small>${sub}</small>` : ''}</p>${btn}</div>`;
-  const go = html`<a class="btn" href="#/market/api">API 연동 관리</a>`, re = html`<button class="btn btn--main" type="button" data-refresh>${s.snap ? '다시 조회' : '매물 조회'}</button>`;
-  const src = s.snap ? `출처 ${s.snap.source}(${s.snap.providerName}) / 마지막 갱신 ${at(s.snap.at)}, ${ago(s.snap.at)}` : '';
+  const go = html`<a class="btn" href="#/market/api">API 연동 관리</a>`, re = html`<button class="btn btn--main" type="button" data-refresh>${s.snap ? '다시 조회' : '매물 조회'}${p ? ` (약 ${p.perRefresh}회)` : ''}</button>`;
+  const src = s.snap ? `출처 ${s.snap.source}(${s.snap.providerName}) / 마지막 갱신 ${at(s.snap.at)}, ${ago(s.snap.at)}${s.kept ? ' / 이 브라우저에 보관한 결과(다시 조회해야 새 매물이 반영됨)' : ''}` : '';
   if (s.serverErr?.code === 'demo') return line('warn', 'API 연결 필요', s.serverErr.message);
   if (s.serverErr) return line('bad', '시장분석 서버에 연결되지 않았습니다', [s.serverErr.message, src].filter(Boolean).join(' '), html`<button class="btn" type="button" data-retry>다시 확인</button>${go}`);
   if (!p?.hasKey) return line('warn', 'API 연결 필요', p?.secretError || 'API 키를 등록하면 실제 매물을 조회합니다.', go);
