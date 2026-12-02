@@ -65,7 +65,7 @@ await A.click('#t-photo'); await wait(300);
 
 console.log('\n[메뉴와 신규 사진 자동 적용]');
 ck('차량 관리 메뉴에 PHOTO STUDIO', await A.$$eval('#side a', a => a.some(x => /PHOTO STUDIO/.test(x.textContent) && /vehicles\/studio/.test(x.getAttribute('href')))));
-ck('빈 사진 영역에 자동 적용 안내', /Natural’ 스타일이 자동으로 적용/.test(await txt('#photos')));
+ck('빈 사진 영역에 자동 적용 안내', /‘Natural’ 보정이 자동 적용/.test(await txt('#photos')));
 await (await A.$('#files')).uploadFile(...files.slice(0, 4)); await ready(4);
 ck('올린 사진에 기본 스타일 적용 안내', /4장을 추가하고 Natural 스타일을 적용/.test(await txt('#prog')), await txt('#prog'));
 ck('흐린 사진에 품질 표시', /흔들림 의심/.test(await A.$$eval('.ph-i__q', e => e.map(x => x.textContent).join())), await A.$$eval('.ph-i__q', e => e.map(x => x.textContent)));

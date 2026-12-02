@@ -82,7 +82,8 @@ export default async function (box, { id, q, alive }) {
     return html`<div class="colors__c"><p id="c-${k}">${label}</p><div class="cchips" role="radiogroup" aria-labelledby="c-${k}">${list.map(c => chip(c.code, c.name, `style="background:${c.hex[1] ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]}"`))}${chip(OTHER_COLOR, '기타', 'class="is-other"')}</div>
       ${code === OTHER_COLOR ? html`<input data-k="${k}Color" value="${name}" placeholder="색상명 직접 입력" aria-label="${label} 직접 입력" maxlength="30">` : ''}</div>`;
   }
-  const videoPart = () => html`<h3>차량 영상</h3><div class="grid">${inp('videoUrl', '유튜브 영상 링크', F.videoUrl, { type: 'url', ph: 'https://' })}${inp('videoTitle', '영상 제목', F.videoTitle)}${sel('videoKind', '영상 구분', VIDEO_KIND, F.videoKind)}</div>`;
+  // 사진 작업공간의 마지막 요소. 상세 페이지에서 사진 갤러리 다음에 나온다. 상태 배지(#vstat)는 사진 작업 현황이 함께 갱신한다
+  const videoPart = () => html`<section class="pvid"><div class="pvid__h"><h3>차량 영상</h3><span class="pbadge" id="vstat"></span></div><p class="muted">사진과 함께 상세 페이지에서 차량 소개를 완성합니다.</p><div class="grid">${inp('videoUrl', '유튜브 영상 링크', F.videoUrl, { type: 'url', ph: 'https://youtu.be/…' })}${inp('videoTitle', '영상 제목', F.videoTitle)}${sel('videoKind', '영상 구분', VIDEO_KIND, F.videoKind)}</div></section>`;
   function condTab() {
     const c = F.condition, e = F.ev, t = F.tesla;
     return html`<p class="note">확인하지 않은 항목은 ‘미확인’으로 두세요. 고객 화면에도 미확인으로 표시됩니다.</p>
@@ -113,7 +114,7 @@ export default async function (box, { id, q, alive }) {
       <div class="gbar" id="gbar"></div>
       ${Object.keys(TABS).map(k => html`<section class="panel" role="tabpanel" id="${panelId(k)}" aria-labelledby="t-${k}">${k === 'photo' ? html`<div id="p-photo"></div><div id="p-video"></div>` : ''}</section>`)}<div class="ed__nav" id="ednav"></div></div></div>`);
 
-  const draw = { basic: () => set($('#p-basic', box), basicTab()), photo: () => { photo.draw(); set($('#p-video', box), videoPart()); }, cond: () => set($('#p-cond', box), condTab()), sale: () => { set($('#p-sale', box), saleTab()); fees(); dropBox(); related(); pubInfo(); hint(); } };
+  const draw = { basic: () => set($('#p-basic', box), basicTab()), photo: () => { photo.draw(); set($('#p-video', box), videoPart()); photo.sum(); }, cond: () => set($('#p-cond', box), condTab()), sale: () => { set($('#p-sale', box), saleTab()); fees(); dropBox(); related(); pubInfo(); hint(); } };
   const drawAll = () => { Object.values(draw).forEach(f => f()); head(); hint(); guide(); };
   function head() {
     $('#edt', box).textContent = isNew ? '신규 차량 등록' : fullName(F);

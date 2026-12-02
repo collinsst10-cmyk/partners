@@ -108,9 +108,19 @@ ck('구도별 완료 표시', await A.$eval('[data-shot=f45]', e => e.classList.
 await fire(nth(1) + ' [data-mn]', '조수석 문 하단 2cm'); await A.click('#psort'); await wait(400);
 const cls = () => A.$$eval('#photos [data-mk=class]', e => e.map(x => x.value)); ck('권장 순서로 정렬', (await cls()).join() === 's:f45,s:r45,s:dash,s:display,s:trunk,s:wheel,s:scratch', await cls()); o = await ids();
 await A.evaluate(() => scrollTo(0, 0)); await wait(300); await shot(A, 'ph-full', { fullPage: true });
-await A.click('[data-gd=cond]'); await wait(200); ck('차량 상태 구도', (await A.$$('.gd__i')).length === 5); await A.click('[data-gd=int]'); await wait(200); await shot(A, 'ph-guide-int'); await A.click('[data-gd=ext]');
-await A.click(nth(1) + ' .ph-i__zoom'); await A.waitForSelector('dialog.pz'); await wait(500); ck('확대 보기와 세부 조작', /2 \/ 7/.test(await txt(A, '.pz__h b'))); await shot(A, 'ph-zoom'); await A.keyboard.press('ArrowRight'); await wait(200); ck('확대에서 다음 사진', /3 \/ 7/.test(await txt(A, '.pz__h b'))); await A.keyboard.press('Escape'); await wait(300);
+ck('차량 상태 공개 영역', (await A.$$('.flw .flw__i')).length === 6 && /1장 공개/.test(await txt(A, '.flw__h')));
+ck('작업 현황: 업로드·정리 완료, 다음은 개인정보 확인', (await A.$$eval('.pst__flow li', l => l.map(x => x.className))).slice(0, 2).every(c => c.includes('is-done')) && /개인정보 확인 0\/7/.test(await txt(A, '.pst__flow li:nth-child(3)')) && /번호판·얼굴 확인/.test(await txt(A, '.pst__next')));
+const pcat = k => A.$eval(`#pcats [data-filter="${k}"]`, e => e.click());
+ck('구도별 등록 개수', /1장/.test(await txt(A, '[data-shot=f45] .gd__t')) && /없음/.test(await txt(A, '[data-shot=front] .gd__t')));
+await pcat('int'); await wait(200); ck('분류별 보기', (await A.$$('#photos .ph-i[data-id]')).length === 2 && /실내 2장 \/ 전체 7장/.test(await txt(A, '#pcount')));
+{ const v = await A.$$eval('#photos .ph-i[data-id]', e => e.map(x => x.dataset.id)); await A.focus(`#photos .ph-i[data-id="${v[1]}"] .ph-i__drag`); await A.keyboard.press('ArrowLeft'); await wait(200); await pcat(''); await wait(200);
+  ck('분류 안에서 순서 변경(다른 분류 위치 유지)', (await cls()).join() === 's:f45,s:r45,s:display,s:dash,s:trunk,s:wheel,s:scratch', await cls());
+  await pcat('int'); await wait(200); await A.focus(`#photos .ph-i[data-id="${v[1]}"] .ph-i__drag`); await A.keyboard.press('ArrowRight'); await wait(200); await pcat(''); await wait(200); o = await ids(); }
+await A.click('[data-gd=int]'); await wait(200); await shot(A, 'ph-guide-int'); await A.click('[data-gd=ext]');
+await A.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), nth(1)); await A.click(nth(1) + ' .ph-i__zoom'); await A.waitForSelector('dialog.pz'); await wait(500); ck('확대 보기와 세부 조작', /2 \/ 7/.test(await txt(A, '.pz__h b'))); await shot(A, 'ph-zoom'); await A.keyboard.press('ArrowRight'); await wait(200); ck('확대에서 다음 사진', /3 \/ 7/.test(await txt(A, '.pz__h b'))); await A.keyboard.press('Escape'); await wait(300);
 for (const i of [4, 5]) { await A.hover(nth(i) + ' .ph-i__img'); await A.click(nth(i) + ' [data-pick]'); } ck('다중 선택', /2장 선택/.test(await txt(A, '#selbar'))); await A.evaluate(() => document.querySelector('#selbar').scrollIntoView({ block: 'center' })); await shot(A, 'ph-select'); await A.click('[data-sel=del]'); await ok(); ck('일괄 삭제', (await ids()).length === 5);
+o = await ids(); for (const i of [1, 2]) { await A.hover(nth(i) + ' .ph-i__img'); await A.click(nth(i) + ' [data-pick]'); }
+await fire('#selst', 'premium'); await A.click('[data-sel=look]'); await ok(); ck('일괄 보정 적용', await toast(/2장에 ‘Premium’ 보정/)); await ready(5); o = await ids();
 await A.click('#chkall'); await ok(); o = await ids();
 
 console.log('\n[저장과 업로드 오류]');

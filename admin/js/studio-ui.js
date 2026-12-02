@@ -99,7 +99,7 @@ export function openStudio({ vid, S, kit, title, at, tool, mark, save, onClose }
     set(q('#stl'), html`<button class="btn" type="button" data-t="rot">${ic('rot')}회전</button>
       <label class="sto__tilt"><span>수평</span><input type="range" min="-10" max="10" step="0.5" value="${e.tilt || 0}" data-tilt aria-label="수평 맞추기"><output>${(e.tilt || 0) > 0 ? '+' : ''}${e.tilt || 0}°</output></label>
       <button class="btn" type="button" data-t="crop" aria-pressed="${!!e.crop}">${ic('crop')}자르기</button><button class="btn" type="button" data-t="frame" title="차량이 가운데 오도록 구도를 제안합니다">${ic('frame')}자동 구도</button>
-      <button class="btn" type="button" data-t="mask">${ic('mask')}번호판 가리기${e.masks?.length ? ` ${e.masks.length}` : ''}</button>
+      <button class="btn" type="button" data-t="mask">${ic('mask')}번호판·얼굴 가리기${e.masks?.length ? ` ${e.masks.length}` : ''}</button>
       ${S.media.indexOf(m) ? html`<button class="btn" type="button" data-t="cover">${ic('star')}대표로 지정</button>` : ''}`);
   }
 
