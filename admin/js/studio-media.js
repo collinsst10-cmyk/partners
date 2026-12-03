@@ -12,22 +12,24 @@ import { TEMPLATES, slim, full, resolve } from './studio-text.js';
 /* ---------- 스타일 ---------- */
 // 기본 제공 스타일은 지우거나 고칠 수 없고 복제해서 쓴다. 'none'은 보정 없이 크기만 맞춘다
 // cat: ext 외관 | int 실내 | special 특수 | promo 홍보. ip: 실내 사진에 대신 쓸 실내 스타일(자동 적용 때)
-// 채도·색온도는 엔진에서 ±30으로 묶인다. 매물 사진은 Natural 계열을 우선하고, Cinematic은 홍보용으로만 표시한다
-export const CATS = { ext: '외관', int: '실내', special: '특수', promo: '홍보' };
+// 채도·색온도는 엔진에서 ±30으로 묶인다. 매물 사진은 자연스러운 계열을 우선하고, 시네마틱은 홍보용으로만 표시한다
+export const CATS = { ext: '외관', int: '실내', special: '특수 환경', promo: '홍보용' };
+// 화면 이름은 한글(name), 영문(en)은 참고용. 예전 사진에 남은 영문 사본 이름도 한글로 보여 준다
+export const styleName = st => (st && BUILTIN.find(s => s.id === (ALIAS[st.id] || st.id))?.name) || st?.name || '';
 export const BUILTIN = [
-  { id: 'natural', cat: 'ext', name: 'Natural', desc: '실제 색 그대로, 밝기만 고르게', v: {}, ip: 'int-natural' },
-  { id: 'clean', cat: 'ext', name: 'Clean', desc: '밝고 깨끗한 이미지', v: { brightness: 16, contrast: 6, highlights: -18, shadows: 22, saturation: -6, sharp: 15 }, ip: 'int-bright' },
-  { id: 'premium', cat: 'ext', name: 'Premium', desc: '깊은 명암과 고급스러운 색감', v: { exposure: -10, contrast: 30, highlights: -30, shadows: -10, saturation: 10, temp: -4, sharp: 28 }, ip: 'int-detail' },
-  { id: 'studio', cat: 'ext', name: 'Studio', desc: '고른 빛, 균형 잡힌 스튜디오 톤', v: { contrast: 8, highlights: -40, shadows: 30, saturation: -8, temp: -5, sharp: 18 }, ip: 'int-natural' },
-  { id: 'crisp', cat: 'ext', name: 'Crisp Detail', desc: '차체 윤곽과 휠 디테일 강조', v: { contrast: 16, highlights: -14, shadows: 8, saturation: 4, sharp: 85 }, ip: 'int-detail' },
-  { id: 'cloudy', cat: 'ext', name: 'Cloudy Recovery', desc: '흐린 날 사진의 노출·대비 회복', v: { exposure: 30, contrast: 24, highlights: -16, shadows: 20, saturation: 14, temp: 8, sharp: 22 }, ip: 'int-bright' },
-  { id: 'int-natural', cat: 'int', name: 'Interior Natural', desc: '실내 색과 소재를 자연스럽게', v: { highlights: -20, shadows: 22, sharp: 10 } },
-  { id: 'int-bright', cat: 'int', name: 'Interior Bright', desc: '어두운 실내를 밝게', v: { exposure: 24, brightness: 16, contrast: -6, highlights: -28, shadows: 40, sharp: 12 } },
-  { id: 'int-detail', cat: 'int', name: 'Interior Detail', desc: '디스플레이와 소재 질감 강조', v: { contrast: 18, highlights: -34, shadows: 26, saturation: 6, sharp: 60 } },
-  { id: 'int-low', cat: 'int', name: 'Interior Low Light', desc: '아주 어두운 실내 + 노이즈 감소', v: { exposure: 45, brightness: 12, highlights: -36, shadows: 55, noise: 45, sharp: 8 } },
-  { id: 'night', cat: 'special', name: 'Night Clarity', desc: '야간 사진 노출·노이즈 개선', v: { exposure: 38, contrast: 12, highlights: -55, shadows: 45, temp: -6, noise: 65, sharp: 10 } },
-  { id: 'cinematic', cat: 'promo', name: 'Cinematic', desc: '홍보용 영화 같은 분위기(매물 기본 사진 비권장)', v: { exposure: -14, contrast: 30, highlights: -34, shadows: -14, saturation: -14, temp: 6, split: 24, sharp: 15 }, promo: true },
-  { id: 'none', cat: 'ext', name: '보정 안 함', desc: '촬영한 그대로, 크기만 맞춤', v: {}, auto: false },
+  { id: 'natural', en: 'Natural', cat: 'ext', name: '자연스러운', desc: '실제 색 그대로, 밝기만 고르게', v: {}, ip: 'int-natural' },
+  { id: 'clean', en: 'Clean', cat: 'ext', name: '깔끔한', desc: '밝고 깨끗한 이미지', v: { brightness: 16, contrast: 6, highlights: -18, shadows: 22, saturation: -6, sharp: 15 }, ip: 'int-bright' },
+  { id: 'premium', en: 'Premium', cat: 'ext', name: '고급스러운', desc: '깊은 명암과 고급스러운 색감', v: { exposure: -10, contrast: 30, highlights: -30, shadows: -10, saturation: 10, temp: -4, sharp: 28 }, ip: 'int-detail' },
+  { id: 'studio', en: 'Studio', cat: 'ext', name: '스튜디오', desc: '고른 빛, 균형 잡힌 스튜디오 톤', v: { contrast: 8, highlights: -40, shadows: 30, saturation: -8, temp: -5, sharp: 18 }, ip: 'int-natural' },
+  { id: 'crisp', en: 'Crisp Detail', cat: 'ext', name: '선명한', desc: '차체 윤곽과 휠 디테일 강조', v: { contrast: 16, highlights: -14, shadows: 8, saturation: 4, sharp: 85 }, ip: 'int-detail' },
+  { id: 'cloudy', en: 'Cloudy Recovery', cat: 'ext', name: '흐린 날 보정', desc: '흐린 날 사진의 노출·대비 회복', v: { exposure: 30, contrast: 24, highlights: -16, shadows: 20, saturation: 14, temp: 8, sharp: 22 }, ip: 'int-bright' },
+  { id: 'int-natural', en: 'Interior Natural', cat: 'int', name: '자연스러운 실내', desc: '실내 색과 소재를 자연스럽게', v: { highlights: -20, shadows: 22, sharp: 10 } },
+  { id: 'int-bright', en: 'Interior Bright', cat: 'int', name: '밝은 실내', desc: '어두운 실내를 밝게', v: { exposure: 24, brightness: 16, contrast: -6, highlights: -28, shadows: 40, sharp: 12 } },
+  { id: 'int-detail', en: 'Interior Detail', cat: 'int', name: '실내 디테일', desc: '디스플레이와 소재 질감 강조', v: { contrast: 18, highlights: -34, shadows: 26, saturation: 6, sharp: 60 } },
+  { id: 'int-low', en: 'Interior Low Light', cat: 'int', name: '어두운 실내 보정', desc: '아주 어두운 실내 + 노이즈 감소', v: { exposure: 45, brightness: 12, highlights: -36, shadows: 55, noise: 45, sharp: 8 } },
+  { id: 'night', en: 'Night Clarity', cat: 'special', name: '야간 보정', desc: '야간 사진 노출·노이즈 개선', v: { exposure: 38, contrast: 12, highlights: -55, shadows: 45, temp: -6, noise: 65, sharp: 10 } },
+  { id: 'cinematic', en: 'Cinematic', cat: 'promo', name: '시네마틱', desc: '홍보용 영화 같은 분위기(매물 기본 사진 비권장)', v: { exposure: -14, contrast: 30, highlights: -34, shadows: -14, saturation: -14, temp: 6, split: 24, sharp: 15 }, promo: true },
+  { id: 'none', en: 'Original', cat: 'ext', name: '원본', desc: '촬영한 그대로, 크기만 맞춤', v: {}, auto: false },
 ].map(s => ({ auto: true, ...s, builtin: true }));
 // 예전 이름: 'interior'는 Interior Bright로 이어 쓴다
 const ALIAS = { interior: 'int-bright' };
@@ -42,7 +44,9 @@ const BI = id => BUILTIN.find(s => s.id === id);
 /* ---------- 사진 유형과 추천 스타일 ---------- */
 // 구도(촬영할 때 고른 것)를 먼저 따르고, 없으면 밝기로 외관·실내를 짐작한다(추정 표시)
 export const TYPES = { ext: '외관', int: '실내', wheel: '휠', display: '디스플레이', func: '수납·기능', cond: '차량 상태' };
+// ed.ty: 자동 분류가 틀렸을 때 직접 고른 유형
 export function typeOf(m) {
+  if (TYPES[m.ed?.ty]) return { t: m.ed.ty, guess: false, set: true };
   const sh = m.shot, g = SHOTS[sh]?.g;
   if (sh === 'wheel' || sh === 'wheeldmg') return { t: 'wheel', guess: false };
   if (sh === 'display' || sh === 'battery') return { t: 'display', guess: false };
@@ -63,6 +67,13 @@ export function recommend(m) {
 }
 // 실내 사진에 외관용 기본 스타일이 걸리면 짝이 되는 실내 스타일로(사진 유형에 맞춘 자동 최적화)
 export const fitStyle = (s, scene) => scene === 'int' && s?.ip ? BI(s.ip) || s : s;
+// 전체 자동 편집: 유형별 추천을 따르되, 보통의 외관·실내 사진에는 이 차량(또는 전체) 기본 스타일과 그 실내 짝을 쓴다. 홍보용 스타일은 자동으로 쓰지 않는다
+export function autoPick(m, vs) {
+  const r = recommend(m), base = vs && !vs.promo && vs.cat !== 'promo' && vs.id !== 'none' ? vs : BI('natural');
+  if (r.id === 'natural' && typeOf(m).t !== 'cond') return base.cat === 'int' ? BI('natural') : base;
+  if (r.id === 'int-natural') return base.cat === 'int' ? base : fitStyle(base, 'int');
+  return r;
+}
 const brief = st => ({ p50: st.p50, rng: Math.round((st.p98 - st.p02) * 1000) / 1000, sat: st.sat, hi: st.hi });
 
 /* ---------- 글자 디자인 템플릿 ---------- */

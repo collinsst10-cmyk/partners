@@ -7,7 +7,7 @@ import * as api from './api.js';
 import { modal, confirmBox, sortable } from './ui.js';
 import { decode } from './image.js';
 import { TONE, BASIC, DETAIL, SHOW, toneOf, toneText, addTone, applyTone, render, QUALITY, logEd, suggestFrame, subjectOf, rotDims, dims, newEd } from './develop.js';
-import { loadStyles, saveStyles, allStyles, findStyle, defStyle, vehicleStyle, withStyle, edCopy, snap, CATS, TYPES, typeOf, recommend, loadTpls, saveTpls, allTpls, findTpl } from './studio-media.js';
+import { loadStyles, saveStyles, allStyles, findStyle, defStyle, vehicleStyle, withStyle, edCopy, snap, CATS, TYPES, typeOf, recommend, autoPick, styleName, loadTpls, saveTpls, allTpls, findTpl } from './studio-media.js';
 import { FONTS, WEIGHTS, PALETTE, VAR_KEYS, KINDS, PRESET, drawLayers, boxOf, overlap, label as layerName, fresh, full, usesVars } from './studio-text.js';
 
 const I = {
@@ -16,13 +16,18 @@ const I = {
   frame: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M8 14l2.500-3 2 2 1.500-2L17 14z"/>', star: '<path d="M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',
   grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>', lock: '<rect x="6" y="11" width="12" height="9" rx="1.500"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>', off: '<path d="M4 4l16 16M10 6a9 9 0 0 1 2-.5c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.300M6.500 7.500A17 17 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-.9"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7"/>', more: '<circle cx="5" cy="12" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="19" cy="12" r="1.600"/>', warn: '<path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.01"/>', bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.500v.01"/>', tx: '<path d="M5 6V4.500h14V6M12 4.500v15M9 19.500h6"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', open: '<path d="M8 11V8a4 4 0 0 1 7.500-2"/><rect x="6" y="11" width="12" height="9" rx="1.500"/>',
 };
 const ic = k => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`);
 // 등록 완성도에 쓰는 핵심 구도(좌·우 측면은 하나로 본다)
 const KEY = [['f45', '전면 45도'], ['r45', '후면 45도'], ['left', '측면'], ['dash', '운전석'], ['seatf', '앞좌석'], ['display', '디스플레이']];
 const ASPECT = { free: '자유', '4:3': '4:3', '16:10': '16:10', orig: '원래 비율' };
-const SF = { all: '전체', fav: '즐겨찾기', ext: '외관', int: '실내', special: '특수', promo: '홍보', mine: '내 스타일' };
+// 스타일 분류(접기·펼치기). 지금 사진 유형에 맞는 분류를 먼저 펼친다
+const GROUPS = { fav: '즐겨찾기', ext: CATS.ext, int: CATS.int, special: CATS.special, promo: CATS.promo, mine: '내 스타일' };
+const catFor = t => ['int', 'func', 'display'].includes(t) ? 'int' : 'ext';
+// 스타일을 입힌 사본(미리보기용). 기록은 바꾸지 않는다
+const styled = (ed, s) => withStyle(edCopy(ed), s, '', s.k ?? 100);
 const r4 = x => Math.round(x * 10000) / 10000, rect4 = r => ({ x: r4(r.x), y: r4(r.y), w: r4(r.w), h: r4(r.h) });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sgn = v => `${v > 0 ? '+' : ''}${v}`;
@@ -33,7 +38,10 @@ const isPromo = e => !!(e?.st?.promo || e?.tx?.some(L => !L.hide));
 export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, mark, save, onClose }) {
   S.media.forEach(m => kit.key(m));
   const byK = k => S.media.find(m => m.k === k), cm = () => byK(cur) || S.media[0];
-  let cur = at || S.media[0]?.k, styles = { def: 'natural', fav: [], list: [] }, tpls = { def: '', fav: [], list: [] }, pick = '', tpick = '', tab = 'style', mode = tool || 'view', cmp = false, orig = false, split = 50, sf = 'all', tf = 'base';
+  let cur = at || S.media[0]?.k, styles = { def: 'natural', fav: [], list: [] }, tpls = { def: '', fav: [], list: [] }, tpick = '', tab = 'style', mode = tool || 'view', cmp = false, orig = false, split = 50, tf = 'base';
+  // hov: 마우스를 올린 스타일(가운데 사진 임시 미리보기). duo: 스타일 비교(A 지금 스타일, B duoB). opened: 펼친 분류. clip: 복사한 보정값
+  let hov = '', hT = 0, duo = false, duoB = '', opened = null, clip = null, doneOpen = false, gridD = null, miniKey = '';
+  const mc = new Map();
   let maskKind = 'mosaic', aspect = 'free', cr = null, live = null, geo = { GW: 1, GH: 1 }, drag = null, mini = null, base = null, sub = null, fsz = { w: 1, h: 1 }, guide = true;
   const sel = new Set(), tsel = new Set(), hist = [], fut = [], U = new Map();
   const d = modal(html`<div class="sto" id="sto">
@@ -42,10 +50,14 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
         <span class="sto__div"></span>
         <button class="btn" type="button" data-x="cmp" aria-pressed="false" title="원본과 보정 결과를 경계선을 끌어 비교">원본 비교</button><button class="btn" type="button" data-x="orig" aria-pressed="false" title="원본과 보정본을 바로 전환 (스페이스)">원본 보기</button>
         <button class="btn" type="button" data-x="dl" title="글자까지 넣은 지금 사진을 홍보용 이미지로 내려받기">${ic('dl')}내려받기</button>
-        <span class="sto__st" id="sst" role="status"></span><button class="btn" type="button" data-close title="저장하지 않고 닫기(편집 내용은 차량 화면에 남습니다)">닫기</button><button class="btn btn--main" type="button" data-x="save" title="편집 결과를 차량에 저장">저장</button></div></header>
+        <span class="sto__div"></span><button class="btn" type="button" data-close title="닫기(편집 내용은 차량 화면에 남고, 차량을 저장해야 고객 화면에 반영됩니다)">닫기</button></div></header>
     <aside class="sto__list" aria-label="차량 사진"><div class="sto__lh" id="slh"></div><ol class="sto__li" id="sli"></ol></aside>
     <section class="sto__stage" aria-label="사진 편집"><div class="sto__view" id="sv"><div class="sto__frame" id="sf"></div><p class="sto__msg" id="smsg"></p></div><div class="sto__tools" id="stl"></div></section>
     <aside class="sto__side" aria-label="스타일과 보정"><div class="seg sto__tabs" role="tablist">${[['style', '스타일'], ['tone', '보정'], ['text', 'TEXT'], ['info', '사진 정보']].map(([k, l]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`)}</div><div class="sto__panel" id="sp"></div></aside>
+    <footer class="sto__foot"><span class="sto__st" id="sst" role="status"></span><span class="sto__sp"></span>
+      <button class="btn" type="button" data-x="auto" title="사진 유형(외관·실내·휠·디스플레이)마다 맞는 스타일을 적용">자동 편집</button><button class="btn" type="button" data-x="applysel">선택 사진 적용</button><button class="btn" type="button" data-x="applyall">전체 적용</button>
+      <button class="btn" type="button" data-x="grid" title="모든 사진의 편집 결과를 한눈에">결과 보기</button><button class="btn btn--main" type="button" data-x="save" title="편집 결과를 차량에 저장 (Ctrl+S)">저장</button></footer>
+    <div class="stm" id="stm" role="menu" hidden></div>
   </div>`, 'sto-dlg');
   const q = s => $(s, d);
   const ov = document.createElement('div'); ov.className = 'sto__ov';
@@ -82,26 +94,38 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   function redraw() { list(); tools(); panel(); top(); paintSoon(); }
   function top() {
     q('[data-x=undo]').disabled = !hist.length; q('[data-x=redo]').disabled = !fut.length;
-    q('[data-x=cmp]').setAttribute('aria-pressed', cmp); q('[data-x=cmp]').disabled = mode !== 'view';
+    $$('[data-x=cmp]', d).forEach(b => { b.setAttribute('aria-pressed', cmp); b.disabled = mode !== 'view'; });
     q('[data-x=orig]').setAttribute('aria-pressed', orig); q('[data-x=orig]').disabled = mode !== 'view';
-    const s = kit.state(); set(q('#sst'), s.busy ? html`<i class="spin"></i>보정 중 ${Math.min(s.done + 1, s.total)} / ${s.total}` : s.failed ? html`<b class="bad">실패 ${s.failed}장</b> <button class="btn btn--text" type="button" data-x="retry">실패한 사진만 다시 시도</button>` : hist.length ? '모든 사진에 반영됨' : '');
+    const s = kit.state(); set(q('#sst'), s.busy ? html`<i class="spin"></i>보정 중 ${Math.min(s.done + 1, s.total)} / ${s.total}` : s.failed ? html`<b class="bad">실패 ${s.failed}장</b> <button class="btn btn--text" type="button" data-x="retry">실패한 사진만 다시 시도</button>` : hist.length ? '모든 사진에 반영됨 · 저장하면 고객 화면에 반영' : '');
     q('[data-x=save]').disabled = s.busy;
+    const e = cm()?.ed, nm = `‘${styleName(e?.st) || '원본'}’${e?.st && (e.k ?? 100) !== 100 ? ` ${e.k}%` : ''}`, n = S.media.length;
+    const a = q('[data-x=applysel]'); a.textContent = sel.size ? `선택 ${sel.size}장 적용` : '선택 사진 적용'; a.disabled = !sel.size || !e; a.title = sel.size ? `지금 사진의 스타일 ${nm}을 선택한 사진에 적용` : '왼쪽 목록에서 사진을 선택하세요';
+    const b = q('[data-x=applyall]'); b.textContent = `전체 ${n}장 적용`; b.disabled = !n || !e; b.title = `지금 사진의 스타일 ${nm}을 모든 사진에 적용`;
+    q('[data-x=auto]').textContent = sel.size ? `선택 ${sel.size}장 자동 편집` : '자동 편집'; q('[data-x=auto]').disabled = !n;
+    if (gridD?.open) gridDraw();
   }
   function list() {
     const n = S.media.length, has = k => S.media.some(m => m.shot === k || (k === 'left' && m.shot === 'right')), got = KEY.filter(([k]) => has(k));
     const bad = S.media.filter(m => m.ed?.q?.length).length, unchecked = S.media.filter(m => !m.checked).length;
     const score = n ? Math.round(got.length / KEY.length * 60 + (1 - bad / n) * 20 + (1 - unchecked / n) * 20) : 0;
-    set(q('#slh'), html`<div class="sto__done"><b>등록 완성도 ${score}%</b><i><em style="width:${score}%"></em></i></div>
+    set(q('#slh'), html`<details class="sto__done" ${doneOpen ? raw('open') : ''}><summary><b>완성도 ${score}%</b><i><em style="width:${score}%"></em></i></summary>
       <p class="muted">${got.length}/${KEY.length} 핵심 구도${bad ? ` · 품질 확인 ${bad}장` : ''}${unchecked ? ` · 번호판 확인 전 ${unchecked}장` : ''}</p>
-      ${got.length < KEY.length ? html`<p class="sto__miss">${KEY.filter(x => !got.includes(x)).map(([, l]) => html`<span>${l}</span>`)}</p>` : ''}
-      <div class="sto__selb"><label class="chk"><input type="checkbox" data-x="selall" ${sel.size && sel.size === n ? raw('checked') : ''}> ${sel.size ? `${sel.size}장 선택` : '여러 장 선택'}</label>${sel.size ? html`<button class="btn btn--text" type="button" data-x="selnone">해제</button>` : ''}</div>`);
-    set(q('#sli'), html`${S.media.map((m, i) => { const e = m.ed, busy = kit.state().busy && e && !m.local, ty = typeOf(m); return html`<li class="sti ${m.k === cur ? 'is-cur' : ''} ${sel.has(m.k) ? 'is-sel' : ''}" data-id="${m.k}">
+      ${got.length < KEY.length ? html`<p class="sto__miss">${KEY.filter(x => !got.includes(x)).map(([, l]) => html`<span>${l}</span>`)}</p>` : ''}</details>
+      <div class="sto__selb"><label class="chk"><input type="checkbox" data-x="selall" ${sel.size && sel.size === n ? raw('checked') : ''}> ${sel.size ? `${sel.size}장` : '전체 선택'}</label>${sel.size ? html`<button class="btn btn--text" type="button" data-x="selnone">해제</button>` : ''}</div>`);
+    const busyAll = kit.state().busy;
+    set(q('#sli'), html`${S.media.map((m, i) => { const e = m.ed, busy = busyAll && e && !m.local, st = stateOf(m, busy); return html`<li class="sti ${m.k === cur ? 'is-cur' : ''} ${sel.has(m.k) ? 'is-sel' : ''}" data-id="${m.k}" data-st="${e?.st ? `${styleName(e.st)}${(e.k ?? 100) !== 100 ? ` ${e.k}%` : ''}` : e ? '스타일 없음' : '보정 전'}" title="${tipOf(m, i, st)}">
       <label class="sti__pick"><input type="checkbox" data-pick ${sel.has(m.k) ? raw('checked') : ''} aria-label="사진 ${i + 1} 선택"></label>
-      <button type="button" class="sti__img" data-go aria-label="사진 ${i + 1} 편집" aria-current="${m.k === cur}"><img ${src(m)} alt="" draggable="false" loading="lazy"><b>${i ? i + 1 : '대표'}</b></button>
-      <span class="sti__m"><b>${e?.st?.name || (e ? '스타일 없음' : '보정 전')}${e?.st && (e.k ?? 100) !== 100 ? ` ${e.k}%` : ''}</b><small>${photoLabel(m) || `${TYPES[ty.t]}${ty.guess ? '(추정)' : ''}`}</small>
-        <span>${m.devErr ? html`<em class="is-bad" title="${m.devErr}">보정 실패</em>` : busy ? html`<em>보정 중</em>` : ''}${e?.q?.length ? html`<em class="is-warn" title="${e.q.map(k => QUALITY[k][0]).join(', ')}">${QUALITY[e.q[0]][0]}</em>` : ''}${e?.own ? html`<em title="일괄 적용에서 제외">${ic('lock')}개별</em>` : ''}${e?.masks?.length ? html`<em>가림 ${e.masks.length}</em>` : ''}${e?.tx?.length ? html`<em class="is-tx">TEXT ${e.tx.length}</em>` : ''}${isPromo(e) ? html`<em class="is-promo" title="글자나 홍보용 스타일이 들어간 사진">홍보용</em>` : ''}</span></span>
+      <button type="button" class="sti__img" data-go aria-label="사진 ${i + 1} 편집" aria-current="${m.k === cur}"><img ${src(m)} alt="" draggable="false" loading="lazy"><b>${i + 1}</b></button>
+      <span class="sti__ic">${i ? '' : html`<i class="is-cover" title="대표 사진">${ic('star')}</i>`}${st.fail ? html`<i class="is-bad" title="보정 실패">${ic('bad')}</i>` : busy ? html`<i class="spin" title="보정 중"></i>` : st.done ? html`<i class="is-done" title="보정 완료">${ic('check')}</i>` : ''}${e?.q?.length ? html`<i class="is-warn" title="품질 확인">${ic('warn')}</i>` : ''}${e?.tx?.length ? html`<i class="is-tx" title="글자 있음(홍보용)">${ic('tx')}</i>` : ''}${e?.own ? html`<i title="개별 편집(일괄 적용 제외)">${ic('lock')}</i>` : ''}</span>
       <button type="button" class="sti__drag" aria-label="끌어서 순서 변경" title="끌어서 순서 변경">${ic('grip')}</button></li>`; })}`);
-    fill(q('#sli'));
+    q('#sli').classList.toggle('has-sel', sel.size > 0); fill(q('#sli'));
+  }
+  // 사진 목록 아이콘과 마우스를 올렸을 때 보이는 상세
+  function stateOf(m, busy) { const e = m.ed; return { fail: !!m.devErr, done: !busy && !m.devErr && !!e && !!(e.st || Object.keys(e.mn || {}).length || e.crop || e.rot || e.tilt || e.masks?.length || e.tx?.length) }; }
+  function tipOf(m, i, st) {
+    const e = m.ed, ty = typeOf(m);
+    return [i ? `사진 ${i + 1}` : '대표 사진', photoLabel(m) || `${TYPES[ty.t]}${ty.guess ? '(추정)' : ''}`, e?.st ? `${styleName(e.st)}${(e.k ?? 100) !== 100 ? ` ${e.k}%` : ''}` : e ? '스타일 없음' : '보정 전',
+      st.fail ? `보정 실패: ${m.devErr}` : '', e?.q?.length ? `품질: ${e.q.map(k => QUALITY[k][0]).join(', ')}` : '', e?.masks?.length ? `가림 ${e.masks.length}` : '', e?.tx?.length ? `TEXT ${e.tx.length}` : '', isPromo(e) ? '홍보용' : '', e?.own ? '개별 편집' : '', m.checked ? '' : '번호판 확인 전'].filter(Boolean).join(' · ');
   }
   function tools() {
     const m = cm(), e = m?.ed || newEd();
@@ -120,32 +144,40 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   /* ---------- 오른쪽 패널 ---------- */
   const valsBox = t => html`<dl class="sto__vals" aria-label="적용된 보정 수치">${SHOW.map(k => { const v = t[k] || 0, w = Math.min(50, Math.abs(v) / Math.max(Math.abs(TONE[k][1]), TONE[k][2]) * 50); return html`<div class="${v ? '' : 'is-zero'}"><dt>${TONE[k][0]}</dt><dd><i><em class="${v < 0 ? 'is-neg' : ''}" style="width:${w}%"></em></i><b>${sgn(v)}</b></dd></div>`; })}</dl>`;
   const strength = e => html`<label class="sto__sl sto__k"><span>효과 강도 <small>원본에 가깝게 ↔ 스타일 강조</small><output>${e.st ? (e.k ?? 100) : 0}%</output></span><input type="range" min="0" max="100" step="5" value="${e.k ?? 100}" data-k ${e.st ? '' : raw('disabled')} aria-label="효과 강도"></label>`;
+  const curStyle = e => findStyle(styles, e?.st?.id || 'none') || (e?.st ? { ...e.st, builtin: false } : findStyle(styles, 'none'));
+  // 분류별 카드. 지금 사진 유형에 맞는 분류를 먼저, 나머지는 접어 둔다(펼친 상태는 사진을 바꿀 때까지 유지)
+  function groupsOf(m) {
+    const fav = new Set(styles.fav || []), all = allStyles(styles), first = catFor(typeOf(m).t), none = all.filter(s => s.id === 'none');
+    const list = { fav: all.filter(s => fav.has(s.id)), ext: [...none, ...all.filter(s => s.builtin && s.cat === 'ext' && s.id !== 'none')], int: [...none, ...all.filter(s => s.builtin && s.cat === 'int')], special: all.filter(s => s.builtin && s.cat === 'special'), promo: all.filter(s => s.builtin && s.cat === 'promo'), mine: styles.list };
+    const order = ['fav', first, ...['ext', 'int', 'special', 'promo', 'mine'].filter(k => k !== first)];
+    if (!opened) { const cs = curStyle(m.ed); opened = new Set(['fav', first]); if (cs && !cs.builtin) opened.add('mine'); else if (cs && cs.id !== 'none') opened.add(cs.cat); }
+    return order.map(k => [k, list[k]]).filter(([k, l]) => l.length || k === 'mine');
+  }
+  const card = (s, on, rec, fav) => html`<div class="stw ${on ? 'is-on' : ''}"><button type="button" class="stc ${on ? 'is-on' : ''}" data-style="${s.id}" role="option" aria-selected="${on}" title="${s.name}${s.en ? ` (${s.en})` : ''} · ${s.desc || toneText(s.v) || '보정값 없음'}${s.id === defStyle(styles).id ? ' · 전체 기본' : ''}${S.look.style && s.id === vehicleStyle(styles, S.look).id ? ' · 이 차량 기본' : ''}">
+      <span class="stc__img"><canvas data-sp="${s.id}" width="1" height="1"></canvas>${s.thumb ? html`<img src="${s.thumb}" alt="">` : ''}${on ? html`<i class="stc__ok">${ic('check')}</i>` : ''}${rec ? html`<i class="stc__rec">추천</i>` : ''}</span><b>${s.name}</b></button>
+      <button type="button" class="stc__fav ${fav ? 'is-on' : ''}" data-fav="${s.id}" aria-pressed="${fav}" aria-label="${s.name} 즐겨찾기">${ic('star')}</button><button type="button" class="stc__more" data-menu="${s.id}" aria-label="${s.name} 관리" title="스타일 관리">${ic('more')}</button></div>`;
   function panel() {
     $$('[data-tab]', d).forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
     const m = cm(); if (!m) return set(q('#sp'), html`<p class="muted">사진이 없습니다.</p>`);
-    const e = m.ed || newEd({ ao: false }), vs = vehicleStyle(styles, S.look), ps = findStyle(styles, pick) || vs, targets = sel.size ? S.media.filter(x => sel.has(x.k)) : S.media;
+    const e = m.ed || newEd({ ao: false });
     if (tab === 'style') {
-      const fav = new Set(styles.fav || []), rec = recommend(m), ty = typeOf(m);
-      const shown = allStyles(styles).filter(s => sf === 'all' || (sf === 'fav' ? fav.has(s.id) : sf === 'mine' ? !s.builtin : s.builtin && s.cat === sf && s.id !== 'none'));
+      const fav = new Set(styles.fav || []), rec = recommend(m), ty = typeOf(m), cs = curStyle(e), on = duo && duoB ? duoB : cs?.id, bS = duoB && findStyle(styles, duoB);
       set(q('#sp'), html`
-      <label class="f"><span>이 차량의 스타일</span><select id="vstyle"><option value="">전체 기본 따름 (${defStyle(styles).name})</option>${allStyles(styles).map(s => html`<option value="${s.id}" ${findStyle(styles, S.look.style)?.id === s.id ? raw('selected') : ''}>${s.name}</option>`)}</select><small class="hint">새로 올리는 사진에 자동 적용. 실내 사진에는 짝이 되는 실내 스타일을 씁니다.</small></label>
-      <p class="sto__rec"><span>사진 유형 <b>${TYPES[ty.t]}${ty.guess ? '(추정)' : ''}</b> · 추천 <b>${rec.name}</b></span>${e.st?.id === rec.id ? '' : html`<button class="btn btn--text" type="button" data-s="rec">추천 적용</button>`}</p>
-      <div class="seg stf" role="group" aria-label="스타일 분류">${Object.entries(SF).map(([k, l]) => html`<button type="button" data-sf="${k}" aria-pressed="${k === sf}">${l}</button>`)}</div>
-      <div class="stcs" role="listbox" aria-label="스타일">${shown.length ? shown.map(s => html`<div class="stw"><button type="button" class="stc ${s.id === ps.id ? 'is-on' : ''}" data-style="${s.id}" role="option" aria-selected="${s.id === ps.id}">
-        <span class="stc__img"><canvas data-sp="${s.id}" width="1" height="1"></canvas>${s.thumb ? html`<img src="${s.thumb}" alt="" title="대표 이미지">` : ''}</span>
-        <b>${s.name}</b><small>${s.desc || toneText(s.v) || '보정값 없음'}</small>
-        <span class="stc__tags">${s.id === defStyle(styles).id ? html`<i>기본</i>` : ''}${s.id === vs.id && S.look.style ? html`<i class="is-v">이 차량</i>` : ''}${e.st?.id === s.id ? html`<i class="is-cur">적용 중</i>` : ''}${s.cat === 'promo' ? html`<i class="is-p">홍보용</i>` : ''}</span></button>
-        <button type="button" class="stc__fav ${fav.has(s.id) ? 'is-on' : ''}" data-fav="${s.id}" aria-pressed="${fav.has(s.id)}" aria-label="${s.name} 즐겨찾기">${ic('star')}</button></div>`) : html`<p class="muted">${sf === 'fav' ? '별을 눌러 자주 쓰는 스타일을 모아 두세요.' : '아직 만든 스타일이 없습니다. 보정한 뒤 아래 ‘새 스타일로 저장’을 누르세요.'}</p>`}</div>
-      ${ps.cat === 'promo' ? html`<p class="sto__warn">‘${ps.name}’은 홍보용입니다. 실제 차량 상태를 보여 주는 매물 사진에는 Natural 계열을 권장합니다.</p>` : ''}
-      <div class="sto__do"><button class="btn btn--main" type="button" data-s="one">이 사진에 적용</button><button class="btn" type="button" data-s="many">${sel.size ? `선택한 ${sel.size}장에 적용` : `전체 ${S.media.length}장에 적용`}</button><button class="btn" type="button" data-s="recall" title="사진 유형(외관·실내·휠·디스플레이)마다 추천 스타일을 적용">${sel.size ? '선택' : '전체'} 유형별 추천 적용</button></div>
-      <h4>지금 사진 <small>${e.st?.name || '스타일 없음'}${e.ao ? ' + 사진별 자동 밝기' : ''}</small></h4>
-      ${strength(e)}${valsBox(toneOf(e))}
-      <details class="sto__mg"><summary>‘${ps.name}’ 스타일 관리</summary><div class="sto__mgb">
-        ${ps.id !== defStyle(styles).id ? html`<button class="btn" type="button" data-s="def">전체 기본 스타일로 지정</button>` : html`<p class="muted">전체 기본 스타일입니다. 바꿔도 이미 올린 사진은 그대로입니다.</p>`}
-        <button class="btn" type="button" data-s="dup">복제</button>
-        ${ps.builtin ? html`<p class="muted">기본 제공 스타일은 복제해서 고칠 수 있습니다.</p>` : html`<button class="btn" type="button" data-s="rename">이름 변경</button><button class="btn" type="button" data-s="update" title="지금 사진의 스타일(강도 반영)과 수동 조정을 합쳐 이 스타일의 값으로 저장">지금 보정값으로 수정</button><button class="btn" type="button" data-s="thumb">대표 이미지로 지금 사진</button><button class="btn btn--bad" type="button" data-s="del">삭제</button>`}</div></details>
-      <button class="btn sto__new" type="button" data-s="new">지금 보정을 새 스타일로 저장</button>
-      <p class="muted sto__note">스타일은 사진마다 사본으로 기록되어, 스타일을 고치거나 지워도 이미 적용한 사진은 바뀌지 않습니다. 개별 편집 사진은 일괄 적용에서 빠집니다${targets.some(x => x.ed?.own) ? `(지금 ${targets.filter(x => x.ed?.own).length}장)` : ''}.</p>`);
+      <div class="sto__fx">
+        <div class="sto__cur"><b>${styleName(e.st) || '원본'}</b>${cs?.cat === 'promo' ? html`<i class="is-p">홍보용</i>` : ''}<output>${e.st ? (e.k ?? 100) : 0}%</output></div>
+        <p class="sto__desc">${e.st ? cs?.desc || toneText(e.st.v) || '보정값 없음' : '촬영한 그대로입니다. 스타일을 누르면 바로 적용됩니다.'}</p>
+        <input class="sto__kr" type="range" min="0" max="100" step="5" value="${e.k ?? 100}" data-k ${e.st ? '' : raw('disabled')} aria-label="효과 강도">
+        <div class="sto__cmpb"><button class="btn" type="button" data-x="cmp" aria-pressed="${cmp}" title="경계선을 끌어 원본과 비교">원본 비교</button><button class="btn" type="button" data-x="duo" aria-pressed="${duo}" title="지금 스타일(A)과 다른 스타일(B)을 나란히 비교">스타일 비교</button></div>
+        ${duo ? html`<p class="sto__duo">${bS ? html`<span>A <b>${styleName(e.st) || '원본'}</b> ↔ B <b>${bS.name}</b></span><button class="btn btn--main" type="button" data-x="duoapply">B 적용</button>` : html`<span>비교할 스타일(B)을 누르세요. 적용되지 않습니다.</span>`}</p>` : ''}
+      </div>
+      <p class="sto__rec"><label>유형 <select data-ty aria-label="사진 유형">${ty.set ? '' : html`<option value="">${TYPES[ty.t]}${ty.guess ? '(추정)' : ''}</option>`}${Object.entries(TYPES).map(([k, l]) => html`<option value="${k}" ${ty.set && ty.t === k ? raw('selected') : ''}>${l}</option>`)}</select></label><span>추천 <b>${rec.name}</b></span></p>
+      <div class="stg" role="listbox" aria-label="스타일">${groupsOf(m).map(([k, l]) => html`<details class="stg__g" data-cat="${k}" ${opened.has(k) ? raw('open') : ''}><summary>${GROUPS[k]} <small>${l.length}</small></summary>
+        ${l.length ? html`<div class="stcs">${l.map(s => card(s, s.id === on, s.id === rec.id, fav.has(s.id)))}</div>` : html`<p class="muted">보정한 뒤 아래 ‘지금 보정을 새 스타일로 저장’을 누르면 여기에 모입니다.</p>`}</details>`)}</div>
+      ${cs?.cat === 'promo' ? html`<p class="sto__warn">‘${cs.name}’은 홍보용입니다. 실제 차량 상태를 보여 주는 매물 사진에는 자연스러운 계열을 권장합니다.</p>` : ''}
+      <button class="btn sto__new" type="button" data-s="new">＋ 지금 보정을 새 스타일로 저장</button>
+      <details class="sto__mg"><summary>새 사진 자동 적용</summary>
+        <label class="f"><span>이 차량의 스타일</span><select id="vstyle"><option value="">전체 기본 따름 (${defStyle(styles).name})</option>${allStyles(styles).map(s => html`<option value="${s.id}" ${findStyle(styles, S.look.style)?.id === s.id ? raw('selected') : ''}>${s.name}</option>`)}</select><small class="hint">새로 올리는 사진에 자동 적용. 실내 사진에는 짝이 되는 실내 스타일을 씁니다. 전체 기본·즐겨찾기·이름 변경·복제·삭제는 스타일의 ⋯ 메뉴(또는 오른쪽 클릭)에서 합니다.</small></label></details>
+      <p class="muted sto__note">스타일은 사진마다 사본으로 기록되어, 스타일을 고치거나 지워도 이미 적용한 사진은 바뀌지 않습니다. 모든 보정은 원본에서 다시 만들고, 차량을 저장하기 전에는 고객 화면이 바뀌지 않습니다.</p>`);
       return minis();
     }
     if (tab === 'tone') {
@@ -155,11 +187,11 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
         <label class="chk"><input type="checkbox" data-v="ao" ${e.ao ? raw('checked') : ''}> 사진별 자동 보정 (밝기·대비만, 색은 그대로)</label>
         <div class="seg" role="group" aria-label="사진 종류"><button type="button" data-scene="ext" aria-pressed="${e.scene !== 'int'}">외관·야외</button><button type="button" data-scene="int" aria-pressed="${e.scene === 'int'}">실내</button></div>
         <small class="hint">${e.sceneSet ? '직접 고른 종류입니다' : '사진의 구도와 밝기로 자동 구분했습니다'}. 실내는 그림자를 더 밝게 맞춥니다.</small>
-        ${strength(e)}
+        ${strength(e)}${valsBox(toneOf(e))}
         <h4>기본 보정 <small>스타일과 자동 보정 위에 더해집니다</small></h4>${BASIC.map(row)}
         <details ${DETAIL.some(k => e.mn?.[k]) ? raw('open') : ''}><summary>세부 조정</summary>${DETAIL.map(row)}</details>
         <p class="muted">채도·색온도는 실제 차량 색이 달라 보이지 않도록 ±30까지만 바꿀 수 있습니다. 노이즈 감소는 잔물결만 펴고 흠집 같은 윤곽은 남깁니다.</p>
-        <div class="sto__do">${sel.size > 1 || (sel.size === 1 && !sel.has(m.k)) ? html`<button class="btn" type="button" data-v="copy">이 보정을 선택한 ${[...sel].filter(k => k !== m.k).length}장에 복사</button>` : ''}<button class="btn" type="button" data-v="mnreset">수동 조정 초기화</button><button class="btn btn--bad" type="button" data-v="restore">원본 복원</button></div>
+        <div class="sto__do"><button class="btn" type="button" data-v="copy" title="스타일·강도·자동 보정·수동 조정을 복사 (Ctrl+C). 글자·자르기·가리기는 빼고 복사합니다">보정값 복사</button><button class="btn" type="button" data-v="paste" ${clip ? '' : raw('disabled')} title="선택한 사진(없으면 지금 사진)에 붙여넣기 (Ctrl+V)">${sel.size ? `선택 ${sel.size}장에 붙여넣기` : '붙여넣기'}</button><button class="btn" type="button" data-v="mnreset">수동 조정 초기화</button><button class="btn btn--bad" type="button" data-v="restore">원본 복원</button></div>
         <label class="chk sto__own"><input type="checkbox" data-v="own" ${e.own ? raw('checked') : ''}> 개별 편집 유지 (전체·선택 적용에서 제외)</label>`);
     }
     if (tab === 'text') return textPanel(m, e);
@@ -174,7 +206,17 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   // 스타일 카드: 지금 사진에 각 스타일을 적용한 모습
   function minis() {
     if (!mini) return; const m = cm();
-    $$('canvas[data-sp]', d).forEach(c => { const s = findStyle(styles, c.dataset.sp); if (!s) return; c.width = mini.width; c.height = mini.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mini, 0, 0); if (s.id === 'none') return; const im = x.getImageData(0, 0, c.width, c.height); applyTone(im.data, c.width, c.height, addTone(s.v, s.auto !== false ? m?.ed?.au : null)); x.putImageData(im, 0, 0); });
+    $$('canvas[data-sp]', d).forEach(c => {
+      const s = findStyle(styles, c.dataset.sp); if (!s) return;
+      const au = s.auto !== false ? m?.ed?.au : null, ck = `${miniKey}|${s.id}|${JSON.stringify(s.v)}|${JSON.stringify(au || null)}`;
+      let t = mc.get(ck);
+      if (!t) {
+        t = document.createElement('canvas'); t.width = mini.width; t.height = mini.height; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(mini, 0, 0);
+        if (s.id !== 'none') { const im = x.getImageData(0, 0, t.width, t.height); applyTone(im.data, t.width, t.height, addTone(s.v, au)); x.putImageData(im, 0, 0); }
+        mc.set(ck, t); if (mc.size > 160) mc.delete(mc.keys().next().value);
+      }
+      c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0);
+    });
     $$('canvas[data-tp]', d).forEach(c => { const t = findTpl(tpls, c.dataset.tp); if (!t) return; c.width = mini.width; c.height = mini.height; const x = c.getContext('2d'); x.drawImage(mini, 0, 0); drawLayers(x, full(t.layers), c.width, c.height, vars()); });
   }
 
@@ -240,26 +282,31 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
     const m = cm(), my = ++tok, f = q('#sf'); if (!m) { set(f, html`<p class="muted">사진이 없습니다</p>`); return; }
     let p; try { const had = !!m.ed?.au; await kit.ensure(m); p = await kit.preview(m); if (!had && my === tok) { panel(); list(); } } catch (e) { console.error(e); if (my === tok) q('#smsg').textContent = '사진을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'; return; }
     if (my !== tok || !d.open) return;
-    const b = q('#sv').getBoundingClientRect(), ed = m.ed, full = mode !== 'view', [sw, sh] = dims(p.img), [GW, GH] = rotDims(sw, sh, ed.rot || 0), c = (!full && ed.crop) || { x: 0, y: 0, w: 1, h: 1 };
+    const b = q('#sv').getBoundingClientRect(), ed0 = m.ed, full = mode !== 'view', [sw, sh] = dims(p.img), [GW, GH] = rotDims(sw, sh, ed0.rot || 0), c = (!full && ed0.crop) || { x: 0, y: 0, w: 1, h: 1 };
+    const hs = !full && !orig && !cmp && (hov || (duo && duoB)) ? findStyle(styles, hov || duoB) : null, ed = hs ? styled(ed0, hs) : ed0, two = duo && hs && !full && !orig && !cmp, fast = !!(hov || live);
     geo = { GW, GH };
-    const W = c.w * GW, H = c.h * GH, z = Math.min((b.width - 24) / W, (b.height - 24) / H), fw = Math.max(60, W * z), fh = Math.max(45, H * z), max = Math.min(1600, Math.ceil(Math.max(fw, fh) * (devicePixelRatio || 1)));
+    const W = c.w * GW, H = c.h * GH, z = Math.min((b.width - 24) / W, (b.height - 24) / H), fw = Math.max(60, W * z), fh = Math.max(45, H * z), max = Math.min(fast ? 900 : 1600, Math.ceil(Math.max(fw, fh) * (devicePixelRatio || 1)));
     // 글자만 바뀌었으면 사진은 다시 만들지 않는다
-    const key = JSON.stringify([m.k, m.orig, p.base, orig ? 'o' : toneOf(ed), ed.rot, ed.tilt, ed.crop, orig ? 0 : ed.masks, full, max, cmp, Math.round(fw), Math.round(fh)]);
+    const key = JSON.stringify([m.k, m.orig, p.base, orig ? 'o' : toneOf(ed), ed.rot, ed.tilt, ed.crop, orig ? 0 : ed.masks, full, max, cmp, two && toneOf(ed0), Math.round(fw), Math.round(fh)]);
     if (!base || base.key !== key) {
       const pic = orig ? render(p.img, { ...ed, masks: [] }, { max, noCrop: full, plain: true, noMask: true }) : render(p.img, ed, { max, noCrop: full }); pic.className = 'sto__pic';
       const tc = document.createElement('canvas'); tc.className = 'sto__txt'; tc.width = pic.width; tc.height = pic.height;
-      const o = cmp && !full && !orig ? render(p.img, { ...ed, masks: [] }, { max, plain: true, noMask: true }) : null; if (o) o.className = 'sto__org';
+      const o = cmp && !full && !orig ? render(p.img, { ...ed, masks: [] }, { max, plain: true, noMask: true }) : two ? render(p.img, ed0, { max }) : null; if (o) o.className = 'sto__org';
       base = { key, pic, tc, o };
       try { sub = subjectOf(p.img, ed); } catch { sub = null; }
     }
     fsz = { w: fw, h: fh }; f.style.width = fw + 'px'; f.style.height = fh + 'px';
     const kids = [base.pic, base.tc];
-    if (base.o) kids.push(base.o, Object.assign(document.createElement('div'), { className: 'sto__split', innerHTML: '<span>원본</span><span>보정</span>' }));
+    const lab = t => String(html`<span>${t}</span>`);
+    if (base.o) kids.push(base.o, Object.assign(document.createElement('div'), { className: 'sto__split', innerHTML: two ? lab(`A ${styleName(ed0.st) || '원본'}`) + lab(`B ${hs.name}`) : lab('원본') + lab('보정') }));
     if (full) kids.push(ov); else kids.push(tov);
     if (orig) kids.push(Object.assign(document.createElement('span'), { className: 'sto__tag', textContent: '원본' }));
+    else if (hs && !two) kids.push(Object.assign(document.createElement('span'), { className: 'sto__tag is-pv', textContent: `미리보기: ${hs.name}` }));
     f.replaceChildren(...kids); if (base.o) splitAt(split); if (full) overlay(); drawText();
     q('#smsg').textContent = p.base === 'screen' ? '원본이 없어 화면용 사진에서 보정합니다' : '';
-    mini = render(p.img, { ...ed, st: null, ao: false, mn: {}, tx: [] }, { max: 260, plain: true }); if (tab === 'style' || tab === 'text') minis();
+    // 카드용 작은 사진은 사진·회전·자르기가 바뀔 때만 다시 만든다
+    const mk = JSON.stringify([m.k, m.orig, p.base, ed0.rot, ed0.tilt, ed0.crop, ed0.masks]);
+    if (mk !== miniKey || !mini) { miniKey = mk; mini = render(p.img, { ...ed0, st: null, ao: false, mn: {}, tx: [] }, { max: 220, plain: true }); if (tab === 'style' || tab === 'text') minis(); }
   }
   function splitAt(x) { split = Math.max(0, Math.min(100, x)); const o = q('.sto__org'), s = q('.sto__split'); if (o) o.style.clipPath = `inset(0 ${100 - split}% 0 0)`; if (s) s.style.left = split + '%'; }
   // 글자: 사진 위 캔버스에 그리고, TEXT 탭에서는 선택 상자와 조절 핸들을 겹친다
@@ -341,35 +388,64 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   tov.addEventListener('dblclick', e => { if (e.target.closest('.stx')) q('#stxt')?.focus(); });
 
   /* ---------- 조작 ---------- */
-  const go = k => { if (!byK(k) || k === cur) return; settle('보정'); cur = k; tsel.clear(); base = null; if (mode !== 'view') setMode('view'); else redraw(); };
+  const go = k => { if (!byK(k) || k === cur) return; settle('보정'); cur = k; tsel.clear(); base = null; opened = null; hov = ''; duoB = ''; if (mode !== 'view') setMode('view'); else redraw(); };
   const move = n => { const i = S.media.findIndex(m => m.k === cur), x = S.media[i + n]; if (x) go(x.k); };
   function setMode(m2) { mode = m2; cr = null; drag = null; if (m2 !== 'view') { cmp = false; orig = false; } redraw(); }
   const one = () => [cm()].filter(Boolean);
-  const many = () => { const l = sel.size ? S.media.filter(m => sel.has(m.k)) : S.media; return [l.filter(m => !m.ed?.own), l.filter(m => m.ed?.own).length]; };
-  // 여러 장에 적용하기 전에 결과를 썸네일로 보여 준다(앞 8장). plan: 사진별 스타일
-  async function preview(plan, title, note) {
-    const l = [...plan.keys()].map(byK).filter(Boolean), dm = modal(html`<div class="modal__in"><h2>${title}</h2><p>${note}</p>
-      <ul class="sto-bp">${l.slice(0, 8).map(m => html`<li><span class="sto-bp__i"><img ${src(m)} alt=""><canvas data-bp="${m.k}" width="1" height="1"></canvas></span><small>${plan.get(m.k).name}</small></li>`)}</ul>${l.length > 8 ? html`<p class="muted">외 ${l.length - 8}장</p>` : ''}
+  const targets = () => sel.size ? S.media.filter(m => sel.has(m.k)) : S.media;
+  // 여러 장에 적용하기 전에 결과를 썸네일로 보여 준다(앞 8장). plan: 사진별 { s 스타일, k 강도 }. 개별 편집 사진은 덮어쓸지 묻는다
+  async function preview(plan, title, note, own = 0) {
+    const l = [...plan.keys()].map(byK).filter(Boolean), nm = p => `${p.s.name}${p.k !== 100 ? ` ${p.k}%` : ''}`, dm = modal(html`<div class="modal__in"><h2>${title}</h2><p>${note}</p>
+      <ul class="sto-bp">${l.slice(0, 8).map(m => html`<li><span class="sto-bp__i"><img ${src(m)} alt=""><canvas data-bp="${m.k}" width="1" height="1"></canvas></span><small>${nm(plan.get(m.k))}${m.ed?.own ? ' · 개별 편집' : ''}</small></li>`)}</ul>${l.length > 8 ? html`<p class="muted">외 ${l.length - 8}장</p>` : ''}
+      ${own ? html`<label class="chk sto-bp__own"><input type="checkbox" data-over> 개별 편집한 사진 ${own}장도 덮어쓰기 <small class="muted">(체크하지 않으면 그대로 둡니다)</small></label>` : ''}
       <div class="modal__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" data-ok>적용</button></div></div>`, 'modal--sm sto-bpd');
     fill(dm);
-    (async () => { for (const m of l.slice(0, 8)) { try { await kit.ensure(m); const p = await kit.preview(m), ed = withStyle(edCopy(m.ed), plan.get(m.k), ''), c = render(p.img, { ...ed, tx: [] }, { max: 260 }), t = $(`canvas[data-bp="${m.k}"]`, dm); if (!t || !dm.open) return; t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c, 0, 0); t.classList.add('is-on'); } catch (e) { console.error(e); } } })();
-    return new Promise(r => { let ok = false; $('[data-ok]', dm).onclick = () => { ok = true; dm.close(); }; dm.addEventListener('close', () => r(ok)); });
+    (async () => { for (const m of l.slice(0, 8)) { try { await kit.ensure(m); const p = await kit.preview(m), pl = plan.get(m.k), ed = withStyle(edCopy(m.ed), pl.s, '', pl.k), c = render(p.img, { ...ed, tx: [] }, { max: 260 }), t = $(`canvas[data-bp="${m.k}"]`, dm); if (!t || !dm.open) return; t.width = c.width; t.height = c.height; t.getContext('2d').drawImage(c, 0, 0); t.classList.add('is-on'); } catch (e) { console.error(e); } } })();
+    return new Promise(r => { let ok = false; $('[data-ok]', dm).onclick = () => { ok = true; dm.close(); }; dm.addEventListener('close', () => r(ok ? { over: !!$('[data-over]', dm)?.checked } : null)); });
   }
-  async function applyStyle(s, list, skipped = 0) {
-    if (!s) return;
-    if (list.length > 1 && !await preview(new Map(list.map(m => [m.k, s])), '스타일 적용', `‘${s.name}’ 스타일을 사진 ${list.length}장에 적용할까요? 각 사진의 원본에서 다시 만들고 사진별 밝기 차이는 자동으로 맞춥니다.${skipped ? ` 개별 편집 사진 ${skipped}장은 제외합니다.` : ''}`)) return;
-    const n = change(list, ed => { withStyle(ed, s, list.length > 1 ? '일괄' : ''); }, `${s.name} 적용`);
-    toast(n ? `${n}장에 ‘${s.name}’ 스타일을 적용합니다` : '이미 같은 스타일이 적용되어 있습니다');
+  async function batch(list, plan, title, note, label) {
+    if (!list.length) return;
+    const own = list.filter(m => m.ed?.own).length, r = await preview(plan, title, note, own); if (!r) return;
+    const l = r.over ? list : list.filter(m => !m.ed?.own); if (!l.length) return toast('개별 편집 사진만 있어 바꾸지 않았습니다');
+    const n = change(l, (ed, m) => { const p = plan.get(m.k); withStyle(ed, p.s, label, p.k); if (r.over) ed.own = false; }, label);
+    toast(n ? `${n}장에 적용합니다. 원본에서 다시 만듭니다` : '이미 같은 스타일이 적용되어 있습니다');
   }
-  // 사진 유형별 추천 스타일을 한 번에
-  async function applyRec() {
-    const [l, skip] = many(); if (!l.length) return toast('개별 편집 사진은 일괄 적용에서 제외됩니다', 'bad');
-    for (const m of l) await kit.ensure(m).catch(() => {});
-    const plan = new Map(l.map(m => [m.k, recommend(m)])), cnt = {}; for (const m of l) { const t = TYPES[typeOf(m).t], s = plan.get(m.k).name; cnt[`${t} → ${s}`] = (cnt[`${t} → ${s}`] || 0) + 1; }
-    if (!await preview(plan, '유형별 추천 적용', `${Object.entries(cnt).map(([k, n]) => `${k} ${n}장`).join(', ')}.${skip ? ` 개별 편집 사진 ${skip}장은 제외합니다.` : ''}`)) return;
-    const n = change(l, (ed, m) => { withStyle(ed, plan.get(m.k), '유형별 추천'); }, '유형별 추천 적용');
-    toast(n ? `${n}장에 유형별 추천 스타일을 적용합니다` : '이미 추천 스타일이 적용되어 있습니다');
+  // 하단 '선택 사진 적용'·'전체 적용': 지금 사진의 스타일과 강도를 그대로
+  function applyCur(all) {
+    const m = cm(); if (!m) return; const s = curStyle(m.ed), k = m.ed?.st ? m.ed.k ?? 100 : 100, l = (all ? S.media : S.media.filter(x => sel.has(x.k))).filter(x => x !== m);
+    if (!l.length) return toast(all ? '다른 사진이 없습니다' : '왼쪽 목록에서 적용할 사진을 선택하세요');
+    return batch(l, new Map(l.map(x => [x.k, { s, k }])), `‘${s.name}’${k !== 100 ? ` ${k}%` : ''} ${all ? '전체' : '선택'} 적용`, `사진 ${l.length}장에 지금 사진과 같은 스타일을 적용합니다. 각 사진의 원본에서 다시 만들고, 사진별 밝기 차이는 자동으로 맞춥니다. 글자·자르기·가리기는 그대로 둡니다.`, all ? '전체 적용' : '선택 적용');
   }
+  // 하단 '자동 편집': 사진 유형별 스타일(외관·실내는 이 차량 기본 스타일과 그 실내 짝)
+  async function applyAuto() {
+    const l = targets(); if (!l.length) return; const b = q('[data-x=auto]'); b.disabled = true; b.textContent = '사진 분석 중';
+    try { for (const m of l) await kit.ensure(m).catch(() => {}); } finally { top(); }
+    const vs = vehicleStyle(styles, S.look), plan = new Map(l.map(m => [m.k, { s: autoPick(m, vs), k: 100 }])), cnt = {};
+    for (const m of l) { const t = `${TYPES[typeOf(m).t]} → ${plan.get(m.k).s.name}`; cnt[t] = (cnt[t] || 0) + 1; }
+    return batch(l, plan, `${sel.size ? '선택' : '전체'} 자동 편집`, `${Object.entries(cnt).map(([k, n]) => `${k} ${n}장`).join(', ')}. 유형이 틀린 사진은 스타일 탭의 ‘유형’에서 바로잡을 수 있습니다.`, '자동 편집');
+  }
+  // 스타일 카드를 누르면 지금 사진에 바로 적용(다른 스타일을 누르면 바꿔 끼움). 스타일 비교 중에는 B로만 고른다
+  function pickStyle(id) {
+    const s = findStyle(styles, id), m = cm(); if (!s || !m) return;
+    clearTimeout(hT); hov = '';
+    if (duo) { duoB = s.id === curStyle(m.ed)?.id ? '' : s.id; return redraw(); }
+    if (change([m], ed => { withStyle(ed, s, '', s.k ?? 100); }, `${s.name} 적용`) === 0) paintSoon();
+  }
+  // 스타일 관리 메뉴(⋯ 또는 오른쪽 클릭)
+  function openMenu(id, x, y) {
+    const s = findStyle(styles, id), mn = q('#stm'); if (!s) return;
+    const fav = (styles.fav || []).includes(s.id), isDef = s.id === defStyle(styles).id, isVeh = S.look.style && findStyle(styles, S.look.style)?.id === s.id;
+    set(mn, html`<p class="stm__h"><b>${s.name}</b>${s.en ? html`<small>${s.en}</small>` : ''}</p>
+      <button type="button" role="menuitem" data-s="fav" data-id="${s.id}">${fav ? '즐겨찾기 해제' : '즐겨찾기'}</button>
+      ${isDef ? html`<p class="stm__n">전체 기본 스타일</p>` : html`<button type="button" role="menuitem" data-s="def" data-id="${s.id}">전체 기본 스타일로 지정</button>`}
+      <button type="button" role="menuitem" data-s="${isVeh ? 'unveh' : 'veh'}" data-id="${s.id}">${isVeh ? '이 차량 기본 지정 해제' : '이 차량 기본 스타일로'}</button>
+      <button type="button" role="menuitem" data-s="dup" data-id="${s.id}">복제</button>
+      ${s.builtin ? html`<p class="stm__n">기본 제공 스타일은 복제해서 고칩니다</p>` : html`<button type="button" role="menuitem" data-s="rename" data-id="${s.id}">이름 변경</button><button type="button" role="menuitem" data-s="update" data-id="${s.id}" title="지금 사진의 스타일(강도 반영)과 수동 조정을 합쳐 이 스타일의 값으로 저장">지금 보정값으로 수정</button><button type="button" role="menuitem" data-s="thumb" data-id="${s.id}">대표 이미지로 지금 사진</button><button type="button" role="menuitem" class="is-bad" data-s="del" data-id="${s.id}">삭제</button>`}`);
+    mn.hidden = false; const r = mn.getBoundingClientRect();
+    mn.style.left = `${Math.max(8, Math.min(x, innerWidth - r.width - 8))}px`; mn.style.top = `${Math.max(8, Math.min(y, innerHeight - r.height - 8))}px`;
+    $('button', mn)?.focus();
+  }
+  const closeMenu = () => { const mn = q('#stm'); if (mn && !mn.hidden) { mn.hidden = true; return true; } return false; };
   const ask = (title, text, def = '') => new Promise(r => {
     const m = modal(html`<form class="modal__in" method="dialog"><h2>${title}</h2><label class="f"><span>${text}</span><input name="v" maxlength="24" required value="${def}"></label><div class="modal__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">확인</button></div></form>`, 'modal--sm');
     let v = null; $('form', m).onsubmit = e => { e.preventDefault(); v = e.target.v.value.trim(); m.close(); }; m.addEventListener('close', () => r(v || null)); setTimeout(() => $('input', m).select());
@@ -379,18 +455,17 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   async function storeT(msg) { try { await saveTpls(tpls); toast(msg, 'good'); } catch (e) { console.error(e); toast(api.errText(e), 'bad'); tpls = await loadTpls(true); } redraw(); }
   // 스타일로 저장할 값: 강도를 반영한 스타일 값 + 수동 조정
   const baked = e => addTone(Object.fromEntries(Object.entries(e?.st?.v || {}).map(([k, v]) => [k, v * (e.k ?? 100) / 100])), e?.mn);
-  async function styleAct(k) {
-    const m = cm(), ps = findStyle(styles, pick) || vehicleStyle(styles, S.look);
-    if (k === 'one') return applyStyle(ps, one());
-    if (k === 'many') { const [l, skip] = many(); return applyStyle(ps, l, skip); }
-    if (k === 'rec') return m && applyStyle(recommend(m), one());
-    if (k === 'recall') return applyRec();
+  async function styleAct(k, id) {
+    const m = cm(), ps = findStyle(styles, id) || curStyle(m?.ed);
+    if (k === 'fav') { const f = new Set(styles.fav || []); f.has(ps.id) ? f.delete(ps.id) : f.add(ps.id); styles.fav = [...f]; return store(f.has(ps.id) ? `‘${ps.name}’ 즐겨찾기에 넣었습니다` : `‘${ps.name}’ 즐겨찾기에서 뺐습니다`); }
+    if (k === 'veh') return vehicleStyleChange(ps.id);
+    if (k === 'unveh') return vehicleStyleChange('');
     if (k === 'def') { styles.def = ps.id; return store(`전체 기본 스타일을 ‘${ps.name}’(으)로 바꿨습니다. 이미 올린 사진은 바뀌지 않습니다.`); }
-    if (k === 'dup') { const n = await ask('스타일 복제', '새 스타일 이름', `${ps.name} 복사`); if (!n) return; const s = { id: 'u' + uid(8), name: n, v: addTone(ps.v), auto: ps.id !== 'none' && ps.auto !== false, cat: ps.cat || 'ext', thumb: ps.thumb || '', at: Date.now() }; styles.list.push(s); pick = s.id; return store('스타일을 복제했습니다'); }
+    if (k === 'dup') { const n = await ask('스타일 복제', '새 스타일 이름', `${ps.name} 복사`); if (!n) return; const s = { id: 'u' + uid(8), name: n, v: addTone(ps.v), auto: ps.id !== 'none' && ps.auto !== false, cat: ps.cat || 'ext', thumb: ps.thumb || '', at: Date.now() }; styles.list.push(s); opened?.add('mine'); return store('스타일을 복제했습니다. 내 스타일에서 고칠 수 있습니다.'); }
     if (k === 'new') {
       if (!m) return; const n = await ask('새 스타일 저장', '스타일 이름', ''); if (!n) return;
       const s = { id: 'u' + uid(8), name: n, v: baked(m.ed), auto: !!m.ed?.ao, cat: m.ed?.scene === 'int' ? 'int' : 'ext', thumb: await thumbOf(m).catch(() => ''), at: Date.now() };
-      styles.list.push(s); pick = s.id;
+      styles.list.push(s); opened?.add('mine');
       // 지금 사진은 새 스타일을 쓰는 것으로 기록한다(보이는 모습은 같다)
       const ed = kit.edit(m); ed.st = snap(s); ed.mn = {}; ed.k = 100; logEd(ed, `${n} 스타일로 저장`);
       return store(`‘${n}’ 스타일을 저장했습니다. 다른 사진에도 적용할 수 있습니다.`);
@@ -401,14 +476,14 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
     if (k === 'thumb' && m) { ps.thumb = await thumbOf(m).catch(() => ''); return store('대표 이미지를 바꿨습니다'); }
     if (k === 'del') {
       if (!await confirmBox('스타일 삭제', `‘${ps.name}’ 스타일을 삭제할까요? 이 스타일을 적용한 사진은 그대로 유지됩니다.`, '삭제', true)) return;
-      styles.list = styles.list.filter(s => s !== ps); styles.fav = (styles.fav || []).filter(i => i !== ps.id); if (styles.def === ps.id) styles.def = 'natural'; if (S.look.style === ps.id) { S.look.style = ''; mark(); } pick = '';
+      styles.list = styles.list.filter(s => s !== ps); styles.fav = (styles.fav || []).filter(i => i !== ps.id); if (styles.def === ps.id) styles.def = 'natural'; if (S.look.style === ps.id) { S.look.style = ''; mark(); }
       return store('스타일을 삭제했습니다');
     }
   }
   // 차량 스타일을 바꾸면 기존 사진에 적용할지 묻는다(묻지 않고 소급하지 않는다)
   async function vehicleStyleChange(v) {
     S.look.style = v; mark(); const s = vehicleStyle(styles, S.look), [l, skip] = [S.media.filter(m => !m.ed?.own), S.media.filter(m => m.ed?.own).length];
-    pick = s.id; redraw(); if (!l.length) return toast(`새로 올리는 사진에 ‘${s.name}’ 스타일을 적용합니다`);
+    redraw(); if (!l.length) return toast(`새로 올리는 사진에 ‘${s.name}’ 스타일을 적용합니다`);
     const m = modal(html`<div class="modal__in"><h2>이 차량 스타일: ${s.name}</h2><p>새로 올리는 사진에 적용됩니다. 이미 올린 사진 ${l.length}장에도 적용할까요?${skip ? ` 개별 편집 사진 ${skip}장은 제외합니다.` : ''}</p><div class="modal__btns"><button class="btn" type="button" data-close>새 사진부터</button><button class="btn btn--main" type="button" data-ok>기존 사진에도 적용</button></div></div>`, 'modal--sm');
     $('[data-ok]', m).onclick = () => { m.close(); change(l, ed => { withStyle(ed, s, '차량 스타일'); }, `${s.name} 적용`); };
   }
@@ -418,9 +493,18 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
     if (k === 'ao') return change([m], ed => { ed.ao = el.checked; }, '자동 보정');
     if (k === 'own') return change([m], ed => { ed.own = el.checked; }, '개별 편집');
     if (k === 'mnreset') return change([m], ed => { ed.mn = {}; logEd(ed, '수동 조정 초기화'); }, '수동 조정 초기화');
-    if (k === 'copy') { const src0 = m.ed, l = S.media.filter(x => sel.has(x.k) && x !== m); return change(l, ed => { ed.st = src0.st && { ...src0.st }; ed.k = src0.k ?? 100; ed.ao = src0.ao; ed.mn = { ...src0.mn }; logEd(ed, '다른 사진의 보정 복사'); }, '보정 복사') && toast(`${l.length}장에 같은 보정을 적용합니다`); }
+    if (k === 'copy') return copyTone();
+    if (k === 'paste') return pasteTone();
     if (k === 'checked') { m.checked = el.checked; mark(); return list(); }
     if (k === 'restore') return confirmBox('원본 복원', '스타일·보정·회전·자르기·글자를 모두 지우고 원본 그대로 되돌립니다. 번호판 가리기는 그대로 둡니다.', '원본 복원').then(ok => ok && change([m], ed => { const keep = { masks: ed.masks, au: ed.au, scene: ed.scene, sceneSet: ed.sceneSet, q: ed.q, sm: ed.sm, base: ed.base, log: ed.log }; Object.assign(ed, newEd({ ao: false }), keep); logEd(ed, '원본 복원'); }, '원본 복원'));
+  }
+  // 보정값 복사·붙여넣기: 스타일·강도·자동 보정·수동 조정만(글자·자르기·회전·가리기는 사진마다 다르므로 뺀다)
+  function copyTone() { const e = cm()?.ed; if (!e) return; clip = { st: e.st && { ...e.st }, k: e.k ?? 100, ao: !!e.ao, mn: { ...(e.mn || {}) } }; toast(`보정값을 복사했습니다(${styleName(e.st) || '원본'}). 글자·자르기·가리기는 복사하지 않습니다`); if (tab === 'tone') panel(); }
+  function pasteTone() {
+    if (!clip) return toast('먼저 보정값을 복사하세요 (Ctrl+C)');
+    const l = sel.size ? S.media.filter(x => sel.has(x.k)) : one();
+    const n = change(l, ed => { ed.st = clip.st && { ...clip.st }; ed.k = clip.k; ed.ao = clip.ao; ed.mn = { ...clip.mn }; logEd(ed, '보정값 붙여넣기'); }, '보정값 붙여넣기');
+    toast(n ? `${n}장에 보정값을 붙여 넣었습니다` : '이미 같은 보정입니다');
   }
   async function toolAct(k) {
     const m = cm(); if (!m) return;
@@ -491,23 +575,31 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   }
 
   /* ---------- 이벤트 ---------- */
+  const doSave = async () => { settle('보정'); closeMenu(); const b = q('[data-x=save]'); if (b.disabled) return; b.disabled = true; b.textContent = '보정 마무리 중'; await kit.idle(); gridD?.close(); d.close(); return save?.(); };
   d.addEventListener('click', async e => {
     const t = e.target, c = s => t.closest(s);
+    if (!c('#stm') && !c('[data-menu]')) closeMenu();
     const x = c('[data-x]')?.dataset.x;
     if (x === 'undo') return step(hist, fut, true);
     if (x === 'redo') return step(fut, hist, false);
-    if (x === 'cmp') { cmp = !cmp; orig = false; return redraw(); }
+    if (x === 'cmp') { cmp = !cmp; orig = false; if (cmp) duo = false; return redraw(); }
+    if (x === 'duo') { duo = !duo; duoB = ''; if (duo) cmp = false; return redraw(); }
+    if (x === 'duoapply') { const b = duoB; duo = false; duoB = ''; return pickStyle(b); }
+    if (x === 'auto') return applyAuto();
+    if (x === 'applysel') return applyCur(false);
+    if (x === 'applyall') return applyCur(true);
+    if (x === 'grid') return openGrid();
     if (x === 'orig') { orig = !orig; cmp = false; return redraw(); }
     if (x === 'dl') return download();
     if (x === 'retry') return kit.retryFailed();
     if (x === 'selnone') { sel.clear(); return redraw(); }
-    if (x === 'save') { settle('보정'); const b = q('[data-x=save]'); b.disabled = true; b.textContent = '보정 마무리 중'; await kit.idle(); d.close(); return save?.(); }
+    if (x === 'save') return doSave();
     if (c('[data-tab]')) { settle('보정'); tab = c('[data-tab]').dataset.tab; panel(); return drawText(); }
     if (c('[data-go]')) return go(c('[data-id]').dataset.id);
-    if (c('[data-sf]')) { sf = c('[data-sf]').dataset.sf; return panel(); }
-    if (c('[data-fav]')) { const id = c('[data-fav]').dataset.fav, f = new Set(styles.fav || []); f.has(id) ? f.delete(id) : f.add(id); styles.fav = [...f]; return store(f.has(id) ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 뺐습니다'); }
-    if (c('[data-style]')) { pick = c('[data-style]').dataset.style; return panel(); }
-    if (c('[data-s]')) return styleAct(c('[data-s]').dataset.s);
+    if (c('[data-fav]')) return styleAct('fav', c('[data-fav]').dataset.fav);
+    if (c('[data-menu]')) { const b = c('[data-menu]'), r = b.getBoundingClientRect(); if (!q('#stm').hidden && q('#stm').dataset.for === b.dataset.menu) return closeMenu(); q('#stm').dataset.for = b.dataset.menu; return openMenu(b.dataset.menu, r.right - 200, r.bottom + 4); }
+    if (c('[data-style]')) return pickStyle(c('[data-style]').dataset.style);
+    if (c('[data-s]')) { const b = c('[data-s]'); closeMenu(); return styleAct(b.dataset.s, b.dataset.id); }
     if (c('button[data-v]')) return toneAct(c('button[data-v]').dataset.v);
     if (c('[data-scene]')) { const v = c('[data-scene]').dataset.scene; return change(one(), ed => { ed.scene = v; ed.sceneSet = true; ed.au = null; logEd(ed, v === 'int' ? '실내 사진으로 보정' : '외관 사진으로 보정'); }, '사진 종류'); }
     if (c('[data-t]')) return toolAct(c('[data-t]').dataset.t);
@@ -534,6 +626,7 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   d.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'vstyle') return vehicleStyleChange(t.value);
+    if ('ty' in t.dataset) { const v = t.value; if (!v) return; return change(one(), ed => { ed.ty = v; const sc = ['int', 'func', 'display'].includes(v) ? 'int' : 'ext'; if (ed.scene !== sc) { ed.scene = sc; ed.sceneSet = true; ed.au = null; } logEd(ed, `사진 유형: ${TYPES[v]}`); }, '사진 유형'); }
     if ('pick' in t.dataset) { const k = t.closest('[data-id]').dataset.id; t.checked ? sel.add(k) : sel.delete(k); return redraw(); }
     if (t.dataset.x === 'selall') { if (t.checked) S.media.forEach(m => sel.add(m.k)); else sel.clear(); return redraw(); }
     if (t.dataset.x === 'guide') { guide = t.checked; panel(); return drawText(); }
@@ -546,7 +639,7 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
     const t = e.target, m = cm(); if (!m) return;
     if (t.dataset.tone) { const k = t.dataset.tone, v = +t.value; slide(m, ed => { ed.mn = { ...ed.mn, [k]: v }; if (!v) delete ed.mn[k]; }); t.previousElementSibling.querySelector('output').textContent = sgn(v); }
     if ('tilt' in t.dataset) { const v = +t.value; slide(m, ed => { ed.tilt = v; }); t.nextElementSibling.textContent = `${sgn(v)}°`; }
-    if ('k' in t.dataset) { const v = +t.value; slide(m, ed => { ed.k = v; }); $$('.sto__k output', d).forEach(o => { o.textContent = `${v}%`; }); const vb = q('.sto__vals'); if (vb) vb.outerHTML = String(valsBox(toneOf(m.ed))); }
+    if ('k' in t.dataset) { const v = +t.value; slide(m, ed => { ed.k = v; }); $$('.sto__k output, .sto__cur output', d).forEach(o => { o.textContent = `${v}%`; }); const vb = q('.sto__vals'); if (vb) vb.outerHTML = String(valsBox(toneOf(m.ed))); }
     if (t.dataset.lp && !(t.type === 'checkbox' || t.tagName === 'SELECT')) {
       if (t.type === 'number' && t.value === '') return;
       const k = t.dataset.lp, v = lpVal(k, t); setL(z => { z[k] = v; if (k === 'text' && z.kind === 'text' && usesVars(v)) z.kind = 'var'; });
@@ -558,10 +651,18 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
     if (!cmp || mode !== 'view') return; const f = q('#sf'), R = f.getBoundingClientRect(), at2 = v => splitAt((v.clientX - R.left) / R.width * 100);
     at2(e); f.setPointerCapture(e.pointerId); const mv = v => at2(v), up = () => { f.removeEventListener('pointermove', mv); f.removeEventListener('pointerup', up); }; f.addEventListener('pointermove', mv); f.addEventListener('pointerup', up);
   });
-  d.addEventListener('keydown', e => {
+  // 단축키는 편집 화면 어디서든(다른 창이 위에 떠 있으면 그 창이 먼저)
+  const onKey = e => {
+    if (!d.open || (e.target.closest?.('dialog') && !d.contains(e.target)) || document.querySelector('dialog.modal[open]:not(.sto-dlg)')) return;
     const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox', mod = e.ctrlKey || e.metaKey;
     if (mod && !typing && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? step(fut, hist, false) : step(hist, fut, true); }
     if (mod && !typing && e.key.toLowerCase() === 'y') { e.preventDefault(); return step(fut, hist, false); }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); return doSave(); }
+    if (mod && !typing && !e.shiftKey && !e.altKey && !(tab === 'text' && tsel.size) && !String(getSelection?.() || '')) {
+      if (e.key.toLowerCase() === 'c') { e.preventDefault(); return copyTone(); }
+      if (e.key.toLowerCase() === 'v') { e.preventDefault(); return pasteTone(); }
+    }
+    if (e.key === 'Escape' && closeMenu()) { e.preventDefault(); return; }
     if (typing || e.target.type === 'range') return;
     // TEXT 탭에서 글자를 골랐으면 화살표로 옮기고 Delete로 지운다
     if (tab === 'text' && tsel.size && mode === 'view') {
@@ -574,16 +675,62 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
     if (e.key === ' ' && mode === 'view' && !e.target.closest('button')) { e.preventDefault(); orig = !orig; cmp = false; return redraw(); }
     if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { if (e.target.closest('.sti__drag')) return; e.preventDefault(); move(1); }
     if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { if (e.target.closest('.sti__drag')) return; e.preventDefault(); move(-1); }
-  });
+  };
+  document.addEventListener('keydown', onKey);
   let nT = 0;
-  d.addEventListener('cancel', e => { if (mode !== 'view') { e.preventDefault(); setMode('view'); } else if (tab === 'text' && tsel.size) { e.preventDefault(); tsel.clear(); panel(); drawText(); } });
-  sortable(q('#sli'), '.sti', '.sti__drag', ks => { const before = S.media.map(m => m.k).join(); S.media = ks.map(byK).filter(Boolean); if (ks.join() !== before) mark(); redraw(); });
+  d.addEventListener('cancel', e => { if (!q('#stm').hidden) { e.preventDefault(); closeMenu(); } else if (duo) { e.preventDefault(); duo = false; duoB = ''; redraw(); } else if (mode !== 'view') { e.preventDefault(); setMode('view'); } else if (tab === 'text' && tsel.size) { e.preventDefault(); tsel.clear(); panel(); drawText(); } });
+  d.addEventListener('pointerover', e => {
+    const c = e.target.closest?.('[data-style]'); if (!c || e.pointerType === 'touch' || mode !== 'view' || orig || cmp) return;
+    const id = c.dataset.style; clearTimeout(hT); if (hov === id) return; hT = setTimeout(() => { hov = id; paintSoon(); }, 60);
+  });
+  d.addEventListener('pointerout', e => {
+    const c = e.target.closest?.('[data-style]'); if (!c || c.contains(e.relatedTarget)) return;
+    clearTimeout(hT); hT = setTimeout(() => { if (hov) { hov = ''; paintSoon(); } }, 80);
+  });
+  d.addEventListener('contextmenu', e => { const c = e.target.closest('[data-style]'); if (!c || !e.target.closest('.sto__panel')) return; e.preventDefault(); q('#stm').dataset.for = c.dataset.style; openMenu(c.dataset.style, e.clientX, e.clientY); });
+  // 접고 펼친 상태 기억(완성도·스타일 분류)
+  d.addEventListener('toggle', e => { const t = e.target; if (t.classList?.contains('sto__done')) doneOpen = t.open; if (t.dataset?.cat && opened) { t.open ? opened.add(t.dataset.cat) : opened.delete(t.dataset.cat); if (t.open) minis(); } }, true);
+  q('#sp').addEventListener('scroll', () => closeMenu());
+  sortable(q('#sli'), '.sti', '.sti__drag', ks => { const before = S.media.map(m => m.k).join(); S.media = ks.map(byK).filter(Boolean); if (ks.join() !== before) mark(); redraw(); }, '.sti__img');
   const onResize = () => paintSoon(); addEventListener('resize', onResize);
-  d.addEventListener('close', () => { settle('보정'); removeEventListener('resize', onResize); tok++; onClose?.(); });
+  d.addEventListener('close', () => { clearTimeout(hT); gridD?.close(); settle('보정'); removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey); tok++; onClose?.(); });
 
   // 차량 정보가 바뀌어 글자가 옛 값인 사진은 열 때 다시 만든다
   if (kit.syncText()) toast('바뀐 차량 정보를 글자에 반영합니다');
-  Promise.all([loadStyles(), loadTpls().catch(() => tpls)]).then(([s, t]) => { styles = s; tpls = t; pick = vehicleStyle(styles, S.look).id; redraw(); }).catch(() => redraw());
+  Promise.all([loadStyles(), loadTpls().catch(() => tpls)]).then(([s, t]) => { styles = s; tpls = t; redraw(); }).catch(() => redraw());
   redraw();
   return { refresh: () => { if (d.open) { list(); top(); } } };
+
+  /* ---------- 편집 결과 한눈에 보기 ---------- */
+  // 모든 사진을 격자로: 진행률, 문제 사진 고르기, 마우스를 올리면 원본, 누르면 그 사진 편집
+  function openGrid() {
+    if (gridD?.open) return;
+    gridD = modal(html`<div class="modal__in sto-gr"><div class="sto-gr__h"><h2>편집 결과</h2><span class="sto-gr__st" id="ggs"></span><span class="sto__sp"></span>
+      <button class="btn" type="button" data-gx="bad">문제 사진만 선택</button><button class="btn" type="button" data-gx="none">선택 해제</button><button class="btn" type="button" data-close>닫기</button></div>
+      <ul class="sto-gr__l" id="ggl"></ul><p class="muted">마우스를 올리면 원본을 보여 줍니다. 사진을 누르면 그 사진을 편집합니다. 고른 사진은 하단 ‘선택 사진 적용’·‘자동 편집’의 대상이 됩니다.</p></div>`, 'sto-grd');
+    gridD.addEventListener('click', e => {
+      const g = e.target.closest('[data-gx]')?.dataset.gx;
+      if (g === 'bad') { sel.clear(); S.media.filter(m => m.devErr || m.ed?.q?.length).forEach(m => sel.add(m.k)); redraw(); return gridDraw(); }
+      if (g === 'none') { sel.clear(); redraw(); return gridDraw(); }
+      if (g === 'retry') return kit.retryFailed();
+      const it = e.target.closest('[data-gk]'); if (it && !e.target.closest('label')) { gridD.close(); go(it.dataset.gk); }
+    });
+    gridD.addEventListener('change', e => { const k = e.target.closest('[data-gk]')?.dataset.gk; if (!k) return; e.target.checked ? sel.add(k) : sel.delete(k); redraw(); });
+    gridD.addEventListener('pointerover', async e => {
+      const it = e.target.closest('[data-gk]'); if (!it || it.dataset.o) return; it.dataset.o = '1'; const m = byK(it.dataset.gk); if (!m) return;
+      try { const p = await kit.preview(m), c = render(p.img, { ...(m.ed || newEd()), masks: [], tx: [] }, { max: 300, plain: true, noMask: true }); c.className = 'sto-gr__o'; $('.sto-gr__i', it)?.append(c); } catch (err) { console.error(err); }
+    });
+    gridD.addEventListener('close', () => { gridD = null; });
+    gridDraw();
+  }
+  function gridDraw() {
+    if (!gridD?.open) return; const s = kit.state(), busyAll = s.busy;
+    set($('#ggs', gridD), html`${s.busy ? html`<i class="spin"></i>보정 중 ${Math.min(s.done + 1, s.total)} / ${s.total} <i class="sto-gr__bar"><em style="width:${s.total ? Math.round(s.done / s.total * 100) : 0}%"></em></i>` : `${S.media.length}장`}${s.failed ? html` · <b class="bad">실패 ${s.failed}장</b> <button class="btn btn--text" type="button" data-gx="retry">실패한 사진만 다시 시도</button>` : ''}${sel.size ? ` · ${sel.size}장 선택` : ''}`);
+    const l = $('#ggl', gridD), keep = new Map($$('[data-gk]', l).map(li => [li.dataset.gk + '|' + li.dataset.id, $('.sto-gr__o', li)]));
+    set(l, html`${S.media.map((m, i) => { const e = m.ed, busy = busyAll && e && !m.local, st = stateOf(m, busy); return html`<li class="${m.k === cur ? 'is-cur' : ''} ${sel.has(m.k) ? 'is-sel' : ''} ${st.fail || e?.q?.length ? 'is-bad' : ''}" data-gk="${m.k}" data-id="${m.id}" title="${tipOf(m, i, st)}">
+      <span class="sto-gr__i"><img ${src(m)} alt=""><b>${i + 1}</b></span><label class="chk"><input type="checkbox" ${sel.has(m.k) ? raw('checked') : ''} aria-label="사진 ${i + 1} 선택"><span>${styleName(e?.st) || (e ? '원본' : '보정 전')}${e?.st && (e.k ?? 100) !== 100 ? ` ${e.k}%` : ''}</span></label>
+      <span class="sti__ic">${st.fail ? html`<i class="is-bad" title="보정 실패">${ic('bad')}</i>` : busy ? html`<i class="spin"></i>` : st.done ? html`<i class="is-done">${ic('check')}</i>` : ''}${e?.q?.length ? html`<i class="is-warn" title="${e.q.map(k => QUALITY[k][0]).join(', ')}">${ic('warn')}</i>` : ''}${e?.tx?.length ? html`<i class="is-tx">${ic('tx')}</i>` : ''}</span></li>`; })}`);
+    $$('[data-gk]', l).forEach(li => { const o = keep.get(li.dataset.gk + '|' + li.dataset.id); if (o) { li.dataset.o = '1'; $('.sto-gr__i', li).append(o); } });
+    fill(l);
+  }
 }

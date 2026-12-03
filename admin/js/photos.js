@@ -174,7 +174,7 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title, var
     const vis = S.media.map((m, i) => [m, i]).filter(([m]) => inFilter(m));
     set(el('#photos'), S.media.length || S.pending.length ? html`${vis.map(([m, i]) => item(m, i))}${S.pending.map(pend)}${S.media.length && !vis.length ? html`<p class="muted">이 분류에 사진이 없습니다.</p>` : ''}`
       : html`<div class="pempty"><b>이 순서로 올리면 빠릅니다</b><ol>${MAIN.map(g => html`<li>${SHOT_GROUPS[g]} <small>${of(g).slice(0, 3).map(k => SHOTS[k].label).join(' · ')}</small></li>`)}<li class="is-cond">차량 상태 <small>흠집 · 휠 손상 · 실내 사용 흔적</small></li></ol>
-        <p class="muted">올린 사진에는 ‘${styleName || 'Natural'}’ 보정이 자동 적용됩니다. 흠집을 지우거나 차량 색을 바꾸는 보정은 하지 않으며 원본은 따로 보관합니다.</p></div>`);
+        <p class="muted">올린 사진에는 ‘${styleName || '자연스러운'}’ 보정이 자동 적용됩니다. 흠집을 지우거나 차량 색을 바꾸는 보정은 하지 않으며 원본은 따로 보관합니다.</p></div>`);
     fill(el('#photos'));
   }
   // 초점을 잃지 않도록 다시 그린 뒤 같은 사진의 같은 조작 요소로 되돌린다
