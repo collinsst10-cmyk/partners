@@ -37,7 +37,7 @@ export function openStudio({ vid, S, kit, vars = () => ({}), title, at, tool, ma
   let maskKind = 'mosaic', aspect = 'free', cr = null, live = null, geo = { GW: 1, GH: 1 }, drag = null, mini = null, base = null, sub = null, fsz = { w: 1, h: 1 }, guide = true;
   const sel = new Set(), tsel = new Set(), hist = [], fut = [], U = new Map();
   const d = modal(html`<div class="sto" id="sto">
-    <header class="sto__top"><div class="sto__t"><b>PHOTO STUDIO</b><span>${title}</span></div>
+    <header class="sto__top"><div class="sto__t"><b>사진 편집기</b><span>${title}</span></div>
       <div class="sto__acts"><button class="btn btn--icon" type="button" data-x="undo" aria-label="실행 취소" title="실행 취소 (Ctrl+Z)">${ic('undo')}</button><button class="btn btn--icon" type="button" data-x="redo" aria-label="다시 실행" title="다시 실행 (Ctrl+Y)">${ic('redo')}</button>
         <span class="sto__div"></span>
         <button class="btn" type="button" data-x="cmp" aria-pressed="false" title="원본과 보정 결과를 경계선을 끌어 비교">원본 비교</button><button class="btn" type="button" data-x="orig" aria-pressed="false" title="원본과 보정본을 바로 전환 (스페이스)">원본 보기</button>

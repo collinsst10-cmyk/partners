@@ -64,7 +64,7 @@ await fire('#model', 'Model Y'); await fire('#trim', 'Long Range AWD'); for (con
 await A.click('#t-photo'); await wait(300);
 
 console.log('\n[메뉴와 신규 사진 자동 적용]');
-ck('차량 관리 메뉴에 PHOTO STUDIO', await A.$$eval('#side a', a => a.some(x => /PHOTO STUDIO/.test(x.textContent) && /vehicles\/studio/.test(x.getAttribute('href')))));
+ck('사이드바 첫 단에 사진 편집 메뉴', await A.$$eval('#side nav > a.side__g', a => a.some(x => /사진 편집/.test(x.textContent) && /vehicles\/studio/.test(x.getAttribute('href')))));
 ck('빈 사진 영역에 자동 적용 안내', /‘Natural’ 보정이 자동 적용/.test(await txt('#photos')));
 await (await A.$('#files')).uploadFile(...files.slice(0, 4)); await ready(4);
 ck('올린 사진에 기본 스타일 적용 안내', /4장을 추가하고 Natural 스타일을 적용/.test(await txt('#prog')), await txt('#prog'));

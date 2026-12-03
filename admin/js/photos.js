@@ -112,7 +112,7 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title, var
     el('#pcount').textContent = filter ? `${filter === 'none' ? '기타·미분류' : SHOT_GROUPS[filter]} ${S.media.filter(inFilter).length}장 / 전체 ${n}장` : `사진 ${n}장`;
     set(el('#ptools'), html`${n ? html`<button class="btn" type="button" id="chkall" ${S.media.every(m => m.checked) ? raw('hidden') : ''}>번호판·얼굴 모두 확인함</button>
       <button class="btn" type="button" id="psort" ${left || n < 3 ? raw('disabled') : ''} title="${left ? '모든 사진을 분류하면 사용할 수 있습니다' : '대표, 외관, 실내, 주요 기능, 수납, 휠, 차량 상태 순서'}">권장 순서로 정렬</button>
-      <button class="btn btn--studio" type="button" data-studio>PHOTO STUDIO</button>${S.media.some(m => m.devErr) ? html`<button class="btn" type="button" data-devretry>보정 실패 다시 시도</button>` : ''}` : ''}`);
+      <button class="btn btn--studio" type="button" data-studio>사진 편집기 열기</button>${S.media.some(m => m.devErr) ? html`<button class="btn" type="button" data-devretry>보정 실패 다시 시도</button>` : ''}` : ''}`);
   }
   function selbar() {
     for (const i of [...sel]) if (!byId(i)) sel.delete(i);
@@ -129,7 +129,7 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title, var
     if (!n) return ['사진을 올려 주세요. 전면 45도 사진부터 올리면 대표 사진이 됩니다.', 'add', '사진 추가'];
     if (S.adding) return ['사진을 준비하고 있습니다. 끝나면 정리를 시작하세요.', '', ''];
     if (left) return [`분류하지 않은 사진 ${left}장이 있습니다. 분류하면 고객 화면에서 찾기 쉬워집니다.`, 'f:none', '미분류 보기'];
-    if (unchecked) return [`번호판·얼굴 확인이 남은 사진 ${unchecked}장. 공개 전에 필요합니다.`, 'studio', 'PHOTO STUDIO에서 가리기'];
+    if (unchecked) return [`번호판·얼굴 확인이 남은 사진 ${unchecked}장. 공개 전에 필요합니다.`, 'studio', '사진 편집기에서 가리기'];
     if (f45 && S.media[0] !== f45) return ['전면 45도 사진을 대표로 지정하면 목록에서 더 눈에 띕니다.', 'f45', '전면 45도를 대표로'];
     if (!flawN.length) return ['흠집·손상 사진과 설명을 공개하면 신뢰가 높아집니다.', 'flw', '차량 상태 보기'];
     if (flawN.some(m => !String(m.note || '').trim())) return ['차량 상태 사진에 설명을 적어 주세요. 고객에게 그대로 표시됩니다.', 'f:cond', '차량 상태 사진 보기'];
@@ -163,7 +163,7 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title, var
         ${i === 0 ? html`<b class="ph-i__cover">대표</b>` : html`<b class="ph-i__no">${i + 1}</b>`}${m.actual ? '' : html`<b class="ph-i__ex">예시</b>`}
         <label class="ph-i__pick" title="선택"><input type="checkbox" data-pick ${sel.has(m.id) ? raw('checked') : ''} aria-label="사진 ${i + 1} 선택"></label>
         <div class="ph-i__acts"><button type="button" class="ph-i__drag" data-pa="drag" aria-label="끌어서 순서 변경. 방향키로도 옮길 수 있습니다" title="끌어서 순서 변경">${icon('grip')}</button>
-          ${i ? html`<button type="button" data-pa="cover" aria-label="대표 사진으로 지정" title="대표 사진으로 지정">${icon('star')}</button>` : ''}<button type="button" data-pa="edit" aria-label="편집 (PHOTO STUDIO)" title="편집">${icon('edit')}</button><button type="button" data-pa="rotate" aria-label="오른쪽으로 회전" title="회전">${icon('rot')}</button><button type="button" data-pa="del" aria-label="삭제" title="삭제">${icon('del')}</button></div>
+          ${i ? html`<button type="button" data-pa="cover" aria-label="대표 사진으로 지정" title="대표 사진으로 지정">${icon('star')}</button>` : ''}<button type="button" data-pa="edit" aria-label="사진 편집기로 편집" title="사진 편집">${icon('edit')}</button><button type="button" data-pa="rotate" aria-label="오른쪽으로 회전" title="회전">${icon('rot')}</button><button type="button" data-pa="del" aria-label="삭제" title="삭제">${icon('del')}</button></div>
         <div class="ph-i__up">${up(m)}</div></div>
       <figcaption>${cls(m, 'data-mk="class"')}${isFlaw(m) ? html`<input data-mn value="${m.note || ''}" maxlength="200" placeholder="설명 (고객에게 표시)" aria-label="흠집 설명">` : ''}
         <label class="chk"><input type="checkbox" data-mk="checked" ${m.checked ? raw('checked') : ''}> 번호판·얼굴 확인함</label></figcaption></figure>`;

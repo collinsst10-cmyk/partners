@@ -64,7 +64,7 @@ async function route() {
   const r = resolve(h);
   const my = ++seq, page = $('#page'); if (!page) return;
   markSide(r);
-  $('#mgroup').textContent = r.group === 'HOME' ? '' : r.group; $('#mtitle').textContent = r.label;
+  $('#mgroup').textContent = r.group === 'HOME' || r.group === r.label ? '' : r.group; $('#mtitle').textContent = r.label;
   // 특정 차량이나 고객을 보던 중이면 그 목록의 예시로 보낸다
   const dh = /^#\/vehicles\/[a-z0-9]{12}$/.test(h) ? '#/vehicles' : h.replace(/\?(id|new)=.*/, '');
   $$('[data-demolink]').forEach(a => { a.href = `?demo=1${dh}`; });

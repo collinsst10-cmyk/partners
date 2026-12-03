@@ -1,4 +1,4 @@
-// 차량 관리 > PHOTO STUDIO: 차량을 골라 사진 편집 화면을 열고, 저장한 스타일과 TEXT 템플릿을 관리한다.
+// 사진 편집(PHOTO STUDIO) 메뉴: 차량을 골라 사진 편집 화면을 열고, 저장한 스타일과 TEXT 템플릿을 관리한다.
 // 사진 편집은 차량 등록·수정 화면의 사진 단계에서 열리므로 사진 관리가 한곳에만 있다.
 import { html, set, toast, uid, raw, clone } from '../../js/core/util.js';
 import { fullName, STATUS } from '../../js/core/model.js';
@@ -27,7 +27,7 @@ export default async function (box) {
           <button type="button" class="stc__fav ${fav.has(s.id) ? 'is-on' : ''}" data-a="fav" aria-pressed="${fav.has(s.id)}" aria-label="${s.name} 즐겨찾기">${star}</button>
           <span class="stc__b">${s.id === def.id ? '' : html`<button class="btn btn--text" type="button" data-a="def">기본으로</button>`}<button class="btn btn--text" type="button" data-a="dup">복제</button>${s.builtin ? '' : html`<button class="btn btn--text" type="button" data-a="ren">이름</button><button class="btn btn--text btn--bad" type="button" data-a="del">삭제</button>`}</span></div>`;
     const all = allStyles(styles);
-    set(box, html`${head('PHOTO STUDIO', '차량을 고르면 사진 편집 화면이 열립니다. 새로 올리는 사진에는 기본 스타일이 자동으로 적용되고, 원본은 따로 보관됩니다.', html`<a class="btn btn--main" href="#/vehicles/new">신규 차량 등록</a>`)}
+    set(box, html`${head('사진 편집', '차량 사진의 밝기·색 보정, 번호판 가리기, 홍보 글자 넣기를 하는 편집 프로그램(PHOTO STUDIO)입니다. 아래에서 차량을 고르면 편집 화면이 열립니다. 새로 올리는 사진에는 기본 스타일이 자동으로 적용되고, 원본은 따로 보관됩니다.', html`<a class="btn btn--main" href="#/vehicles/new">신규 차량 등록</a>`)}
       <div class="stu">
       ${sec('차량 선택', cars.length ? html`<ul class="stu__v">${cars.map(v => html`<li><a href="#/vehicles/${v.id}?studio=1"><span class="stu__img">${v.cover ? html`<img data-path="${mediaPath(v.id, v.cover.mid, 's')}" alt="">` : html`<i>사진 없음</i>`}</span>
           <b>${fullName(v) || '이름 없는 차량'}</b><small>${v.stockNo || ''} · ${STATUS[v.status] || ''} · 사진 ${v.photoCount || 0}장${v.photoCount && !v.photosChecked ? ' · 번호판 확인 필요' : ''}</small></a></li>`)}</ul>`
