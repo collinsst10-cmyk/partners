@@ -43,10 +43,11 @@ let tab = ios ? 'iphone' : 'android', box = null, open = false;
 // 스마트폰에서만 안내한다(PC는 안내하지 않음)
 export const phone = ios || android;
 
+// 다른 브라우저로 넘길 때 ins=1을 붙여, 열린 쪽에서 설치 방법을 바로 펼친다
 function openOutside() {
-  const u = location.href;
+  const x = new URL(location.href); x.searchParams.set('ins', '1'); const u = x.href;
   if (/KAKAOTALK/.test(ua)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(u);
-  else if (android) location.href = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`;
+  else if (android) location.href = `intent://${x.host}${x.pathname}${x.search}#Intent;scheme=https;package=com.android.chrome;end`;
   else if (ios) location.href = u.replace(/^https:/, 'googlechromes:');
 }
 async function copy(btn) {
@@ -99,6 +100,9 @@ export function showInstall(expand = false) {
 // 처음 몇 초는 화면을 보게 두고 띄운다
 // 설치 방법(단계)은 펼친 채로 보여 준다. ✕로 끈다
 export function autoInstall() {
+  // 카카오톡 등에서 'Chrome으로 열기'로 넘어온 경우: 예전에 닫았어도 바로 펼친다
+  const q = new URLSearchParams(location.search);
+  if (q.get('ins') === '1') { q.delete('ins'); history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); if (!standalone()) return setTimeout(() => showInstall(true), 600); }
   if (standalone() || off() || window.parent !== window) return;
   setTimeout(() => showInstall(true), 1500);
 }
