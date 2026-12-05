@@ -115,6 +115,8 @@ watchRig();
 (async () => {
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });
   const start = boot('home');
+  // 로딩 화면이 떠 있는 동안 매물조회에서 쓸 나머지 자료도 함께 받아 둔다(바로 눌러도 기다리지 않게)
+  if (configured) for (const f of [api.getFeatured, api.getInterest, api.getCost]) f().catch(() => {});
   const [cars, banners] = !configured ? [[], []] : await Promise.all([safe(api.getListed(), []), safe(api.getBanners(), [])]);
   const { home, dealer } = await start;
   CARS = cars;
@@ -123,8 +125,6 @@ watchRig();
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();
   hideSplash();
-  // 매물조회에서 쓸 나머지 자료를 미리 받아 둔다(바로 눌러도 기다리지 않게)
-  if (configured) setTimeout(() => { for (const f of [api.getFeatured, api.getInterest, api.getCost]) f().catch(() => {}); }, 300);
 })();
 /* 로딩 화면: 버전과 진행 막대를 약 3초 보여 준 뒤 걷어 낸다(세션당 한 번) */
 function hideSplash() {
