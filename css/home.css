@@ -37,12 +37,19 @@
 .hero__floor i:first-child{left:-1%}
 .hero__floor i:last-child{right:-1%}
 .hero__act{position:relative;z-index:2;padding:0 20px clamp(12px,2.6svh,26px)}
-.hero__models{display:flex;justify-content:center;align-items:center;gap:0;max-width:620px;margin:0 auto 10px;font:400 11px/1 var(--en);letter-spacing:.14em;color:#d5dae4}
-.hero__models a{display:grid;place-items:center;min-height:44px;padding:0 clamp(5px,1.7vw,9px);white-space:nowrap;transition:color .2s}
-.hero__models a+a{position:relative}
-.hero__models a+a::before{content:"";position:absolute;left:-1px;width:2px;height:2px;border-radius:50%;background:var(--muted)}
-.hero__models a:hover{color:#fff}
-.hero__models::before,.hero__models::after{content:"";flex:0 1 40px;height:1px;background:rgba(196,202,212,.4)}
+.hero__models{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:0 auto 12px}
+/* S·3·X·Y: 모델을 누르면 그 모델의 판매 차량으로 바로 간다 */
+.hero__models a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:84px;padding:10px 4px 9px;border:1px solid rgba(196,202,212,.32);border-radius:16px;background:linear-gradient(rgba(37,52,81,.42),rgba(5,7,13,.6));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);white-space:nowrap;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s}
+.hero__models a:hover,.hero__models a:focus-visible{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 22px rgba(150,175,235,.22)}
+.hero__models a:active{transform:scale(.97)}
+.hero__models .hm__g{font:700 34px/1 "Antonio",var(--en);color:var(--text);letter-spacing:0}
+.hero__models .hm__n{font:400 10px/1.2 var(--en);letter-spacing:.16em;margin-right:-.16em;color:#d5dae4}
+.hero__models small{display:block;font:400 12px/1.2 var(--sans);color:var(--muted)}
+.hero__models small:empty{display:none}
+.hero__models.has-price small:empty{display:block}
+.hero__models.has-price small:empty::before{content:"\a0"}
+.hero__models a.is-none{opacity:.55}
+.hero__models a:hover small{color:var(--text)}
 .hero__cta{display:flex;align-items:center;justify-content:center;gap:8px}
 .cta{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;flex:1 1 auto;max-width:360px;min-height:54px;padding:0 16px;border:1.5px solid rgba(196,202,212,.72);border-radius:18px;background:linear-gradient(rgba(37,52,81,.5),rgba(5,7,13,.72));font-size:17px;font-weight:600;white-space:nowrap;box-shadow:0 0 22px rgba(150,175,235,.16),inset 0 0 18px rgba(150,175,235,.1);transition:border-color .2s,background .2s,box-shadow .2s}
 .cta::before,.cta::after{content:"";position:absolute;left:16%;right:16%;height:1.5px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.9}
@@ -58,13 +65,6 @@
 .hero__stock b{font-weight:600;color:var(--text)}
 .hero__stock i{display:inline-block;vertical-align:middle;margin:-2px 8px 0 0;width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(0,201,139,.5);animation:live 2.4s ease-out infinite}
 @keyframes live{0%{box-shadow:0 0 0 0 rgba(0,201,139,.5)}70%,100%{box-shadow:0 0 0 8px rgba(0,201,139,0)}}
-.hero__models a small{display:block;margin-top:4px;font:400 11px/1 var(--sans);letter-spacing:0;color:var(--muted)}
-.hero__models.has-price a{grid-template-rows:auto auto;align-content:center;min-height:48px}
-.hero__models.has-price a+a::before{top:15px}
-.hero__models small:empty{display:none}
-.hero__models.has-price small:empty{display:block}
-.hero__models.has-price small:empty::before{content:"\a0"}
-.hero__models a:hover small{color:var(--text)}
 /* 판매 목록 끝: 찾는 차가 없을 때 희망 차량 등록 */
 .wantcard{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:220px;padding:28px 24px;border:1px dashed rgba(196,202,212,.4);border-radius:6px;background:linear-gradient(160deg,rgba(37,52,81,.45),rgba(11,18,36,.6));transition:border-color .2s,background .2s}
 .wantcard b{font-size:20px;font-weight:600;letter-spacing:-.02em}
@@ -151,9 +151,6 @@
 }
 @media(max-width:359px){.cta{font-size:16px;padding:0 12px;gap:8px}.cta2{font-size:15px;padding:0 4px}}
 @media(min-width:641px){
-  .hero__models{font-size:13px;letter-spacing:.2em;margin-bottom:16px}
-  .hero__models a{padding:0 18px}
-  .hero__models::before,.hero__models::after{flex:0 0 60px}
   .hero__cta{gap:40px}
   .cta{flex:0 0 auto;min-width:340px;min-height:62px;border-radius:24px;font-size:19px}
   .cta2{font-size:18px}

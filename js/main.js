@@ -10,7 +10,8 @@ import { track, trackWish } from './core/track.js';
 import { startScenes } from './core/scenes.js';
 import { watchRig } from './core/fit.js';
 
-const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'], HOME_MAX = 6;
+// HOME은 S·3·X·Y 순서(테슬라 판매 모델 4종)
+const MODELS = ['Model S', 'Model 3', 'Model X', 'Model Y'], HOME_MAX = 6;
 const won = n => Math.round(n).toLocaleString('ko-KR');
 let CARS = [], failed = false;
 const DEFAULTS = { model: 'all', sort: 'pick' };
@@ -44,9 +45,10 @@ function renderHeroStock() {
   if (live.length) set(box, html`<i aria-hidden="true"></i>지금 판매 중 <b>${live.length}대</b>${from ? html` · ${num(from)}만원부터` : ''}`);
   $$('#heroModels a').forEach(a => {
     const cars = live.filter(c => c.model === a.dataset.hm), p = minPrice(cars);
-    // 줄 맞춤을 위해 매물이 없는 모델에도 빈 줄을 둔다
+    // 매물이 없는 모델도 자리는 두고 흐리게 보인다
     const s = a.querySelector('small') || a.appendChild(document.createElement('small'));
-    s.lang = 'ko'; s.textContent = !cars.length ? '' : p ? `${num(p)}만~` : `${cars.length}대`;
+    s.lang = 'ko'; s.textContent = !live.length ? '' : !cars.length ? '매물 없음' : p ? `${num(p)}만~` : `${cars.length}대`;
+    a.classList.toggle('is-none', !!live.length && !cars.length);
     if (cars.length) a.setAttribute('aria-label', `${a.dataset.hm} ${cars.length}대${p ? `, ${num(p)}만원부터` : ''}`); else a.removeAttribute('aria-label');
   });
   $('#heroModels').classList.toggle('has-price', live.length > 0);
@@ -125,7 +127,7 @@ function applyHome(h) {
   for (const [id, v] of [['#heroEn', h.heroEn], ['#heroTitle', h.heroTitle], ['#heroSub', h.heroSub]]) { $(id).textContent = v; $(id).hidden = !v; }
   document.title = `${h.brandName} | 테슬라 중고차 전문`;
   const ms = MODELS.filter(m => (h.heroModels || MODELS).includes(m));
-  set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}">${m.toUpperCase()}</a>`)}`); $('#heroModels').hidden = !ms.length;
+  set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}"><b class="hm__g" aria-hidden="true">${m.slice(6)}</b><span class="hm__n">${m.toUpperCase()}</span><small></small></a>`)}`); $('#heroModels').hidden = !ms.length;
   if (h.heroIntro === false) document.documentElement.classList.remove('intro');
   try { const k = 'partners-intro'; if (h.heroIntro === false) localStorage.setItem(k, 'off'); else if (localStorage.getItem(k) === 'off') localStorage.removeItem(k); } catch {}
 }
