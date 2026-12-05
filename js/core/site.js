@@ -126,8 +126,8 @@ export async function boot(page) {
   // 기본 화면과 다를 때만 다시 그린다
   if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
   drawFoot(home, dealer, page); drawWishCount(); startTracking(home, page);
-  // 앱 설치 안내: HOME 첫 화면(구매 버튼을 가리지 않게)·상세·리포트에서는 저절로 띄우지 않는다. 하단 '앱 설치 방법'으로는 어디서든 연다
-  import('./install.js').then(m => { if (!['home', 'car', 'report'].includes(page)) m.autoInstall(); $('#insLink')?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
+  // 앱 설치 안내: 상세·리포트(구매 바를 가리지 않게)에서는 저절로 띄우지 않는다. '앱 설치 방법'으로는 어디서든 연다
+  import('./install.js').then(m => { if (!['car', 'report'].includes(page)) m.autoInstall(); $('#insLink')?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
   return { home, dealer };
 }
 export const ctaButtons = (d, h, words = ['전화 상담', '카카오톡 상담']) => {
