@@ -28,17 +28,20 @@ const I = {
 };
 const ic = k => raw(I[k]);
 // 기기별 단계. 지금 기기를 먼저 보여주고, 다른 기기 방법도 고를 수 있다
-const TABS = { iphone: 'iPhone', android: 'Android', pc: 'PC' };
-const STEPS = {
-  iphone: () => crios
-    ? [html`주소창 오른쪽 <b>공유</b> ${ic('share')} 버튼을 누릅니다`, html`목록에서 <b>홈 화면에 추가</b> ${ic('plus')}를 누릅니다`, html`오른쪽 위 <b>추가</b>를 누르면 끝`]
-    : [html`Safari 아래(또는 위)의 <b>공유</b> ${ic('share')} 버튼을 누릅니다`, html`목록을 내려 <b>홈 화면에 추가</b> ${ic('plus')}를 누릅니다`, html`오른쪽 위 <b>추가</b>를 누르면 끝`],
-  android: () => [html`Chrome 오른쪽 위 <b>메뉴</b> ${ic('dots')}를 누릅니다`, html`<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다`, html`<b>설치</b>를 누르면 홈 화면에 생깁니다`],
-  pc: () => mac && safari
-    ? [html`Safari 위 메뉴 막대에서 <b>파일</b>을 누릅니다`, html`<b>Dock에 추가</b>를 누릅니다`, html`<b>추가</b>를 누르면 Dock에 생깁니다`]
-    : [html`Chrome 주소창 오른쪽 <b>설치</b> 아이콘을 누릅니다`, html`없으면 오른쪽 위 ${ic('dots')} → <b>저장 및 공유</b> → <b>앱 설치</b>`, html`<b>설치</b>를 누르면 바탕화면에서 열 수 있습니다`],
+const TABS = { iphone: 'iPhone', android: 'Android' };
+// iPhone은 Safari·Chrome 둘 다 보여 준다(지금 쓰는 브라우저를 먼저)
+const IOS = {
+  safari: ['Safari', () => [html`아래(또는 위) 주소창 옆 <b>공유</b> ${ic('share')} 버튼을 누릅니다`, html`목록을 내려 <b>홈 화면에 추가</b> ${ic('plus')}를 누릅니다`, html`오른쪽 위 <b>추가</b>를 누르면 끝`]],
+  chrome: ['Chrome', () => [html`주소창 오른쪽 <b>공유</b> ${ic('share')} 버튼을 누릅니다 (없으면 ${ic('dots')} → <b>공유</b>)`, html`<b>홈 화면에 추가</b> ${ic('plus')}를 누릅니다`, html`오른쪽 위 <b>추가</b>를 누르면 끝`]],
 };
-let tab = ios ? 'iphone' : android ? 'android' : 'pc', box = null, open = false;
+const steps = list => html`<ol class="ins__steps">${list.map(x => html`<li>${x}</li>`)}</ol>`;
+const STEPS = {
+  iphone: () => (crios ? ['chrome', 'safari'] : ['safari', 'chrome']).map(k => html`<p class="ins__br">${IOS[k][0]}</p>${steps(IOS[k][1]())}`),
+  android: () => steps([html`Chrome 오른쪽 위 <b>메뉴</b> ${ic('dots')}를 누릅니다`, html`<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다`, html`<b>설치</b>를 누르면 홈 화면에 생깁니다`]),
+};
+let tab = ios ? 'iphone' : 'android', box = null, open = false;
+// 스마트폰에서만 안내한다(PC는 안내하지 않음)
+export const phone = ios || android;
 
 function openOutside() {
   const u = location.href;
@@ -57,7 +60,7 @@ function body() {
     <div class="ins__acts"><button class="btn btn--light" type="button" data-ins="out">Chrome으로 열기</button><button class="btn btn--line" type="button" data-ins="copy">주소 복사</button></div>`;
   return html`<div class="ins__tabs" role="tablist" aria-label="기기">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" data-ins-tab="${k}" aria-selected="${k === tab}">${l}</button>`)}</div>
     ${prompt && tab !== 'iphone' ? html`<button class="btn btn--light ins__one" type="button" data-ins="prompt">지금 설치하기</button><p class="ins__or">또는 직접 설치</p>` : ''}
-    <ol class="ins__steps">${STEPS[tab]().map(s => html`<li>${s}</li>`)}</ol>
+    ${STEPS[tab]()}
     <p class="ins__note">구글 앱·카카오톡·네이버 앱 안에서 열면 설치되지 않습니다. ${tab === 'iphone' ? 'Safari 또는 Chrome' : 'Chrome'}에서 열어 주세요.</p>`;
 }
 function draw() {
@@ -73,7 +76,7 @@ function close() { box?.remove(); box = null; document.body.classList.remove('ha
 
 // expand: 하단 '앱 설치 방법'에서 열 때는 바로 펼친다
 export function showInstall(expand = false) {
-  if (standalone() || window.parent !== window) return;
+  if (!phone || standalone() || window.parent !== window) return;
   open = expand;
   if (!box) {
     box = document.createElement('aside'); box.className = 'ins'; box.setAttribute('aria-label', '앱 설치 안내');
