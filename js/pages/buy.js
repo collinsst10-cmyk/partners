@@ -68,6 +68,19 @@ export default async function (root) {
   const nodes = new Map();
   const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id], rate })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
+  /* 크게 보기 첫 화면(표지, 모델을 골라 들어오면 생략): 바로 차가 나오지 않고 지금 판매 현황을 먼저 보여 준 뒤 한 대씩 넘긴다. 배경은 가장 최근 입고 차 사진(첫 카드와 같은 사진이라 따로 받지 않음) */
+  function cover(list, sale) {
+    const on = list.filter(c => c.status === 'available'), lo = on.length ? Math.min(...on.map(c => +c.price || Infinity)) : 0;
+    const last = [...list].sort((a, b) => t(b) - t(a))[0], img = last.cover?.mid ? api.urls(last.id, last.cover.mid) : null, d = document.createElement('section');
+    d.className = 'cover'; d.setAttribute('aria-label', '판매 현황');
+    set(d, html`${img ? html`<img class="cover__bg" src="${img.m}" srcset="${img.s} 480w, ${img.m} 1080w" sizes="100vw" alt="" fetchpriority="high" decoding="async">` : ''}
+      <div class="cover__in"><p class="cover__en" lang="en">PARTNERS SHOWROOM</p><h2>지금 판매 중인 테슬라<b>${sale}<small>대</small></b></h2>
+      <p class="cover__sub">${lo && lo !== Infinity ? `${num(lo)}만원부터` : ''}${list.length > sale ? `${lo && lo !== Infinity ? ' · ' : ''}계약 진행 ${list.length - sale}대` : ''}</p>
+      ${last ? html`<p class="cover__new"><span>최근 입고</span>${fullName(last)}</p>` : ''}</div>
+      <button type="button" class="cover__go" data-next>한 대씩 넘겨 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`);
+    $('[data-next]', d).onclick = () => d.nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
+    return d;
+  }
   let T;
   function logSearch(n) {
     clearTimeout(T);
@@ -90,7 +103,7 @@ export default async function (root) {
     const act = st.wish ? [] : active(st); $('.show').classList.toggle('is-wish', st.wish);
     set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
     $('#sort').value = st.sort;
-    if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); }
+    if (list.length && !failed) { $('#cards').replaceChildren(...(st.model || st.wish ? [] : [cover(list, sale)]), ...list.map(node)); marks(); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
       : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '아직 담아 둔 차가 없습니다' : '조건에 맞는 차가 없습니다'}</b>${st.wish && any ? html`<span class="empty__p">마음에 드는 차의 ♡를 누르면 이곳에 모입니다.</span>` : ''}${any ? html`<button type="button" data-reset>${st.wish ? '매물 보러 가기' : '전체 차량 보기'}</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);

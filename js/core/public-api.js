@@ -4,14 +4,17 @@ import { withDefaults, isListed, DEFAULT_HOME } from './model.js';
 import { adminHint } from './track.js';
 
 const val = s => s.exists() ? s.data() : null;
-// 매물 관련 공개 자료는 같은 방문 안에서 2분 동안 다시 쓴다. 앱을 켜고 바로 매물조회를 열 때 HOME에서 받은 것을 그대로 써서 기다리지 않게
-const MEMO_MS = 120e3;
-const memo = (k, fn) => async () => {
-  const key = 'partners-c:' + k, on = configured && !demo && !adminHint(); // 관리자 기기는 늘 새로 받는다(고친 내용이 바로 보이게)
-  if (on) try { const c = JSON.parse(sessionStorage.getItem(key) || 'null'); if (c && Date.now() - c.at < MEMO_MS) return c.v; } catch {}
-  const v = await fn();
-  if (on) try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch {}
-  return v;
+// 공개 자료를 같은 방문(탭) 안에서 다시 쓴다. 메뉴를 옮길 때마다 서버를 기다리지 않게.
+// 매물·가격은 2분이 지나면 새로 받는다. 화면 설정·연락처·안내 글(swr)은 30분까지 저장본을 바로 쓰고 뒤에서 새로 받아 다음 화면부터 반영한다
+const MEMO_MS = 120e3, SWR_MS = 30 * 60e3;
+const memo = (k, fn, swr) => async (...a) => {
+  const key = 'partners-c:' + [k, ...a].join(':'), on = configured && !demo && !adminHint(); // 관리자 기기는 늘 새로 받는다(고친 내용이 바로 보이게)
+  let c = null; if (on) try { c = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
+  const get = () => fn(...a).then(v => { if (on) try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch {} return v; });
+  const age = c ? Date.now() - c.at : Infinity;
+  if (age < MEMO_MS) return c.v;
+  if (swr && age < SWR_MS) { get().catch(() => {}); return c.v; }
+  return get();
 };
 export const getListed = memo('listed', async () => {
   const f = await fs();
@@ -47,29 +50,29 @@ export const getInterest = memo('interest', async () => {
   } catch { return {}; }
 });
 export const getCost = memo('cost', async () => (await import('./suite-api.js')).getCostDefaults());
-export async function getDealer() {
+export const getDealer = memo('dealer', async () => {
   const f = await fs(); const d = val(await f.getDoc(f.doc(f.db, 'dealerProfiles', 'main')));
   return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' };
-}
-export async function getHome() {
+}, true);
+export const getHome = memo('home', async () => {
   if (!configured) return { ...DEFAULT_HOME };
   const f = await fs(); const h = { ...DEFAULT_HOME, ...val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'main'))) };
   h.logoUrl = h.logoPath ? fileUrl(h.logoPath) : '';
   h.heroM = h.heroImgM ? fileUrl(h.heroImgM) : ''; h.heroPc = h.heroImgPc ? fileUrl(h.heroImgPc) : '';
   return h;
-}
+}, true);
 export async function getBanners() {
   const f = await fs();
   const s = await f.getDocs(f.query(f.collection(f.db, 'homepageSettings', 'main', 'banners'), f.where('visible', '==', true)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order).map(b => ({ m: fileUrl(`site/banner_${b.id}_m.jpg`), l: fileUrl(`site/banner_${b.id}_l.jpg`) }));
 }
-export async function getContents(type, max = 100) {
+export const getContents = memo('contents', async (type, max = 100) => {
   if (!configured) return [];
   const f = await fs();
   const s = await f.getDocs(f.query(f.collection(f.db, 'contents'), f.where('published', '==', true), f.where('type', '==', type)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).slice(0, max)
     .map(c => ({ ...c, photoUrl: c.photoPath ? fileUrl(c.photoPath) : '' }));
-}
+}, true);
 // 접수 문서를 만들고 번호를 돌려준다. 고객은 만든 뒤 다시 읽을 수 없다
 // 관리자 미리보기에서는 접수하지 않는다
 const noWrite = () => { if (document.body.classList.contains('is-preview')) throw new Error('preview'); };

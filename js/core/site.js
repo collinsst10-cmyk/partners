@@ -52,7 +52,8 @@ function drawNav(page, h) {
   addEventListener('scroll', navScroll, { passive: true }); navScroll();
 }
 /* 하단 메뉴: 홈·매물조회·관심차량·사후관리·문의. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
-const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['wish', '관심차량', 'cars/?wish=1'], ['care', '사후관리', 'care/'], ['contact', '문의', 'contact/']];
+// 가운데(3번째)는 상담문의: 가장 눈에 띄는 큰 원 버튼
+const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['contact', '상담문의', 'contact/'], ['wish', '관심차량', 'cars/?wish=1'], ['care', '사후관리', 'care/']];
 export function tabCurrent(k) { $$('.tabbar a').forEach(a => a.classList.contains('tabbar__' + k) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
 function drawTabbar(page) {
   const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page === 'chat' ? 'contact' : page;
