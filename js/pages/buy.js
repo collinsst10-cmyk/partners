@@ -7,6 +7,8 @@ import { wish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
+import { getCostDefaults } from '../core/suite-api.js';
+import { guessRate, guessNote } from '../core/calc.js';
 
 const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
@@ -20,16 +22,18 @@ export const alone = true;
 
 export default async function (root) {
   const restore = keepScroll(); morphFrom(root);
-  let cars = [], feats = [], hot = {}, failed = false;
-  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">판매 차량</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><label class="sorts" id="tools" hidden><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div>
-    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
+  let cars = [], feats = [], hot = {}, cost = null, failed = false;
+  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">판매 차량</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
+    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
     <div id="purposes"></div>
     <div class="act" id="act"></div>
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
+    <p class="show__fine" id="mofine" hidden></p>
     <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
     <div class="cmpbar" id="cmpbar" hidden></div>`);
-  if (configured) try { [cars, feats, hot] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest()]); } catch (e) { console.error(e); failed = true; }
+  if (configured) try { [cars, feats, hot, cost] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), getCostDefaults().catch(() => null)]); } catch (e) { console.error(e); failed = true; }
   $('#cards').removeAttribute('aria-busy');
+  const rate = guessRate(cost);
   const rank = new Map(feats.map((f, i) => [f.id, i])), OPT = new Map(cars.map(c => [c.id, confirmedOptions(c)]));
   const CMP = { new: (a, b) => t(b) - t(a), pick: (a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99) || t(b) - t(a), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, km: (a, b) => a.km - b.km, year: (a, b) => b.year - a.year || t(b) - t(a) };
 
@@ -60,7 +64,7 @@ export default async function (root) {
 
   // 카드는 한 번만 만들어 다시 쓴다. 조건을 바꿔도 사진을 새로 그리지 않아 반응이 빠르다
   const nodes = new Map();
-  const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id] })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
+  const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id], rate })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
   let T;
   function logSearch(n) {
@@ -86,7 +90,9 @@ export default async function (root) {
     $('#sort').value = st.sort;
     if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
+      : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
       : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '담아 둔 관심 차량이 없습니다' : '조건에 맞는 차가 없습니다'}</b>${any ? html`<button type="button" data-reset>전체 차량 보기</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
+    const fine = $('#mofine'); fine.hidden = !list.length || failed; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
     const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
     if (user) history.replaceState(history.state, '', String(p) ? '?' + p : location.pathname);
     drawCmp(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);

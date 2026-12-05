@@ -2,6 +2,7 @@
 import { html, raw, man, num, km } from './util.js';
 import { STATUS, fullName, isArrival, priceDrop } from './model.js';
 import * as api from './public-api.js';
+import { monthlyGuess } from './calc.js';
 import { wish, compare, to } from './site.js';
 
 export const heart = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.500 3.500 9.300A4.700 4.700 0 0 1 12 6.600a4.700 4.700 0 0 1 8.500 2.700c0 6.200-8.500 11.200-8.500 11.200z"/></svg>');
@@ -14,15 +15,15 @@ const first = t => String(t || '').split(/\n+/).map(s => s.trim()).find(Boolean)
 export const facts = v => [v.ev?.soh != null && `배터리 ${v.ev.soh}%`, ['HW3', 'HW4'].includes(v.tesla?.hw) && v.tesla.hw,
   v.tesla?.ap === 'fsd' ? 'FSD' : v.tesla?.ap === 'eap' ? 'EAP' : '', v.condition?.accident?.v === 'none' && '사고 없음 확인'].filter(Boolean);
 
-export function showCard(v, { eager, featured, hot } = {}) {
-  const name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
+export function showCard(v, { eager, featured, hot, rate } = {}) {
+  const mo = monthlyGuess(v.price, rate), name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
   return html`<article class="car ${v.status === 'contract' ? 'car--wait' : ''}" data-car="${v.id}">
     <div class="car__img"><img src="${u.m}" srcset="${u.s} 480w, ${u.m} 1080w" sizes="(min-width:1100px) 400px, (min-width:720px) 46vw, 100vw" alt="${name}" ${eager ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">
       ${b.length ? html`<p class="car__tags">${b.map(x => html`<span>${x}</span>`)}</p>` : ''}
       <button class="car__wish" type="button" data-wish="${v.id}" aria-pressed="${wish.has(v.id)}" aria-label="${name} 관심 차량">${heart}</button></div>
     <div class="car__body">
       <div class="car__row"><h2><a class="car__link" href="${to('car/?id=' + v.id)}">${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<small>${v.trim}</small></a></h2>
-        <p class="car__price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}</s>` : ''}<b>${man(v.price)}</b></p></div>
+        <p class="car__price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}</s>` : ''}<b>${man(v.price)}</b>${mo ? html`<small class="car__mo">월 약 ${num(mo)}만원</small>` : ''}</p></div>
       <div class="car__row car__row--m"><p class="car__meta">${metaText(v)}</p><button class="car__cmp" type="button" data-cmp="${v.id}" aria-pressed="${compare.has(v.id)}" aria-label="${name} 비교">${compare.has(v.id) ? '비교 담김' : '비교'}</button></div>
       ${facts(v).length ? html`<ul class="car__facts" aria-label="확인된 정보">${facts(v).map(f => html`<li>${f}</li>`)}</ul>` : ''}
       ${note ? html`<p class="car__note">${note}</p>` : ''}

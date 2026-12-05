@@ -13,6 +13,15 @@ export function loanPlan({ price, down, rate, months, extra = 0, includeExtra = 
   const l = loan(base - Math.min(d, base), rate, months);
   return { ...l, over, initial: Math.min(d, base) + (includeExtra ? 0 : n0(extra)) };
 }
+// 목록·상세에 보이는 월 납입 예상액. 구매 비용 계산 화면의 처음 값과 같은 가정을 쓴다
+export const LOAN_GUESS = { down: 30, months: 48, rate: 6.5 };
+// 관리자가 등록한 금리(homepageSettings/cost.rate)가 있으면 그것을 쓴다
+export const guessRate = D => D?.rate !== '' && D?.rate != null && Number.isFinite(+D.rate) ? +D.rate : LOAN_GUESS.rate;
+export function monthlyGuess(price, rate = LOAN_GUESS.rate) {
+  const p = n0(price); if (!(p > 0)) return null;
+  return Math.round(loanPlan({ price: p, down: p * LOAN_GUESS.down / 100, rate, months: LOAN_GUESS.months }).pay);
+}
+export const guessNote = rate => `선수금 ${LOAN_GUESS.down}%, ${LOAN_GUESS.months}개월, 연 ${rate}% 가정`;
 /* ---------- 총 구매 비용 ---------- */
 export function totalCost({ price, items = [], tradeIn = 0 }) {
   const extra = items.reduce((s, i) => s + n0(i.amount), 0);

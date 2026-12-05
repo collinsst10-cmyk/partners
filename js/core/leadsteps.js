@@ -12,10 +12,12 @@ export function leadSteps(f, type) {
   const grid = $('.lead__grid', f), kids = [...grid.children], consent = $('.consent', f), err = $('.lead__err', f), go = $('.lead__go', f);
   const has = (el, ...n) => n.some(x => el.name === x || el.querySelector(`[name="${x}"]`));
   const contact = kids.filter(k => has(k, 'name', 'phone', 'message')), pics = kids.filter(k => has(k, 'photos')), rest = kids.filter(k => !contact.includes(k) && !pics.includes(k));
+  // 일반 상담은 이름·연락처가 먼저다. 고르지 않아도 되는 문의 유형은 연락처 아래로 옮겨 한 단계로 줄인다
+  const merge = type === 'buy', msg = contact.filter(k => has(k, 'message'));
   const steps = [
-    rest.some(k => k.type !== 'hidden') && { title: FIRST[type] || '문의 내용', nodes: rest, cls: 'lead__grid' },
+    !merge && rest.some(k => k.type !== 'hidden') && { title: FIRST[type] || '문의 내용', nodes: rest, cls: 'lead__grid' },
     pics.length && { title: '차량 사진', nodes: pics, cls: 'lead__grid', optional: true },
-    { title: '연락처', nodes: contact, cls: 'lead__grid' },
+    { title: '연락처', nodes: merge ? [...contact.filter(k => !msg.includes(k)), ...rest, ...msg] : contact, cls: 'lead__grid' },
     { title: '동의', nodes: [consent], cls: '' },
   ].filter(Boolean);
 

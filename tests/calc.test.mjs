@@ -38,4 +38,6 @@ t('매입 평가: 배점을 바꾸면 100점 기준으로 환산', () => { const
 t('희망 차량: 다른 모델은 제외', () => assert.equal(C.matchWant({ model: 'Model Y' }, { model: 'Model 3' }), null));
 t('희망 차량: 예산 문구 해석', () => { const v = { model: 'Model 3', trim: 'RWD', price: 3900, year: 2022, km: 45000, extColor: '화이트' }; const r = C.matchWant({ model: 'Model 3', budget: '4,000만원 이하', km: '5만 km 이하', year: '2021년 이후' }, v); assert.equal(r.miss.length, 0); assert.ok(r.why.includes('예산 이내')); });
 t('맞춤 찾기: 예산 초과 차량 제외, 없으면 빈 목록', () => { const c = [{ model: 'Model Y', trim: 'Long Range AWD', price: 6000 }]; assert.equal(C.findFit({ budget: 4000, people: 'many' }, c).length, 0); assert.equal(C.findFit({ people: 'many', distance: 'long' }, c).length, 1); });
+t('월 납입 예상: 선수금 30%·48개월·연 6.5%', () => { assert.equal(C.monthlyGuess(4680), 78); assert.equal(C.monthlyGuess(0), null); assert.equal(C.monthlyGuess(null), null); assert.ok(C.monthlyGuess(4680, 0) === Math.round(3276 / 48)); });
+t('월 납입 예상: 등록한 금리를 쓰고 없으면 기본값', () => { assert.equal(C.guessRate({ rate: 5.2 }), 5.2); assert.equal(C.guessRate({}), 6.5); assert.equal(C.guessRate(null), 6.5); assert.equal(C.guessRate({ rate: '' }), 6.5); assert.equal(C.guessRate({ rate: 0 }), 0); });
 console.log(`\n통과 ${n}건`);
