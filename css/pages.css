@@ -34,13 +34,11 @@
 @media(prefers-reduced-motion:no-preference){
   .tabbar [aria-current]:not(.tabbar__contact) svg{animation:tb-pop .45s cubic-bezier(.3,1.6,.5,1) both}
   .tabbar .tabbar__contact::before{animation:tb-glow 2.8s ease-in-out infinite}
-  /* 빨간 버튼 효과(은은하게): 몇 초마다 빛이 버튼 위를 한 번 스치고, 테두리에서 붉은 고리가 천천히 퍼져 사라진다 */
+  /* 빨간 버튼 효과(은은하게): 몇 초마다 빛이 버튼 위를 비스듬히 한 번 스친다 */
   .tabbar .tabbar__contact svg{animation:tb-sheen 5.5s ease-in-out 1.2s infinite}
-  .tabbar .tabbar__contact::after{content:"";position:absolute;z-index:-1;top:-24px;left:50%;width:60px;height:60px;margin-left:-30px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,90,110,.55),0 0 14px rgba(227,25,55,.45);pointer-events:none;animation:tb-ring 3.6s cubic-bezier(.2,.6,.3,1) infinite}
 }
 @keyframes tb-pop{0%{transform:translateY(3px) scale(.8)}60%{transform:translateY(-2px) scale(1.08)}100%{transform:none}}
 @keyframes tb-sheen{0%,62%{background-position:160% 0,0 0}86%,100%{background-position:-60% 0,0 0}}
-@keyframes tb-ring{0%{transform:scale(1);opacity:0}12%{opacity:.85}70%,100%{transform:scale(1.45);opacity:0}}
 @keyframes tb-glow{50%{opacity:.55;transform:scale(.9)}}
 .tabbar b{position:absolute;top:8px;left:calc(50% + 6px);min-width:17px;padding:0 4px;border-radius:9px;background:#F5F5F7;color:#101113;font-size:10px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px #10141c}
 @media(prefers-reduced-motion:reduce){.tabbar a,.tabbar svg{transition:none}}
