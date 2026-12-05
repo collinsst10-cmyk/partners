@@ -8,6 +8,8 @@ import { miniCard } from './core/showcard.js';
 import { goBack, morphFrom } from './core/move.js';
 import { startTracking, track, trackView, trackWish } from './core/track.js';
 import { enhance } from './core/buyflow.js';
+import { getCostDefaults } from './core/suite-api.js';
+import { guessRate } from './core/calc.js';
 
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
 const preview = q.has('preview') && window.parent !== window;
@@ -69,12 +71,12 @@ async function main() {
   if (!/^[a-z0-9]{6,40}$/.test(id)) { renderMissing(root, '주소가 올바르지 않습니다. 받으신 링크를 다시 확인해 주세요.'); return related({ id }, true); }
   addEventListener('pageshow', e => { if (e.persisted && Date.now() - opened > 3e5) location.reload(); });
   try {
-    const [d, dealer, home, hot] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest()]);
+    const [d, dealer, home, hot, cost] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest(), getCostDefaults().catch(() => null)]);
     brand(home);
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
-    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id] }, { onVideo: n => track('video', { page: 'car', v: n }) });
+    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: guessRate(cost) }, { onVideo: n => track('video', { page: 'car', v: n }) });
     enhance(root, { vehicle: v, dealer, home: home || {} });
       startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));

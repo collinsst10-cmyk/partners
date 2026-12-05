@@ -5,6 +5,7 @@ import { ytId } from './public-api.js';
 import { demo } from './demo-flag.js';
 import { openViewer } from './viewer.js';
 import { isFlaw, photoLabel } from './shots.js';
+import { monthlyGuess, guessNote, LOAN_GUESS } from './calc.js';
 
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
 const row = (k, v, cls = '') => v === '' || v == null ? '' : html`<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -78,7 +79,7 @@ function flawShots(media) {
   return html`<h3>실제 차량의 흠집과 특이사항</h3><ul class="flaws">${list.map(([m, i]) => html`<li><button type="button" data-i="${i}" aria-label="${photoLabel(m)} 크게 보기"><img src="${m.s}" alt="" loading="lazy" decoding="async" width="480" height="360"></button><p><b>${photoLabel({ ...m, note: '' })}</b>${m.note || ''}</p></li>`)}</ul>`;
 }
 
-export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot }, opt = {}) {
+export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, rate = LOAN_GUESS.rate }, opt = {}) {
   if (v.status === 'sold') return renderSold(root, v);
   const c = contactLinks(dealer, home), name = fullName(v), form = home.formsOpen === true, wait = v.status === 'contract';
   // 관리자가 바꾼 버튼 문구가 있으면 그대로 쓴다
@@ -109,6 +110,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot }
     <div class="info">
       ${stats(v)}
       <div class="buy"><p class="price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}만원</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 미정'}</p>
+      ${v.price && monthlyGuess(v.price, rate) ? html`<p class="buy__mo">월 약 <b>${num(monthlyGuess(v.price, rate))}만원</b><small>${guessNote(rate)} 예상액, 금융사 심사에 따라 다릅니다</small></p>` : ''}
       ${v.fees?.length ? html`<p class="fees">차량가 외 별도: ${v.fees.map(f => `${f.name} ${man(f.amount)}`).join(', ')}</p>` : ''}
       ${was ? html`<p class="fees">${dateText(v.priceDropAt)}에 가격을 내렸습니다.</p>` : ''}
       ${v.price ? html`<a class="buy__fin" href="../cost/?id=${v.id}">할부·구매 비용 계산해 보기</a>` : ''}</div>

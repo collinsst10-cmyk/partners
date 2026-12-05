@@ -32,6 +32,9 @@
 .act button{min-height:44px;padding:0 10px 0 14px;border:0;border-radius:8px;background:var(--active);font-size:14px}
 .act i{font-style:normal;color:var(--muted);margin-left:6px;font-size:12px}
 .sorts{flex:none;margin-bottom:-8px}
+/* 제목 오른쪽: 보기 방식(위)과 정렬(아래). 모델 탭이 한 줄을 다 쓰게 한다 */
+.show__tools{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.show__tools[hidden]{display:none}
 .sorts select{min-height:44px;padding:0 2px;border:0;background:var(--bg);color:var(--muted);font-size:15px;text-align:right}
 
 /* 차량 카드: 스마트폰에서는 사진이 화면 너비를 가득 채운다 */
@@ -63,11 +66,28 @@
 .car__facts li{padding:3px 9px;border:1px solid var(--line);border-radius:99px;font-size:13px;line-height:1.4;color:#d5d8de;white-space:nowrap}
 .car__facts li:first-child{border-color:rgba(0,201,139,.45);color:var(--good)}
 /* 보기 방식 */
-.views{flex:none;align-self:center;display:flex;margin-right:4px;border:1px solid var(--line);border-radius:99px;padding:2px}
-.views button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:99px;background:none;color:var(--muted)}
+.views{flex:none;display:flex;border:1px solid var(--line);border-radius:99px;padding:2px}
+.views button{display:grid;place-items:center;width:44px;height:40px;border:0;border-radius:99px;background:none;color:var(--muted)}
 .views button[aria-pressed=true]{background:var(--text);color:#101113}
 .views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .models button span{margin-left:5px;font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+/* 월 납입 예상액: 가격 아래 작게 */
+.car__mo{display:block;margin-top:2px;color:var(--muted);font-size:13px;white-space:nowrap}
+.cars--list .car__mo{display:inline;margin:0 0 0 6px}
+.show__fine{padding:20px var(--pad) 0;color:var(--muted);font-size:13px;line-height:1.5}
+.empty--want .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.empty--want .ctas>*{margin:0}
+/* 스마트폰: 모델 탭 5개가 한 줄에 모두 보이게 같은 너비로 나누고 대수는 아래 줄에 둔다. 필터는 아이콘만 */
+@media(max-width:719px){
+  .models{gap:0;padding:0 4px 0 calc(var(--pad) - 8px);mask-image:none}
+  .models button{flex:1 0 auto;min-width:0;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+  .models button::after{left:4px;right:4px}
+  .models button span{margin:0;font-size:12px;line-height:1.2}
+  .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 12px}
+  .fbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .fbtn b{position:absolute;top:8px;right:8px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
+}
+@media(max-width:380px){.models button{font-size:14px;letter-spacing:-.02em}}
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}
 .cars--list .car{display:grid;grid-template-columns:min(40%,180px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad);border-bottom:1px solid var(--line)}

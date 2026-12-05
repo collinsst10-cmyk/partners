@@ -69,6 +69,9 @@ html{interpolate-size:allow-keywords;-webkit-tap-highlight-color:transparent}
 .price b{font-size:42px;font-weight:600;letter-spacing:-.04em;line-height:1.15;margin-right:3px;font-variant-numeric:tabular-nums}
 .price s{display:block;font-size:15px;color:var(--muted)}
 .fees{color:#cfd2d8;font-size:15px}
+.buy__mo{margin:2px 0 6px;font-size:16px}
+.buy__mo b{font-weight:600;font-variant-numeric:tabular-nums}
+.buy__mo small{display:block;color:var(--muted);font-size:13px}
 .buy__fin{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .notice{margin-top:14px;padding:12px 14px;border-left:3px solid var(--warn);background:var(--panel);font-size:15px}
 

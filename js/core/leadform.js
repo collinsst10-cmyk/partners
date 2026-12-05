@@ -9,13 +9,14 @@ import { sid, src, track, trackOnce } from './track.js';
 import * as S from './suite-api.js';
 
 const opt = (list, first) => html`${first != null ? html`<option value="">${first}</option>` : ''}${list.map(x => html`<option>${x}</option>`)}`;
-const MODELS = Object.keys(TESLA);
+const MODELS = Object.keys(TESLA), CAR_TOPICS = ['avail', 'see', 'battery', 'photo'];
 const years = () => { const n = new Date().getFullYear(); return Array.from({ length: n - 2015 }, (_, i) => n - i); };
 const F = (label, inner, req) => html`<label class="fld"><span>${label}${req ? html`<i>필수</i>` : ''}</span>${inner}</label>`;
 const car = () => html`${F('모델', html`<select name="model" required>${opt(MODELS, '선택')}</select>`, 1)}${F('세부 등급', html`<select name="trim">${opt([], '모델을 먼저 선택')}</select>`)}`;
 const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
 const PARTS = {
-  buy: o => html`${F('문의 유형', html`<select name="topic">${S.TOPICS.map(([k, l]) => html`<option ${k === o.topic ? html`selected` : ''}>${l}</option>`)}</select>`)}`,
+  // 차량 없이 들어오면 특정 차량에 대한 질문은 빼고, 고르지 않아도 되게 한다
+  buy: o => html`${F('문의 유형 (선택)', html`<select name="topic">${o.vehicle ? '' : html`<option value="">고르지 않아도 됩니다</option>`}${S.TOPICS.filter(([k]) => o.vehicle || !CAR_TOPICS.includes(k)).map(([k, l]) => html`<option ${k === o.topic ? html`selected` : ''}>${l}</option>`)}</select>`)}`,
   intent: () => html`<fieldset class="fld fld--w picks"><legend>어떤 도움이 필요하세요? <i>필수</i></legend>${S.INTENTS.map(([k, l], i) => html`<label><input type="radio" name="topic" value="${l}" ${i ? '' : html`checked`}><span>${l}</span></label>`)}</fieldset><p class="fld--w picks__n">계약이나 결제가 아닙니다. 담당 딜러가 확인하고 연락드립니다.</p>`,
   sell: () => html`${car()}${F('연식', html`<select name="year" required>${opt(years(), '선택')}</select>`, 1)}${F('주행거리(km)', html`<input name="km" inputmode="numeric" maxlength="9" placeholder="예: 42000" required>`, 1)}${F('사고 이력', html`<select name="accident">${opt(['사고 없음', '단순 교환', '사고 있음', '잘 모름'], '선택')}</select>`)}${F('희망 가격(만원)', html`<input name="price" inputmode="numeric" maxlength="6" placeholder="선택 입력">`)}
     <div class="fld fld--w"><span>차량 사진 (최대 6장)</span><label class="btn btn--line">사진 선택<input type="file" name="photos" accept="image/*" multiple class="sr"></label><div class="pics" id="pics"></div><small>외관 4면, 실내, 계기 화면이 있으면 견적이 정확해집니다. 촬영 위치 정보는 지우고 올립니다.</small></div>`,
@@ -36,12 +37,12 @@ async function shrink(file) {
 export function leadForm(root, type, { home, dealer, vehicle, booking, topic, prefill = {} }) {
   if (!configured || home.formsOpen !== true) {
     return set(root, noContact(dealer, home) ? html`<p class="empty"><b>상담 준비 중입니다</b>연락처가 등록되면 이곳에서 안내합니다.</p>`
-      : html`<div class="formoff"><p>${type === 'sell' ? '모델, 연식, 주행거리와 차량 사진을 보내주시면 담당자가 직접 안내해 드립니다.' : '원하시는 내용을 남겨주시면 담당자가 직접 답변합니다.'}</p><div class="ctas">${ctaButtons(dealer, home)}</div></div>`);
+      : html`<div class="formoff"><p>${type === 'sell' ? '모델, 연식, 주행거리와 차량 사진을 보내주시면 담당자가 직접 안내해 드립니다.' : type === 'want' ? `원하시는 차량${prefill.model && TESLA[prefill.model] ? `(${prefill.model})` : ''}과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.` : '원하시는 내용을 남겨주시면 담당자가 직접 답변합니다.'}</p><div class="ctas">${ctaButtons(dealer, home)}</div></div>`);
   }
   let photos = [], sentId = null;
   set(root, html`<form class="lead" novalidate>
     ${vehicle ? html`<p class="lead__car">문의 차량 <b>${vehicle.name}</b></p>` : ''}
-    <div class="lead__grid">${PARTS[type]({ booking, topic })}${F('이름', html`<input name="name" maxlength="40" autocomplete="name" required>`, 1)}${F('연락처', html`<input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="010-0000-0000" required>`, 1)}
+    <div class="lead__grid">${PARTS[type]({ booking, topic, vehicle })}${F('이름', html`<input name="name" maxlength="40" autocomplete="name" required>`, 1)}${F('연락처', html`<input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="010-0000-0000" required>`, 1)}
     <label class="fld fld--w"><span>${type === 'sell' ? '차량 상태와 요청 사항' : '문의 내용'}</span><textarea name="message" rows="4" maxlength="1000"></textarea></label></div>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="consent"><label><input type="checkbox" name="consent" required><span>개인정보 수집·이용에 동의합니다 <i>필수</i></span></label>

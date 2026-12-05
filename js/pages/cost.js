@@ -6,7 +6,7 @@ import { fullName } from '../core/model.js';
 import { contactLinks, shareLink } from '../core/detail.js';
 import { to } from '../core/site.js';
 import { track, trackOnce } from '../core/track.js';
-import { loanPlan, totalCost, energy, ownership } from '../core/calc.js';
+import { loanPlan, totalCost, energy, ownership, LOAN_GUESS, guessRate } from '../core/calc.js';
 
 const r = n => num(Math.round(n));
 export default async function (root, { home, dealer }) {
@@ -16,7 +16,7 @@ export default async function (root, { home, dealer }) {
   const car = v && v.status !== 'sold' ? v : null, c = contactLinks(dealer, home);
   // 관리자가 기본값을 등록하지 않은 항목은 비워 두고 이용자가 입력한다
   const s = { price: car?.price ?? 4000, taxRate: D.taxRate ?? '', reg: D.reg ?? '', fee: D.fee ?? '', deliver: '', etc: '', trade: '',
-    down: 30, rate: D.rate ?? 6.5, months: 48, inc: false,
+    down: LOAN_GUESS.down, rate: guessRate(D), months: LOAN_GUESS.months, inc: false,
     kmYear: 15000, kmpl: 12, fuel: D.fuel ?? 1700, eff: 5.5, homeP: D.homePrice ?? 250, pubP: D.publicPrice ?? 350, homeR: 60, loss: 10,
     ins: '', tax: '', maint: '', resid: '', years: 3 };
   // 공유받은 계산 조건(숫자만)
