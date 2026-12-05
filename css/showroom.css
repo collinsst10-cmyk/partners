@@ -203,7 +203,13 @@
   .cars--feed .car__note{font-size:15px;color:#d0d3d9;-webkit-line-clamp:2}
   .cars--feed .car__body::after{content:"자세히 보기 ›";margin-top:10px;font-size:14px;font-weight:600;color:var(--text);opacity:.8}
   /* 관심차량: 모델·정렬·보기·필터 없이 담은 차만 */
-  @media(max-height:700px){.cars--feed .car__note{display:none}.cars--feed .car__img{min-height:150px}}
+  /* 화면이 낮은 폰(iPhone SE·mini 등): 목적 칩·설명·'자세히 보기'를 빼고 글자를 줄여 한 화면에 들어가게 */
+  @media(max-height:720px){
+    .cars--feed .car__note,.cars--feed .car__body::after,html.feed #purposes{display:none}
+    .cars--feed .car__img{min-height:140px}
+    .cars--feed .car h2,.cars--feed .car__price b{font-size:22px}
+    .cars--feed .car__body{padding-top:12px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  }
   .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
 }
 .show.is-wish .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 20px;text-align:center}
