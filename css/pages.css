@@ -1,5 +1,16 @@
 /* 고객용 공통: 하단 바, 하위 화면, 관리자 전환 바. 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
 /* 하단 메뉴: 화면 가운데 떠 있는 알약 상자 안에 같은 크기의 둥근 버튼. 지금 화면만 밝은 알약으로 늘어나 이름이 보인다 */
+/* 화면 사이 이동: 지원 브라우저(Chrome·Safari 최신)에서 깜빡임 없이 부드럽게 바뀌고 하단 메뉴는 제자리에 둔다 */
+@view-transition{navigation:auto}
+.tabbar{view-transition-name:tabbar}
+::view-transition-group(tabbar){animation-duration:.22s;z-index:2}
+@media(prefers-reduced-motion:no-preference){
+  ::view-transition-old(root){animation:.14s ease-out both vt-out}
+  ::view-transition-new(root){animation:.2s cubic-bezier(.2,.7,.2,1) both vt-in}
+}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
 .tabbar{position:fixed;z-index:19;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;width:fit-content;max-width:calc(100% - 20px);height:58px;margin:0 auto;padding:0 6px;
   border:1px solid rgba(255,255,255,.14);border-radius:99px;background:rgba(18,22,32,.78);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 14px 30px -12px rgba(0,0,0,.8)}
 .tabbar a{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;width:46px;height:46px;padding:0;border-radius:99px;background:rgba(255,255,255,.05);color:var(--text);box-shadow:0 0 0 1.5px rgba(196,202,212,.5) inset;transition:width .25s,background .2s,color .2s}
@@ -265,3 +276,13 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .foot__app .link{border:0;background:none;padding:6px 0;color:var(--muted);font-size:14px}
 @media(min-width:981px){.ins{left:auto;right:24px;bottom:24px;width:380px}}
 @media(prefers-reduced-motion:reduce){.ins{animation:none}}
+/* HOME 한 화면: 아래로 내려가지 않는다. 하단 정보는 아래 시트로 */
+.home.has-tabbar{padding-bottom:0}
+.foot--sheet{position:fixed;z-index:40;left:0;right:0;bottom:0;max-height:82svh;overflow:auto;overscroll-behavior:contain;padding:44px var(--pad) calc(24px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -12px 40px rgba(0,0,0,.6);transform:translateY(105%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1),visibility .25s}
+.foot--sheet.is-open{transform:none;visibility:visible}
+.foot__x{position:absolute;top:8px;right:10px;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:rgba(255,255,255,.08);color:var(--text);font:inherit;font-size:14px}
+.nav__info{display:none}
+.foot__pc{display:none}
+@media(max-width:980px){.nav__info{display:block;margin-top:auto;padding:16px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:16px;text-align:left}}
+@media(min-width:981px){.foot__pc{display:block;position:fixed;z-index:5;left:20px;bottom:14px;min-height:40px;padding:0 4px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}.foot--sheet{left:50%;right:auto;width:min(960px,calc(100% - 40px));transform:translate(-50%,105%)}.foot--sheet.is-open{transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.foot--sheet{transition:none}}

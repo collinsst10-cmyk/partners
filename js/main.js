@@ -15,19 +15,41 @@ const onSale = v => v.status === 'available';
 const minPrice = list => { const ps = list.map(v => v.price).filter(p => p > 0); return ps.length ? Math.min(...ps) : 0; };
 
 /* 히어로: 지금 실제로 판매 중인 대수와 모델별 시작 가격. 판매 가능 차량이 없으면 보이지 않는다 */
+let PICK = '';
+const CTA_TEXT = '판매 중인 차량 보기';
 function renderHeroStock() {
-  const live = CARS.filter(onSale), from = minPrice(live), box = $('#heroStock');
-  box.hidden = !live.length;
-  if (live.length) set(box, html`<i aria-hidden="true"></i>지금 판매 중 <b>${live.length}대</b>${from ? html` · ${num(from)}만원부터` : ''}`);
+  const live = CARS.filter(onSale);
   $$('#heroModels a').forEach(a => {
-    const cars = live.filter(c => c.model === a.dataset.hm), p = minPrice(cars);
+    const cars = live.filter(c => c.model === a.dataset.hm);
     // 매물이 없는 모델도 자리는 두고 흐리게 보인다
     const s = a.querySelector('small') || a.appendChild(document.createElement('small'));
-    s.lang = 'ko'; s.textContent = !live.length ? '' : !cars.length ? '매물 없음' : p ? `${num(p)}만~` : `${cars.length}대`;
+    s.lang = 'ko'; s.textContent = !live.length ? '' : !cars.length ? '매물 없음' : `${cars.length}대`;
     a.classList.toggle('is-none', !!live.length && !cars.length);
-    if (cars.length) a.setAttribute('aria-label', `${a.dataset.hm} ${cars.length}대${p ? `, ${num(p)}만원부터` : ''}`); else a.removeAttribute('aria-label');
+    if (cars.length) a.setAttribute('aria-label', `${a.dataset.hm} ${cars.length}대`); else a.removeAttribute('aria-label');
   });
   $('#heroModels').classList.toggle('has-price', live.length > 0);
+  renderPick();
+}
+/* 모델을 누르면 바로 넘어가지 않고 그 모델을 고른다. 판매 대수·시작 가격과 아래 버튼이 그 모델로 바뀌고, 한 번 더 누르거나 버튼을 누르면 매물로 간다 */
+function renderPick() {
+  const live = CARS.filter(onSale), cars = PICK ? live.filter(c => c.model === PICK) : live, from = minPrice(cars), box = $('#heroStock');
+  $$('#heroModels a').forEach(a => { const on = a.dataset.hm === PICK; a.classList.toggle('is-on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
+  $('#heroModels').classList.toggle('has-pick', !!PICK);
+  box.hidden = !live.length && !PICK;
+  if (PICK && !cars.length) set(box, html`${PICK} · 지금 매물이 없습니다`);
+  else if (cars.length) set(box, html`<i aria-hidden="true"></i>${PICK ? `${PICK} ` : '지금 '}판매 중 <b>${cars.length}대</b>${from ? html` · ${num(from)}만원부터` : ''}`);
+  const cta = $('.hero__cta .cta'), go = PICK && cars.length;
+  // 매물이 없는 모델은 입고 알림(희망 매물 상담)으로 잇는다
+  const want = PICK && !cars.length && live.length;
+  cta.href = to(go ? 'cars/?model=' + encodeURIComponent(PICK) : want ? 'contact/?type=want&model=' + encodeURIComponent(PICK) : 'cars/');
+  cta.firstChild.textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
+}
+function pickModels() {
+  $('#heroModels').addEventListener('click', e => {
+    const a = e.target.closest('a[data-hm]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (PICK === a.dataset.hm && !a.classList.contains('is-none')) return; // 고른 모델을 한 번 더 누르면 매물로 간다
+    e.preventDefault(); PICK = a.dataset.hm; renderPick();
+  });
 }
 
 /* 첫 화면 */
@@ -83,7 +105,7 @@ watchRig();
   const [cars, banners] = !configured ? [[], []] : await Promise.all([safe(api.getListed(), []), safe(api.getBanners(), [])]);
   const { home, dealer } = await start;
   CARS = cars;
-  applyHome(home); applyConsult(dealer, home);
+  applyHome(home); pickModels(); applyConsult(dealer, home);
   // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();
