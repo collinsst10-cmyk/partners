@@ -1,4 +1,6 @@
 /* 차량 상세. 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
+@view-transition{navigation:auto}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 @media(prefers-reduced-motion:no-preference){
   ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
   ::view-transition-group(partners-car){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}

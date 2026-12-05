@@ -1,5 +1,5 @@
 // PARTNERS 앱 설치 안내. 작은 띠로 보이고, 누르면 지금 쓰는 기기·브라우저에 맞는 방법을 펼친다.
-// - 이미 앱으로 연 경우, 관리자 미리보기 안, 고객이 끈 경우에는 저절로 보이지 않는다(하단 '앱 설치 방법'으로 다시 열 수 있다)
+// - 처음부터 단계를 펼쳐 보여 주고 ✕로 끈다. 이미 앱으로 연 경우, 관리자 미리보기 안, 고객이 끈 경우에는 저절로 보이지 않는다('앱 설치 방법'으로 다시 열 수 있다)
 // - Chrome(안드로이드·PC)은 브라우저가 허락하면 '설치' 버튼 한 번으로 설치한다
 // - 구글 앱·카카오톡·네이버 등 앱 안의 브라우저에서는 설치가 되지 않으므로 Chrome·Safari로 여는 방법을 안내한다
 import { $, html, raw, set } from './util.js';
@@ -58,13 +58,12 @@ function body() {
   return html`<div class="ins__tabs" role="tablist" aria-label="기기">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" data-ins-tab="${k}" aria-selected="${k === tab}">${l}</button>`)}</div>
     ${prompt && tab !== 'iphone' ? html`<button class="btn btn--light ins__one" type="button" data-ins="prompt">지금 설치하기</button><p class="ins__or">또는 직접 설치</p>` : ''}
     <ol class="ins__steps">${STEPS[tab]().map(s => html`<li>${s}</li>`)}</ol>
-    <p class="ins__note">구글 앱·카카오톡·네이버 앱 안에서 열면 설치되지 않습니다. ${tab === 'iphone' ? 'Safari 또는 Chrome' : 'Chrome'}에서 열어 주세요.</p>
-    <button class="ins__off" type="button" data-ins="off">다시 보지 않기</button>`;
+    <p class="ins__note">구글 앱·카카오톡·네이버 앱 안에서 열면 설치되지 않습니다. ${tab === 'iphone' ? 'Safari 또는 Chrome' : 'Chrome'}에서 열어 주세요.</p>`;
 }
 function draw() {
   if (!box) return;
   const one = prompt && !inApp && !ios;
-  set(box, html`<div class="ins__bar"><img src="${new URL('../../assets/icons/icon-192.png?v=3', import.meta.url).href}" alt="" width="40" height="40">
+  set(box, html`<div class="ins__bar"><img src="${new URL('../../assets/icons/icon-192.png?v=4', import.meta.url).href}" alt="" width="40" height="40">
       <p><b>PARTNERS 앱</b><span>${inApp ? `${appName}에서는 설치 불가` : '홈 화면에 설치하기'}</span></p>
       ${one && !open ? html`<button class="ins__go" type="button" data-ins="prompt">설치</button>` : html`<button class="ins__go" type="button" data-ins="toggle" aria-expanded="${open}" aria-controls="insBody">${open ? '접기' : '방법 보기'}</button>`}
       <button class="ins__x" type="button" data-ins="close" aria-label="설치 안내 닫기">✕</button></div>
@@ -83,8 +82,8 @@ export function showInstall(expand = false) {
       const a = b.dataset.ins;
       if (b.dataset.insTab) { tab = b.dataset.insTab; draw(); $(`[data-ins-tab="${tab}"]`, box)?.focus(); }
       else if (a === 'toggle') { open = !open; draw(); }
-      // 닫기는 이번 방문 동안, 다시 보지 않기는 이 기기에 계속 기억한다
-      else if (a === 'close') { try { sessionStorage.setItem(KEY, 'off'); } catch {} close(); }
+      // ✕(닫기)와 다시 보지 않기는 이 기기에 기억한다. 메뉴의 '앱 설치 방법'으로 언제든 다시 연다
+      else if (a === 'close') { setOff(); close(); }
       else if (a === 'off') { setOff(); close(); }
       else if (a === 'prompt' && prompt) { const p = prompt; prompt = null; p.prompt(); const r = await p.userChoice.catch(() => null); if (r?.outcome === 'accepted') { setOff(); close(); } else draw(); }
       else if (a === 'out') openOutside();
@@ -95,7 +94,8 @@ export function showInstall(expand = false) {
   draw();
 }
 // 처음 몇 초는 화면을 보게 두고 띄운다
+// 설치 방법(단계)은 펼친 채로 보여 준다. ✕로 끈다
 export function autoInstall() {
   if (standalone() || off() || window.parent !== window) return;
-  setTimeout(() => showInstall(false), 2500);
+  setTimeout(() => showInstall(true), 1500);
 }

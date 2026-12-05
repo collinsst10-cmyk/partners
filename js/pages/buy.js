@@ -3,7 +3,7 @@ import { $, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { TESLA, STATUS, HISTORY, HV, HW, AP, PURPOSES, fullName, confirmedOptions } from '../core/model.js';
-import { wish, compare, drawWishCount, to } from '../core/site.js';
+import { wish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
@@ -50,7 +50,7 @@ export default async function (root) {
   const models = uniq(['Model S', 'Model 3', 'Model X', 'Model Y', ...Object.keys(TESLA), ...cars.map(c => c.model)]);
   /* 보기 방식: 크게(사진 중심) / 목록(한 화면에 여러 대). 이 기기에 기억한다 */
   const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -95,7 +95,7 @@ export default async function (root) {
     const fine = $('#mofine'); fine.hidden = !list.length || failed; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
     const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
     if (user) history.replaceState(history.state, '', String(p) ? '?' + p : location.pathname);
-    drawCmp(); if (!failed && any && !st.wish) logSearch(list.length);
+    drawCmp(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
   }
   // 조건을 바꾸면 목록의 시작이 보이게 한다. 이미 위에 있으면 움직이지 않는다
   const toTop = () => { const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };
@@ -173,5 +173,12 @@ export default async function (root) {
   });
   // 상세에서 관심을 바꾸고 돌아온 경우
   addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } });
+  // 이 화면 안에서 매물조회와 관심차량을 오갈 때는 화면을 새로 열지 않고 바로 바꾼다
+  $('.tabbar')?.addEventListener('click', e => {
+    const a = e.target.closest('.tabbar__buy,.tabbar__wish'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); const w = a.classList.contains('tabbar__wish');
+    if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); }
+    tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'smooth' });
+  });
   drawView(); draw(); restore();
 }

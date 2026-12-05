@@ -29,8 +29,6 @@ export function morphFrom(root = document) {
     setTimeout(clear, 600);
     const t = e.viewTransition; if (!t) return;
     t.ready.catch(() => {}); t.finished.catch(() => {});
-    // 목록과 상세 사이에서만 전환한다. HOME 등 다른 화면은 그대로 이동한다
-    if (!/\/cars?\/(index\.html)?$/.test(new URL(e.activation?.entry?.url || location.href).pathname)) t.skipTransition();
   });
   addEventListener('pagereveal', e => {
     if (!e.viewTransition) return;

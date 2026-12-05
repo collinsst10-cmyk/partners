@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { list } from './data.js';
 import { head, act } from './kit.js';
 
-const NOTE = { buy: '항상 공개', contact: '항상 공개', sell: '매입 견적 요청', guide: '구매 전 확인 기준과 등록한 글', story: '대표 소개, 이야기, 유튜브', reviews: '실제 후기를 등록한 뒤 켜는 것을 권장', chat: '대표와 실시간 대화. 답변은 대표 계정만' };
+const NOTE = { buy: '항상 공개', contact: '항상 공개', sell: '매입 견적 요청', guide: '구매 전 확인 기준과 등록한 글', story: '대표 소개, 이야기, 유튜브', reviews: '실제 후기를 등록한 뒤 켜는 것을 권장', chat: '대표와 실시간 대화. 답변은 대표 계정만', care: '구매 고객 안내(출고 직후·보증·정기 관리), 출고 이후·보증 FAQ' };
 export default async function (box, { label }) {
   const [home, cs] = await Promise.all([api.getHome(), list('contents')]), menus = { ...(home.menus || {}) };
   const n = id => cs.filter(c => c.published && c.type === ({ reviews: 'review', guide: 'guide', story: 'story' })[id]).length;

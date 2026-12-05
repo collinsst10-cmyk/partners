@@ -8,8 +8,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#05070D">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icons/favicon-32.png?v=3" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=3">
+  <link rel="icon" href="assets/icons/favicon-32.png?v=4" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=4">
   <meta name="apple-mobile-web-app-title" content="PARTNERS">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,7 +26,7 @@
   <link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="assets/hero/hero-car-900.avif 900w, assets/hero/hero-car-1710.avif 1710w" imagesizes="(min-width:981px) 66vw, 102vw">
   <script src="js/intro.js"></script>
 </head>
-<body class="home">
+<body class="has-tabbar home">
 <a class="skip" href="#main">본문 바로가기</a>
 
 <header class="nav" id="nav"><a class="wordmark" href="./" data-brand>PARTNERS</a></header>
@@ -70,6 +70,7 @@
 <footer class="foot" id="contact"></footer>
 <dialog class="consult" id="consult" aria-labelledby="consultT"></dialog>
 
+<nav class="tabbar" aria-label="빠른 메뉴"><a href="" class="tabbar__home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>홈</span></a><a href="cars/" class="tabbar__buy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l2-6h14l2 6v4H3zM7 19v2M17 19v2M6 15h2M16 15h2"/></svg><span>매물조회</span></a><a href="cars/?wish=1" class="tabbar__wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z"/></svg><span>관심차량</span><b data-wishcount hidden>0</b></a><a href="contact/" class="tabbar__contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>문의</span></a></nav>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
