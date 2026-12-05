@@ -53,7 +53,10 @@ function pickModels() {
 }
 
 /* 첫 화면 */
+// 예전 기본 부제목은 쓰지 않는다(사용자 요청). 관리자에 그대로 저장돼 있어도 보이지 않게 한다
+const OLD_SUB = /^테슬라 중고차만 다룹니다\.?$/;
 function heroText(h) {
+  h = { ...h, heroSub: OLD_SUB.test((h.heroSub || '').trim()) ? '' : h.heroSub };
   for (const [id, v] of [['#heroEn', h.heroEn], ['#heroTitle', h.heroTitle], ['#heroSub', h.heroSub]]) { $(id).textContent = v || ''; $(id).hidden = !v; }
   document.documentElement.classList.add('hero-ready');
 }
