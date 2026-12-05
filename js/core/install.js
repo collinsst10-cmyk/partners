@@ -14,8 +14,9 @@ const inApp = /GSA\/|KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|
 const appName = /GSA\//.test(ua) ? '구글 앱' : /KAKAOTALK/.test(ua) ? '카카오톡' : /NAVER/.test(ua) ? '네이버 앱' : /Instagram/.test(ua) ? '인스타그램' : /FBAN|FBAV/.test(ua) ? '페이스북' : '이 앱';
 const crios = /CriOS/.test(ua), safari = /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(ua);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const off = () => { try { return localStorage.getItem(KEY) === 'off' || sessionStorage.getItem(KEY) === 'off'; } catch { return false; } };
-const setOff = () => { try { localStorage.setItem(KEY, 'off'); } catch {} };
+// 앱 안의 브라우저(카카오톡 등)에서는 설치가 안 되므로 안내가 꼭 필요하다. 그곳에서 ✕는 이번 방문에만 숨기고, 예전에 다른 곳에서 끈 기록도 따르지 않는다
+const off = () => { try { return (!inApp && localStorage.getItem(KEY) === 'off') || sessionStorage.getItem(KEY) === 'off'; } catch { return false; } };
+const setOff = () => { try { (inApp ? sessionStorage : localStorage).setItem(KEY, 'off'); } catch {} };
 
 let prompt = null; // Chrome이 주는 설치 창
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; draw(); });
