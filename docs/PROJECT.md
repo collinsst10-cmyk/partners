@@ -19,7 +19,7 @@
 
 ## 기술 구조
 - 빌드 없는 HTML/CSS/JS 모듈. 페이지별 폴더(`cars/`, `car/` …)에 `index.html`.
-- Firebase: Auth(이메일·비밀번호, 관리자만), Firestore(서울), Storage(us-west1), Cloud Functions(시장분석 `market`, asia-northeast3).
+- Firebase: Auth(이메일·비밀번호는 관리자만, 익명은 '대표와 상담하기' 고객 대화 구분용), Firestore(서울), Storage(us-west1), Cloud Functions(시장분석 `market`, asia-northeast3).
 - 호스팅: GitHub Pages(`main` 푸시 = 사이트 배포). 프로젝트 `partners-8333e`.
 - 공통 코드: 고객 `js/core/`, `js/pages/`; 관리 `admin/js/`(메뉴는 `admin/js/menu.js`); 서버 `functions/`.
 - 테스트: Firebase 에뮬레이터 + 브라우저 자동화(`tests/`).

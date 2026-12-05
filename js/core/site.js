@@ -47,7 +47,7 @@ function drawNav(page, h) {
 }
 function drawTabbar(page, h) {
   $('.tabbar')?.remove();
-  const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page;
+  const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page === 'chat' ? 'contact' : page;
   const t = [['home', '홈', ''], ['buy', '차량', 'cars/'], menuOn(h, 'sell') && ['sell', '내 차 판매', 'sell/'], ['wish', '관심', 'cars/?wish=1'], ['contact', '상담', 'contact/']].filter(Boolean);
   const el = document.createElement('nav'); el.className = 'tabbar'; el.setAttribute('aria-label', '빠른 메뉴');
   set(el, html`${t.map(([k, l, p]) => html`<a href="${to(p)}" class="tabbar__${k}" ${k === cur ? html`aria-current="page"` : ''}>${icon(k)}<span>${l}</span>${k === 'wish' ? html`<b data-wishcount hidden>0</b>` : ''}</a>`)}`);

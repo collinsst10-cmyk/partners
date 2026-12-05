@@ -10,12 +10,14 @@
 5. Authentication > 이메일/비밀번호 사용 설정
    - 설정 > 사용자 작업에서 '만들기(가입)' 끄기 권장
    - 설정 > 승인된 도메인에 `collinsst10-cmyk.github.io` 추가
+6. Authentication > 익명(Anonymous) 사용 설정: '대표와 상담하기'에서 고객이 이 기기의 자기 대화만 다시 볼 수 있게 한다(이름·연락처와 무관)
 
 ## 2. 관리자 계정
 1. Authentication > 사용자 추가 (이메일, 강한 비밀번호) 후 UID 복사
 2. Firestore > 컬렉션 `users` > 문서 ID에 UID 입력
    - `role` (string) = `admin`
    - `active` (boolean) = `true`
+3. 대표 계정에만 `owner` (boolean) = `true` 추가. '대표와 상담하기'의 대화와 답변은 이 계정만 열 수 있다(다른 관리자도 불가)
 
 ## 3. 보안 규칙 배포
 프로젝트 폴더에서:

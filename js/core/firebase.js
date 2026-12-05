@@ -20,6 +20,14 @@ export async function getApp() {
   const { initializeApp } = await import(SDK + 'firebase-app.js');
   return app ??= initializeApp(cfg);
 }
+// 대표와 상담하기는 고객 쪽 로그인(익명)이 관리자 로그인과 섞이지 않게 이름을 붙인 별도 앱을 쓴다
+let named = {};
+export async function namedApp(name) {
+  if (demo) throw new Error('예시 미리보기에서는 사용할 수 없습니다');
+  if (!configured) throw new Error('not-configured');
+  const { initializeApp } = await import(SDK + 'firebase-app.js');
+  return named[name] ??= initializeApp(cfg, name);
+}
 let fsP;
 export function fs() {
   return fsP ??= (async () => {
