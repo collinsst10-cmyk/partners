@@ -1,5 +1,8 @@
 # 변경 기록
 
+## 2026-12-05 HOME 모델 사진 다크 배경 (브랜치 lineup-dark)
+- S·3·X·Y 버튼 사진을 사용자 제공 검은 배경 화이트 차량 사진으로 교체, 카드 배경 검정·글자 밝게(다크 테마와 맞춤). 이미지 주소 `?v=2`
+
 ## 2026-12-05 앱 설치 안내·P 로고·HOME 모델 사진 (브랜치 install-guide)
 - 앱 설치 안내(`js/core/install.js`): 하단 메뉴 위 작은 띠 → 펼치면 지금 기기·브라우저에 맞는 단계(iPhone Safari·Chrome, Android Chrome, PC Chrome·Mac Safari 탭 전환). Chrome이 허락하면 '설치' 한 번으로 설치
 - 구글 앱·카카오톡·네이버 앱 등 앱 안 브라우저에서는 설치 불가 안내, 'Chrome으로 열기'·'주소 복사'
