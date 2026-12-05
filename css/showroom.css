@@ -93,7 +93,11 @@
   .models{position:relative;isolation:isolate}
   .models__ind{display:block;position:absolute;z-index:-1;top:4px;bottom:4px;left:0;border-radius:99px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1)}
   .models.has-ind button[aria-pressed=true]{background:none}
-  .models button{transition:color .3s}
+  /* 고른 칸은 커지며 'Model Y'처럼 이름이 펼쳐진다. 칸 크기·알약 이동은 같은 속도 */
+  .models button{flex:1 1 0;transition:color .3s,flex .42s cubic-bezier(.34,1.32,.5,1)}
+  .models button[aria-pressed=true]{flex:2.4 1 0;font-size:15.5px}
+  .models button[aria-pressed=true] i{display:inline;font-style:normal;font-weight:600}
+  @media(prefers-reduced-motion:reduce){.models button{transition:none}}
   @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
   .models button span{margin:0;font-size:11px;font-weight:500;line-height:1;color:#7d8491}
   .models button[aria-pressed=true] span{color:#4a505c}
