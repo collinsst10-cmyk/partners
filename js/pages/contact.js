@@ -16,6 +16,7 @@ export default async function (root, ctx) {
   const form = home.formsOpen === true, booking = form ? await S.getBooking().catch(() => null) : null;
   const prefill = { model: q.get('model') || '', trim: q.get('trim') || '', purpose: (q.get('purpose') || '').slice(0, 60) };
   set(root, html`<section class="pg pg--form"><div class="pg__head"><h1>상담</h1></div>
+    ${menuOn(home, 'chat') ? html`<a class="chatcta" href="${to('chat/')}${vehicle ? `?v=${vehicle.id}` : ''}"><span class="chatcta__dot" aria-hidden="true"></span><b>대표와 상담하기</b><span>대표에게 직접 묻고 이 화면에서 실시간으로 답을 받으세요</span></a>` : ''}
     ${c.tel || c.kakao ? html`<div class="direct">${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener"><b>카카오톡 상담</b><span>사진과 질문을 편하게 보내세요</span></a>` : ''}${c.tel ? html`<a href="${c.tel}"><b>전화 상담</b><span>${d.phone}</span></a>` : ''}</div>` : ''}
     ${d?.address || d?.hours ? html`<dl class="rows rows--lg">${d.hours ? html`<div><dt>상담 시간</dt><dd>${d.hours}</dd></div>` : ''}${d.address ? html`<div><dt>전시장</dt><dd>${d.address} <a class="link" href="https://map.kakao.com/?q=${encodeURIComponent(d.address)}" target="_blank" rel="noopener">지도 보기</a></dd></div>` : ''}</dl>` : ''}
     ${form ? html`<div class="chips chips--type" role="group" aria-label="상담 종류">${Object.entries(T).map(([k, l]) => html`<button type="button" data-t="${k}" aria-pressed="${k === type}">${l}</button>`)}${menuOn(home, 'sell') ? html`<a href="${to('sell/')}">내 차 판매</a>` : ''}</div>` : ''}

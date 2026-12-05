@@ -1,0 +1,103 @@
+// 대표와 상담하기: 고객과 대표가 실시간으로 대화한다.
+// 고객은 이 기기의 익명 로그인으로 자기 대화만, 대표(users.owner == true)는 모든 대화를 읽고 답한다. 권한은 firestore.rules가 지킨다.
+import { SDK, getApp, namedApp, emulator, demo, demoStore } from './firebase.js';
+import { uid, toMs } from './util.js';
+import { CONSENT } from './model.js';
+
+export const TOPICS = { buy: '차량 구매', sell: '내 차 판매', other: '기타 문의' };
+const DEMO_UID = 'demo-guest';
+
+const rtP = {};
+// who: 'guest'(고객, 별도 앱과 익명 로그인) | 'owner'(관리자 화면의 로그인을 그대로 쓴다)
+function rt(who) {
+  return rtP[who] ??= (async () => {
+    if (demo) return { ...(await demoStore()).lite, demo: true };
+    const a = who === 'guest' ? await namedApp('chat') : await getApp();
+    const [m, am] = await Promise.all([import(SDK + 'firebase-firestore.js'), import(SDK + 'firebase-auth.js')]);
+    const db = m.getFirestore(a), au = am.getAuth(a);
+    if (emulator) {
+      m.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+      if (who === 'guest') am.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
+    }
+    return { ...m, db, au, am };
+  })().catch(e => { delete rtP[who]; throw e; });
+}
+const rows = s => s.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id }));
+const byTime = (a, b) => toMs(a.at) - toMs(b.at);
+
+/* ---------- 고객 ---------- */
+// 이 기기의 고객 번호. 처음이면 익명으로 로그인한다(이름·연락처와 무관)
+export async function guest() {
+  const f = await rt('guest');
+  if (f.demo) return DEMO_UID;
+  await f.au.authStateReady();
+  if (!f.au.currentUser) await f.am.signInAnonymously(f.au);
+  return f.au.currentUser.uid;
+}
+// 이 기기에서 시작한 상담 중 가장 최근 것
+export async function myConsult(me) {
+  const f = await rt('guest'), s = await f.getDocs(f.query(f.collection(f.db, 'consults'), f.where('uid', '==', me)));
+  return rows(s).sort((a, b) => toMs(b.lastAt) - toMs(a.lastAt))[0] || null;
+}
+export async function start(me, d, text) {
+  const f = await rt('guest'), id = uid(20), now = f.serverTimestamp(), b = f.writeBatch(f.db);
+  const c = { uid: me, name: d.name, status: 'open', consent: true, consentVer: CONSENT.ver, createdAt: now, lastAt: now, lastText: text.slice(0, 200), lastFrom: 'c', ownerNew: true, custNew: false };
+  for (const k of ['phone', 'topic', 'vehicleId', 'vehicleName', 'sid']) if (d[k]) c[k] = d[k];
+  b.set(f.doc(f.db, 'consults', id), c);
+  b.set(f.doc(f.db, 'consults', id, 'messages', uid(20)), { from: 'c', text, at: now });
+  await b.commit();
+  if (f.demo) demoReply(f, id);
+  return id;
+}
+// 예시 미리보기: 대표 답장을 흉내 낸다(실제 서버에는 보내지 않는다)
+function demoReply(f, id) {
+  setTimeout(() => send('owner', id, '예시 답변입니다. 안녕하세요, 대표입니다. 문의하신 내용 확인했습니다. 편하신 시간에 차량 상태와 조건을 자세히 안내해 드릴게요.').catch(() => {}), 1500);
+}
+
+/* ---------- 함께 쓰는 기능 ---------- */
+export async function send(who, cid, text) {
+  const f = await rt(who), now = f.serverTimestamp(), b = f.writeBatch(f.db), o = who === 'owner';
+  b.set(f.doc(f.db, 'consults', cid, 'messages', uid(20)), { from: o ? 'o' : 'c', text, at: now });
+  b.update(f.doc(f.db, 'consults', cid), { lastText: text.slice(0, 200), lastAt: now, lastFrom: o ? 'o' : 'c', ownerNew: !o, custNew: o });
+  await b.commit();
+}
+export async function watchMessages(who, cid, cb) {
+  const f = await rt(who);
+  return f.onSnapshot(f.collection(f.db, 'consults', cid, 'messages'), s => cb(rows(s).sort(byTime)), e => cb(null, e));
+}
+export async function watchConsult(who, cid, cb) {
+  const f = await rt(who);
+  return f.onSnapshot(f.doc(f.db, 'consults', cid), s => cb(s.exists() ? { ...s.data({ serverTimestamps: 'estimate' }), id: s.id } : null), e => cb(null, e));
+}
+// 읽음 표시. 고객은 대표의 새 답장만, 대표는 고객의 새 글만 지운다
+export async function seen(who, cid) {
+  const f = await rt(who);
+  await f.updateDoc(f.doc(f.db, 'consults', cid), who === 'owner' ? { ownerNew: false } : { custNew: false });
+}
+
+/* ---------- 대표 ---------- */
+export async function watchAll(cb) {
+  const f = await rt('owner');
+  if (f.demo) await demoSeed(f);
+  return f.onSnapshot(f.collection(f.db, 'consults'), s => cb(rows(s).sort((a, b) => toMs(b.lastAt) - toMs(a.lastAt))), e => cb(null, e));
+}
+export async function setStatus(cid, status) {
+  const f = await rt('owner');
+  await f.updateDoc(f.doc(f.db, 'consults', cid), { status, ownerNew: false });
+}
+export async function remove(cid) {
+  const f = await rt('owner'), s = await f.getDocs(f.collection(f.db, 'consults', cid, 'messages')), b = f.writeBatch(f.db);
+  s.docs.forEach(d => b.delete(d.ref)); b.delete(f.doc(f.db, 'consults', cid)); await b.commit();
+}
+async function demoSeed(f) {
+  if ((await f.getDocs(f.collection(f.db, 'consults'))).size) return;
+  const t = Date.now(), at = m => new Date(t - m * 60000), id = 'demochat0001';
+  await f.setDoc(f.doc(f.db, 'consults', id), { uid: 'demo-other', name: '예시 고객', phone: '01000000000', topic: 'buy', vehicleName: '예시 차량', status: 'open', consent: true, consentVer: CONSENT.ver,
+    createdAt: at(30), lastAt: at(2), lastText: '배터리 상태 자료도 볼 수 있을까요?', lastFrom: 'c', ownerNew: true, custNew: false });
+  for (const [m, from, text] of [[30, 'c', '안녕하세요. 이 차량 아직 판매 중인가요?'], [25, 'o', '예시 답변입니다. 네, 판매 중입니다. 궁금하신 점 편하게 물어보세요.'], [2, 'c', '배터리 상태 자료도 볼 수 있을까요?']])
+    await f.setDoc(f.doc(f.db, 'consults', id, 'messages', `m${m}`), { from, text, at: at(m) });
+}
+
+// 문자 앱을 여는 주소. 받는 번호와 내용을 미리 채운다(문자 요금은 보내는 사람 휴대폰 요금제)
+export const smsHref = (phone, body = '') => { const d = String(phone || '').replace(/\D/g, ''); return d.length >= 8 ? `sms:${d}${body ? `?&body=${encodeURIComponent(body)}` : ''}` : ''; };
+export const clock = t => { const m = toMs(t); if (!m) return ''; const d = new Date(m), today = new Date().toDateString() === d.toDateString(); return d.toLocaleString('ko-KR', today ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };

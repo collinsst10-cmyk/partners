@@ -9,6 +9,10 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && userDoc().role == 'admin' && userDoc().active == true;
     }
+    // 대표: 관리자 중 users 문서에 owner == true 가 있는 계정(Firebase 콘솔에서만 지정)
+    function isOwner() {
+      return isAdmin() && userDoc().get('owner', false) == true;
+    }
     function filled(v) { return v is string && v.size() > 0; }
 
     // 인터넷 광고 게재 항목(자동차관리법 시행규칙 제120조 관련)
@@ -187,12 +191,58 @@ service cloud.firestore {
       return d.keys().hasOnly(['t', 'sid', 'vid', 'at', 'page', 'v', 'q', 'n', 'src', 'dev'])
         && (!('vid' in d) || (d.vid is string && d.vid.size() <= 20))
         && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'unwish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar',
-          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent']
+          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat']
         && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
         && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
         && (!('src' in d) || srcOk(d.src))
         && (!('q' in d) || (d.q is map && d.q.keys().hasOnly(['model', 'trim', 'price', 'year', 'km'])
           && str(d.q, 'model', 40) && str(d.q, 'trim', 40) && str(d.q, 'price', 20) && str(d.q, 'year', 20) && str(d.q, 'km', 20)));
+    }
+
+    /* ---------- 대표와 상담하기: 고객은 이 기기(익명 로그인)의 자기 대화만, 대표만 모든 대화와 답변 ---------- */
+    function consultOk(d) {
+      return d.keys().hasOnly(['uid', 'name', 'phone', 'topic', 'vehicleId', 'vehicleName', 'sid', 'status', 'consent', 'consentVer', 'createdAt', 'lastAt', 'lastText', 'lastFrom', 'ownerNew', 'custNew'])
+        && d.uid == request.auth.uid && d.status == 'open' && d.consent == true && d.consentVer is string && d.consentVer.size() <= 20
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
+        && (!('phone' in d) || (d.phone is string && d.phone.matches('^[0-9]{9,12}$')))
+        && (!('topic' in d) || d.topic in ['buy', 'sell', 'other'])
+        && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && str(d, 'sid', 20)
+        && d.createdAt == request.time && d.lastAt == request.time && d.lastFrom == 'c' && d.ownerNew == true && d.custNew == false
+        && d.lastText is string && d.lastText.size() <= 200;
+    }
+    function msgOk(d, from) {
+      return d.keys().hasOnly(['from', 'text', 'at']) && d.from == from
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 1000 && d.at == request.time;
+    }
+    match /consults/{cid} {
+      function mine() { return request.auth != null && resource.data.uid == request.auth.uid; }
+      function keep() {
+        return request.resource.data.uid == resource.data.uid && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.name == resource.data.name && request.resource.data.get('phone', '') == resource.data.get('phone', '');
+      }
+      allow get, list: if isOwner() || mine();
+      allow create: if request.auth != null && siteOn('formsOpen') && consultOk(request.resource.data);
+      allow update: if isOwner() && keep() && request.resource.data.status in ['open', 'closed']
+        // 고객: 진행 중인 대화에 새 글을 알리거나, 대표 답장을 읽었다고 표시하는 것만
+        || (mine() && resource.data.status == 'open' && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastText', 'lastAt', 'lastFrom', 'ownerNew', 'custNew'])
+            && request.resource.data.lastAt == request.time && request.resource.data.lastFrom == 'c'
+            && request.resource.data.ownerNew == true && request.resource.data.custNew == false
+            && request.resource.data.lastText is string && request.resource.data.lastText.size() <= 200)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['custNew']) && request.resource.data.custNew == false)));
+      allow delete: if isOwner();
+
+      match /messages/{mid} {
+        function room() { return get(/databases/$(database)/documents/consults/$(cid)).data; }
+        // 첫 글은 대화방과 함께 저장되므로 저장 후 상태로 확인한다
+        function roomAfter() { return getAfter(/databases/$(database)/documents/consults/$(cid)).data; }
+        allow read: if isOwner() || (request.auth != null && room().uid == request.auth.uid);
+        allow create: if (isOwner() && msgOk(request.resource.data, 'o'))
+          || (request.auth != null && roomAfter().uid == request.auth.uid && roomAfter().status == 'open'
+            && roomAfter().lastAt == request.time && msgOk(request.resource.data, 'c'));
+        allow update: if false;
+        allow delete: if isOwner();
+      }
     }
 
     /* ---------- 고객 맞춤 추천: 주소를 받은 사람만 한 건씩 열 수 있고, 목록은 관리자만 ---------- */

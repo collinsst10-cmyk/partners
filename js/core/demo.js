@@ -34,7 +34,9 @@ const ref = p => ({ path: p, id: p.split('/').pop() });
 const snap = p => ({ id: ref(p).id, ref: ref(p), exists: () => DB.has(p), data: () => DB.has(p) ? copy(DB.get(p)) : undefined });
 const plain = x => x instanceof Ts || x instanceof Date ? toMs(x instanceof Date ? +x : x) : x;
 const OP = { '==': (a, b) => a === b, in: (a, b) => b.includes(a), '>=': (a, b) => a != null && a >= b, '<=': (a, b) => a != null && a <= b };
-const queue = [], saved = keep;
+// 실시간 화면(대표와 상담하기)용: 저장할 때마다 구독한 화면을 다시 그린다
+const subs = new Set();
+const queue = [], saved = () => { keep(); subs.forEach(fn => fn()); };
 const ops = () => ({ set: (r, d, o) => queue.push(() => put(r, d, o)), update: (r, d) => queue.push(() => patch(r, d)), delete: r => queue.push(() => DB.delete(r.path)) });
 const flush = () => { queue.splice(0).forEach(fn => fn()); saved(); };
 
@@ -56,6 +58,7 @@ export const lite = {
   deleteDoc: async r => { DB.delete(r.path); saved(); },
   addDoc: async (c, d) => { const r = ref(`${c.path}/${uid(20)}`); put(r, d); saved(); return r; },
   writeBatch: () => ({ ...ops(), commit: async () => flush() }),
+  onSnapshot: (q, cb) => { const run = async () => cb('w' in q ? await lite.getDocs(q) : snap(q.path)); subs.add(run); run(); return () => subs.delete(run); },
   runTransaction: async (_, fn) => { try { const x = await fn({ get: async r => snap(r.path), ...ops() }); flush(); return x; } finally { queue.length = 0; } },
 };
 

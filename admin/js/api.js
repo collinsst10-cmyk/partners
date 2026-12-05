@@ -19,14 +19,14 @@ const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localSto
 export const currentUser = () => me;
 export async function watchUser(cb) {
   // 예시 미리보기: 로그인도 서버도 쓰지 않는다. 실제 자료에 접근하지 않으므로 권한이 필요 없다
-  if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자' }; return cb(me); }
+  if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자', owner: true }; return cb(me); }
   const m = await auth();
   m.onAuthStateChanged(m.au, async u => {
     me = null;
     if (!u) { hint(false); return cb(null); }
     try {
       const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
-      if (d?.role === 'admin' && d.active === true) { me = { uid: u.uid, email: u.email, name: d.name || '' }; hint(true); return cb(me); }
+      if (d?.role === 'admin' && d.active === true) { me = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true }; hint(true); return cb(me); }
       hint(false);
       cb({ denied: true, email: u.email, uid: u.uid });
     } catch (e) { console.error(e); cb({ error: true, email: u.email }); }

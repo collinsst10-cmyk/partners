@@ -66,3 +66,32 @@
   .cal__d{min-height:58px;padding:3px}.cal__e{padding:2px 3px;font-size:11px}
   .kb__c{flex-basis:78vw}
 }
+/* 대표와 상담하기(대표 답변 공간) */
+.cs{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 190px);min-height:520px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);overflow:hidden}
+.cs__list{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.cs__list .seg{margin:12px;flex:none}
+.cs__list .seg button{flex:1;padding:0 8px}
+.cs__list ul{flex:1;overflow-y:auto;margin:0;padding:0;list-style:none}
+.cs__list a{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:12px 16px;border-top:1px solid var(--line);color:var(--text)}
+.cs__list a:hover{background:var(--hover)}
+.cs__list a.is-on{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.cs__list a span,.cs__list a small{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-ink);font-size:13.5px}
+.cs__list a small{color:var(--muted);font-size:12.5px}
+.cs__list time{font-size:12px;color:var(--muted)}
+.cs__new{margin-left:6px;padding:1px 6px;border-radius:9px;background:var(--st-action-bg);color:var(--st-action-ink);font-style:normal;font-size:11.5px;font-weight:600}
+.cs__none{padding:24px 16px;color:var(--muted);font-size:14px}
+.cs__room{display:flex;flex-direction:column;min-width:0;min-height:0}
+.cs__room>.nodata{margin:auto}
+.cs__hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.cs__hd h2{font-size:17px}
+.cs__hd p{font-size:13.5px}
+.cs__btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.cs__log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin:0;padding:18px;list-style:none;background:var(--inset)}
+.cm{max-width:70%;display:grid;gap:2px}
+.cm p{margin:0;padding:9px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line);line-height:1.5}
+.cm time{font-size:12px;color:var(--muted)}
+.cm--me{align-self:flex-end;justify-items:end}
+.cm--me p{background:var(--accent);border-color:var(--accent);color:#fff}
+.cs__box{display:flex;gap:8px;align-items:flex-end;padding:12px;border-top:1px solid var(--line)}
+.cs__box textarea{flex:1;min-height:46px;max-height:160px;resize:vertical}
+@media(max-width:860px){.cs{grid-template-columns:1fr;height:auto}.cs__list ul{max-height:260px}.cs__room{min-height:480px}}

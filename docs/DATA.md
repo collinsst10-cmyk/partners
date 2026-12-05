@@ -11,7 +11,8 @@
 | `bookingSlots` | 날짜별 읽기(찬 시각 `taken`만) | 예약자는 `bookingOwners`(관리자) |
 | `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담 |
 | `events` | 수집이 켜진 동안 작성만 | 방문, 조회(같은 기기·차량 24시간 1회), 관심 등록·해제, 검색, 클릭, 접수. 세션 번호 `sid`와 기기 임시 번호 `vid`(localStorage, 이름·연락처 없음). 차량 삭제 후에도 남아 분석에 쓴다 |
-| `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`). 지정은 Firebase 콘솔에서만 |
+| `consults`(+`messages`) | 익명 로그인한 본인 대화만 읽기·이어 쓰기(접수가 켜진 동안 시작) | 대표와 상담하기. 이름·연락처(선택)·주제·문의 차량, 마지막 글, 새 글 표시. 읽기·답변·종료·삭제는 대표(`users.owner == true`)만, 일반 관리자도 차단. 글 수정 불가 |
+| `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`), 대표 표시(`owner: true`). 지정은 Firebase 콘솔에서만 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |

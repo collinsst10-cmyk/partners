@@ -121,7 +121,48 @@ for (const [who, c] of [['비로그인', anon], ['일반 계정', env.authentica
 let k = 0; for (const ty of ['buy', 'sell', 'visit', 'want']) await t(`고객 접수: ${ty}`, ok(setDoc(doc(A, 'leads/w' + ty), LEAD({ type: ty, detail: { model: 'Model Y' }, vehicleId: 'a', vehicleName: 'b', src: { source: 'youtube', content: 'x' } }))));
 for (const [n2, o] of Object.entries({ '동의 없음': { consent: false }, '상태 위조': { status: 'done' }, '출처 위조': { origin: 'admin' }, '시각 위조': { createdAt: new Date(2020, 1, 1) }, '이름 없음': { name: '' }, '잘못된 번호': { phone: 'abc' }, '허용하지 않은 항목': { role: 'admin' }, '너무 긴 내용': { message: 'x'.repeat(1001) }, '상세 항목 추가': { detail: { memo: 'x' } }, '상세 과다': { detail: { model: 'x'.repeat(41) } }, '상세 숫자': { detail: { km: 1 } }, '유입 항목 추가': { src: { a: 'b' } }, '종류 위조': { type: 'x' } })) await t(`고객 접수 거부: ${n2}`, no(setDoc(doc(A, 'leads/b' + k++), LEAD(o))));
 await t('접수 덮어쓰기 차단', no(setDoc(doc(A, 'leads/wbuy'), LEAD())));
-for (const ty of ['home', 'cta', 'model', 'consult', 'vcar']) await t(`이용 기록: ${ty}`, ok(addDoc(collection(A, 'events'), EVT({ t: ty }))));
+
+/* ---------- 대표와 상담하기 ---------- */
+await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users/boss'), { role: 'admin', active: true, owner: true }));
+{
+  const g1 = env.authenticatedContext('g1').firestore(), g2 = env.authenticatedContext('g2').firestore(), B = env.authenticatedContext('boss').firestore();
+  const C = (o = {}) => ({ uid: 'g1', name: '고객', phone: '01012345678', topic: 'buy', status: 'open', consent: true, consentVer: 'v', createdAt: serverTimestamp(), lastAt: serverTimestamp(), lastText: '안녕하세요', lastFrom: 'c', ownerNew: true, custNew: false, ...o });
+  const M = (o = {}) => ({ from: 'c', text: '안녕하세요', at: serverTimestamp(), ...o });
+  const open = (F, id, c = C(), m = M()) => { const b = writeBatch(F); b.set(doc(F, 'consults', id), c); b.set(doc(F, `consults/${id}/messages/m1`), m); return b.commit(); };
+  const say = (F, id, from, text = '다음 글') => { const b = writeBatch(F); b.set(doc(F, `consults/${id}/messages/${from}${Math.random().toString(36).slice(2, 8)}`), M({ from, text }));
+    b.update(doc(F, 'consults', id), { lastText: text, lastAt: serverTimestamp(), lastFrom: from, ownerNew: from === 'c', custNew: from === 'o' }); return b.commit(); };
+  await t('상담하기: 비로그인 시작 차단', no(open(A, 'k0', C({ uid: 'x' }))));
+  await t('상담하기: 고객 시작', ok(open(g1, 'k1')));
+  await t('상담하기: 다른 사람 번호로 시작 차단', no(open(g1, 'k2', C({ uid: 'g2' }))));
+  for (const [n2, o] of Object.entries({ '동의 없음': { consent: false }, '종료 상태': { status: 'closed' }, '잘못된 번호': { phone: '12' }, '허용 외 항목': { memo: 'x' }, '시각 위조': { createdAt: new Date(2020, 1, 1) } }))
+    await t(`상담하기: ${n2} 차단`, no(open(g1, 'k3', C(o))));
+  await t('상담하기: 대표 글 위조 차단', no(open(g1, 'k4', C(), M({ from: 'o' }))));
+  await t('상담하기: 본인 대화 조회', ok(getDoc(doc(g1, 'consults/k1'))));
+  await t('상담하기: 본인 목록 조회', ok(getDocs(query(collection(g1, 'consults'), where('uid', '==', 'g1')))));
+  await t('상담하기: 본인 메시지 조회', ok(getDocs(collection(g1, 'consults/k1/messages'))));
+  await t('상담하기: 고객 이어서 보내기', ok(say(g1, 'k1', 'c')));
+  await t('상담하기: 고객이 대표 답변 위조 차단', no(say(g1, 'k1', 'o')));
+  await t('상담하기: 메시지 단독 저장 차단', no(setDoc(doc(g1, 'consults/k1/messages/solo'), M())));
+  await t('상담하기: 고객 상태 변경 차단', no(updateDoc(doc(g1, 'consults/k1'), { status: 'closed' })));
+  await t('상담하기: 고객 이름 바꾸기 차단', no(updateDoc(doc(g1, 'consults/k1'), { name: 'x' })));
+  await t('상담하기: 메시지 수정 차단', no(updateDoc(doc(g1, 'consults/k1/messages/m1'), { text: 'x' })));
+  await t('상담하기: 고객 삭제 차단', no(deleteDoc(doc(g1, 'consults/k1'))));
+  for (const [who, F] of [['다른 고객', g2], ['비로그인', A], ['일반 관리자', D]]) {
+    await t(`상담하기: ${who} 대화 조회 차단`, no(getDoc(doc(F, 'consults/k1'))));
+    await t(`상담하기: ${who} 메시지 조회 차단`, no(getDocs(collection(F, 'consults/k1/messages'))));
+    await t(`상담하기: ${who} 전체 목록 차단`, no(getDocs(collection(F, 'consults'))));
+    await t(`상담하기: ${who} 답변 차단`, no(say(F, 'k1', 'o')));
+  }
+  await t('상담하기: 대표 전체 목록', ok(getDocs(collection(B, 'consults'))));
+  await t('상담하기: 대표 메시지 조회', ok(getDocs(collection(B, 'consults/k1/messages'))));
+  await t('상담하기: 대표 답변', ok(say(B, 'k1', 'o')));
+  await t('상담하기: 고객 읽음 표시', ok(updateDoc(doc(g1, 'consults/k1'), { custNew: false })));
+  await t('상담하기: 대표 고객 정보 변조 차단', no(updateDoc(doc(B, 'consults/k1'), { phone: '01099999999' })));
+  await t('상담하기: 대표 종료', ok(updateDoc(doc(B, 'consults/k1'), { status: 'closed' })));
+  await t('상담하기: 종료 후 고객 글 차단', no(say(g1, 'k1', 'c')));
+  await t('상담하기: 대표 삭제', ok(deleteDoc(doc(B, 'consults/k1/messages/m1'))));
+}
+for (const ty of ['home', 'cta', 'model', 'consult', 'vcar', 'chat']) await t(`이용 기록: ${ty}`, ok(addDoc(collection(A, 'events'), EVT({ t: ty }))));
 await t('이용 기록', ok(addDoc(collection(A, 'events'), EVT({ q: { model: 'Model 3' }, n: 0, src: { source: 'youtube' }, v: 'x' }))));
 await t('이용 기록: 관심 해제·기기 번호', ok(addDoc(collection(A, 'events'), EVT({ t: 'unwish', vid: 'abcdefgh12345678', v: 'x' }))));
 await t('이용 기록 거부: 긴 기기 번호', no(addDoc(collection(A, 'events'), EVT({ vid: 'x'.repeat(21) }))));
