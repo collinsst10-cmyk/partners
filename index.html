@@ -65,6 +65,8 @@
       </div>
     </div>
   </section>
+  <!-- 첫 화면 차 크기를 그리기 전에 맞춘다(js/core/fit.js와 같은 계산). 늦게 맞추면 차가 작아졌다 커지며 움찔한다 -->
+  <script>(function(){var t=document.getElementById('top'),s=t&&t.querySelector('.hero__stage'),r=document.getElementById('heroRig');if(!r)return;var c=getComputedStyle(r),h=s.offsetHeight,b=parseFloat(c.getPropertyValue('--rb-k'))*h+parseFloat(c.getPropertyValue('--rb-o'));t.style.setProperty('--rig-max',Math.max(120,Math.floor(h-b-(innerWidth>980?26:16)))+'px')})()</script>
 
 </main>
 

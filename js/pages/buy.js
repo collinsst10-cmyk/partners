@@ -7,7 +7,6 @@ import { wish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
-import { getCostDefaults } from '../core/suite-api.js';
 import { guessRate, guessNote } from '../core/calc.js';
 
 const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
@@ -31,7 +30,7 @@ export default async function (root) {
     <p class="show__fine" id="mofine" hidden></p>
     <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
     <div class="cmpbar" id="cmpbar" hidden></div>`);
-  if (configured) try { [cars, feats, hot, cost] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), getCostDefaults().catch(() => null)]); } catch (e) { console.error(e); failed = true; }
+  if (configured) try { [cars, feats, hot, cost] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), api.getCost().catch(() => null)]); } catch (e) { console.error(e); failed = true; }
   $('#cards').removeAttribute('aria-busy');
   const rate = guessRate(cost);
   const rank = new Map(feats.map((f, i) => [f.id, i])), OPT = new Map(cars.map(c => [c.id, confirmedOptions(c)]));

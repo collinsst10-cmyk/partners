@@ -64,7 +64,12 @@ function drawTabbar(page) {
   }
   tabCurrent(cur);
   // 누르는 즉시 선택 모양으로 바꿔 반응이 바로 보이게 한다
-  el.onclick = e => { const a = e.target.closest('a'); if (a && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) tabCurrent(a.className.replace('tabbar__', '')); };
+  // 지금 보고 있는 화면을 다시 누르면 새로 불러오지 않고 맨 위로만 올린다(다시 그리며 버벅이지 않게)
+  el.onclick = e => {
+    const a = e.target.closest('a'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (a.href.split('#')[0] === location.href.split('#')[0]) { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    tabCurrent(a.className.replace('tabbar__', ''));
+  };
   // 하단 메뉴 화면을 미리 받아 두어 바로 열리게 한다(지원 브라우저만)
   if (HTMLScriptElement.supports?.('speculationrules') && !$('#tabPrefetch')) {
     const r = document.createElement('script'); r.type = 'speculationrules'; r.id = 'tabPrefetch';
