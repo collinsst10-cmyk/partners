@@ -39,7 +39,7 @@ function drawNav(page, h) {
   const nav = $('#nav'); if (!nav) return;
   const items = SITE_MENU.filter(m => menuOn(h, m.id));
   set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
-    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}${page === 'home' ? html`<button type="button" class="nav__info" data-info>사업자 정보 · 앱 설치 방법</button>` : ''}</nav>
+    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}<button type="button" class="nav__info" data-info>사업자 정보 · 앱 설치 방법</button></nav>
     <div class="nav__end"><a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
   const btn = $('#menuBtn');
   const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
@@ -79,9 +79,9 @@ function drawFoot(h, d, page) {
     <dl class="rows" id="footRows">${d?.phone ? row('상담 전화', c.tel ? html`<a href="${c.tel}">${d.phone}</a>` : d.phone) : ''}${row('상담 시간', d?.hours)}${row('전시장', d?.address)}${sellerRows(d)}</dl></div>
     <p class="foot__app"><button type="button" class="link" id="insLink">앱 설치 방법</button></p>
     <p class="fine">${h.brandName}는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>`);
-  if (page === 'home') homeFoot(el);
+  homeFoot(el);
 }
-/* HOME은 한 화면만 쓴다. 하단 정보(상사·종사원, 상표 안내, 앱 설치 방법)는 메뉴(모바일)나 왼쪽 아래 '사업자 정보'(PC)로 여는 아래 시트에 둔다 */
+/* 하단 정보는 모든 화면에서 시트로 둔다(목록 끝을 길게 차지하지 않게). 하단 정보(상사·종사원, 상표 안내, 앱 설치 방법)는 메뉴(모바일)나 왼쪽 아래 '사업자 정보'(PC)로 여는 아래 시트에 둔다 */
 function homeFoot(el) {
   el.classList.add('foot--sheet'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '사업자 정보');
   if (!$('.foot__x', el)) { const x = document.createElement('button'); x.type = 'button'; x.className = 'foot__x'; x.textContent = '닫기'; el.prepend(x); }

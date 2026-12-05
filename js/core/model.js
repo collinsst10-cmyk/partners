@@ -125,7 +125,7 @@ export function priceWarning(n) {
   if (n > 30000) return '3억원이 넘습니다. 금액을 다시 확인해 주세요.';
   return '';
 }
-export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '테슬라 중고차만 다룹니다.', heroEn: 'YOUR NEXT TESLA', heroModels: ['Model 3', 'Model Y', 'Model S', 'Model X'], heroImgM: '', heroImgPc: '', heroIntro: true, whyPoints: '테슬라 중고차만 다룹니다\n확인한 것은 수치로 공개합니다\n확인하지 못한 것은 미확인으로 표시합니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담',
+export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '', heroEn: 'YOUR NEXT TESLA', heroModels: ['Model 3', 'Model Y', 'Model S', 'Model X'], heroImgM: '', heroImgPc: '', heroIntro: true, whyPoints: '테슬라 중고차만 다룹니다\n확인한 것은 수치로 공개합니다\n확인하지 못한 것은 미확인으로 표시합니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담',
   sections: null, menus: {}, formsOpen: false, analytics: false };
 
 /* 고객용 HOME 영역. 순서와 공개 여부를 관리자가 정한다 */
