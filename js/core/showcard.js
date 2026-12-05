@@ -17,7 +17,7 @@ export const facts = v => [v.ev?.soh != null && `배터리 ${v.ev.soh}%`, ['HW3'
 
 export function showCard(v, { eager, featured, hot, rate } = {}) {
   const mo = monthlyGuess(v.price, rate), name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
-  return html`<article class="car ${v.status === 'contract' ? 'car--wait' : ''}" data-car="${v.id}">
+  return html`<article class="car ${v.status === 'contract' ? 'car--wait' : ''}" data-car="${v.id}" style="--bg:url('${u.s}')">
     <div class="car__img"><img src="${u.m}" srcset="${u.s} 480w, ${u.m} 1080w" sizes="(min-width:1100px) 400px, (min-width:720px) 46vw, 100vw" alt="${name}" ${eager ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">
       ${b.length ? html`<p class="car__tags">${b.map(x => html`<span>${x}</span>`)}</p>` : ''}
       <button class="car__wish" type="button" data-wish="${v.id}" aria-pressed="${wish.has(v.id)}" aria-label="${name} 관심 차량">${heart}</button></div>
