@@ -1,6 +1,6 @@
 // 고객용 차량 상세. 공유 링크, 추천 링크, 관리자 미리보기가 모두 이 컴포넌트를 쓴다.
 import { html, raw, set, $, $$, num, man, km, safeUrl, telHref, dateText, copyText, toast } from './util.js';
-import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, homeSections } from './model.js';
+import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival } from './model.js';
 import { ytId } from './public-api.js';
 import { demo } from './demo-flag.js';
 import { openViewer } from './viewer.js';
@@ -111,7 +111,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot }
       <div class="buy"><p class="price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}만원</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 미정'}</p>
       ${v.fees?.length ? html`<p class="fees">차량가 외 별도: ${v.fees.map(f => `${f.name} ${man(f.amount)}`).join(', ')}</p>` : ''}
       ${was ? html`<p class="fees">${dateText(v.priceDropAt)}에 가격을 내렸습니다.</p>` : ''}
-      ${v.price >= 2000 && v.price <= 20000 && homeSections(home).find(s => s.id === 'finance')?.on ? html`<a class="buy__fin" href="../?calc=${v.price}#finance">할부 계산해 보기</a>` : ''}</div>
+      ${v.price ? html`<a class="buy__fin" href="../cost/?id=${v.id}">할부·구매 비용 계산해 보기</a>` : ''}</div>
       ${wait ? html`<p class="notice notice--warn">다른 고객과 계약을 협의 중인 차량입니다. 바로 구매할 수 없으며, 협의가 끝나지 않을 경우를 위한 대기 문의만 가능합니다.</p>` : ''}
     </div>
 

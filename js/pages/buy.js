@@ -22,7 +22,7 @@ export default async function (root) {
   const restore = keepScroll(); morphFrom(root);
   let cars = [], feats = [], hot = {}, failed = false;
   set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">판매 차량</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><label class="sorts" id="tools" hidden><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div>
-    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
+    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
     <div id="purposes"></div>
     <div class="act" id="act"></div>
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
@@ -42,7 +42,11 @@ export default async function (root) {
   // 판매되거나 내려간 차량은 비교 목록에서 정리한다
   if (!failed && configured) { const ids = new Set(cars.map(c => c.id)); compare.list().forEach(i => ids.has(i) || compare.set(i, false)); }
 
-  const models = uniq([...Object.keys(TESLA), ...cars.map(c => c.model)]);
+  // 모델 순서는 HOME과 같이 S·3·X·Y
+  const models = uniq(['Model S', 'Model 3', 'Model X', 'Model Y', ...Object.keys(TESLA), ...cars.map(c => c.model)]);
+  /* 보기 방식: 크게(사진 중심) / 목록(한 화면에 여러 대). 이 기기에 기억한다 */
+  const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -71,7 +75,8 @@ export default async function (root) {
     $('#ttl').textContent = st.wish ? '관심 차량' : '판매 차량';
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
-    set($('#models'), html`${[['', '전체'], ...models.map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}">${l}</button>`)}`);
+    const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
+    set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}">${l}${any ? html`<span>${cnt(k)}</span>` : ''}</button>`)}`);
     const n = active(st).length;
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>필터</span>${n ? html`<b>${n}</b>` : ''}`);
     const ps = Object.keys(PURPOSES).map(k => [k, cars.filter(c => c.purposes.includes(k) && (!st.model || c.model === st.model)).length]).filter(x => x[1] || x[0] === st.purpose);
@@ -148,6 +153,7 @@ export default async function (root) {
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'fopen') openFilter();
+    else if (d.view) { view = d.view; try { localStorage.setItem(VK, view); } catch {} drawView(); }
     else if ('model' in d) { const x = $('#models').scrollLeft; st.model = d.model; st.trim = []; draw(1); $('#models').scrollLeft = x; $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
     else if (d.purpose) { const x = $('.purp').scrollLeft; st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); if ($('.purp')) $('.purp').scrollLeft = x; $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
     else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = ''; draw(1); }
@@ -161,5 +167,5 @@ export default async function (root) {
   });
   // 상세에서 관심을 바꾸고 돌아온 경우
   addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } });
-  draw(); restore();
+  drawView(); draw(); restore();
 }

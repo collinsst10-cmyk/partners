@@ -58,6 +58,39 @@
 .car__price s{color:var(--muted);font-size:14px}
 .car__row--m{align-items:center}
 .car__meta{color:var(--muted);font-size:15px}
+/* 확인된 정보: 배터리·하드웨어·주행 보조·사고 이력(확인한 것만) */
+.car__facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.car__facts li{padding:3px 9px;border:1px solid var(--line);border-radius:99px;font-size:13px;line-height:1.4;color:#d5d8de;white-space:nowrap}
+.car__facts li:first-child{border-color:rgba(0,201,139,.45);color:var(--good)}
+/* 보기 방식 */
+.views{flex:none;align-self:center;display:flex;margin-right:4px;border:1px solid var(--line);border-radius:99px;padding:2px}
+.views button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:99px;background:none;color:var(--muted)}
+.views button[aria-pressed=true]{background:var(--text);color:#101113}
+.views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.models button span{margin-left:5px;font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+/* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
+.cars--list{gap:0}
+.cars--list .car{display:grid;grid-template-columns:min(40%,180px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad);border-bottom:1px solid var(--line)}
+.cars--list .car__img{aspect-ratio:4/3;border-radius:8px}
+.cars--list .car__tags{left:6px;bottom:6px;gap:4px}
+.cars--list .car__tags span{padding:1px 6px;font-size:11px}
+.cars--list .car__tags span+span{display:none}
+.cars--list .car__wish{top:0;right:0;width:40px;height:40px}
+.cars--list .car__wish svg{width:20px}
+.cars--list .car__body{padding:0}
+.cars--list .car__row{display:block}
+.cars--list .car h2{font-size:17px}
+.cars--list .car h2 small{font-size:13px}
+.cars--list .car__price{margin-top:4px;text-align:left}
+.cars--list .car__price b{display:inline;font-size:18px}
+.cars--list .car__price s{margin-right:6px}
+.cars--list .car__meta{font-size:13px}
+.cars--list .car__row--m{display:flex;margin-top:2px}
+.cars--list .car__cmp{display:none}
+.cars--list .car__facts{margin-top:6px;gap:4px}
+.cars--list .car__facts li{padding:1px 7px;font-size:12px}
+.cars--list .car__note{display:none}
+
 .car__note{margin-top:6px;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .car__cmp{position:relative;z-index:1;flex:none;min-width:44px;min-height:44px;margin:-4px -8px -8px 0;padding:0 8px;border:0;background:none;color:var(--muted);font-size:14px}
 .car__cmp[aria-pressed=true]{color:var(--text);font-weight:600}
