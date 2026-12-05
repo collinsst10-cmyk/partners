@@ -1,5 +1,5 @@
 /* 고객용 공통: 하단 바, 하위 화면, 관리자 전환 바. 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
-/* 하단 메뉴 모양은 아래 .tabbar 설명 참고 */
+/* 하단 메뉴: 화면 가운데 떠 있는 알약 상자 안에 같은 크기의 둥근 버튼. 지금 화면만 밝은 알약으로 늘어나 이름이 보인다 */
 /* 화면 사이 이동: 지원 브라우저(Chrome·Safari 최신)에서 깜빡임 없이 부드럽게 바뀌고 하단 메뉴는 제자리에 둔다 */
 @view-transition{navigation:auto}
 .tabbar{view-transition-name:tabbar}
@@ -11,36 +11,35 @@
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 @keyframes vt-out{to{opacity:0}}
 @keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
-/* 하단 메뉴(사용자 참고 이미지): 화면에서 살짝 띄운 둥근 바, 아이콘+이름. 가운데 윗변이 둥글게 파이고 그 위에 상담문의 원(테슬라 T)이 걸쳐 뜬다.
-   강조색은 테슬라 레드. 지금 화면은 아이콘·이름이 레드로 바뀌며 살짝 튀어오르고, 가운데 원은 은은하게 숨 쉬듯 빛난다 */
-:root{--tb-off:max(10px,calc(env(safe-area-inset-bottom) - 8px));--tb-red:#E31937}
-.tabbar{position:fixed;z-index:19;left:12px;right:12px;bottom:var(--tb-off);display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;height:64px;isolation:isolate;-webkit-tap-highlight-color:transparent}
-.tabbar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:22px;background:linear-gradient(rgba(30,35,46,.94),rgba(16,19,26,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 34px -10px rgba(0,0,0,.8);
-  -webkit-mask:radial-gradient(circle 35px at 50% -2px,transparent 97%,#000 100%);mask:radial-gradient(circle 35px at 50% -2px,transparent 97%,#000 100%)}
-@supports(backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.tabbar::before{background:linear-gradient(rgba(30,35,46,.9),rgba(16,19,26,.95));-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}}
-.tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#7d8592;transition:color .25s}
-.tabbar svg{width:23px;height:23px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
-.tabbar span{font-size:10.5px;font-weight:500;letter-spacing:-.01em;line-height:1;white-space:nowrap}
-.tabbar [aria-current]{color:var(--tb-red)}
-.tabbar [aria-current] svg{stroke-width:2;filter:drop-shadow(0 0 6px rgba(227,25,55,.45))}
-.tabbar [aria-current] span{font-weight:700}
-.tabbar a:active svg{transform:scale(.86)}
-/* 가운데 상담문의: 파인 자리에 걸쳐 뜬 레드 원 + 흰 T 로고, 이름은 바 안 아래에 */
-.tabbar .tabbar__contact{justify-content:flex-end;padding-bottom:9px;color:#c9ced6}
-.tabbar .tabbar__contact svg{position:absolute;top:-30px;left:50%;box-sizing:border-box;width:56px;height:56px;margin-left:-28px;padding:11px;border-radius:50%;background:radial-gradient(circle at 50% 25%,#ff5a6e,#E31937 55%,#a80f26);color:#fff;box-shadow:0 8px 22px -4px rgba(227,25,55,.6),inset 0 1px 1px rgba(255,255,255,.35),inset 0 -3px 8px rgba(0,0,0,.2);filter:none}
+.tabbar{position:fixed;z-index:19;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 140px 1fr 1fr;height:calc(66px + env(safe-area-inset-bottom));padding:0 10px env(safe-area-inset-bottom);isolation:isolate}
+/* 바 배경: 위 모서리를 크게 둥글게, 가운데 윗변이 부드럽게 깊이 파여(곡선) 상담문의 원을 감싼다. 배경만 잘라 내고 버튼은 그대로 */
+.tabbar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:30px 30px 0 0;background:linear-gradient(#1b202b,#0a0d13 70%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='240' viewBox='0 0 140 240'%3E%3Cpath d='M0 0C21 0 30 4 37 14C46 30 55 42 70 42C85 42 94 30 103 14C110 4 119 0 140 0V240H0Z'/%3E%3C/svg%3E") 50% 0/140px 240px no-repeat,linear-gradient(#000,#000) 0 0/calc(50% - 69px) 100% no-repeat,linear-gradient(#000,#000) 100% 0/calc(50% - 69px) 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='240' viewBox='0 0 140 240'%3E%3Cpath d='M0 0C21 0 30 4 37 14C46 30 55 42 70 42C85 42 94 30 103 14C110 4 119 0 140 0V240H0Z'/%3E%3C/svg%3E") 50% 0/140px 240px no-repeat,linear-gradient(#000,#000) 0 0/calc(50% - 69px) 100% no-repeat,linear-gradient(#000,#000) 100% 0/calc(50% - 69px) 100% no-repeat}
+/* 글자 없이 가는 선 아이콘만. 지금 화면은 아이콘 색만 밝게(이름은 화면 읽기용으로 남김) */
+.tabbar a{position:relative;display:flex;align-items:center;justify-content:center;height:66px;color:#6d7480;transition:color .2s}
+.tabbar svg{width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.tabbar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tabbar [aria-current]{color:#F5F5F7}
+.tabbar [aria-current] svg{stroke-width:1.9;filter:drop-shadow(0 0 8px rgba(200,215,255,.35))}
+.tabbar a:active svg{transform:scale(.9)}
+/* 가운데 상담문의: 파인 곳에 반쯤 잠긴 테슬라 레드 원 + 흰 T 로고. 아래로 레드·보라빛이 번지고 은은하게 숨 쉬듯 빛난다 */
+.tabbar .tabbar__contact{align-items:flex-start}
+.tabbar .tabbar__contact::before{content:"";position:absolute;z-index:-1;top:6px;left:50%;width:64px;height:40px;margin-left:-32px;border-radius:50%;background:radial-gradient(closest-side,rgba(227,25,55,.55),rgba(140,60,220,.25) 60%,transparent);filter:blur(10px);pointer-events:none}
+.tabbar .tabbar__contact svg{box-sizing:border-box;width:56px;height:56px;margin-top:-21px;padding:11px;border-radius:50%;background:radial-gradient(circle at 50% 25%,#ff5a6e,#E31937 55%,#a80f26);color:#fff;box-shadow:0 8px 22px -4px rgba(227,25,55,.6),inset 0 1px 1px rgba(255,255,255,.35),inset 0 -3px 8px rgba(0,0,0,.2);filter:none}
 .tabbar .tabbar__contact svg path{fill:currentColor;stroke:none}
-.tabbar .tabbar__contact[aria-current]{color:var(--tb-red)}
 .tabbar .tabbar__contact:active svg{transform:scale(.92)}
-.tabbar b{position:absolute;top:7px;left:calc(50% + 5px);min-width:16px;padding:0 4px;border-radius:8px;background:var(--tb-red);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;box-shadow:0 0 0 2px #161a22}
+/* 지금 화면: 빨강 대신 흰 아이콘 + 아래 작은 점, 들어올 때 살짝 튀어오름 */
+.tabbar [aria-current]:not(.tabbar__contact)::after{content:"";position:absolute;left:50%;bottom:11px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#F5F5F7;box-shadow:0 0 6px rgba(220,230,255,.7)}
 @media(prefers-reduced-motion:no-preference){
   .tabbar [aria-current]:not(.tabbar__contact) svg{animation:tb-pop .45s cubic-bezier(.3,1.6,.5,1) both}
-  .tabbar .tabbar__contact svg{animation:tb-glow 2.8s ease-in-out infinite}
+  .tabbar .tabbar__contact::before{animation:tb-glow 2.8s ease-in-out infinite}
 }
 @keyframes tb-pop{0%{transform:translateY(3px) scale(.8)}60%{transform:translateY(-2px) scale(1.08)}100%{transform:none}}
-@keyframes tb-glow{50%{box-shadow:0 8px 28px 0 rgba(227,25,55,.75),inset 0 1px 1px rgba(255,255,255,.35),inset 0 -3px 8px rgba(0,0,0,.2)}}
+@keyframes tb-glow{50%{opacity:.55;transform:scale(.9)}}
+.tabbar b{position:absolute;top:14px;left:calc(50% + 6px);min-width:17px;padding:0 4px;border-radius:9px;background:#F5F5F7;color:#101113;font-size:10px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px #10141c}
 @media(prefers-reduced-motion:reduce){.tabbar a,.tabbar svg{transition:none}}
-.has-tabbar{padding-bottom:calc(112px + var(--tb-off))} /* 바 띄움+바(64)+솟은 원(30)+여유. 다른 화면 아래 여백도 같은 기준(--tb-off) */
-.has-tabbar .toast{bottom:calc(112px + var(--tb-off))}
+.has-tabbar{padding-bottom:calc(104px + env(safe-area-inset-bottom))} /* 바(66)+솟은 가운데 원(30)+여유 */
+.has-tabbar .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
 .nav__links a[aria-current]{background:rgba(255,255,255,.1)}
 .nav__wish b{margin-left:4px;font-variant-numeric:tabular-nums}
 .newtag{padding:0 8px;border:1px solid var(--line);border-radius:4px;font-size:13px;line-height:22px}
@@ -78,12 +77,12 @@
 .wantbox h2{font-size:21px}
 .wantbox p{color:var(--muted)}
 .ctas{display:flex;flex-wrap:wrap;gap:8px}
-.cmpbar{position:fixed;inset:auto 0 calc(104px + var(--tb-off));z-index:18;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.cmpbar{position:fixed;inset:auto 0 calc(96px + env(safe-area-inset-bottom));z-index:18;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line)}
 .cmpbar span{flex:1;font-size:15px}
 .cmpbar .btn{min-height:44px;padding:0 16px}
 .cmpbar .btn:disabled{opacity:.4;cursor:default}
 .has-cmp .foot{padding-bottom:110px}
-.has-cmp .toast{bottom:calc(168px + var(--tb-off))}
+.has-cmp .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 .cmp{width:min(960px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 24px);padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text)}
 .cmp::backdrop{background:rgba(0,0,0,.7)}
 .cmp__top{display:flex;justify-content:space-between;align-items:center}
@@ -272,7 +271,7 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .chat__alt a{flex:1;display:grid;place-items:center;min-height:46px;padding:0 8px;white-space:nowrap;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600;font-size:15px}
 
 /* 앱 설치 안내: 하단 메뉴 위에 작은 띠. 펼치면 지금 기기에 맞는 방법(최대 화면 높이의 절반) */
-.ins{position:fixed;z-index:18;left:10px;right:10px;bottom:calc(110px + var(--tb-off));max-width:440px;margin:0 auto;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(18,22,32,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 30px -12px rgba(0,0,0,.8);animation:insin .35s cubic-bezier(.16,1,.3,1)}
+.ins{position:fixed;z-index:18;left:10px;right:10px;bottom:calc(102px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(18,22,32,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 30px -12px rgba(0,0,0,.8);animation:insin .35s cubic-bezier(.16,1,.3,1)}
 @keyframes insin{from{opacity:0;transform:translateY(12px)}}
 .ins__bar{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 10px}
 .ins__bar img{flex:none;width:40px;height:40px;border-radius:10px}
@@ -302,7 +301,7 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .ins__or{margin:8px 0 0;font-size:12px;color:var(--muted);text-align:center}
 .ins__foot{display:flex;justify-content:flex-end;padding:0 14px;border-top:1px solid var(--line)}
 .ins__off{display:block;min-height:40px;padding:0 4px;border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px}
-.has-ins .cmpbar{bottom:calc(158px + var(--tb-off))}
+.has-ins .cmpbar{bottom:calc(150px + env(safe-area-inset-bottom))}
 .foot__app{margin:16px 0 0}
 .foot__app .link{border:0;background:none;padding:6px 0;color:var(--muted);font-size:14px}
 @media(min-width:981px){.ins{left:auto;right:24px;bottom:24px;width:380px}}

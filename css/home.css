@@ -12,7 +12,7 @@
 
 /* 히어로 */
 .hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:max(520px,100vh);min-height:max(520px,100svh);
-  padding:calc(64px + var(--bar)) 0 calc(106px + var(--tb-off));
+  padding:calc(64px + var(--bar)) 0 calc(98px + env(safe-area-inset-bottom));
   background:radial-gradient(95% 46% at 50% 60%,#253451 0,#142040 34%,#0B1224 62%,rgba(5,7,13,0) 100%),#05070D}
 .hero::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:30%;background:linear-gradient(rgba(5,7,13,0),#05070D 72%)}
 .hero__copy{position:relative;z-index:2;text-align:center;padding:clamp(6px,14svh - 72px,72px) 20px 0}
