@@ -176,3 +176,37 @@
   .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(86px + env(safe-area-inset-bottom))}
   .cars--feed .carskel{height:var(--feed-h)}
 }
+
+/* 2026-12-05 UI 정리(스마트폰): 위쪽은 한 줄로 얇게, 차 정보는 크고 또렷하게, 하단 메뉴에 가리지 않게 */
+@media(max-width:980px){
+  .show{padding-top:4px}
+  .show__head{align-items:center;min-height:48px;padding:4px var(--pad)}
+  .show__head>div:first-child{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .show__head h1{flex:none;font-size:21px;white-space:nowrap}
+  .show__head p{min-height:0;font-size:14px}
+  .show:not(.is-wish) #cnt{display:none} /* 대수는 모델 탭에 있다 */
+  .show__tools{flex-direction:row-reverse;align-items:center;gap:6px}
+  .show__tools .views button{width:32px;height:32px}
+  .sorts{margin:0}
+  .sorts select{min-height:40px;font-size:14px}
+  .car__meta{color:#c3c8d1}
+  .car__mo{color:#b3b8c2}
+  /* 크게 보기: 한 화면에 한 대. 맨 위에서도 정보가 하단 메뉴 위에 보이도록 아래 여백을 위쪽 줄 높이만큼 더 둔다 */
+  .cars--feed .car__img{flex:1 1 0;min-height:180px}
+  .cars--feed .car__body{display:flex;flex-direction:column;gap:2px;padding:16px var(--pad) calc(92px + env(safe-area-inset-bottom))}
+  /* 첫 차는 위쪽(제목·모델 탭·목적) 아래 남은 높이에 딱 맞춘다(--first-h는 화면에서 잰 값) */
+  .cars--feed .car:first-child{height:max(420px,var(--first-h,var(--feed-h)))}
+  .cars--feed .car h2{font-size:26px}
+  .cars--feed .car h2 small{font-size:16px;color:#d5d8de}
+  .cars--feed .car__price b{font-size:26px}
+  .cars--feed .car__facts{flex-wrap:nowrap;overflow:hidden;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+  .cars--feed .car__note{font-size:15px;color:#d0d3d9;-webkit-line-clamp:2}
+  .cars--feed .car__body::after{content:"자세히 보기 ›";margin-top:10px;font-size:14px;font-weight:600;color:var(--text);opacity:.8}
+  /* 관심차량: 모델·정렬·보기·필터 없이 담은 차만 */
+  @media(max-height:700px){.cars--feed .car__note{display:none}.cars--feed .car__img{min-height:150px}}
+  .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
+}
+.show.is-wish .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 20px;text-align:center}
+.show.is-wish .empty b{font-size:20px}
+.show.is-wish .empty::before{content:"♡";font-size:40px;line-height:1;color:var(--muted)}
+.empty__p{color:var(--muted);font-size:15px}

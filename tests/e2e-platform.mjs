@@ -50,7 +50,7 @@ const submit = p => p.evaluate(() => [...document.querySelectorAll('dialog form,
 console.log('\n[고객용: 메뉴와 화면]');
 const PAGES = ['/', '/cars/', '/sell/', '/guide/', '/story/', '/contact/', '/car/?id=testcar00000'];
 let C = await mobile(); await go(C, '/');
-ck('HOME 하단 메뉴 4개', await C.$$eval('.tabbar a', a => a.map(x => x.innerText.trim()).join()) === '홈,매물조회,관심차량,문의', await C.$$eval('.tabbar a', a => a.map(x => x.innerText)));
+ck('HOME 하단 메뉴 5개', await C.$$eval('.tabbar a', a => a.map(x => x.innerText.trim()).join()) === '홈,매물조회,관심차량,사후관리,문의', await C.$$eval('.tabbar a', a => a.map(x => x.innerText)));
 await C.click('#menuBtn'); await wait(400); ck('전체 메뉴(후기는 기본 꺼짐)', await C.$$eval('#navLinks a', a => a.map(x => x.innerText.trim()).join()) === '차량 구매,내 차 판매,테슬라 가이드,PARTNERS 이야기,상담', await C.$$eval('#navLinks a', a => a.map(x => x.innerText)));
 await shot(C, 'm1-menu'); await C.click('#menuBtn'); await wait(300);
 ck('추천 차량이 첫 카드, 신규 입고 표시', /합리적인 첫 테슬라/.test(await txt(C, '#cards .card')) && await C.$$eval('#cards .newtag', e => e.length) === 2); ck('대표 매물·신규 입고 구역은 기본 꺼짐', await C.$eval('#select', e => e.hidden) && await C.$eval('#arrival', e => e.hidden));
