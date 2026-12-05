@@ -1,6 +1,6 @@
 // 디지털 쇼룸의 차량 카드. HOME의 카드(card.js)와는 별개다
 import { html, raw, man, num, km } from './util.js';
-import { STATUS, fullName, isArrival, priceDrop } from './model.js';
+import { STATUS, fullName, isArrival, priceDrop, keyFacts } from './model.js';
 import * as api from './public-api.js';
 import { monthlyGuess } from './calc.js';
 import { wish, compare, to } from './site.js';
@@ -11,9 +11,7 @@ export const badges = (v, featured, hot) => [v.status !== 'available' && STATUS[
   featured && v.status === 'available' && 'PARTNERS PICK', hot === 'steady' && v.status === 'available' && '꾸준한 관심'].filter(Boolean).slice(0, 2);
 export const metaText = v => [v.year ? `${v.year}년식` : '', v.km == null ? '' : km(v.km), v.extColor].filter(Boolean).join(' · ');
 const first = t => String(t || '').split(/\n+/).map(s => s.trim()).find(Boolean) || '';
-// 구매 판단에 바로 쓰는 확인된 정보만. 미확인 항목은 카드에 쓰지 않는다(상세에서 미확인으로 표시)
-export const facts = v => [v.ev?.soh != null && `배터리 ${v.ev.soh}%`, ['HW3', 'HW4'].includes(v.tesla?.hw) && v.tesla.hw,
-  v.tesla?.ap === 'fsd' ? 'FSD' : v.tesla?.ap === 'eap' ? 'EAP' : '', v.condition?.accident?.v === 'none' && '사고 없음 확인'].filter(Boolean);
+export const facts = keyFacts;
 
 export function showCard(v, { eager, featured, hot, rate } = {}) {
   const mo = monthlyGuess(v.price, rate), name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
@@ -25,7 +23,7 @@ export function showCard(v, { eager, featured, hot, rate } = {}) {
       <div class="car__row"><h2><a class="car__link" href="${to('car/?id=' + v.id)}">${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<small>${v.trim}</small></a></h2>
         <p class="car__price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}</s>` : ''}<b>${man(v.price)}</b>${mo ? html`<small class="car__mo">월 약 ${num(mo)}만원</small>` : ''}</p></div>
       <div class="car__row car__row--m"><p class="car__meta">${metaText(v)}</p><button class="car__cmp" type="button" data-cmp="${v.id}" aria-pressed="${compare.has(v.id)}" aria-label="${name} 비교">${compare.has(v.id) ? '비교 담김' : '비교'}</button></div>
-      ${facts(v).length ? html`<ul class="car__facts" aria-label="확인된 정보">${facts(v).map(f => html`<li>${f}</li>`)}</ul>` : ''}
+      ${facts(v).length ? html`<ul class="car__facts" aria-label="확인된 정보">${facts(v).map(([t, k]) => html`<li class="${k ? 'is-' + k : ''}">${t}</li>`)}</ul>` : ''}
       ${note ? html`<p class="car__note">${note}</p>` : ''}
     </div></article>`;
 }

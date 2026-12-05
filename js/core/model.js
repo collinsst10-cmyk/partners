@@ -172,3 +172,6 @@ export const LEAD_STATUS = {
 };
 // 개인정보 수집·이용 동의 내용. 바꾸면 버전도 올린다
 export const CONSENT = { ver: '2026-12-01', items: '이름, 연락처, 상담 내용(내 차 판매는 차량 정보와 사진 포함)', purpose: '차량 구매·판매 상담과 방문 예약 안내', keep: '상담 종료 후 1년', deny: '동의하지 않아도 전화나 카카오톡으로 상담할 수 있습니다.' };
+// 구매 판단에 바로 쓰는 확인된 정보만 배지로(고객이 먼저 찾는 순서: 무사고·FSD·배터리·하드웨어). 미확인 항목은 쓰지 않는다(상세에서 미확인으로 표시)
+export const keyFacts = v => [v.condition?.accident?.v === 'none' && ['무사고', 'ok'], v.tesla?.ap === 'fsd' ? ['FSD 포함', 'fsd'] : v.tesla?.ap === 'eap' ? ['EAP 포함', 'fsd'] : '',
+  v.ev?.soh != null && [`배터리 ${v.ev.soh}%`, ''], ['HW3', 'HW4'].includes(v.tesla?.hw) && [v.tesla.hw, '']].filter(Boolean);

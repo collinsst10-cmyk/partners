@@ -9,6 +9,36 @@ import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
 import { guessRate, guessNote } from '../core/calc.js';
 
+/* 모델 알약(스마트폰): 고른 모델 칸이 커지며 'Model Y'처럼 이름이 펼쳐지고, 흰 알약이 그 칸으로 미끄러져 간다(모핑).
+   다시 그려도 이전 크기·위치에서 출발해 새 자리로 함께 움직인다(FLIP) */
+const pillAt = box => {
+  if (!box) return null;
+  const br = box.getBoundingClientRect(), b = box.querySelector('.models__ind') || box.querySelector('[aria-pressed=true]');
+  const ws = {}; box.querySelectorAll('button').forEach(x => { ws[x.dataset.model] = x.getBoundingClientRect().width; });
+  if (!b) return { ws };
+  const r = b.getBoundingClientRect(); return { x: r.left - br.left, w: r.width, ws };
+};
+function slidePill(box, from) {
+  const on = box.querySelector('[aria-pressed=true]'); if (!on) return;
+  const ind = document.createElement('b'); ind.className = 'models__ind'; ind.setAttribute('aria-hidden', 'true'); box.prepend(ind); box.classList.add('has-ind');
+  const btns = [...box.querySelectorAll('button')], to = { x: on.offsetLeft, w: on.offsetWidth };
+  const put = (x, w) => { ind.style.width = w + 'px'; ind.style.transform = `translateX(${x}px)`; };
+  const still = el => { el.style.transition = 'none'; };
+  // 이전 크기로 잠시 되돌린 뒤 풀어 주면 칸 크기와 알약이 같은 속도로 새 자리로 간다
+  const old = from?.ws || {}, moved = from && from.x != null && (Math.round(from.x) !== to.x || Math.round(from.w) !== to.w);
+  [ind, ...btns].forEach(still);
+  if (moved) { btns.forEach(x => { if (old[x.dataset.model]) x.style.flex = `0 0 ${old[x.dataset.model]}px`; }); put(from.x, from.w); } else put(to.x, to.w);
+  box.getBoundingClientRect();
+  [ind, ...btns].forEach(el => { el.style.transition = ''; });
+  if (moved) { btns.forEach(x => { x.style.flex = ''; }); put(to.x, to.w); }
+  if (!window.ResizeObserver) return;
+  pillRO ||= new ResizeObserver(() => { const i = box.querySelector('.models__ind'); if (!i?.getAnimations?.().length && !box.querySelector('button')?.getAnimations?.().length) fitPill(box); });
+  pillRO.disconnect(); pillRO.observe(box);
+}
+// 글꼴이 늦게 오거나 화면 폭이 바뀌어 칸 크기가 달라지면 애니메이션 없이 다시 맞춘다
+const fitPill = box => { const on = box.querySelector('[aria-pressed=true]'), ind = box.querySelector('.models__ind'); if (!on || !ind) return; ind.style.transition = 'none'; ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.getBoundingClientRect(); ind.style.transition = ''; };
+addEventListener('resize', () => { const box = document.getElementById('models'); if (box) fitPill(box); });
+let pillRO;
 const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
 // 한 가지만 고르는 조건과 여러 개를 고르는 조건
@@ -95,7 +125,9 @@ export default async function (root) {
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
+    const was = pillAt($('#models'));
     set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" aria-label="${l}${any ? ` ${cnt(k)}대` : ''}">${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}${any ? html`<span>${cnt(k)}</span>` : ''}</button>`)}`);
+    slidePill($('#models'), was);
     const n = active(st).length;
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>필터</span>${n ? html`<b>${n}</b>` : ''}`);
     const ps = Object.keys(PURPOSES).map(k => [k, cars.filter(c => c.purposes.includes(k) && (!st.model || c.model === st.model)).length]).filter(x => x[1] || x[0] === st.purpose);

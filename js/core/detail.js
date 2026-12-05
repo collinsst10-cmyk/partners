@@ -1,6 +1,6 @@
 // 고객용 차량 상세. 공유 링크, 추천 링크, 관리자 미리보기가 모두 이 컴포넌트를 쓴다.
 import { html, raw, set, $, $$, num, man, km, safeUrl, telHref, dateText, copyText, toast } from './util.js';
-import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival } from './model.js';
+import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, keyFacts } from './model.js';
 import { ytId } from './public-api.js';
 import { demo } from './demo-flag.js';
 import { openViewer } from './viewer.js';
@@ -95,6 +95,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
       ${tag.length ? html`<p class="name__st ${wait ? 'is-wait' : ''}">${tag.join(', ')}</p>` : ''}
       <h1>${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<span>${v.trim}</span></h1>
       <p class="name__y">${[v.year && `${v.year}년식`, v.extColor].filter(Boolean).join(' · ')}</p>
+      ${keyFacts(v).length ? html`<ul class="car__facts name__facts" aria-label="확인된 정보">${keyFacts(v).map(([t, k]) => html`<li class="${k ? 'is-' + k : ''}">${t}</li>`)}</ul>` : ''}
     </div>
     <section class="gal" aria-label="차량 사진">
       ${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}">

@@ -39,6 +39,11 @@ html{interpolate-size:allow-keywords;-webkit-tap-highlight-color:transparent}
 .name h1{font-size:38px;line-height:1.12;font-weight:600;letter-spacing:-.035em}
 .name h1 span{display:block;margin-top:4px;font-size:18px;font-weight:400;letter-spacing:-.01em;color:#dcdfe4}
 .name__y{color:var(--muted);font-size:15px}
+/* 확인된 핵심 정보 배지(무사고·FSD·배터리·HW) */
+.name__facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.name__facts li{padding:4px 11px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.06);font-size:13px;font-weight:600;line-height:1.4;color:#e6e9ee}
+.name__facts li.is-ok{background:rgba(0,201,139,.12);border-color:rgba(0,201,139,.5);color:#3ee0a8}
+.name__facts li.is-fsd{background:rgba(227,25,55,.16);border-color:rgba(227,25,55,.55);color:#ff7a8a}
 
 .gal{background:var(--bg)}
 .gal__view{position:relative;overflow:hidden;background:#0b0c0d}

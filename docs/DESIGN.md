@@ -3,7 +3,7 @@
 ## 테마
 | 영역 | 테마 | 파일 | 기준 |
 |---|---|---|---|
-| 고객용 공통 | 다크 | `css/base.css` 토큰(`--bg` `--text` `--good` …), 글꼴 Paperlogy | 모바일 우선, 넓은 화면은 덧붙임 |
+| 고객용 공통 | 다크 | `css/base.css` 토큰(`--bg` `--text` `--good` …), 글꼴 Pretendard(영문 로고·모델명·가격 Montserrat) | 모바일 우선, 넓은 화면은 덧붙임 |
 | 고객용 HOME | 프리미엄 다크(딥 네이비·메탈) | `css/home.css`(`.home` 토큰), 영문 Montserrat | 시네마틱 히어로, 장면 전환 |
 | 관리용 | Professional Navy 라이트 | `admin/theme.css` `:root[data-theme="navy"]` | PC 우선, 색은 토큰으로만 |
 

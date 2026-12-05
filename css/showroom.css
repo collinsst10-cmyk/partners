@@ -12,6 +12,7 @@
 .pickbar{position:sticky;top:calc(64px + var(--bar));z-index:6;display:flex;align-items:stretch;min-height:53px;background:var(--bg);border-bottom:1px solid var(--line)}
 .models{flex:1;min-width:0;display:flex;gap:22px;overflow-x:auto;padding:0 24px 0 var(--pad);scrollbar-width:none;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .models::-webkit-scrollbar,.purp::-webkit-scrollbar{display:none}
+.models__ind{display:none}
 .models button{flex:none;position:relative;min-height:52px;padding:0;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;transition:color .2s}
 .models button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);transform:scaleX(0);transition:transform .22s}
 .models button[aria-pressed=true]{color:var(--text)}
@@ -52,6 +53,7 @@
 .car__wish[aria-pressed=true] svg{fill:var(--red);stroke:var(--red)}
 .car__body{padding:14px var(--pad) 0}
 .car__row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.car h2,.car__price b{font-family:var(--en)}
 .car h2{min-width:0;font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.02em}
 .car h2 small{display:block;font-size:15px;font-weight:400;color:#cfd2d8;letter-spacing:0}
 .car__link::after{content:"";position:absolute;inset:0}
@@ -64,7 +66,8 @@
 /* 확인된 정보: 배터리·하드웨어·주행 보조·사고 이력(확인한 것만) */
 .car__facts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
 .car__facts li{padding:3px 9px;border:1px solid var(--line);border-radius:99px;font-size:13px;line-height:1.4;color:#d5d8de;white-space:nowrap}
-.car__facts li:first-child{border-color:rgba(0,201,139,.45);color:var(--good)}
+.car__facts li.is-ok{border-color:rgba(0,201,139,.45);color:var(--good)}
+.car__facts li.is-fsd{border-color:rgba(227,25,55,.5);color:#ff6b7d}
 /* 보기 방식 */
 .views{flex:none;display:flex;border:1px solid var(--line);border-radius:99px;padding:2px}
 .views button{display:grid;place-items:center;width:44px;height:40px;border:0;border-radius:99px;background:none;color:var(--muted)}
@@ -86,6 +89,16 @@
   .models button i{display:none}
   .models button::after{display:none}
   .models button[aria-pressed=true]{background:#F5F5F7;color:#05070D}
+  /* 고른 칸 표시는 미끄러지는 알약 하나(.models__ind)가 맡는다 */
+  .models{position:relative;isolation:isolate}
+  .models__ind{display:block;position:absolute;z-index:-1;top:4px;bottom:4px;left:0;border-radius:99px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1)}
+  .models.has-ind button[aria-pressed=true]{background:none}
+  /* 고른 칸은 커지며 'Model Y'처럼 이름이 펼쳐진다. 칸 크기·알약 이동은 같은 속도 */
+  .models button{flex:1 1 0;transition:color .3s,flex .42s cubic-bezier(.34,1.32,.5,1)}
+  .models button[aria-pressed=true]{flex:2.4 1 0;font-size:15.5px}
+  .models button[aria-pressed=true] i{display:inline;font-style:normal;font-weight:600}
+  @media(prefers-reduced-motion:reduce){.models button{transition:none}}
+  @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
   .models button span{margin:0;font-size:11px;font-weight:500;line-height:1;color:#7d8491}
   .models button[aria-pressed=true] span{color:#4a505c}
   .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 10px;border-left:0}
@@ -212,8 +225,11 @@
   .cars--feed .car::before{content:"";position:absolute;z-index:-2;inset:-40px;background:var(--bg) center/cover;filter:blur(36px) saturate(.9) brightness(.42);transform:translateZ(0)}
   .cars--feed .car::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(rgba(5,7,13,.1),rgba(5,7,13,.55) 55%,rgba(5,7,13,.9))}
   .cars--feed .car{justify-content:center}
-  .cars--feed .car__img{flex:0 1 auto;aspect-ratio:1/1;min-height:180px;margin:12px 12px 0;border-radius:22px;background:#0b0e15;box-shadow:0 24px 48px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)}
-  .cars--feed .car__img img{object-position:50% 62%} /* 업체 사진 위쪽 글씨(예: 옵션 문구)를 덜 보이게 차체 쪽으로 */
+  .cars--feed .car__img{flex:0 1 auto;aspect-ratio:4/3;isolation:isolate;min-height:180px;margin:12px 12px 0;border-radius:22px;background:#0b0e15;box-shadow:0 24px 48px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)}
+  /* 사진은 자르지 않고 전체를 보인다(업체 사진 대부분 4:3). 비율이 달라 남는 곳은 같은 사진을 흐리게 깔아 채운다 */
+  .cars--feed .car__img img{position:relative;z-index:1;object-fit:contain}
+  .cars--feed .car__img::before{content:"";position:absolute;z-index:0;inset:-20px;background:var(--bg) center/cover;filter:blur(18px) brightness(.55)}
+  .cars--feed .car__img::after{z-index:2}
   .cars--feed .car__img::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,rgba(5,7,13,.55));pointer-events:none}
   .cars--feed .car__tags{z-index:1;left:14px;bottom:12px}
   .cars--feed .car__tags span{border-radius:99px;padding:3px 10px;background:rgba(5,7,13,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:12px;letter-spacing:.02em}
@@ -221,7 +237,13 @@
   .cars--feed .car__wish svg{width:21px;fill:none}
   .cars--feed .car__wish[aria-pressed=true] svg{fill:var(--red)}
   /* 크게 보기는 핵심만(모델·트림·가격·연식·주행거리). 월 납입·확인 정보·설명·비교는 눌러서 상세에서 */
-  .cars--feed .car__mo,.cars--feed .car__cmp,.cars--feed .car__facts,.cars--feed .car__note,.cars--feed .car__body::after{display:none}
+  .cars--feed .car__mo,.cars--feed .car__cmp,.cars--feed .car__note,.cars--feed .car__body::after{display:none}
+  /* 고객이 먼저 찾는 확인 정보(무사고·FSD·배터리·HW)를 배지로 */
+  .cars--feed .car__facts{margin-top:8px;gap:6px}
+  .cars--feed .car__facts li{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;font-weight:600;color:#e6e9ee}
+  .cars--feed .car__facts li.is-ok{background:rgba(0,201,139,.12);border-color:rgba(0,201,139,.5);color:#3ee0a8}
+  .cars--feed .car__facts li.is-ok::before{content:"";width:11px;height:11px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+  .cars--feed .car__facts li.is-fsd{background:rgba(227,25,55,.16);border-color:rgba(227,25,55,.55);color:#ff7a8a}
   .cars--feed .car__body{gap:6px;padding-top:18px}
   .cars--feed .car__row{align-items:flex-end}
   .cars--feed .car h2{font-size:28px;letter-spacing:-.03em;line-height:1.1}
