@@ -122,8 +122,8 @@ watchRig();
   renderHeroStock();
   hideSplash();
 })();
-/* 로딩 화면: 첫 화면이 준비되면 걷어 낸다. 너무 짧게 깜빡이지 않게 최소 0.7초는 보여 준다 */
+/* 로딩 화면: 버전과 진행 막대를 약 3초 보여 준 뒤 걷어 낸다(세션당 한 번) */
 function hideSplash() {
   const s = $('#splash'); if (!s || document.documentElement.classList.contains('nosplash')) return s?.remove();
-  setTimeout(() => { s.classList.add('is-out'); setTimeout(() => s.remove(), 500); }, Math.max(0, 700 - performance.now()));
+  setTimeout(() => { s.classList.add('is-out'); setTimeout(() => s.remove(), 500); }, Math.max(0, 3000 - performance.now()));
 }
