@@ -169,7 +169,7 @@
 @media(max-width:980px){
   html.feed{scroll-snap-type:y mandatory}
   html.feed .show__head{scroll-snap-align:start;scroll-margin-top:calc(140px + var(--bar))} /* 맨 위로 맞춰 제목·보기 버튼이 메뉴 밑에 가리지 않게 */
-  html.feed .foot{scroll-snap-align:end}
+  html.feed .want{scroll-snap-align:end;scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
   .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 54px);gap:0}
   .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line)}
   .cars--feed .car__img{flex:1 1 auto;min-height:0;aspect-ratio:auto}
@@ -216,3 +216,12 @@
 .show.is-wish .empty b{font-size:20px}
 .show.is-wish .empty::before{content:"♡";font-size:40px;line-height:1;color:var(--muted)}
 .empty__p{color:var(--muted);font-size:15px}
+/* 목록 끝 '원하는 차가 없나요': 카드 하나로 짧게, 하단 메뉴 위에 */
+@media(max-width:980px){
+  .want{display:block;margin:24px var(--pad) 0;padding:20px;border:0;border-radius:16px;background:var(--panel)}
+  .want h2{font-size:19px}
+  .want p{margin-top:4px;font-size:15px}
+  .want .ctas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .want .ctas .btn{min-height:48px;padding:0 8px;font-size:15px}
+  .show{padding-bottom:24px}
+}
