@@ -27,7 +27,7 @@
   <script src="js/intro.js"></script>
 </head>
 <body class="has-tabbar home">
-<div class="splash" id="splash" aria-hidden="true"><b>PARTNERS</b><span>TESLA ONLY</span><i></i></div>
+<div class="splash" id="splash" role="status" aria-label="불러오는 중"><b>PARTNERS</b><span>TESLA ONLY</span><i></i><p class="splash__msg">불러오는 중</p><em class="splash__ver">v1</em></div>
 <a class="skip" href="#main">본문 바로가기</a>
 
 <header class="nav" id="nav"><a class="wordmark" href="./" data-brand>PARTNERS</a></header>
@@ -57,7 +57,7 @@
     </div>
 
     <div class="hero__act">
-      <p class="hero__stock" id="heroStock" hidden></p>
+      <p class="hero__stock is-empty" id="heroStock" aria-live="polite"></p>
       <nav class="hero__models" id="heroModels" aria-label="모델별 판매 차량" lang="en"><a href="cars/?model=Model%20S" data-hm="Model S"><span class="hm__img"><img src="assets/lineup/model-s.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">S</b><span class="hm__n">MODEL S</span><small></small></a><a href="cars/?model=Model%203" data-hm="Model 3"><span class="hm__img"><img src="assets/lineup/model-3.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">3</b><span class="hm__n">MODEL 3</span><small></small></a><a href="cars/?model=Model%20X" data-hm="Model X"><span class="hm__img"><img src="assets/lineup/model-x.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">X</b><span class="hm__n">MODEL X</span><small></small></a><a href="cars/?model=Model%20Y" data-hm="Model Y"><span class="hm__img"><img src="assets/lineup/model-y.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">Y</b><span class="hm__n">MODEL Y</span><small></small></a></nav>
       <div class="hero__cta">
         <a class="cta" href="cars/" data-ev="cta">판매 중인 차량 보기<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.500 8 8l-6 6.500"/></svg></a>
@@ -65,6 +65,8 @@
       </div>
     </div>
   </section>
+  <!-- 첫 화면 차 크기를 그리기 전에 맞춘다(js/core/fit.js와 같은 계산). 늦게 맞추면 차가 작아졌다 커지며 움찔한다 -->
+  <script>(function(){var t=document.getElementById('top'),s=t&&t.querySelector('.hero__stage'),r=document.getElementById('heroRig');if(!r)return;var c=getComputedStyle(r),h=s.offsetHeight,b=parseFloat(c.getPropertyValue('--rb-k'))*h+parseFloat(c.getPropertyValue('--rb-o'));t.style.setProperty('--rig-max',Math.max(120,Math.floor(h-b-(innerWidth>980?26:16)))+'px')})()</script>
 
 </main>
 

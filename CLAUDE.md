@@ -39,6 +39,10 @@
 - 여러 세션이 같은 폴더를 쓴다. 큰 작업은 worktree와 전용 에뮬레이터 포트(`FS` `AU` `ST`)를 쓴다. `tests/e2e.mjs`는 8080·9099 고정.
 - 이 PC의 Edge는 puppeteer로 실행되지 않는 경우가 있어 Chrome을 쓴다.
 
+## 버전
+- 현재 v1. 전반적 개편이나 큰 기능 메뉴가 새로 생기면 v2, v3…로 올린다(작은 수정은 그대로).
+- 올릴 때: `index.html`의 `.splash__ver`, `CHANGELOG.md` 맨 위 현재 버전, `DECISIONS.md` 한 줄.
+
 ## 완료 보고 형식
 - 구현 완료:
 - 변경 파일:

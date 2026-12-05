@@ -35,7 +35,8 @@ function renderPick() {
   const live = CARS.filter(onSale), cars = PICK ? live.filter(c => c.model === PICK) : live, from = minPrice(cars), box = $('#heroStock');
   $$('#heroModels a').forEach(a => { const on = a.dataset.hm === PICK; a.classList.toggle('is-on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
   $('#heroModels').classList.toggle('has-pick', !!PICK);
-  box.hidden = !live.length && !PICK;
+  // 자리는 늘 남겨 두고 보이기만 바꾼다(자료가 늦게 와도 아래 줄이 밀려 차 사진이 움찔하지 않게)
+  box.classList.toggle('is-empty', !live.length && !PICK);
   if (PICK && !cars.length) set(box, html`${PICK} · 지금 매물이 없습니다`);
   else if (cars.length) set(box, html`<i aria-hidden="true"></i>${PICK ? `${PICK} ` : '지금 '}판매 중 <b>${cars.length}대</b>${from ? html` · ${num(from)}만원부터` : ''}`);
   const cta = $('.hero__cta .cta'), go = PICK && cars.length;
@@ -68,7 +69,8 @@ function applyHome(h) {
   try { localStorage.setItem(HK, JSON.stringify({ heroEn: h.heroEn, heroTitle: h.heroTitle, heroSub: h.heroSub })); } catch {}
   document.title = `${h.brandName} | 테슬라 중고차 전문`;
   const ms = MODELS.filter(m => (h.heroModels || MODELS).includes(m));
-  set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}"><span class="hm__img"><img src="assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">${m.slice(6)}</b><span class="hm__n">${m.toUpperCase()}</span><small></small></a>`)}`); $('#heroModels').hidden = !ms.length;
+  // 기본 모델 4개와 같으면 다시 그리지 않는다(사진이 다시 그려지며 깜빡이지 않게)
+  if (ms.join() !== MODELS.join() || !$('#heroModels a')) set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}"><span class="hm__img"><img src="assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">${m.slice(6)}</b><span class="hm__n">${m.toUpperCase()}</span><small></small></a>`)}`); $('#heroModels').hidden = !ms.length;
   if (h.heroIntro === false) document.documentElement.classList.remove('intro');
   try { const k = 'partners-intro'; if (h.heroIntro === false) localStorage.setItem(k, 'off'); else if (localStorage.getItem(k) === 'off') localStorage.removeItem(k); } catch {}
 }
@@ -121,9 +123,11 @@ watchRig();
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();
   hideSplash();
+  // 매물조회에서 쓸 나머지 자료를 미리 받아 둔다(바로 눌러도 기다리지 않게)
+  if (configured) setTimeout(() => { for (const f of [api.getFeatured, api.getInterest, api.getCost]) f().catch(() => {}); }, 300);
 })();
-/* 로딩 화면: 첫 화면이 준비되면 걷어 낸다. 너무 짧게 깜빡이지 않게 최소 0.7초는 보여 준다 */
+/* 로딩 화면: 버전과 진행 막대를 약 3초 보여 준 뒤 걷어 낸다(세션당 한 번) */
 function hideSplash() {
   const s = $('#splash'); if (!s || document.documentElement.classList.contains('nosplash')) return s?.remove();
-  setTimeout(() => { s.classList.add('is-out'); setTimeout(() => s.remove(), 500); }, Math.max(0, 700 - performance.now()));
+  setTimeout(() => { s.classList.add('is-out'); setTimeout(() => s.remove(), 500); }, Math.max(0, 3000 - performance.now()));
 }
