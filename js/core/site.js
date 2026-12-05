@@ -7,6 +7,8 @@ import { sellerRows, contactLinks } from './detail.js';
 import { startTracking, adminHint } from './track.js';
 
 export const ROOT = new URL('../../', import.meta.url).href;
+// 화면 사이 전환이 건너뛰어져도(지원 안 함, 너무 빠른 이동) 오류로 남지 않게 한다
+for (const ev of ['pageswap', 'pagereveal']) addEventListener(ev, e => { const t = e.viewTransition; if (t) [t.ready, t.finished, t.updateCallbackDone].forEach(x => x?.catch(() => {})); });
 export const to = p => ROOT + p;
 
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
@@ -45,13 +47,26 @@ function drawNav(page, h) {
   navScroll = () => nav.classList.toggle('is-solid', page !== 'home' || scrollY > 40);
   addEventListener('scroll', navScroll, { passive: true }); navScroll();
 }
-function drawTabbar(page, h) {
-  $('.tabbar')?.remove();
+/* 하단 메뉴: 홈·매물조회·관심차량·문의. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
+const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['wish', '관심차량', 'cars/?wish=1'], ['contact', '문의', 'contact/']];
+export function tabCurrent(k) { $$('.tabbar a').forEach(a => a.classList.contains('tabbar__' + k) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
+function drawTabbar(page) {
   const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page === 'chat' ? 'contact' : page;
-  const t = [['home', '홈', ''], ['buy', '차량', 'cars/'], menuOn(h, 'sell') && ['sell', '내 차 판매', 'sell/'], ['wish', '관심', 'cars/?wish=1'], ['contact', '상담', 'contact/']].filter(Boolean);
-  const el = document.createElement('nav'); el.className = 'tabbar'; el.setAttribute('aria-label', '빠른 메뉴');
-  set(el, html`${t.map(([k, l, p]) => html`<a href="${to(p)}" class="tabbar__${k}" ${k === cur ? html`aria-current="page"` : ''}>${icon(k)}<span>${l}</span>${k === 'wish' ? html`<b data-wishcount hidden>0</b>` : ''}</a>`)}`);
-  document.body.append(el); document.body.classList.add('has-tabbar');
+  let el = $('.tabbar');
+  if (!el) {
+    el = document.createElement('nav'); el.className = 'tabbar'; el.setAttribute('aria-label', '빠른 메뉴');
+    set(el, html`${TABS.map(([k, l, p]) => html`<a href="${to(p)}" class="tabbar__${k}">${icon(k)}<span>${l}</span>${k === 'wish' ? html`<b data-wishcount hidden>0</b>` : ''}</a>`)}`);
+    document.body.append(el); document.body.classList.add('has-tabbar');
+  }
+  tabCurrent(cur);
+  // 누르는 즉시 선택 모양으로 바꿔 반응이 바로 보이게 한다
+  el.onclick = e => { const a = e.target.closest('a'); if (a && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey) tabCurrent(a.className.replace('tabbar__', '')); };
+  // 하단 메뉴 화면을 미리 받아 두어 바로 열리게 한다(지원 브라우저만)
+  if (HTMLScriptElement.supports?.('speculationrules') && !$('#tabPrefetch')) {
+    const r = document.createElement('script'); r.type = 'speculationrules'; r.id = 'tabPrefetch';
+    r.textContent = JSON.stringify({ prefetch: [{ urls: TABS.map(([, , p]) => to(p)), eagerness: 'eager' }] });
+    document.head.append(r);
+  }
 }
 function drawFoot(h, d) {
   const el = $('#contact'); if (!el) return;
@@ -90,7 +105,8 @@ export async function boot(page) {
   registerApp();
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });
   const ready = configured ? Promise.all([safe(api.getHome(), { ...DEFAULT_HOME }), safe(api.getDealer(), null)]) : Promise.resolve([{ ...DEFAULT_HOME }, null]);
-  const draw = h => { drawNav(page, h); drawTabbar(page, h); };
+  const draw = h => drawNav(page, h);
+  drawTabbar(page);
   draw(DEFAULT_HOME); drawWishCount(); adminBar();
   if (!configured) { const b = document.createElement('p'); b.className = 'beta'; b.textContent = '판매 준비 중입니다.'; document.body.prepend(b); document.body.classList.add('has-beta'); }
   const [home, dealer] = await ready;
