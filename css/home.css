@@ -50,9 +50,7 @@
 .hero__models .hm__g{position:absolute;top:8px;left:10px;font:700 20px/1 "Antonio",var(--en);color:#eef1f6;letter-spacing:0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .hero__models .hm__n{font:400 10px/1.2 var(--en);letter-spacing:.16em;margin-right:-.16em;color:#d5dae4}
 .hero__models small{display:block;font:400 12px/1.2 var(--sans);color:var(--muted)}
-.hero__models small:empty{display:none}
-.hero__models.has-price small:empty{display:block}
-.hero__models.has-price small:empty::before{content:"\a0"}
+.hero__models small:empty::before{content:"\a0"}
 .hero__models a.is-none{opacity:.55}
 /* 고른 모델: 흰 테두리로 띄우고 나머지는 살짝 낮춘다 */
 .hero__models a.is-on{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 0 1px #fff inset,0 0 24px rgba(150,175,235,.3)}
@@ -70,7 +68,8 @@
 .cta2{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 10px;font-size:16px;white-space:nowrap;text-decoration:underline;text-decoration-color:rgba(196,202,212,.7);text-decoration-thickness:1px;text-underline-offset:8px}
 .cta2:hover{text-decoration-color:#fff}
 /* 실시간 재고: 판매 중인 대수와 시작 가격(실제 매물에서만 계산) */
-.hero__stock{margin:0 auto 4px;text-align:center;font-size:14px;color:#c9cfdb;white-space:nowrap}
+.hero__stock{min-height:1.5em;margin:0 auto 4px;text-align:center;font-size:14px;color:#c9cfdb;white-space:nowrap}
+.hero__stock.is-empty{visibility:hidden}
 .hero__stock b{font-weight:600;color:var(--text)}
 .hero__stock i{display:inline-block;vertical-align:middle;margin:-2px 8px 0 0;width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(0,201,139,.5);animation:live 2.4s ease-out infinite}
 @keyframes live{0%{box-shadow:0 0 0 0 rgba(0,201,139,.5)}70%,100%{box-shadow:0 0 0 8px rgba(0,201,139,0)}}
