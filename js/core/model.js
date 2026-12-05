@@ -143,7 +143,7 @@ export function homeSections(h = {}) {
 }
 /* 고객용 메뉴. path 는 사이트 루트 기준 */
 export const SITE_MENU = [
-  { id: 'buy', label: '차량 구매', path: 'cars/', core: true },
+  { id: 'buy', label: '매물조회', path: 'cars/', core: true },
   { id: 'sell', label: '내 차 판매', path: 'sell/' },
   { id: 'guide', label: '테슬라 가이드', path: 'guide/' },
   { id: 'story', label: 'PARTNERS 이야기', path: 'story/' },
