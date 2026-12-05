@@ -203,7 +203,7 @@
   .cars--feed .car__note{font-size:15px;color:#d0d3d9;-webkit-line-clamp:2}
   .cars--feed .car__body::after{content:"자세히 보기 ›";margin-top:10px;font-size:14px;font-weight:600;color:var(--text);opacity:.8}
   /* 크게 보기 첫 화면(표지): 판매 현황을 먼저 보여 주고 아래로 넘기면 차가 한 대씩 */
-  .cars--feed .cover{position:relative;isolation:isolate;display:flex;flex-direction:column;height:max(420px,var(--first-h,var(--feed-h)));padding:16px var(--pad) calc(84px + env(safe-area-inset-bottom));overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line);text-align:center}
+  .cars--feed .cover{position:relative;isolation:isolate;display:flex;flex-direction:column;height:max(420px,var(--first-h,var(--feed-h)));padding:16px var(--pad) calc(104px + env(safe-area-inset-bottom));overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line);text-align:center}
   .cover__bg{position:absolute;z-index:-2;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(18px) saturate(.6) brightness(.5);transform:scale(1.05)}
   .cars--feed .cover::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(90% 60% at 50% 42%,rgba(15,26,51,.55),rgba(5,7,13,.92) 75%),linear-gradient(transparent 60%,#05070D)}
   .cover__in{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
