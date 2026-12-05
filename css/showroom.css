@@ -178,7 +178,7 @@
   .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 54px);gap:0}
   .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line)}
   .cars--feed .car__img{flex:1 1 auto;min-height:0;aspect-ratio:auto}
-  .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(104px + env(safe-area-inset-bottom))}
+  .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(112px + var(--tb-off))}
   .cars--feed .carskel{height:var(--feed-h)}
 }
 
@@ -198,7 +198,7 @@
   .car__mo{color:#b3b8c2}
   /* 크게 보기: 한 화면에 한 대. 맨 위에서도 정보가 하단 메뉴 위에 보이도록 아래 여백을 위쪽 줄 높이만큼 더 둔다 */
   .cars--feed .car__img{flex:1 1 0;min-height:180px}
-  .cars--feed .car__body{display:flex;flex-direction:column;gap:2px;padding:16px var(--pad) calc(104px + env(safe-area-inset-bottom))}
+  .cars--feed .car__body{display:flex;flex-direction:column;gap:2px;padding:16px var(--pad) calc(112px + var(--tb-off))}
   /* 첫 차는 위쪽(제목·모델 탭·목적) 아래 남은 높이에 딱 맞춘다(--first-h는 화면에서 잰 값) */
   .cars--feed .car:first-child{height:max(420px,var(--first-h,var(--feed-h)))}
   .cars--feed .car h2{font-size:26px}
@@ -230,7 +230,7 @@
   .cars--feed .car__meta{font-size:15px;color:#aeb4bf}
   .cars--feed .car__body::after{content:"자세히 보기 ›";margin-top:10px;font-size:14px;font-weight:600;color:var(--text);opacity:.8}
   /* 크게 보기 첫 화면(표지): 판매 현황을 먼저 보여 주고 아래로 넘기면 차가 한 대씩 */
-  .cars--feed .cover{position:relative;isolation:isolate;display:flex;flex-direction:column;height:max(420px,var(--first-h,var(--feed-h)));padding:16px var(--pad) calc(104px + env(safe-area-inset-bottom));overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line);text-align:center}
+  .cars--feed .cover{position:relative;isolation:isolate;display:flex;flex-direction:column;height:max(420px,var(--first-h,var(--feed-h)));padding:16px var(--pad) calc(112px + var(--tb-off));overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line);text-align:center}
   .cover__bg{position:absolute;z-index:-2;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(18px) saturate(.6) brightness(.5);transform:scale(1.05)}
   .cars--feed .cover::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(90% 60% at 50% 42%,rgba(15,26,51,.55),rgba(5,7,13,.92) 75%),linear-gradient(transparent 60%,#05070D)}
   .cover__in{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
