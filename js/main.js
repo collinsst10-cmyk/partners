@@ -53,8 +53,16 @@ function pickModels() {
 }
 
 /* 첫 화면 */
+function heroText(h) {
+  for (const [id, v] of [['#heroEn', h.heroEn], ['#heroTitle', h.heroTitle], ['#heroSub', h.heroSub]]) { $(id).textContent = v || ''; $(id).hidden = !v; }
+  document.documentElement.classList.add('hero-ready');
+}
+// 관리자가 바꾼 문구가 늦게 와서 기본 문구가 보였다 바뀌는(튀는) 일이 없게, 지난번 문구를 먼저 쓰고 새 값이 오면 맞춘다
+const HK = 'partners-hero';
+try { const c = JSON.parse(localStorage.getItem(HK) || 'null'); if (c) heroText(c); } catch {}
 function applyHome(h) {
-  for (const [id, v] of [['#heroEn', h.heroEn], ['#heroTitle', h.heroTitle], ['#heroSub', h.heroSub]]) { $(id).textContent = v; $(id).hidden = !v; }
+  heroText(h);
+  try { localStorage.setItem(HK, JSON.stringify({ heroEn: h.heroEn, heroTitle: h.heroTitle, heroSub: h.heroSub })); } catch {}
   document.title = `${h.brandName} | 테슬라 중고차 전문`;
   const ms = MODELS.filter(m => (h.heroModels || MODELS).includes(m));
   set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}"><span class="hm__img"><img src="assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">${m.slice(6)}</b><span class="hm__n">${m.toUpperCase()}</span><small></small></a>`)}`); $('#heroModels').hidden = !ms.length;
