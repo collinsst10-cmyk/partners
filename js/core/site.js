@@ -39,12 +39,12 @@ function drawNav(page, h) {
   const nav = $('#nav'); if (!nav) return;
   const items = SITE_MENU.filter(m => menuOn(h, m.id));
   set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
-    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}<button type="button" class="nav__info" data-info>사업자 정보 · 앱 설치 방법</button></nav>
+    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}<button type="button" class="nav__info nav__ins" data-ins-open hidden>앱 설치 방법</button><button type="button" class="nav__info" data-info>사업자 정보</button></nav>
     <div class="nav__end"><a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
   const btn = $('#menuBtn');
   const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
   btn.onclick = () => open(!nav.classList.contains('is-open'));
-  $('#navLinks').onclick = e => { if (e.target.closest('a,[data-info]')) open(false); };
+  $('#navLinks').onclick = e => { if (e.target.closest('a,[data-info],[data-ins-open]')) open(false); };
   nav.onkeydown = e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { open(false); btn.focus(); } };
   matchMedia('(min-width:981px)').onchange = e => { if (e.matches) open(false); };
   if (navScroll) removeEventListener('scroll', navScroll);
@@ -131,7 +131,7 @@ export async function boot(page) {
   if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
   drawFoot(home, dealer, page); drawWishCount(); startTracking(home, page);
   // 앱 설치 안내: 상세·리포트(구매 바를 가리지 않게)에서는 저절로 띄우지 않는다. '앱 설치 방법'으로는 어디서든 연다
-  import('./install.js').then(m => { if (!['car', 'report'].includes(page)) m.autoInstall(); const l = $('#insLink'); if (!m.phone) l?.closest('.foot__app')?.setAttribute('hidden', ''); l?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
+  import('./install.js').then(m => { if (!['car', 'report'].includes(page)) m.autoInstall(); const l = $('#insLink'); if (!m.phone) l?.closest('.foot__app')?.setAttribute('hidden', ''); const mi = $('[data-ins-open]'); if (mi && m.phone) { mi.hidden = false; mi.onclick = () => m.showInstall(true); } l?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
   return { home, dealer };
 }
 export const ctaButtons = (d, h, words = ['전화 상담', '카카오톡 상담']) => {
