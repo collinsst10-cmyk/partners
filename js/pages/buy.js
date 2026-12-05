@@ -9,6 +9,21 @@ import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
 import { guessRate, guessNote } from '../core/calc.js';
 
+/* 모델 알약(스마트폰): 고른 칸으로 흰 알약이 미끄러지며 늘고 줄어든다(모핑). 다시 그려도 이전 위치에서 출발 */
+const pillAt = box => { const b = box?.querySelector('.models__ind') || box?.querySelector('[aria-pressed=true]'); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left - box.getBoundingClientRect().left, w: r.width }; };
+function slidePill(box, from) {
+  const on = box.querySelector('[aria-pressed=true]'); if (!on) return;
+  const ind = document.createElement('b'); ind.className = 'models__ind'; ind.setAttribute('aria-hidden', 'true'); box.prepend(ind); box.classList.add('has-ind');
+  const put = (x, w) => { ind.style.width = w + 'px'; ind.style.transform = `translateX(${x}px)`; };
+  ind.style.transition = 'none'; put(from ? from.x : on.offsetLeft, from ? from.w : on.offsetWidth); ind.getBoundingClientRect(); ind.style.transition = '';
+  put(on.offsetLeft, on.offsetWidth);
+  if (!window.ResizeObserver) return;
+  pillRO ||= new ResizeObserver(() => { if (!box.querySelector('.models__ind')?.getAnimations?.().length) fitPill(box); });
+  pillRO.disconnect(); pillRO.observe(box); box.querySelectorAll('button').forEach(b => pillRO.observe(b));
+}
+// 글꼴이 늦게 오거나 화면 폭이 바뀌어 칸 크기가 달라지면 애니메이션 없이 다시 맞춘다
+const fitPill = box => { const on = box.querySelector('[aria-pressed=true]'), ind = box.querySelector('.models__ind'); if (!on || !ind || (ind.offsetWidth === on.offsetWidth && Math.round(pillAt(box).x) === on.offsetLeft)) return; ind.style.transition = 'none'; ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.getBoundingClientRect(); ind.style.transition = ''; };
+let pillRO;
 const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
 // 한 가지만 고르는 조건과 여러 개를 고르는 조건
@@ -95,7 +110,9 @@ export default async function (root) {
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
+    const was = pillAt($('#models'));
     set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" aria-label="${l}${any ? ` ${cnt(k)}대` : ''}">${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}${any ? html`<span>${cnt(k)}</span>` : ''}</button>`)}`);
+    slidePill($('#models'), was);
     const n = active(st).length;
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>필터</span>${n ? html`<b>${n}</b>` : ''}`);
     const ps = Object.keys(PURPOSES).map(k => [k, cars.filter(c => c.purposes.includes(k) && (!st.model || c.model === st.model)).length]).filter(x => x[1] || x[0] === st.purpose);

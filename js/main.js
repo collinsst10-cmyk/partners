@@ -31,10 +31,22 @@ function renderHeroStock() {
   renderPick();
 }
 /* 모델을 누르면 바로 넘어가지 않고 그 모델을 고른다. 판매 대수·시작 가격과 아래 버튼이 그 모델로 바뀌고, 한 번 더 누르거나 버튼을 누르면 매물로 간다 */
+// 고른 모델 칸의 흰 테두리가 칸 사이를 미끄러지듯 옮겨 간다(모핑). 처음 나타날 때는 제자리에서 서서히
+const placeFrame = (f, on) => { f.style.width = on.offsetWidth + 'px'; f.style.height = on.offsetHeight + 'px'; f.style.transform = `translate(${on.offsetLeft}px,${on.offsetTop}px)`; };
+function slideFrame() {
+  const box = $('#heroModels'), on = box.querySelector('a.is-on');
+  let f = box.querySelector('.hm__frame');
+  if (!on) { if (f) f.classList.toggle('is-show', false); return; }
+  const first = !f;
+  if (first) { f = document.createElement('i'); f.className = 'hm__frame'; f.setAttribute('aria-hidden', 'true'); box.append(f); }
+  if (first || !f.classList.contains('is-show')) { f.style.transition = 'none'; placeFrame(f, on); f.getBoundingClientRect(); f.style.transition = ''; f.classList.add('is-show'); } else placeFrame(f, on);
+}
+addEventListener('resize', () => { const box = $('#heroModels'), on = box?.querySelector('a.is-on'), f = box?.querySelector('.hm__frame'); if (on && f) { f.style.transition = 'none'; placeFrame(f, on); } });
 function renderPick() {
   const live = CARS.filter(onSale), cars = PICK ? live.filter(c => c.model === PICK) : live, from = minPrice(cars), box = $('#heroStock');
   $$('#heroModels a').forEach(a => { const on = a.dataset.hm === PICK; a.classList.toggle('is-on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
   $('#heroModels').classList.toggle('has-pick', !!PICK);
+  slideFrame();
   // 자리는 늘 남겨 두고 보이기만 바꾼다(자료가 늦게 와도 아래 줄이 밀려 차 사진이 움찔하지 않게)
   box.classList.toggle('is-empty', !live.length && !PICK);
   if (PICK && !cars.length) set(box, html`${PICK} · 지금 매물이 없습니다`);

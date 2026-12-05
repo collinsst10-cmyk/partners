@@ -12,6 +12,7 @@
 .pickbar{position:sticky;top:calc(64px + var(--bar));z-index:6;display:flex;align-items:stretch;min-height:53px;background:var(--bg);border-bottom:1px solid var(--line)}
 .models{flex:1;min-width:0;display:flex;gap:22px;overflow-x:auto;padding:0 24px 0 var(--pad);scrollbar-width:none;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .models::-webkit-scrollbar,.purp::-webkit-scrollbar{display:none}
+.models__ind{display:none}
 .models button{flex:none;position:relative;min-height:52px;padding:0;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;transition:color .2s}
 .models button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);transform:scaleX(0);transition:transform .22s}
 .models button[aria-pressed=true]{color:var(--text)}
@@ -88,6 +89,12 @@
   .models button i{display:none}
   .models button::after{display:none}
   .models button[aria-pressed=true]{background:#F5F5F7;color:#05070D}
+  /* 고른 칸 표시는 미끄러지는 알약 하나(.models__ind)가 맡는다 */
+  .models{position:relative;isolation:isolate}
+  .models__ind{display:block;position:absolute;z-index:-1;top:4px;bottom:4px;left:0;border-radius:99px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1)}
+  .models.has-ind button[aria-pressed=true]{background:none}
+  .models button{transition:color .3s}
+  @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
   .models button span{margin:0;font-size:11px;font-weight:500;line-height:1;color:#7d8491}
   .models button[aria-pressed=true] span{color:#4a505c}
   .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 10px;border-left:0}
