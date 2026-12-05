@@ -23,7 +23,7 @@ export const alone = true;
 export default async function (root) {
   const restore = keepScroll(); morphFrom(root);
   let cars = [], feats = [], hot = {}, cost = null, failed = false;
-  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">판매 차량</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
+  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">매물조회</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
     <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
     <div id="purposes"></div>
     <div class="act" id="act"></div>
@@ -50,7 +50,10 @@ export default async function (root) {
   const models = uniq(['Model S', 'Model 3', 'Model X', 'Model Y', ...Object.keys(TESLA), ...cars.map(c => c.model)]);
   /* 보기 방식: 크게(사진 중심) / 목록(한 화면에 여러 대). 이 기기에 기억한다 */
   const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  // 크게 보기: 첫 차가 위쪽 영역 아래 남은 화면에 딱 맞게 높이를 잰다
+  const fitFirst = () => { const c = $('#cards'); if (c) c.style.setProperty('--first-h', `calc(100svh - ${Math.round(c.getBoundingClientRect().top + scrollY)}px)`); };
+  addEventListener('resize', fitFirst, { passive: true });
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); fitFirst(); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -76,7 +79,7 @@ export default async function (root) {
   function draw(user) {
     const any = cars.length > 0, list = cars.filter(c => match(c, st)).sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || CMP[st.sort](a, b));
     const sale = list.filter(c => c.status === 'available').length, wait = list.length - sale;
-    $('#ttl').textContent = st.wish ? '관심 차량' : '판매 차량';
+    $('#ttl').textContent = st.wish ? '관심차량' : '매물조회'; document.title = document.title.replace(/^[^|]+/, (st.wish ? '관심차량' : '매물조회') + ' ');
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
@@ -85,17 +88,17 @@ export default async function (root) {
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>필터</span>${n ? html`<b>${n}</b>` : ''}`);
     const ps = Object.keys(PURPOSES).map(k => [k, cars.filter(c => c.purposes.includes(k) && (!st.model || c.model === st.model)).length]).filter(x => x[1] || x[0] === st.purpose);
     set($('#purposes'), ps.length && !st.wish ? html`<div class="purp" role="group" aria-label="구매 목적">${ps.map(([k, c]) => html`<button type="button" data-purpose="${k}" aria-pressed="${st.purpose === k}">${PURPOSES[k][0]}<span>${c}</span></button>`)}</div>${st.purpose ? html`<p class="purp__d">${PURPOSES[st.purpose][1]}</p>` : ''}` : '');
-    const act = active(st); if (st.wish) act.push(['wish', '']);
+    const act = st.wish ? [] : active(st); $('.show').classList.toggle('is-wish', st.wish);
     set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
     $('#sort').value = st.sort;
     if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
-      : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '담아 둔 관심 차량이 없습니다' : '조건에 맞는 차가 없습니다'}</b>${any ? html`<button type="button" data-reset>전체 차량 보기</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
-    const fine = $('#mofine'); fine.hidden = !list.length || failed; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
+      : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '아직 담아 둔 차가 없습니다' : '조건에 맞는 차가 없습니다'}</b>${st.wish && any ? html`<span class="empty__p">마음에 드는 차의 ♡를 누르면 이곳에 모입니다.</span>` : ''}${any ? html`<button type="button" data-reset>${st.wish ? '매물 보러 가기' : '전체 차량 보기'}</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
+    const fine = $('#mofine'); fine.hidden = !list.length || failed || st.wish; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
     const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
     if (user) history.replaceState(history.state, '', String(p) ? '?' + p : location.pathname);
-    drawCmp(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
+    drawCmp(); fitFirst(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
   }
   // 조건을 바꾸면 목록의 시작이 보이게 한다. 이미 위에 있으면 움직이지 않는다
   const toTop = () => { const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };

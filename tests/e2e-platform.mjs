@@ -50,8 +50,8 @@ const submit = p => p.evaluate(() => [...document.querySelectorAll('dialog form,
 console.log('\n[고객용: 메뉴와 화면]');
 const PAGES = ['/', '/cars/', '/sell/', '/guide/', '/story/', '/contact/', '/car/?id=testcar00000'];
 let C = await mobile(); await go(C, '/');
-ck('HOME 하단 메뉴 4개', await C.$$eval('.tabbar a', a => a.map(x => x.innerText.trim()).join()) === '홈,매물조회,관심차량,문의', await C.$$eval('.tabbar a', a => a.map(x => x.innerText)));
-await C.click('#menuBtn'); await wait(400); ck('전체 메뉴(후기는 기본 꺼짐)', await C.$$eval('#navLinks a', a => a.map(x => x.innerText.trim()).join()) === '차량 구매,내 차 판매,테슬라 가이드,PARTNERS 이야기,상담', await C.$$eval('#navLinks a', a => a.map(x => x.innerText)));
+ck('HOME 하단 메뉴 5개', await C.$$eval('.tabbar a', a => a.map(x => x.innerText.trim()).join()) === '홈,매물조회,관심차량,사후관리,문의', await C.$$eval('.tabbar a', a => a.map(x => x.innerText)));
+await C.click('#menuBtn'); await wait(400); ck('전체 메뉴(후기는 기본 꺼짐)', await C.$$eval('#navLinks a', a => a.map(x => x.innerText.trim()).join()) === '매물조회,내 차 판매,테슬라 가이드,PARTNERS 이야기,대표와 상담하기,사후 관리,상담', await C.$$eval('#navLinks a', a => a.map(x => x.innerText)));
 await shot(C, 'm1-menu'); await C.click('#menuBtn'); await wait(300);
 ck('추천 차량이 첫 카드, 신규 입고 표시', /합리적인 첫 테슬라/.test(await txt(C, '#cards .card')) && await C.$$eval('#cards .newtag', e => e.length) === 2); ck('대표 매물·신규 입고 구역은 기본 꺼짐', await C.$eval('#select', e => e.hidden) && await C.$eval('#arrival', e => e.hidden));
 for (const [w, h] of [[360, 560], [390, 664], [430, 800]]) { const p = await mobile(w, h); await go(p, '/'); const r = await p.evaluate(() => { const t = document.querySelector('.tabbar').getBoundingClientRect().top, b = s => document.querySelector(s).getBoundingClientRect(), L = b('.hero__lamps'); return { cta: b('.cta').bottom < t, c2: b('.cta2').bottom < t && b('.cta2').right <= innerWidth, lamps: L.left + L.width * .06 >= 0 && L.right - L.width * .06 <= innerWidth, over: b('#heroSub').bottom <= b('.hero__body').top + 14, h: [b('.cta').height, b('.cta2').height] }; }); ck(`${w}x${h} 첫 화면에 버튼 2개와 양쪽 헤드라이트`, r.cta && r.c2 && r.lamps && r.over && Math.min(...r.h) >= 44, r); await p.browserContext().close(); }

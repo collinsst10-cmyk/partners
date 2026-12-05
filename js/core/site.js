@@ -23,8 +23,12 @@ export const wish = store('wish'), compare = store('compare');
 export const drawWishCount = () => $$('[data-wishcount]').forEach(e => { e.textContent = wish.size(); e.hidden = !wish.size(); });
 
 const I = {
-  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', buy: 'M3 15l2-6h14l2 6v4H3zM7 19v2M17 19v2M6 15h2M16 15h2', sell: 'M20 12l-8 8-9-9V3h8zM7.500 7.500h.01',
-  wish: 'M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z', contact: 'M4 5h16v11H9l-5 4z',
+  // 하단 메뉴 아이콘: 홈=집, 매물조회=돋보기, 관심차량=하트, 사후관리=방패(보증·관리), 문의=헤드셋
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  buy: 'M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM15.300 15.300L20 20',
+  wish: 'M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z',
+  care: 'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6zM8.500 12l2.500 2.500 4.500-5',
+  contact: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.500A1.500 1.500 0 0 1 4 18.500zM20 14h-3v6h1.500a1.500 1.500 0 0 0 1.500-1.500z',
 };
 const icon = k => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
 const brand = h => h.logoUrl ? html`<img src="${h.logoUrl}" alt="${h.brandName}">` : html`${h.brandName}`;
@@ -47,8 +51,8 @@ function drawNav(page, h) {
   navScroll = () => nav.classList.toggle('is-solid', page !== 'home' || scrollY > 40);
   addEventListener('scroll', navScroll, { passive: true }); navScroll();
 }
-/* 하단 메뉴: 홈·매물조회·관심차량·문의. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
-const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['wish', '관심차량', 'cars/?wish=1'], ['contact', '문의', 'contact/']];
+/* 하단 메뉴: 홈·매물조회·관심차량·사후관리·문의. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
+const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['wish', '관심차량', 'cars/?wish=1'], ['care', '사후관리', 'care/'], ['contact', '문의', 'contact/']];
 export function tabCurrent(k) { $$('.tabbar a').forEach(a => a.classList.contains('tabbar__' + k) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
 function drawTabbar(page) {
   const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page === 'chat' ? 'contact' : page;
