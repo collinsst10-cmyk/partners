@@ -1,5 +1,5 @@
 // PARTNERS 앱 설치 안내. 작은 띠로 보이고, 누르면 지금 쓰는 기기·브라우저에 맞는 방법을 펼친다.
-// - 처음부터 단계를 펼쳐 보여 주고 ✕로 끈다. 이미 앱으로 연 경우, 관리자 미리보기 안, 고객이 끈 경우에는 저절로 보이지 않는다('앱 설치 방법'으로 다시 열 수 있다)
+// - 처음부터 단계를 펼쳐 보여 준다. ✕는 이번 방문에만 닫고, '다시 보지 않기'로 이 기기에서 끈다. 이미 앱으로 연 경우, 관리자 미리보기 안, 고객이 끈 경우에는 저절로 보이지 않는다('앱 설치 방법'으로 다시 열 수 있다)
 // - Chrome(안드로이드·PC)은 브라우저가 허락하면 '설치' 버튼 한 번으로 설치한다
 // - 구글 앱·카카오톡·네이버 등 앱 안의 브라우저에서는 설치가 되지 않으므로 Chrome·Safari로 여는 방법을 안내한다
 import { $, html, raw, set } from './util.js';
@@ -16,7 +16,9 @@ const crios = /CriOS/.test(ua), safari = /Safari/.test(ua) && !/Chrome|CriOS|Fxi
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 // 앱 안의 브라우저(카카오톡 등)에서는 설치가 안 되므로 안내가 꼭 필요하다. 그곳에서 ✕는 이번 방문에만 숨기고, 예전에 다른 곳에서 끈 기록도 따르지 않는다
 const off = () => { try { return (!inApp && localStorage.getItem(KEY) === 'off') || sessionStorage.getItem(KEY) === 'off'; } catch { return false; } };
-const setOff = () => { try { (inApp ? sessionStorage : localStorage).setItem(KEY, 'off'); } catch {} };
+// ✕: 이번 방문에만 닫는다. '다시 보지 않기'(Safari·Chrome에서만 보임): 이 기기에서 계속 끈다
+const hideNow = () => { try { sessionStorage.setItem(KEY, 'off'); } catch {} };
+const setOff = () => { try { localStorage.setItem(KEY, 'off'); } catch {} };
 
 let prompt = null; // Chrome이 주는 설치 창
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; draw(); });
@@ -72,7 +74,8 @@ function draw() {
       <p><b>PARTNERS 앱</b><span>${inApp ? `${appName}에서는 설치 불가` : '홈 화면에 설치하기'}</span></p>
       ${one && !open ? html`<button class="ins__go" type="button" data-ins="prompt">설치</button>` : html`<button class="ins__go" type="button" data-ins="toggle" aria-expanded="${open}" aria-controls="insBody">${open ? '접기' : '방법 보기'}</button>`}
       <button class="ins__x" type="button" data-ins="close" aria-label="설치 안내 닫기">✕</button></div>
-    <div class="ins__body" id="insBody" ${open ? '' : html`hidden`}>${open ? body() : ''}</div>`);
+    <div class="ins__body" id="insBody" ${open ? '' : html`hidden`}>${open ? body() : ''}</div>
+    ${inApp ? '' : html`<div class="ins__foot"><button class="ins__off" type="button" data-ins="off">다시 보지 않기</button></div>`}`);
 }
 function close() { box?.remove(); box = null; document.body.classList.remove('has-ins'); }
 
@@ -87,8 +90,8 @@ export function showInstall(expand = false) {
       const a = b.dataset.ins;
       if (b.dataset.insTab) { tab = b.dataset.insTab; draw(); $(`[data-ins-tab="${tab}"]`, box)?.focus(); }
       else if (a === 'toggle') { open = !open; draw(); }
-      // ✕(닫기)와 다시 보지 않기는 이 기기에 기억한다. 메뉴의 '앱 설치 방법'으로 언제든 다시 연다
-      else if (a === 'close') { setOff(); close(); }
+      // ✕는 이번 방문에만, 다시 보지 않기는 이 기기에 기억한다. 메뉴의 '앱 설치 방법'으로 언제든 다시 연다
+      else if (a === 'close') { hideNow(); close(); }
       else if (a === 'off') { setOff(); close(); }
       else if (a === 'prompt' && prompt) { const p = prompt; prompt = null; p.prompt(); const r = await p.userChoice.catch(() => null); if (r?.outcome === 'accepted') { setOff(); close(); } else draw(); }
       else if (a === 'out') openOutside();
