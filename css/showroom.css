@@ -79,15 +79,20 @@
 .empty--want .ctas>*{margin:0}
 /* 스마트폰: 모델 탭 5개가 한 줄에 모두 보이게 같은 너비로 나누고 대수는 아래 줄에 둔다. 필터는 아이콘만 */
 @media(max-width:719px){
-  .models{gap:0;padding:0 4px 0 calc(var(--pad) - 8px);mask-image:none}
-  .models button{flex:1 0 auto;min-width:0;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
-  .models button::after{left:4px;right:4px}
-  .models button span{margin:0;font-size:12px;line-height:1.2}
-  .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 12px}
+  /* 모델 고르기(스마트폰): 한 줄 알약 트랙 안에서 고른 칸만 밝게. 글자는 S·3·X·Y, 옆에 대수 */
+  .pickbar{align-items:center;min-height:56px;border-bottom:0}
+  .models{flex:1;gap:2px;margin:0 0 0 var(--pad);padding:4px;border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);mask-image:none;overflow:visible}
+  .models button{flex:1 1 0;min-width:0;min-height:36px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:99px;font-size:15px;font-weight:600;color:#aeb4bf;white-space:nowrap;transition:background .2s,color .2s}
+  .models button i{display:none}
+  .models button::after{display:none}
+  .models button[aria-pressed=true]{background:#F5F5F7;color:#05070D}
+  .models button span{margin:0;font-size:11px;font-weight:500;line-height:1;color:#7d8491}
+  .models button[aria-pressed=true] span{color:#4a505c}
+  .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 10px;border-left:0}
   .fbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .fbtn b{position:absolute;top:8px;right:8px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
 }
-@media(max-width:380px){.models button{font-size:14px;letter-spacing:-.02em}}
+@media(max-width:380px){.models button{font-size:14px;letter-spacing:-.02em;padding:0 3px}}
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}
 .cars--list .car{display:grid;grid-template-columns:min(40%,180px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad);border-bottom:1px solid var(--line)}
@@ -169,11 +174,11 @@
 @media(max-width:980px){
   html.feed{scroll-snap-type:y mandatory}
   html.feed .show__head{scroll-snap-align:start;scroll-margin-top:calc(140px + var(--bar))} /* 맨 위로 맞춰 제목·보기 버튼이 메뉴 밑에 가리지 않게 */
-  html.feed .want{scroll-snap-align:end;scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
+  html.feed .want{scroll-snap-align:end;scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
   .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 54px);gap:0}
   .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line)}
   .cars--feed .car__img{flex:1 1 auto;min-height:0;aspect-ratio:auto}
-  .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(86px + env(safe-area-inset-bottom))}
+  .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(104px + env(safe-area-inset-bottom))}
   .cars--feed .carskel{height:var(--feed-h)}
 }
 
@@ -193,7 +198,7 @@
   .car__mo{color:#b3b8c2}
   /* 크게 보기: 한 화면에 한 대. 맨 위에서도 정보가 하단 메뉴 위에 보이도록 아래 여백을 위쪽 줄 높이만큼 더 둔다 */
   .cars--feed .car__img{flex:1 1 0;min-height:180px}
-  .cars--feed .car__body{display:flex;flex-direction:column;gap:2px;padding:16px var(--pad) calc(92px + env(safe-area-inset-bottom))}
+  .cars--feed .car__body{display:flex;flex-direction:column;gap:2px;padding:16px var(--pad) calc(104px + env(safe-area-inset-bottom))}
   /* 첫 차는 위쪽(제목·모델 탭·목적) 아래 남은 높이에 딱 맞춘다(--first-h는 화면에서 잰 값) */
   .cars--feed .car:first-child{height:max(420px,var(--first-h,var(--feed-h)))}
   .cars--feed .car h2{font-size:26px}
@@ -201,6 +206,28 @@
   .cars--feed .car__price b{font-size:26px}
   .cars--feed .car__facts{flex-wrap:nowrap;overflow:hidden;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
   .cars--feed .car__note{font-size:15px;color:#d0d3d9;-webkit-line-clamp:2}
+  /* 크게 보기 카드: 같은 사진을 흐리게 깐 배경 위에 둥근 사진을 띄우고, 사진 아래쪽은 배경으로 스며들게 한다 */
+  html.feed{scroll-padding-top:0} /* 위쪽 여백이 두 번 계산돼 사진 위에 빈 띠가 생기던 것 */
+  .cars--feed .car{isolation:isolate;overflow:hidden;border-bottom:0;background:#05070D}
+  .cars--feed .car::before{content:"";position:absolute;z-index:-2;inset:-40px;background:var(--bg) center/cover;filter:blur(36px) saturate(.9) brightness(.42);transform:translateZ(0)}
+  .cars--feed .car::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(rgba(5,7,13,.1),rgba(5,7,13,.55) 55%,rgba(5,7,13,.9))}
+  .cars--feed .car{justify-content:center}
+  .cars--feed .car__img{flex:0 1 auto;aspect-ratio:1/1;min-height:180px;margin:12px 12px 0;border-radius:22px;background:#0b0e15;box-shadow:0 24px 48px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)}
+  .cars--feed .car__img img{object-position:50% 62%} /* 업체 사진 위쪽 글씨(예: 옵션 문구)를 덜 보이게 차체 쪽으로 */
+  .cars--feed .car__img::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,rgba(5,7,13,.55));pointer-events:none}
+  .cars--feed .car__tags{z-index:1;left:14px;bottom:12px}
+  .cars--feed .car__tags span{border-radius:99px;padding:3px 10px;background:rgba(5,7,13,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:12px;letter-spacing:.02em}
+  .cars--feed .car__wish{top:8px;right:8px;width:42px;height:42px;border-radius:50%;background:rgba(5,7,13,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .cars--feed .car__wish svg{width:21px;fill:none}
+  .cars--feed .car__wish[aria-pressed=true] svg{fill:var(--red)}
+  /* 크게 보기는 핵심만(모델·트림·가격·연식·주행거리). 월 납입·확인 정보·설명·비교는 눌러서 상세에서 */
+  .cars--feed .car__mo,.cars--feed .car__cmp,.cars--feed .car__facts,.cars--feed .car__note,.cars--feed .car__body::after{display:none}
+  .cars--feed .car__body{gap:6px;padding-top:18px}
+  .cars--feed .car__row{align-items:flex-end}
+  .cars--feed .car h2{font-size:28px;letter-spacing:-.03em;line-height:1.1}
+  .cars--feed .car h2 small{display:block;margin-top:4px;font-size:16px;font-weight:500;color:#c7ccd5}
+  .cars--feed .car__price b{font-size:28px}
+  .cars--feed .car__meta{font-size:15px;color:#aeb4bf}
   .cars--feed .car__body::after{content:"자세히 보기 ›";margin-top:10px;font-size:14px;font-weight:600;color:var(--text);opacity:.8}
   /* 크게 보기 첫 화면(표지): 판매 현황을 먼저 보여 주고 아래로 넘기면 차가 한 대씩 */
   .cars--feed .cover{position:relative;isolation:isolate;display:flex;flex-direction:column;height:max(420px,var(--first-h,var(--feed-h)));padding:16px var(--pad) calc(104px + env(safe-area-inset-bottom));overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line);text-align:center}
@@ -226,7 +253,7 @@
     .cars--feed .car__note,.cars--feed .car__body::after,html.feed #purposes{display:none}
     .cars--feed .car__img{min-height:140px}
     .cars--feed .car h2,.cars--feed .car__price b{font-size:22px}
-    .cars--feed .car__body{padding-top:12px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+    .cars--feed .car__body{padding-top:12px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   }
   .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
 }
