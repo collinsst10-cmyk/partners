@@ -35,12 +35,12 @@ function drawNav(page, h) {
   const nav = $('#nav'); if (!nav) return;
   const items = SITE_MENU.filter(m => menuOn(h, m.id));
   set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
-    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}</nav>
+    <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}${page === 'home' ? html`<button type="button" class="nav__info" data-info>사업자 정보 · 앱 설치 방법</button>` : ''}</nav>
     <div class="nav__end"><a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
   const btn = $('#menuBtn');
   const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
   btn.onclick = () => open(!nav.classList.contains('is-open'));
-  $('#navLinks').onclick = e => { if (e.target.closest('a')) open(false); };
+  $('#navLinks').onclick = e => { if (e.target.closest('a,[data-info]')) open(false); };
   nav.onkeydown = e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { open(false); btn.focus(); } };
   matchMedia('(min-width:981px)').onchange = e => { if (e.matches) open(false); };
   if (navScroll) removeEventListener('scroll', navScroll);
@@ -68,13 +68,26 @@ function drawTabbar(page) {
     document.head.append(r);
   }
 }
-function drawFoot(h, d) {
+function drawFoot(h, d, page) {
   const el = $('#contact'); if (!el) return;
   const c = contactLinks(d, h), row = (k, v) => v ? html`<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
   set(el, html`<div class="foot__top"><p class="wordmark" data-brand>${brand(h)}</p>
     <dl class="rows" id="footRows">${d?.phone ? row('상담 전화', c.tel ? html`<a href="${c.tel}">${d.phone}</a>` : d.phone) : ''}${row('상담 시간', d?.hours)}${row('전시장', d?.address)}${sellerRows(d)}</dl></div>
     <p class="foot__app"><button type="button" class="link" id="insLink">앱 설치 방법</button></p>
     <p class="fine">${h.brandName}는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>`);
+  if (page === 'home') homeFoot(el);
+}
+/* HOME은 한 화면만 쓴다. 하단 정보(상사·종사원, 상표 안내, 앱 설치 방법)는 메뉴(모바일)나 왼쪽 아래 '사업자 정보'(PC)로 여는 아래 시트에 둔다 */
+function homeFoot(el) {
+  el.classList.add('foot--sheet'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '사업자 정보');
+  if (!$('.foot__x', el)) { const x = document.createElement('button'); x.type = 'button'; x.className = 'foot__x'; x.textContent = '닫기'; el.prepend(x); }
+  if (!$('.foot__pc')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'foot__pc'; b.dataset.info = ''; b.textContent = '사업자 정보'; document.body.append(b); }
+  const show = o => { el.classList.toggle('is-open', o); if (o) $('.foot__x', el).focus({ preventScroll: true }); };
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-info]')) { e.preventDefault(); show(true); }
+    else if (e.target.closest('.foot__x') || (el.classList.contains('is-open') && !e.target.closest('#contact'))) show(false);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
 }
 // 관리자에게만 보이는 전환 바. 이 기기에서 관리자 로그인을 한 적이 있을 때만 확인하며, 서버가 관리자로 인정해야 표시된다
 export async function adminBar() {
@@ -112,7 +125,7 @@ export async function boot(page) {
   const [home, dealer] = await ready;
   // 기본 화면과 다를 때만 다시 그린다
   if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
-  drawFoot(home, dealer); drawWishCount(); startTracking(home, page);
+  drawFoot(home, dealer, page); drawWishCount(); startTracking(home, page);
   // 앱 설치 안내: HOME 첫 화면(구매 버튼을 가리지 않게)·상세·리포트에서는 저절로 띄우지 않는다. 하단 '앱 설치 방법'으로는 어디서든 연다
   import('./install.js').then(m => { if (!['home', 'car', 'report'].includes(page)) m.autoInstall(); $('#insLink')?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
   return { home, dealer };

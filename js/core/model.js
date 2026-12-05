@@ -149,6 +149,7 @@ export const SITE_MENU = [
   { id: 'story', label: 'PARTNERS 이야기', path: 'story/' },
   { id: 'reviews', label: '고객 후기', path: 'reviews/', off: true },
   { id: 'chat', label: '대표와 상담하기', path: 'chat/' },
+  { id: 'care', label: '사후 관리', path: 'care/' },
   { id: 'contact', label: '상담', path: 'contact/', core: true },
 ];
 // 후기는 실제 후기가 등록된 뒤 관리자가 켠다

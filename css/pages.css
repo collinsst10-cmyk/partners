@@ -276,3 +276,13 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .foot__app .link{border:0;background:none;padding:6px 0;color:var(--muted);font-size:14px}
 @media(min-width:981px){.ins{left:auto;right:24px;bottom:24px;width:380px}}
 @media(prefers-reduced-motion:reduce){.ins{animation:none}}
+/* HOME 한 화면: 아래로 내려가지 않는다. 하단 정보는 아래 시트로 */
+.home.has-tabbar{padding-bottom:0}
+.foot--sheet{position:fixed;z-index:40;left:0;right:0;bottom:0;max-height:82svh;overflow:auto;overscroll-behavior:contain;padding:44px var(--pad) calc(24px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -12px 40px rgba(0,0,0,.6);transform:translateY(105%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.7,.2,1),visibility .25s}
+.foot--sheet.is-open{transform:none;visibility:visible}
+.foot__x{position:absolute;top:8px;right:10px;min-height:40px;padding:0 14px;border:0;border-radius:99px;background:rgba(255,255,255,.08);color:var(--text);font:inherit;font-size:14px}
+.nav__info{display:none}
+.foot__pc{display:none}
+@media(max-width:980px){.nav__info{display:block;margin-top:auto;padding:16px 0;border:0;background:none;color:var(--muted);font:inherit;font-size:16px;text-align:left}}
+@media(min-width:981px){.foot__pc{display:block;position:fixed;z-index:5;left:20px;bottom:14px;min-height:40px;padding:0 4px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}.foot--sheet{left:50%;right:auto;width:min(960px,calc(100% - 40px));transform:translate(-50%,105%)}.foot--sheet.is-open{transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.foot--sheet{transition:none}}
