@@ -58,6 +58,7 @@ function drawFoot(h, d) {
   const c = contactLinks(d, h), row = (k, v) => v ? html`<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
   set(el, html`<div class="foot__top"><p class="wordmark" data-brand>${brand(h)}</p>
     <dl class="rows" id="footRows">${d?.phone ? row('상담 전화', c.tel ? html`<a href="${c.tel}">${d.phone}</a>` : d.phone) : ''}${row('상담 시간', d?.hours)}${row('전시장', d?.address)}${sellerRows(d)}</dl></div>
+    <p class="foot__app"><button type="button" class="link" id="insLink">앱 설치 방법</button></p>
     <p class="fine">${h.brandName}는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>`);
 }
 // 관리자에게만 보이는 전환 바. 이 기기에서 관리자 로그인을 한 적이 있을 때만 확인하며, 서버가 관리자로 인정해야 표시된다
@@ -96,6 +97,8 @@ export async function boot(page) {
   // 기본 화면과 다를 때만 다시 그린다
   if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
   drawFoot(home, dealer); drawWishCount(); startTracking(home, page);
+  // 앱 설치 안내: HOME 첫 화면(구매 버튼을 가리지 않게)·상세·리포트에서는 저절로 띄우지 않는다. 하단 '앱 설치 방법'으로는 어디서든 연다
+  import('./install.js').then(m => { if (!['home', 'car', 'report'].includes(page)) m.autoInstall(); $('#insLink')?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
   return { home, dealer };
 }
 export const ctaButtons = (d, h, words = ['전화 상담', '카카오톡 상담']) => {
