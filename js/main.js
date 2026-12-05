@@ -35,7 +35,7 @@ function applyHome(h) {
   for (const [id, v] of [['#heroEn', h.heroEn], ['#heroTitle', h.heroTitle], ['#heroSub', h.heroSub]]) { $(id).textContent = v; $(id).hidden = !v; }
   document.title = `${h.brandName} | 테슬라 중고차 전문`;
   const ms = MODELS.filter(m => (h.heroModels || MODELS).includes(m));
-  set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}"><b class="hm__g" aria-hidden="true">${m.slice(6)}</b><span class="hm__n">${m.toUpperCase()}</span><small></small></a>`)}`); $('#heroModels').hidden = !ms.length;
+  set($('#heroModels'), html`${ms.map(m => html`<a href="${to('cars/?model=' + encodeURIComponent(m))}" data-hm="${m}"><span class="hm__img"><img src="assets/lineup/model-${m.slice(6).toLowerCase()}.webp" alt="" width="360" height="285" decoding="async"></span><b class="hm__g" aria-hidden="true">${m.slice(6)}</b><span class="hm__n">${m.toUpperCase()}</span><small></small></a>`)}`); $('#heroModels').hidden = !ms.length;
   if (h.heroIntro === false) document.documentElement.classList.remove('intro');
   try { const k = 'partners-intro'; if (h.heroIntro === false) localStorage.setItem(k, 'off'); else if (localStorage.getItem(k) === 'off') localStorage.removeItem(k); } catch {}
 }

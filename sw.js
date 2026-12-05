@@ -2,7 +2,7 @@
 // 원칙: 항상 네트워크를 먼저 쓴다(매물·가격이 바로 바뀌어야 하므로). 연결이 끊겼을 때만 저장해 둔 화면을, 그것도 없으면 오프라인 안내를 보인다.
 // 관리용(/admin/), 다른 사이트(Firebase·글꼴 등), GET 이 아닌 요청은 건드리지 않는다.
 // 화면 파일을 크게 바꾸면 VER 를 올린다. 이전 저장분은 새 워커가 켜질 때 지운다.
-const VER = 'partners-v2';
+const VER = 'partners-v3';
 const OFFLINE = new URL('offline.html', self.registration.scope).href;
 const PRE = ['offline.html', 'assets/icons/icon-192.png', 'manifest.webmanifest'].map(p => new URL(p, self.registration.scope).href);
 
