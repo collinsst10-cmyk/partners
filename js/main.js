@@ -39,8 +39,10 @@ function renderPick() {
   if (PICK && !cars.length) set(box, html`${PICK} · 지금 매물이 없습니다`);
   else if (cars.length) set(box, html`<i aria-hidden="true"></i>${PICK ? `${PICK} ` : '지금 '}판매 중 <b>${cars.length}대</b>${from ? html` · ${num(from)}만원부터` : ''}`);
   const cta = $('.hero__cta .cta'), go = PICK && cars.length;
-  cta.href = to(go ? 'cars/?model=' + encodeURIComponent(PICK) : 'cars/');
-  cta.firstChild.textContent = go ? `${PICK} ${cars.length}대 보기` : CTA_TEXT;
+  // 매물이 없는 모델은 입고 알림(희망 매물 상담)으로 잇는다
+  const want = PICK && !cars.length && live.length;
+  cta.href = to(go ? 'cars/?model=' + encodeURIComponent(PICK) : want ? 'contact/?type=want&model=' + encodeURIComponent(PICK) : 'cars/');
+  cta.firstChild.textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
 }
 function pickModels() {
   $('#heroModels').addEventListener('click', e => {
