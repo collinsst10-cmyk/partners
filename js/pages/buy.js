@@ -46,7 +46,7 @@ export default async function (root) {
   const models = uniq(['Model S', 'Model 3', 'Model X', 'Model Y', ...Object.keys(TESLA), ...cars.map(c => c.model)]);
   /* 보기 방식: 크게(사진 중심) / 목록(한 화면에 여러 대). 이 기기에 기억한다 */
   const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
