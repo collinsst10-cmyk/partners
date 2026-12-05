@@ -64,7 +64,7 @@ function body() {
 function draw() {
   if (!box) return;
   const one = prompt && !inApp && !ios;
-  set(box, html`<div class="ins__bar"><img src="${new URL('../../assets/icons/icon-192.png?v=3', import.meta.url).href}" alt="" width="40" height="40">
+  set(box, html`<div class="ins__bar"><img src="${new URL('../../assets/icons/icon-192.png?v=4', import.meta.url).href}" alt="" width="40" height="40">
       <p><b>PARTNERS 앱</b><span>${inApp ? `${appName}에서는 설치 불가` : '홈 화면에 설치하기'}</span></p>
       ${one && !open ? html`<button class="ins__go" type="button" data-ins="prompt">설치</button>` : html`<button class="ins__go" type="button" data-ins="toggle" aria-expanded="${open}" aria-controls="insBody">${open ? '접기' : '방법 보기'}</button>`}
       <button class="ins__x" type="button" data-ins="close" aria-label="설치 안내 닫기">✕</button></div>
