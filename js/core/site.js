@@ -79,7 +79,14 @@ export async function adminBar() {
   } catch (e) { console.error(e); }
 }
 // 모든 고객 화면의 시작점
+/* PARTNERS 앱(PWA): 홈 화면에 설치할 수 있게 서비스 워커를 등록한다. 관리자 미리보기 프레임 안에서는 하지 않는다 */
+function registerApp() {
+  if (!('serviceWorker' in navigator) || window.parent !== window || !isSecureContext) return;
+  const go = () => navigator.serviceWorker.register(to('sw.js'), { scope: to('') || './' }).catch(e => console.error(e));
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
 export async function boot(page) {
+  registerApp();
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });
   const ready = configured ? Promise.all([safe(api.getHome(), { ...DEFAULT_HOME }), safe(api.getDealer(), null)]) : Promise.resolve([{ ...DEFAULT_HOME }, null]);
   const draw = h => { drawNav(page, h); drawTabbar(page, h); };
