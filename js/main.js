@@ -33,6 +33,24 @@ const SORT = {
   soh: (a, b) => (b.ev.soh ?? -1) - (a.ev.soh ?? -1), // 미확인은 뒤로
 };
 const link = v => `car/?id=${v.id}`;
+const onSale = v => v.status === 'available';
+// 가격 미정은 빼고 가장 낮은 가격. 없으면 0
+const minPrice = list => { const ps = list.map(v => v.price).filter(p => p > 0); return ps.length ? Math.min(...ps) : 0; };
+
+/* 히어로: 지금 실제로 판매 중인 대수와 모델별 시작 가격. 판매 가능 차량이 없으면 보이지 않는다 */
+function renderHeroStock() {
+  const live = CARS.filter(onSale), from = minPrice(live), box = $('#heroStock');
+  box.hidden = !live.length;
+  if (live.length) set(box, html`<i aria-hidden="true"></i>지금 판매 중 <b>${live.length}대</b>${from ? html` · ${num(from)}만원부터` : ''}`);
+  $$('#heroModels a').forEach(a => {
+    const cars = live.filter(c => c.model === a.dataset.hm), p = minPrice(cars);
+    // 줄 맞춤을 위해 매물이 없는 모델에도 빈 줄을 둔다
+    const s = a.querySelector('small') || a.appendChild(document.createElement('small'));
+    s.lang = 'ko'; s.textContent = !cars.length ? '' : p ? `${num(p)}만~` : `${cars.length}대`;
+    if (cars.length) a.setAttribute('aria-label', `${a.dataset.hm} ${cars.length}대${p ? `, ${num(p)}만원부터` : ''}`); else a.removeAttribute('aria-label');
+  });
+  $('#heroModels').classList.toggle('has-price', live.length > 0);
+}
 
 function render() {
   const box = $('#cards'), any = CARS.length > 0;
@@ -46,8 +64,11 @@ function render() {
   const list = CARS.filter(c => state.model === 'all' || c.model === state.model)
     .sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || SORT[state.sort](a, b));
 
-  $('#invCount').textContent = `${list.length}대`;
-  set(box, html`${list.slice(0, HOME_MAX).map(v => card(v, { note: PICKS.get(v.id)?.title }))}`);
+  const from = minPrice(list.filter(onSale));
+  $('#invCount').textContent = `${list.length}대${from ? ` · ${num(from)}만원부터` : ''}`;
+  // 마지막 칸: 찾는 차가 없으면 희망 차량 등록으로 이어 준다(판매 기회를 놓치지 않도록)
+  const want = html`<a class="wantcard${list.length < 3 ? ' wantcard--wide' : ''}" href="${to('contact/?type=want')}"><b>찾는 테슬라가 없나요?</b><span>모델·예산·옵션을 남겨 주시면<br>맞는 차가 들어올 때 먼저 연락드립니다.</span><em>희망 차량 등록</em></a>`;
+  set(box, html`${list.slice(0, HOME_MAX).map(v => card(v, { note: PICKS.get(v.id)?.title }))}${want}`);
   $('#allCars').hidden = false;
   $('#allCars a').textContent = list.length > HOME_MAX ? `${state.model === 'all' ? '전체 차량' : state.model} ${list.length}대 보기` : '판매 중인 차량 모두 보기';
   $('#allCars a').href = to(state.model === 'all' ? 'cars/' : `cars/?model=${encodeURIComponent(state.model)}`);
@@ -213,7 +234,7 @@ updateFinance(); watchRig();
   applySections(home); applyHome(home); applyConsult(dealer, home);
   // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
-  render(); renderLineup(); renderSelect(featured, home); renderArrival(); applyDealer(dealer, home); drawWishCount();
+  render(); renderHeroStock(); renderLineup(); renderSelect(featured, home); renderArrival(); applyDealer(dealer, home); drawWishCount();
   if (configured) await applyContents(home);
   // 점등 연출이 끝난 뒤 장면 전환을 시작한다
   const wait = document.documentElement.classList.contains('intro') ? 1300 - performance.now() : 0;
