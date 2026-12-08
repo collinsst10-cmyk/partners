@@ -39,6 +39,8 @@ export default async function (root, ctx) {
   const digits = String(d?.phone || '').replace(/\D/g, '');
   const form = home.formsOpen === true, legacy = form && !!(T[q.get('type')] || q.get('model'));
   const wishIds = wish.list().slice(0, 12);
+  // 차량 상세의 '상담하기'로 들어오면 그 차량을 골라 둔 채 선택창을 연다
+  const carQ = /^[a-z0-9]{6,40}$/i.test(q.get('car') || '') ? q.get('car') : '';
   let type = T[q.get('type')] ? q.get('type') : q.get('model') ? 'want' : 'buy', draw = () => {};
 
   set(root, html`<section class="pg pg--cx">
@@ -68,7 +70,7 @@ export default async function (root, ctx) {
   };
   const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`;
   const drawSheet = () => {
-    const [ic, label] = goal === 'wish' ? [I.heart, '관심 차량 상담'] : GOALS[goal];
+    const [ic, label] = goal === 'wish' ? [I.heart, carQ ? '이 차량 상담' : '관심 차량 상담'] : GOALS[goal];
     const live = cars?.filter(v => v.status !== 'sold') || [], sold = cars?.filter(v => v.status === 'sold') || [];
     const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
     set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}</h2>
@@ -83,7 +85,7 @@ export default async function (root, ctx) {
     goal = g; drawSheet(); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('is-open'));
     document.documentElement.style.overflow = 'hidden';
     if (g === 'wish' && !cars) {
-      const list = await Promise.all(wishIds.map(id => configured ? api.getVehicle(id).catch(() => null) : null));
+      const list = await Promise.all((carQ ? [carQ, ...wishIds.filter(x => x !== carQ)] : wishIds).map(id => configured ? api.getVehicle(id).catch(() => null) : null));
       cars = list.filter(Boolean).map(x => ({ ...x.vehicle, img: x.media[0]?.s || '' }));
       pickId = cars.find(x => x.status !== 'sold')?.id || '';
       if (goal === 'wish') drawSheet();
@@ -103,6 +105,7 @@ export default async function (root, ctx) {
   let y0 = null;
   sheet.addEventListener('touchstart', e => { if (e.target.closest('.cx__grip, .cx__st')) y0 = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 60) close(); y0 = null; });
+  if (carQ) open('wish');
 
   /* ---------- 진행 중인 채팅, 대표 상담 가능 표시(초록 테두리) ---------- */
   let stop = null;

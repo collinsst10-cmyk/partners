@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 차량 상세 다듬기(세 화면 넘김·주행거리/SOH·상담하기 하나) | 브랜치 `claude/project-thread-2mu4bc` | 390px 확인 완료, 배포 승인 대기 |
 | 상담문의 화면 개편(목적 2×2·선택창·문자 자동 작성·관심 차량) | main 배포 | 실제 휴대폰(iOS Safari·카카오톡 인앱)에서 문자 자동 입력 확인 필요. 대표 사진은 관리자 딜러 정보에서 등록 |
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |

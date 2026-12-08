@@ -13,7 +13,7 @@ const pageUrl = () => location.href.split('#')[0];
 export function enhance(root, { vehicle: v, dealer, home = {}, preview = false }) {
   if (!v) return;
   if (v.status === 'sold') return sold(root, v);
-  bar(root, v, dealer, home);
+  bar(root);
   if (!preview) sections(root, v).catch(e => console.error(e));
 }
 function sold(root, v) {
@@ -21,49 +21,10 @@ function sold(root, v) {
   b.insertAdjacentHTML('beforeend', String(html`<p class="soldbox__want"><a class="btn btn--line" data-want href="${to(`contact/?type=want&model=${encodeURIComponent(v.model)}&trim=${encodeURIComponent(v.trim)}`)}">비슷한 차량 추천 요청</a></p>`));
 }
 
-/* ---------- 하단 구매 바와 상담 시트 ---------- */
-function bar(root, v, dealer, home) {
-  const c = contactLinks(dealer, home), form = home.formsOpen === true, wait = v.status === 'contract';
-  if (!c.tel && !c.kakao && !form) return;
-  const name = fullName(v), wish = $('[data-wish]', root);
-  let b = $('.bar', root); if (!b) { b = document.createElement('div'); b.className = 'bar'; root.append(b); }
-  $('.sheet', root)?.remove();
-  const book = form ? to(`contact/?type=visit&v=${v.id}`) : c.tel;
-  set(b, html`<div class="bar__in bf">
-    <p><small>${wait ? '계약 진행 중' : '판매 가격'}</small><b>${man(v.price)}</b></p>
-    <span class="bf__wish"></span>
-    ${wait ? html`<button class="btn btn--main" type="button" data-ask data-cta>대기 문의</button>`
-      : html`<button class="btn btn--line" type="button" data-ask data-cta>${c.kakao ? '카카오톡 상담' : '상담'}</button>${book ? html`<a class="btn btn--main" href="${book}" data-book>실차 확인 ${form ? '예약' : '문의'}</a>` : ''}`}
-  </div>`);
-  if (wish) { wish.classList.add('bar__wish'); $('.bf__wish', b).replaceWith(wish); } else $('.bf__wish', b)?.remove();
-  const d = document.createElement('dialog'); d.className = 'sheet sheet--ask'; d.setAttribute('aria-label', '상담');
-  const topics = wait ? [['wait', '계약이 취소되면 연락받고 싶어요.'], ['other', '비슷한 다른 차량을 추천받고 싶어요.']] : S.TOPICS;
-  set(d, html`<div class="sheet__in"><div class="sheet__h"><h2>무엇이 궁금하세요?</h2><button type="button" class="sheet__x" data-close aria-label="닫기">✕</button></div><p class="muted">${name}${v.stockNo ? `, 관리번호 ${v.stockNo}` : ''}</p>
-    ${c.kakao || c.tel ? html`<div class="quick">${c.kakao ? html`<a class="btn btn--line" href="${c.kakao}" target="_blank" rel="noopener">카카오톡 바로 열기</a>` : ''}${c.tel ? html`<a class="btn btn--line" href="${c.tel}">전화 걸기</a>` : ''}</div>` : ''}
-    <div class="topics" role="radiogroup" aria-label="상담 유형">${topics.map(([k, t]) => html`<button type="button" role="radio" aria-checked="false" data-topic="${k}">${t}</button>`)}</div>
-    <div class="askbox" hidden><p class="muted">문의 문구</p><p class="askbox__t"></p>
-      <div class="askbox__b">${c.kakao ? html`<a class="btn btn--main" data-go="kakao" href="${c.kakao}" target="_blank" rel="noopener">문구 복사하고 카카오톡 열기</a>` : html`<button class="btn btn--line" type="button" data-go="copy">문구 복사</button>`}
-        ${c.tel ? html`<a class="btn btn--line" href="${c.tel}">전화 걸기 ${c.phone}</a>` : ''}${form ? html`<a class="btn btn--line" data-form href="#">상담 신청 남기기</a>` : ''}</div>
-      ${c.kakao ? html`<p class="muted askbox__n">카카오톡이 열리면 대화창에 붙여 넣어 보내 주세요. 아직 전송된 것은 아닙니다.</p>` : ''}</div>
-    <div class="intent"${wait || !form ? raw(' hidden') : ''}><p class="muted">구매를 결정하셨나요? 계약이 아니라 구매 의사를 담당 딜러에게 전달합니다.</p><a class="btn btn--line" href="${to(`contact/?type=intent&v=${v.id}`)}">구매 의사 전달</a></div></div>`);
-  root.append(d);
-  let text = '';
-  d.addEventListener('click', async e => {
-    if (e.target === d || e.target.closest('[data-close]')) return d.close();
-    const t = e.target.closest('[data-topic]');
-    if (t) {
-      $$('[data-topic]', d).forEach(x => x.setAttribute('aria-checked', x === t));
-      const label = t.textContent; text = S.askText(name, v.stockNo, label, pageUrl());
-      $('.askbox__t', d).textContent = text; $('.askbox', d).hidden = false;
-      const f = $('[data-form]', d); if (f) f.href = t.dataset.topic === 'sell' ? to('sell/') : t.dataset.topic === 'other' ? to('contact/?type=want') : to(`contact/?type=${t.dataset.topic === 'see' ? 'visit' : t.dataset.topic === 'buy' ? 'intent' : 'buy'}&v=${v.id}&topic=${t.dataset.topic}`);
-      $('.askbox', d).scrollIntoView({ block: 'nearest' });
-    }
-    const g = e.target.closest('[data-go]');
-    if (g) {
-      const ok = await copyText(text); toast(ok ? '문의 문구를 복사했습니다' : '복사하지 못했습니다. 문구를 길게 눌러 복사해 주세요', ok ? 'good' : 'bad');
-    }
-  });
-  $('[data-ask]', b)?.addEventListener('click', () => d.showModal());
+/* ---------- 하단 바: 관심 하트를 상담하기 버튼 옆에 둔다(상담은 상담문의 화면에서) ---------- */
+function bar(root) {
+  const b = $('.bar__in', root), wish = $('[data-wish]', root);
+  if (b && wish) { wish.classList.add('bar__wish'); b.prepend(wish); }
 }
 
 /* ---------- 신뢰와 가격 근거 ---------- */
@@ -72,8 +33,9 @@ async function sections(root, v) {
   const box = document.createElement('div'); box.className = 'bfsec'; body.prepend(box);
   const inCmp = () => compare.has(v.id);
   const tools = document.createElement('div'); tools.className = 'bftools';
-  const drawTools = () => set(tools, html`<button type="button" data-cmp aria-pressed="${inCmp()}">${inCmp() ? '비교 담김' : '비교 담기'}</button><a href="${to('cost/?id=' + v.id)}">총 구매 비용</a><button type="button" data-share>가족에게 공유</button>`);
-  drawTools(); box.append(tools);
+  const ic = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);
+  const drawTools = () => set(tools, html`<button type="button" data-cmp aria-pressed="${inCmp()}" aria-label="${inCmp() ? '비교에 담김' : '비교 담기'}">${ic('M4 20V10M10 20V4M16 20v-8M22 20H2')}<span>${inCmp() ? '담김' : '비교'}</span></button><a href="${to('cost/?id=' + v.id)}" aria-label="총 구매 비용">${ic('M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2')}<span>총비용</span></a><button type="button" data-share aria-label="가족에게 공유">${ic('M12 3v12M7 8l5-5 5 5M5 13v8h14v-8')}<span>공유</span></button>`);
+  drawTools(); ($('.sec--dealer', root) || box).append(tools);
   tools.addEventListener('click', e => {
     if (e.target.closest('[data-cmp]')) {
       const on = !inCmp(); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다');
@@ -90,7 +52,7 @@ async function sections(root, v) {
   if (rep) out.push(html`<section class="sec rep"><div class="rep__h"><h2>PARTNERS REPORT</h2><span class="muted">${rep.checkedAt ? `점검 ${rep.checkedAt}` : ''}</span></div>${summaryOf(rep)}<a class="btn btn--line btn--w" href="${to('report/?id=' + v.id)}">차량 상태 자세히 보기</a></section>`);
   if (docs.length) out.push(html`<section class="sec"><h2>점검·증빙 자료</h2><ul class="doclist">${docs.map(d => html`<li><a href="${d.url}" target="_blank" rel="noopener"><b>${d.title}</b><small>${d.kind}${d.date ? `, ${d.date}` : ''}</small></a></li>`)}</ul></section>`);
   if (val) out.push(valueBox(v, val));
-  if (out.length) tools.insertAdjacentHTML('afterend', String(html`${out}`));
+  if (out.length) box.insertAdjacentHTML('beforeend', String(html`${out}`));
 }
 export function valueBox(v, x) {
   const lo = Math.min(x.lo, v.price), hi = Math.max(x.hi, v.price), p = k => hi > lo ? Math.round((k - lo) / (hi - lo) * 100) : 50;

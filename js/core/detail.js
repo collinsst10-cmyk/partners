@@ -45,7 +45,10 @@ function stats(v) {
   const s = [[v.year ? `${v.year}` : null, '연식'], [v.km == null ? null : html`${num(v.km)}<i>km</i>`, '주행거리'],
     [v.fuel === '전기' && v.ev.soh != null ? html`${v.ev.soh}<i>%</i>` : null, '배터리 SOH'], [v.drive ? driveShort(v.drive) : null, '구동 방식'],
     [!unk(v.condition.accident.v) ? (v.condition.accident.v === 'none' ? '없음' : '있음') : null, '사고 이력']].filter(x => x[0]).slice(0, 3);
-  return html`<dl class="stats">${s.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>`;
+  if (v.fuel !== '전기') return html`<dl class="stats">${s.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>`;
+  // 전기차는 고객이 가장 먼저 묻는 주행가능거리와 배터리 SOH를 크게, 나머지는 한 줄로
+  const ask = html`<em>상담 시 확인</em>`, sub = [v.km == null ? '' : `${num(v.km)}km`, v.drive ? driveShort(v.drive) : ''].filter(Boolean).join(' · ');
+  return html`<dl class="stats stats--ev"><div><dd>${v.ev.range > 0 ? html`${num(v.ev.range)}<i>km</i>` : ask}</dd><dt>완충 주행가능거리</dt></div><div><dd>${v.ev.soh != null ? html`${v.ev.soh}<i>%</i>` : ask}</dd><dt>배터리 SOH</dt></div></dl>${sub ? html`<p class="stats__sub">${sub}</p>` : ''}`;
 }
 /* 구매 판단에 직접 영향을 주는 상태는 접지 않고 항상 보여준다 */
 function checks(v) {
@@ -83,19 +86,22 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
   if (v.status === 'sold') return renderSold(root, v);
   const c = contactLinks(dealer, home), name = fullName(v), form = home.formsOpen === true, wait = v.status === 'contract';
   // 관리자가 바꾼 버튼 문구가 있으면 그대로 쓴다
-  const ask = wait ? '대기 문의' : home.ctaLabel && home.ctaLabel !== '구매 상담' ? home.ctaLabel : '실차 확인 문의';
+  const ask = wait ? '대기 문의' : home.ctaLabel && !['구매 상담', '실차 확인 문의'].includes(home.ctaLabel) ? home.ctaLabel : '상담하기';
   const t = v.tesla, cond = v.condition, l = v.legal, ev = v.ev, groups = photoGroups(media), samples = media.some(m => !m.actual), was = priceDrop(v);
   const texts = [['정비 이력', cond.maintenance], ['외관 상태', cond.exterior], ['실내 상태', cond.interior]].filter(x => x[1]);
   const opts = lines(cond.options), U = (m, x) => unk(x) ? UNK : m[x], insp = safeUrl(l.inspectionUrl), ways = [c.tel, c.kakao, form].filter(Boolean).length;
   const tag = [wait ? STATUS.contract : v.status !== 'available' ? STATUS[v.status] : '', was && '가격 인하', !wait && hot === 'rising' && '관심 증가', isArrival(v) && 'NEW', !wait && hot === 'steady' && '꾸준한 관심'].filter(Boolean).slice(0, 3);
 
+  // 배터리 수치는 핵심 숫자 줄에 있으므로 이름 아래에서는 뺀다
+  const facts = keyFacts(v).filter(f => !(v.fuel === '전기' && /^배터리/.test(f[0])));
   set(root, html`
   <article class="detail">
+    <div class="scr1">
     <div class="name">
       ${tag.length ? html`<p class="name__st ${wait ? 'is-wait' : ''}">${tag.join(', ')}</p>` : ''}
       <h1>${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<span>${v.trim}</span></h1>
       <p class="name__y">${[v.year && `${v.year}년식`, v.extColor].filter(Boolean).join(' · ')}</p>
-      ${keyFacts(v).length ? html`<ul class="car__facts name__facts" aria-label="확인된 정보">${keyFacts(v).map(([t, k]) => html`<li class="${k ? 'is-' + k : ''}">${t}</li>`)}</ul>` : ''}
+      ${facts.length ? html`<ul class="car__facts name__facts" aria-label="확인된 정보">${facts.map(([t, k]) => html`<li class="${k ? 'is-' + k : ''}">${t}</li>`)}</ul>` : ''}
     </div>
     <section class="gal" aria-label="차량 사진">
       ${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}">
@@ -111,15 +117,17 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
     <div class="info">
       ${stats(v)}
       <div class="buy"><p class="price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}만원</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 미정'}</p>
-      ${v.price && monthlyGuess(v.price, rate) ? html`<p class="buy__mo">월 약 <b>${num(monthlyGuess(v.price, rate))}만원</b><small>${guessNote(rate)} 예상액, 금융사 심사에 따라 다릅니다</small></p>` : ''}
+      ${v.price && monthlyGuess(v.price, rate) ? html`<details class="buy__mo"><summary>월 약 <b>${num(monthlyGuess(v.price, rate))}만원</b><span class="buy__i" aria-label="계산 기준 보기">i</span></summary><small>${guessNote(rate)} 예상액, 금융사 심사에 따라 다릅니다. <a class="link" href="../cost/?id=${v.id}">직접 계산</a></small></details>` : ''}
       ${v.fees?.length ? html`<p class="fees">차량가 외 별도: ${v.fees.map(f => `${f.name} ${man(f.amount)}`).join(', ')}</p>` : ''}
       ${was ? html`<p class="fees">${dateText(v.priceDropAt)}에 가격을 내렸습니다.</p>` : ''}
-      ${v.price ? html`<a class="buy__fin" href="../cost/?id=${v.id}">할부·구매 비용 계산해 보기</a>` : ''}</div>
+</div>
       ${wait ? html`<p class="notice notice--warn">다른 고객과 계약을 협의 중인 차량입니다. 바로 구매할 수 없으며, 협의가 끝나지 않을 경우를 위한 대기 문의만 가능합니다.</p>` : ''}
     </div>
+    <a class="scr__next" href="#body" aria-label="차량 상태 보기">차량 상태<i aria-hidden="true"></i></a>
+    </div>
 
-    <div class="body">
-      ${v.dealerNote ? html`<section class="why"><h2>이 차량을 추천하는 이유</h2><blockquote>${para(v.dealerNote)}</blockquote>${dealer?.name ? html`<p class="why__by">${dealer.photoUrl ? html`<img src="${dealer.photoUrl}" alt="" loading="lazy" width="40" height="40">` : ''}<span>${dealer.name}${dealer.title ? html` <small>${dealer.title}</small>` : ''}</span></p>` : ''}</section>` : ''}
+    <div class="body" id="body">
+      ${v.dealerNote ? html`<section class="why"><h2>이 차량을 추천하는 이유</h2><blockquote class="why__q">${para(v.dealerNote)}</blockquote><button type="button" class="why__more" aria-expanded="false" hidden>더 보기</button>${dealer?.name ? html`<p class="why__by">${dealer.photoUrl ? html`<img src="${dealer.photoUrl}" alt="" loading="lazy" width="40" height="40">` : ''}<span>${dealer.name}${dealer.title ? html` <small>${dealer.title}</small>` : ''}</span></p>` : ''}</section>` : ''}
       ${v.intro ? html`<section class="sec sec--lead">${para(v.intro)}</section>` : ''}
       <section class="sec"><h2>차량 상태</h2>${checks(v)}<p class="muted">‘미확인’은 아직 확인하지 않은 항목이며, 이력이 없다는 뜻이 아닙니다.</p>
         ${flawShots(media)}${cond.flaws ? html`<h3>단점 및 사용 흔적</h3>${para(cond.flaws)}` : ''}${cond.features ? html`<h3>차량 특이사항</h3>${para(cond.features)}` : ''}${v.publicNotes ? html`<h3>확인해 주세요</h3>${para(v.publicNotes)}` : ''}</section>
@@ -137,28 +145,16 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
           ${row('제시신고번호', l.presentationNo)}${row('성능점검기록부', insp ? html`${l.inspectionNo} <a class="link" href="${insp}" target="_blank" rel="noopener">기록부 보기</a>` : l.inspectionNo)}
           ${l.saleType ? row('매매 유형', html`${SALETYPE[l.saleType]}${l.saleTypeNote ? html`<small>${l.saleTypeNote}</small>` : ''}`) : ''}${sellerRows(dealer)}${row('정보 수정일', dateText(v.updatedAt))}</dl>`)}
       </section>
-      ${dealer?.name ? html`<section class="sec sec--dealer">${dealerBlock(dealer, home, { cta: true, note: '궁금한 점만 물어보셔도 괜찮습니다.' })}</section>` : ''}
+      ${dealer?.name ? html`<section class="sec sec--dealer">${dealerBlock(dealer, home)}</section>` : ''}
     </div>
     <section class="rels" id="others" hidden><h2>함께 볼 만한 차량</h2><div class="rels__list"></div></section>
   </article>
-  ${ways ? html`<div class="bar"><div class="bar__in">
-    <p><small>${wait ? '계약 진행 중' : '판매 가격'}</small><b>${man(v.price)}</b></p>
-    ${c.kakao && ways > 1 ? html`<a class="btn btn--kakao" href="${c.kakao}" target="_blank" rel="noopener" aria-label="카카오톡 상담">카카오톡</a>` : ''}
-    ${ways > 1 ? html`<button class="btn btn--main" type="button" data-cta aria-haspopup="dialog">${ask}</button>`
-      : html`<a class="btn ${c.kakao ? 'btn--kakao' : 'btn--main'}" data-cta href="${c.tel || c.kakao || `../contact/?type=visit&v=${v.id}`}" ${c.kakao ? raw('target="_blank" rel="noopener"') : ''}>${ask}</a>`}
-  </div></div>
-  <dialog class="sheet" aria-label="${ask}"><div class="sheet__in">
-    <h2>${ask}</h2><p class="muted">${name}${v.stockNo ? `, 관리번호 ${v.stockNo}` : ''}<br>${wait ? '순서가 되면 담당자가 안내해 드립니다.' : '차를 볼 수 있는 날짜와 장소를 담당자가 안내해 드립니다.'}</p>
-    ${c.tel ? html`<a class="btn btn--main" href="${c.tel}">전화 걸기 ${c.phone}</a>` : ''}
-    ${c.kakao ? html`<a class="btn btn--kakao" href="${c.kakao}" target="_blank" rel="noopener">카카오톡으로 문의</a>` : ''}
-    ${form ? html`<a class="btn btn--line" href="../contact/?type=visit&v=${v.id}">방문 희망일 남기기</a><a class="btn btn--line" href="../contact/?type=buy&v=${v.id}">상담 신청 남기기</a>` : ''}
-    <button class="btn" type="button" data-close>닫기</button></div></dialog>` : ''}`);
+  ${ways ? html`<div class="bar"><div class="bar__in"><a class="btn btn--main bar__go" data-cta href="../contact/?car=${v.id}">${ask}</a></div></div>` : ''}`);
 
   bindGallery(root, media, groups);
   bindVideo(root, opt);
-  const dlg = $('.sheet', root);
-  $('button[data-cta]', root)?.addEventListener('click', () => requestAnimationFrame(() => setTimeout(() => dlg.showModal())));
-  dlg?.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+  const q = $('.why__q', root), more = $('.why__more', root);
+  if (q && q.scrollHeight > q.clientHeight + 2) { more.hidden = false; more.onclick = () => { const on = q.classList.toggle('is-open'); more.textContent = on ? '접기' : '더 보기'; more.setAttribute('aria-expanded', on); }; }
 }
 
 function bindVideo(root, opt) {

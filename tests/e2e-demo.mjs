@@ -28,7 +28,7 @@ await go(C, '/cars/'); b = await txt(C); ck('페이지를 옮겨도 이어짐, �
 await go(C, '/car/?id=demo0car00', 1500); b = await txt(C); ck('상세: 리포트, 가격 비교, 증빙, 추천 이유', ['PARTNERS REPORT', '가격 비교', '점검·증빙 자료', '이 차량을 추천하는 이유', '실제 차량의 흠집'].every(t => b.includes(t)));
 ck('사진이 열림', await C.$$eval('.gal__item img', a => a[0].complete && a[0].naturalWidth > 0)); await shot(C, 'car'); await shot(C, 'car-full', true);
 await click(C, '[data-cmp]'); await C.evaluate(() => { localStorage.getItem('x'); }); ck('비교 목록은 실제와 따로 저장', await C.evaluate(() => localStorage.getItem('demo-compare')?.includes('demo0car00') && !localStorage.getItem('compare')));
-await click(C, '[data-ask]'); await wait(300); await C.evaluate(() => document.querySelector('.sheet a[href^="tel:"]').click()); await wait(300); ck('전화를 걸지 않음', /전화나 문자를 실행하지 않습니다/.test(await txt(C)));
+await go(C, '/contact/?car=demo0car00', 1500); await C.evaluate(() => document.querySelector('#cxsb a[href^="tel:"]').click()); await wait(300); ck('전화를 걸지 않음', /전화나 문자를 실행하지 않습니다/.test(await txt(C)));
 await go(C, '/car/?id=demo0car08'); ck('판매 완료 화면', /판매가 완료된 차량/.test(await txt(C)));
 await go(C, '/report/?id=demo0car00'); ck('리포트 상세', /이 차의 아쉬운 점/.test(await txt(C))); await shot(C, 'report');
 await go(C, '/compare/?ids=demo0car00,demo0car01,demo0car04'); ck('비교', /배터리 보증/.test(await txt(C))); await shot(C, 'compare');

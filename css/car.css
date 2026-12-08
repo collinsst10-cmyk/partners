@@ -253,3 +253,32 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 @media(min-width:900px){.flaws{grid-template-columns:1fr 1fr;gap:16px 24px}}
 .adminbar--demo{background:#7a4a00}
 @media(max-width:520px){.adminbar__x{display:none}}
+
+/* 상세 개편: 첫 화면·상태·상담 세 화면 넘김, 핵심 숫자, 가격 안내 접기, 추천 이유 두 줄, 상담하기 하나 */
+.stats--ev dd{font-size:30px}
+.stats--ev em{font-style:normal;font-size:16px;font-weight:500;line-height:2.3;color:var(--muted)}
+.stats__sub{margin-top:8px;text-align:center;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.buy__mo summary{display:inline-flex;align-items:center;gap:6px;min-height:40px;list-style:none;cursor:pointer}
+.buy__mo summary::-webkit-details-marker{display:none}
+.buy__i{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:50%;font-size:11px;font-style:italic;font-weight:600;color:var(--muted)}
+.buy__mo small{margin-top:2px}
+.why__q{max-height:3.2em;overflow:hidden;font-size:17px;line-height:1.6;font-weight:400;letter-spacing:0}
+.why__q p,.why__q p+p{margin:0;font-size:inherit;font-weight:inherit;line-height:inherit}
+.why__q.is-open{max-height:none}
+.why__more{margin-top:4px;min-height:40px;padding:0;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.bar .bar__go{flex:1;min-height:50px;font-size:16px}
+.bftools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bftools>*{gap:4px;min-height:64px;font-size:13px}
+.scr__next{display:none}
+@media(max-width:899px){
+  html:has(.scr1){scroll-snap-type:y mandatory;scroll-padding-top:calc(52px + env(safe-area-inset-top))}
+  .scr1{display:flex;flex-direction:column;min-height:calc(100svh - 52px - env(safe-area-inset-top) - 66px - env(safe-area-inset-bottom));scroll-snap-align:start}
+  .detail .body,.detail .sec--dealer{scroll-snap-align:start}
+  /* 첫 화면 안에 사진·핵심 숫자·가격이 모두 들어오게 조금씩 줄인다 */
+  .scr1 .name{padding:2px 20px 8px}.scr1 .name h1{font-size:34px}
+  .scr1 .gal__track{aspect-ratio:16/10}
+  .scr1 .info{padding-top:10px}.scr1 .buy{margin-top:10px}.scr1 .price b{font-size:38px}
+  .scr__next{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto auto 0;padding:4px 24px 2px;color:var(--muted);font-size:12px}
+  .scr__next i{width:9px;height:9px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
+}
+@media(min-width:900px){.scr1{display:contents}}
