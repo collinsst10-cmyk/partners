@@ -66,8 +66,7 @@ async function setV(box, { label }) {
     ${sec('연결과 단가', html`<form id="f" class="grid">
       <label class="sw f--w"><input type="checkbox" name="enabled" ${on(s.enabled)}><i></i><span>AI 사용</span></label>
       <label class="f"><span>공급자</span><select name="provider">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label>
-      <label class="f"><span>기본 모델 (관리자 작업)</span><input name="model" value="${s.model}" placeholder="claude-sonnet-5-5" list="aimodels" autocomplete="off"></label>
-      <datalist id="aimodels">${Object.entries(AI.MODELS).map(([k, v]) => html`<option value="${k}">${v[2]}</option>`)}</datalist>
+      <label class="f"><span>기본 모델 (관리자 작업)</span><select name="model">${opts(mlist(s.model), s.model || 'claude-sonnet-5-5')}</select></label>
       <label class="f"><span>추론 강도 (선택)</span><select name="effort">${opts({ '': '보내지 않음', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' }, s.effort)}</select></label>
       <label class="f"><span>입력 단가</span><span class="unit"><input name="priceIn" inputmode="decimal" value="${s.priceIn ?? ''}"><i>USD / 100만 토큰</i></span></label>
       <label class="f"><span>출력 단가</span><span class="unit"><input name="priceOut" inputmode="decimal" value="${s.priceOut ?? ''}"><i>USD / 100만 토큰</i></span></label>
@@ -79,7 +78,7 @@ async function setV(box, { label }) {
       <label class="f"><span>관리자 1명 하루</span><span class="unit"><input name="aUser" inputmode="numeric" value="${s.admin.userDay}"><i>회</i></span></label>
       <h3 class="f--w">고객 예산 (로그인 없는 고객)</h3>
       <label class="sw f--w"><input type="checkbox" name="cOn" ${on(s.customer.enabled)}><i></i><span>고객 화면 AI 사용</span></label>
-      <label class="f"><span>고객용 모델 (비우면 기본 모델)</span><input name="cModel" value="${s.customer.model || ''}" placeholder="claude-haiku-5-5" list="aimodels" autocomplete="off"></label>
+      <label class="f"><span>고객용 모델</span><select name="cModel">${opts({ '': '기본 모델과 같게', ...mlist(s.customer.model) }, s.customer.model || 'claude-haiku-5-5')}</select></label>
       <label class="f"><span>하루 전체 요청</span><span class="unit"><input name="cDay" inputmode="numeric" value="${s.customer.day}"><i>회</i></span></label>
       <label class="f"><span>월 비용</span><span class="unit"><input name="cMonth" inputmode="numeric" value="${s.customer.monthWon}"><i>원</i></span></label>
       <label class="f"><span>방문 1회 하루</span><span class="unit"><input name="cSes" inputmode="numeric" value="${s.customer.sessionDay}"><i>회</i></span></label>
@@ -105,3 +104,5 @@ async function setV(box, { label }) {
   $('#kd', box).onclick = async () => { const p = $('#k', box).p.value; if (await confirmBox('키 삭제', '서버에 보관한 키를 폐기합니다. AI는 문구 틀로만 동작합니다.', '삭제', true) && await act(() => AI.removeKey(p), '키를 삭제했습니다')) dispatchEvent(new HashChangeEvent('hashchange')); };
   $('#kt', box).onclick = () => busy($('#kt', box), '확인 중', async () => { try { const r = await AI.test(); toast(`연결되었습니다. 비용 ${r.cost ?? 0}원`, 'good'); } catch (e) { toast(e.message, 'bad'); } });
 }
+// 모델 고르기: 목록 + 저장된 목록 밖 모델
+function mlist(cur) { const m = Object.fromEntries(Object.entries(AI.MODELS).map(([k, v]) => [k, `${v[2]} (${k})`])); if (cur && !m[cur]) m[cur] = cur; return m; }
