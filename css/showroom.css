@@ -275,13 +275,11 @@
   .want .ctas .btn{min-height:48px;padding:0 8px;font-size:15px}
   .show{padding-bottom:24px}
 }
-/* 2026-12-09 매물조회 개선(스마트폰): 표지 없이 첫 화면에 차 한 대(가격·배지·배터리)가 다 보이고, 다음 차가 살짝 보이게 */
+/* 2026-12-09 매물조회 개선(스마트폰): 표지 없이 바로 차. 한 화면에 한 대는 그대로, 위쪽 빈 공간 없이 사진이 남은 높이를 채운다 */
 @media(max-width:980px){
-  .cars--feed .car,.cars--feed .car:first-child{height:auto;min-height:0;justify-content:flex-start}
-  .cars--feed .car__img{flex:none;aspect-ratio:16/10;min-height:0}
-  .cars--feed .car__body{padding:12px var(--pad) 18px}
+  .cars--feed .car,.cars--feed .car:first-child{justify-content:flex-start}
+  .cars--feed .car__img{flex:1 1 auto;aspect-ratio:auto;min-height:180px}
   .cars--feed .car__body::after{display:none}
-  .cars--feed .carskel{height:auto}
   .act:empty{display:none}
 }
 .show__find{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 var(--pad) 20px;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:linear-gradient(100deg,rgba(62,224,168,.08),rgba(255,255,255,.03));color:var(--text);text-decoration:none}
