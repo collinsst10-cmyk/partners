@@ -1,10 +1,12 @@
 // 오늘: 새 상담·문의·예약, 오늘 할 일, 확인 필요 매물
-import { html, set, $, toMs, man } from '../../js/core/util.js';
+import { html, set, $, toMs, man, toast } from '../../js/core/util.js';
 import { fullName, LEAD_TYPES } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads, today as todayKey } from '../../admin/js/data.js';
 import { bar, ic, ago, dayKey, empty, sheet, coverImg, fillCovers } from './ui.js';
 import { state, logout } from './app.js';
+import { read, write } from '../../admin/js/suite.js';
+import { guessRate, bumpRate, rateAge, RATE_STALE_DAYS } from '../../js/core/calc.js';
 
 const OPEN = l => !['done', 'lost'].includes(l.status);
 export const visitDay = l => l.detail?.visitDate || '';
@@ -15,7 +17,7 @@ async function chatsOnce() {
 }
 
 export default async function (box, { me, alive }) {
-  const [vs, leads, chats] = await Promise.all([api.listVehicles(), listLeads(), me.owner ? chatsOnce() : []]);
+  const [vs, leads, chats, cost] = await Promise.all([api.listVehicles(), listLeads(), me.owner ? chatsOnce() : [], read('homepageSettings', 'cost').catch(() => null)]);
   if (!alive()) return;
   const t = todayKey(), live = vs.filter(v => !v.isTest && !v.deletedAt);
   const newChat = chats.filter(c => c.ownerNew && c.status !== 'closed');
@@ -51,6 +53,7 @@ export default async function (box, { me, alive }) {
       </div>
       <h2 class="h">오늘 할 일</h2>
       ${tasks.length ? html`<ul class="list">${tasks.map(x => html`<li><a class="row" href="${x.href}"><span class="tag tag--${x.cls}">${x.tag}</span><span class="row__m"><b>${x.t}</b><small>${x.s}</small></span><small class="muted">${ago(x.at)}</small></a></li>`)}</ul>` : empty('지금 처리할 일이 없습니다', '새 상담이 오면 여기에 먼저 보입니다.')}
+      ${rateRow(cost)}
       <div class="quick">
         <a class="btn btn--main" href="#/shoot">${ic('shoot')} 사진 촬영</a>
         <a class="btn" href="#/new">${ic('plus')} 차량 등록</a>
@@ -64,5 +67,21 @@ export default async function (box, { me, alive }) {
       <div class="sheet__list"><a class="btn btn--block" href="../admin/">PC 관리자 열기</a><a class="btn btn--block" href="../" target="_blank" rel="noopener">고객 홈페이지 보기</a><button class="btn btn--block btn--bad" type="button" id="out">로그아웃</button></div>`);
     $('#out', s).onclick = () => { s.close(); logout(); };
   };
+  const rr = $('#rate', box); if (rr) rr.onclick = () => rateSheet(cost || {}, () => dispatchEvent(new HashChangeEvent('hashchange')));
   state.unread = newChat.length;
+}
+
+// 할부 금리: 캐피탈사 안내가 바뀌었을 때 숫자 하나만 고치거나, 그대로면 '맞음'으로 확인일만 남긴다
+function rateRow(D) {
+  const age = rateAge(D), old = age == null || age > RATE_STALE_DAYS;
+  return html`<ul class="list"><li><button type="button" class="row" id="rate"><span class="tag tag--${old ? 'amber' : 'gray'}">금리</span><span class="row__m"><b>할부 금리 연 ${guessRate(D)}%</b><small>${age == null ? '확인한 기록 없음' : age ? `${age}일 전 확인` : '오늘 확인'}${old ? ' · 확인 필요' : ''}</small></span>${ic('chev')}</button></li></ul>`;
+}
+function rateSheet(D, done) {
+  const s = sheet(html`<h2>할부 금리</h2><p class="muted">거래 캐피탈사 기준 금리. 고객 화면에는 ‘예상’으로만 보입니다.</p>
+    <label class="f"><span>연 금리(%)</span><input id="rv" inputmode="decimal" value="${guessRate(D)}"></label>
+    <div class="sheet__btns"><button class="btn" type="button" data-same>그대로 맞음</button><button class="btn btn--main" type="button" data-save>저장</button></div>`);
+  const { updatedAt, ...keep } = D, day = todayKey();
+  const save = async rate => { if (!(rate >= 0 && rate <= 30)) return toast('0~30% 사이로 입력해 주세요', 'bad'); try { await write(['homepageSettings', 'cost'], bumpRate(keep, rate, day)); toast('저장했습니다'); s.close(); done(); } catch (e) { toast(api.errText(e), 'bad'); } };
+  $('[data-same]', s).onclick = () => save(guessRate(D));
+  $('[data-save]', s).onclick = () => { const x = $('#rv', s).value.trim(); save(x === '' ? NaN : +x); };
 }

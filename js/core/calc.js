@@ -24,6 +24,13 @@ export function loanTerms(D) {
   const down = okN(D?.down) ? Math.min(100, Math.max(0, +D.down)) : LOAN_GUESS.down, months = LOAN_MONTHS.includes(+D?.months) ? +D?.months : LOAN_GUESS.months;
   return { down, months, rates, rate: rates[months] };
 }
+// 기본 금리를 바꾸면 기간별 금리도 같은 폭만큼 옮겨 기간 차이를 유지한다. rateAt = 마지막 확인일(YYYY-MM-DD)
+export const RATE_STALE_DAYS = 30;
+export function bumpRate(D, rate, day) {
+  const d = +rate - guessRate(D), r2 = x => Math.round(x * 100) / 100;
+  return { ...D, rate: r2(+rate), rates: Object.fromEntries(Object.entries(D?.rates || {}).map(([m, x]) => [m, r2(+x + d)])), rateAt: day };
+}
+export const rateAge = (D, now = Date.now()) => /^\d{4}-\d{2}-\d{2}$/.test(D?.rateAt || '') ? Math.max(0, Math.floor((now - Date.parse(D.rateAt + 'T00:00:00')) / 864e5)) : null;
 // t: 금리 숫자(예전 방식) 또는 loanTerms() 결과. pick으로 선수금·기간을 바꿔 볼 수 있다
 const terms = t => t && typeof t === 'object' ? t : loanTerms({ rate: t });
 export function monthlyGuess(price, t, pick = {}) {
