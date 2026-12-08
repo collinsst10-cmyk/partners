@@ -62,6 +62,7 @@ async function setV(box, { label }) {
   set(box, html`${head(label, 'API 키는 서버 비밀 저장소에만 보관합니다. 이 화면, 데이터베이스, 공개 코드에는 남지 않습니다.')}
     ${sec('상태', html`<p>${AI.ready(s) ? html`<span class="good">사용 설정됨</span>` : html`<span class="muted">미연동. 문구 틀 기능은 그대로 쓸 수 있습니다.</span>`}${st?.test ? html` <span class="warn">테스트 서버(모의 응답)</span>` : ''}</p>${stErr ? html`<p class="warn">AI 서버 함수에 연결하지 못했습니다: ${stErr}</p>` : ''}
       ${st ? table(['예산', '오늘 · 이번 달(예약 포함)', { t: '기록 비용', n: 1 }], [['관리자', bar(st.admin), `${won(by('admin'))}원`], ['고객', bar(st.customer), `${won(by('customer'))}원`]]) : ''}
+      ${fxLine(s, st)}
       <p class="muted">이번 달 요청 ${U.length}회, 오류 ${U.filter(u => u.err).length}회. 한도를 넘으면 AI 없이 기존 기능으로 동작합니다.</p>`)}
     ${sec('연결과 단가', html`<form id="f" class="grid">
       <label class="sw f--w"><input type="checkbox" name="enabled" ${on(s.enabled)}><i></i><span>AI 사용</span></label>
@@ -70,8 +71,9 @@ async function setV(box, { label }) {
       <label class="f"><span>추론 강도 (선택)</span><select name="effort">${opts({ '': '보내지 않음', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' }, s.effort)}</select></label>
       <label class="f"><span>입력 단가</span><span class="unit"><input name="priceIn" inputmode="decimal" value="${s.priceIn ?? ''}"><i>USD / 100만 토큰</i></span></label>
       <label class="f"><span>출력 단가</span><span class="unit"><input name="priceOut" inputmode="decimal" value="${s.priceOut ?? ''}"><i>USD / 100만 토큰</i></span></label>
-      <label class="f"><span>환율</span><span class="unit"><input name="usdKrw" inputmode="decimal" value="${s.usdKrw ?? ''}"><i>원 / USD</i></span></label>
-      <p class="muted f--w">목록의 Claude 모델(Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, 100만 토큰당)은 공식 단가를 서버가 자동으로 쓰므로 단가 칸을 비워 둬도 됩니다. 환율은 꼭 넣어 주세요. 다른 모델은 단가와 환율을 공급자 가격표에서 확인한 값으로 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p>
+      <label class="sw f--w"><input type="checkbox" name="fxAuto" ${on(s.fxAuto)}><i></i><span>환율 자동 (매일 공개 환율)</span></label>
+      <label class="f"><span>${s.fxAuto ? '환율 (자동을 못 받을 때)' : '환율'}</span><span class="unit"><input name="usdKrw" inputmode="decimal" value="${s.usdKrw ?? ''}"><i>원 / USD</i></span></label>
+      <p class="muted f--w">목록의 Claude 모델(Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, 100만 토큰당)은 공식 단가를 서버가 자동으로 쓰므로 단가 칸을 비워 둬도 됩니다. 환율은 자동을 켜면 서버가 매일 받아 오고, 끄면 직접 넣습니다. 다른 모델은 단가와 환율을 공급자 가격표에서 확인한 값으로 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p>
       <h3 class="f--w">관리자 예산</h3>
       <label class="f"><span>하루 요청</span><span class="unit"><input name="aDay" inputmode="numeric" value="${s.admin.day}"><i>회</i></span></label>
       <label class="f"><span>월 비용</span><span class="unit"><input name="aMonth" inputmode="numeric" value="${s.admin.monthWon}"><i>원</i></span></label>
@@ -90,12 +92,12 @@ async function setV(box, { label }) {
       <div class="ph__btns f--w"><button class="btn btn--main">키 등록·교체</button><button class="btn" type="button" id="kd">키 삭제</button><button class="btn" type="button" id="kt">연결 확인</button></div></form>
       <p class="muted">키를 바꾸면 이전 키는 서버에서 폐기됩니다. 키를 대화, 메일, 문서에 남기지 마세요. 연결 확인은 아주 짧은 요청 1회를 관리자 예산에서 씁니다.</p>`)}`);
   $('#f', box).onsubmit = async e => {
-    e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value),
+    e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value), fxAuto: f.fxAuto.checked,
       admin: { day: nv(f.aDay.value) ?? 0, monthWon: nv(f.aMonth.value) ?? 0, userDay: nv(f.aUser.value) ?? 0 }, customer: { enabled: f.cOn.checked, model: f.cModel.value.trim(), day: nv(f.cDay.value) ?? 0, monthWon: nv(f.cMonth.value) ?? 0, sessionDay: nv(f.cSes.value) ?? 0, appCheck: f.cApp.checked } };
     const nums = [x.priceIn, x.priceOut, x.usdKrw, ...Object.values(x.admin), x.customer.day, x.customer.monthWon, x.customer.sessionDay];
     if (nums.some(v => v != null && !(Number.isFinite(v) && v >= 0))) return toast('숫자를 확인해 주세요', 'bad');
     if (/sk-|key|token/i.test(x.model + x.customer.model)) return toast('모델 이름 칸에 키를 넣지 마세요', 'bad');
-    if (x.enabled && !AI.ready(x)) return toast('AI를 켜려면 모델 이름과 환율을 입력해 주세요(목록에 없는 모델은 단가도)', 'bad');
+    if (x.enabled && !AI.ready(x)) return toast('AI를 켜려면 모델 이름과 환율(자동 또는 직접)을 입력해 주세요(목록에 없는 모델은 단가도)', 'bad');
     if (x.enabled && !s.enabled && !await confirmBox('AI 사용 시작', '요청마다 비용이 생깁니다. 예산 한도를 확인했나요?', '시작')) return;
     if (x.customer.enabled && !s.customer.enabled && !await confirmBox('고객 화면 AI 사용', '로그인하지 않은 고객도 정해진 횟수 안에서 AI 설명을 받습니다. 고객 예산을 확인했나요?', '켜기')) return;
     if (await act(() => S.write(['appSettings', 'ai'], x), '저장했습니다')) dispatchEvent(new HashChangeEvent('hashchange'));
@@ -106,3 +108,11 @@ async function setV(box, { label }) {
 }
 // 모델 고르기: 목록 + 저장된 목록 밖 모델
 function mlist(cur) { const m = Object.fromEntries(Object.entries(AI.MODELS).map(([k, v]) => [k, `${v[2]} (${k})`])); if (cur && !m[cur]) m[cur] = cur; return m; }
+// 환율 표시: 자동 값의 기준일, 3일 넘게 지났거나 못 받았으면 경고
+function fxLine(s, st) {
+  if (st && s.fxAuto && !st.settings?.fxAuto) return html`<p class="muted">저장하면 매일 공개 환율을 자동으로 씁니다.</p>`;
+  if (!st || !s.fxAuto) return s.usdKrw ? html`<p class="muted">환율 ${num(s.usdKrw)}원 (직접 입력)</p>` : '';
+  const x = st.fx, d = x && new Date(x.src).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+  if (!x) return html`<p class="warn">자동 환율을 받지 못했습니다. ${s.usdKrw ? `직접 넣은 ${num(s.usdKrw)}원을 씁니다.` : '환율을 직접 넣어 주세요.'}</p>`;
+  return html`<p class="${x.old ? 'warn' : 'muted'}">환율 ${num(Math.round(x.rate * 10) / 10)}원 (자동, ${d} 기준${x.old ? ' · 오래된 값입니다. 공개 환율 갱신이 멈췄을 수 있습니다' : ''}) · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>`;
+}

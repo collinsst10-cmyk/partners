@@ -9,7 +9,7 @@ export const PRICES = Object.freeze({ 'claude-haiku-5-5': [0.10, 0.50], 'claude-
 export const forModel = (s, model) => Object.hasOwn(PRICES, model) ? { ...s, model, priceIn: PRICES[model][0], priceOut: PRICES[model][1] } : { ...s, model };
 // 금액은 사업주 확정 전 임시값. 관리자 'AI 설정'에서 바꾼다. 단가·환율은 확인한 값을 직접 넣어야 하며 없으면 호출하지 않는다
 export const DEFAULTS = Object.freeze({
-  enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null,
+  enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null, fxAuto: false,
   admin: { day: 30, monthWon: 10000, userDay: 30 },
   customer: { enabled: false, model: '', day: 100, monthWon: 10000, sessionDay: 3, appCheck: false },
 });
@@ -22,7 +22,7 @@ export function normalize(raw = {}) {
   return {
     enabled: r.enabled === true, provider: typeof r.provider === 'string' && r.provider ? r.provider : DEFAULTS.provider,
     model: typeof r.model === 'string' ? r.model.trim().slice(0, 80) : '', effort: ['minimal', 'low', 'medium', 'high'].includes(r.effort) ? r.effort : '',
-    priceIn: p(r.priceIn), priceOut: p(r.priceOut), usdKrw: p(r.usdKrw),
+    priceIn: p(r.priceIn), priceOut: p(r.priceOut), usdKrw: p(r.usdKrw), fxAuto: r.fxAuto === true,
     admin: { day: n(a.day, 30, 10000), monthWon: n(a.monthWon, 10000, 1e7), userDay: n(a.userDay, 30, 10000) },
     customer: { enabled: c.enabled === true, model: typeof c.model === 'string' ? c.model.trim().slice(0, 80) : '', day: n(c.day, 100, 100000), monthWon: n(c.monthWon, 10000, 1e7), sessionDay: n(c.sessionDay, 3, 50), appCheck: c.appCheck === true },
   };

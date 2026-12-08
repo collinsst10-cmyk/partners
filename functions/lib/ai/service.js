@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AiError } from './errors.js';
 import { providerOf, PROVIDERS } from './providers.js';
+import { usdKrw, fxView } from './fx.js';
 import { TASKS } from './tasks.js';
 import * as B from './budget.js';
 
@@ -12,6 +13,8 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
   const running = new Map();
   const admin = me => { if (me?.role !== 'admin') throw new AiError('denied', '관리자만 사용할 수 있습니다.'); };
   const conf = async () => B.normalize(await store.settings());
+  // 자동 환율: 받아 온 값이 있으면 그것을, 없으면 관리자가 넣은 값을 쓴다
+  const rate = async s => { const fx = s.fxAuto ? await usdKrw({ store, fetch, now }) : null; return { s: fx ? { ...s, usdKrw: fx.rate } : s, fx }; };
 
   async function send(p, req) {
     let r;
@@ -27,7 +30,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
   async function run({ task, data, images }, me) {
     const t = Object.hasOwn(tasks, task) ? tasks[task] : null; if (!t) throw new AiError('bad-request', '지원하지 않는 AI 작업입니다.');
     if (t.budget === 'admin') admin(me);
-    const s = await conf();
+    const { s } = await rate(await conf());
     if (!s.enabled) throw new AiError('off', 'AI 서비스가 꺼져 있습니다.');
     if (t.budget === 'customer' && !s.customer.enabled) throw new AiError('off', 'AI 추천이 꺼져 있습니다.');
     if (t.budget === 'customer' && me?.role !== 'admin') { if (!/^c:[\w-]{6,24}$/.test(me?.who || '')) throw new AiError('bad-request', '세션 정보가 없습니다.'); if (s.customer.appCheck && !me.app) throw new AiError('denied', '확인되지 않은 요청입니다.'); }
@@ -65,9 +68,9 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
   const A = {
     run,
     async status(_, me) {
-      admin(me); const s = await conf(), [qa, qc] = await Promise.all([store.quota('admin'), store.quota('customer')]);
+      admin(me); const { s, fx } = await rate(await conf()), [qa, qc] = await Promise.all([store.quota('admin'), store.quota('customer')]);
       const providers = await Promise.all(Object.values(PROVIDERS).map(async p => ({ id: p.id, name: p.name, verified: p.verified, hasKey: await secrets.has(p.id).catch(() => false) })));
-      return { test, settings: s, priced: B.priced(B.forModel(s, s.model)), providers, admin: B.view(qa, B.limitsOf(s, 'admin'), now()), customer: B.view(qc, B.limitsOf(s, 'customer'), now()) };
+      return { test, settings: s, fx: fxView(fx, now()), priced: B.priced(B.forModel(s, s.model)), providers, admin: B.view(qa, B.limitsOf(s, 'admin'), now()), customer: B.view(qc, B.limitsOf(s, 'customer'), now()) };
     },
     async setKey({ provider, key }, me) {
       admin(me); const p = providerOf(provider), k = typeof key === 'string' ? key.trim() : '';
