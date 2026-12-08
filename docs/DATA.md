@@ -6,7 +6,7 @@
 | 컬렉션 | 고객(비로그인) | 내용 |
 |---|---|---|
 | `vehicles` | 공개한 것만 읽기 | 차량. 하위 `vehicleMedia`(사진), `report`(리포트·시세), `documents`(`pub==true`만), `priceHistory`, `private`(관리자 전용: `data`, `photos` 사진별 보정 기록(스타일 사본·강도·글자 레이어)·차량 스타일·차량 TEXT 템플릿) |
-| `featuredVehicles`, `dealerProfiles`, `homepageSettings`(+`banners`), `contents` | 공개분 읽기 | 추천, 업체·딜러, 홈페이지 설정(`homepageSettings/live` 지금 상담 가능 `{on, until}`: 관리자 상담 화면·업무 앱 스위치, 밤 9시 자동 꺼짐, `homepageSettings/cost` 비용 기본값, `homepageSettings/interest` 관심 배지 차량 목록·숫자 없음), 가이드·후기·FAQ 등 |
+| `featuredVehicles`, `dealerProfiles`, `homepageSettings`(+`banners`), `contents` | 공개분 읽기 | 추천, 업체·딜러, 홈페이지 설정(`homepageSettings/cost` 할부·구매 비용 기준 `{rate, rates{24,36,48,60}, down, months, taxRate, reg, fee, taxNote, rateAt}`, `homepageSettings/live` 지금 상담 가능 `{on, until}`: 관리자 상담 화면·업무 앱 스위치, 밤 9시 자동 꺼짐, `homepageSettings/cost` 비용 기본값, `homepageSettings/interest` 관심 배지 차량 목록·숫자 없음), 가이드·후기·FAQ 등 |
 | `proposals` | 활성·미만료 문서를 ID로 읽기 | 맞춤 추천 페이지. 고객 이름·연락처는 저장 불가(허용 항목만). 메모는 `proposalNotes`(관리자) |
 | `bookingSlots` | 날짜별 읽기(찬 시각 `taken`만) | 예약자는 `bookingOwners`(관리자) |
 | `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담 |

@@ -6,22 +6,27 @@ import { fullName } from '../core/model.js';
 import { contactLinks, shareLink } from '../core/detail.js';
 import { to } from '../core/site.js';
 import { track, trackOnce } from '../core/track.js';
-import { loanPlan, totalCost, energy, ownership, LOAN_GUESS, guessRate } from '../core/calc.js';
+import { loanPlan, totalCost, energy, ownership, loanTerms } from '../core/calc.js';
 
 const r = n => num(Math.round(n));
 export default async function (root, { home, dealer }) {
   const q = new URLSearchParams(location.search), id = q.get('id') || '';
   const v = configured && /^[a-z0-9]{6,40}$/.test(id) ? await S.getVehicleLite(id).catch(() => null) : null;
   const D = (configured && await S.getCostDefaults().catch(() => null)) || {};
+  const LT = loanTerms(D);
   const car = v && v.status !== 'sold' ? v : null, c = contactLinks(dealer, home);
   // 관리자가 기본값을 등록하지 않은 항목은 비워 두고 이용자가 입력한다
   const s = { price: car?.price ?? 4000, taxRate: D.taxRate ?? '', reg: D.reg ?? '', fee: D.fee ?? '', deliver: '', etc: '', trade: '',
-    down: LOAN_GUESS.down, rate: guessRate(D), months: LOAN_GUESS.months, inc: false,
+    down: LT.down, rate: LT.rate, months: LT.months, inc: false,
     kmYear: 15000, kmpl: 12, fuel: D.fuel ?? 1700, eff: 5.5, homeP: D.homePrice ?? 250, pubP: D.publicPrice ?? 350, homeR: 60, loss: 10,
     ins: '', tax: '', maint: '', resid: '', years: 3 };
   // 공유받은 계산 조건(숫자만)
   const KEYS = Object.keys(s); for (const k of KEYS) { const x = q.get(k); if (x != null && x !== '' && Number.isFinite(+x) && k !== 'inc') s[k] = +x; }
   if (car) s.price = car.price;
+  // 금리를 직접 바꾸지 않았으면 기간을 고를 때 관리자가 정한 기간별 금리를 쓴다
+  let ownRate = q.has('rate') && !q.has('months');
+  if (!ownRate && !q.has('rate')) s.rate = LT.rates[s.months] ?? s.rate;
+  const rateOf = m => ownRate ? s.rate : LT.rates[m] ?? s.rate;
   const fixed = (car?.fees || []).map(f => ({ name: f.name, amount: f.amount }));
   const I = (k, l, u, hint) => html`<label class="cf"><span>${l}</span><span class="cf__i"><input data-k="${k}" inputmode="decimal" value="${s[k]}" placeholder="직접 입력"><i>${u}</i></span>${hint ? html`<small>${hint}</small>` : ''}</label>`;
   const R = (k, l, min, max, step, u) => html`<label class="cf cf--r"><span>${l} <output data-o="${k}"></output></span><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}" data-u="${u}"></label>`;
@@ -37,14 +42,14 @@ export default async function (root, { home, dealer }) {
   const model = () => {
     const items = [...fixed, { name: '취득세(예상)', amount: s.price * n('taxRate') / 100 }, { name: '이전 등록', amount: n('reg') }, { name: '수수료', amount: n('fee') }, { name: '탁송', amount: n('deliver') }, { name: '기타', amount: n('etc') }].filter(i => i.amount);
     const T = totalCost({ price: s.price, items, tradeIn: n('trade') }), down = s.price * s.down / 100;
-    const plan = m => loanPlan({ price: s.price, down, rate: s.rate, months: m, extra: T.extra, includeExtra: s.inc });
+    const plan = m => loanPlan({ price: s.price, down, rate: m === s.months ? s.rate : rateOf(m), months: m, extra: T.extra, includeExtra: s.inc });
     const E = energy({ kmYear: n('kmYear'), kmpl: n('kmpl'), fuelPrice: n('fuel'), eff: n('eff'), homePrice: n('homeP'), publicPrice: n('pubP'), homeRatio: s.homeR, loss: s.loss });
     return { items, T, down, P: plan(s.months), plans: [...new Set([36, 48, 60, s.months])].sort((a, b) => a - b).map(m => [m, plan(m)]), E };
   };
   function draw() {
     const { items, T, down, P, plans, E } = model(), known = [s.taxRate, s.reg].every(x => x !== '');
     $$('[data-o]', root).forEach(o => { const k = o.dataset.o; o.textContent = k === 'down' ? `${s.down}% (${r(down)}만원)` : `${s[k]}%`; });
-    set($('#plans'), html`<table class="ctab"><thead><tr><th>기간</th><th>월 납입</th><th>총 이자</th><th>총 납입</th></tr></thead><tbody>${plans.map(([m, p]) => html`<tr ${m === s.months ? html`class="on"` : ''}><td>${m}개월</td><td><b>${r(p.pay)}만원</b></td><td>${r(p.interest)}만원</td><td>${r(p.total)}만원</td></tr>`)}</tbody></table>${P.over ? html`<p class="cwarn">선수금이 차량 가격보다 ${r(P.over)}만원 많습니다.</p>` : ''}`);
+    set($('#plans'), html`<table class="ctab"><thead><tr><th>기간</th><th>월 납입</th><th>총 이자</th><th>총 납입</th></tr></thead><tbody>${plans.map(([m, p]) => html`<tr ${m === s.months ? html`class="on"` : ''}><td>${m}개월<small>연 ${m === s.months ? s.rate : rateOf(m)}%</small></td><td><b>${r(p.pay)}만원</b></td><td>${r(p.interest)}만원</td><td>${r(p.total)}만원</td></tr>`)}</tbody></table>${P.over ? html`<p class="cwarn">선수금이 차량 가격보다 ${r(P.over)}만원 많습니다.</p>` : ''}`);
     set($('#eng'), E ? html`<dl class="crow"><div><dt>지금 차 연료비</dt><dd>연 ${r(E.fuel / 10000)}만원</dd></div><div><dt>테슬라 충전비</dt><dd>연 ${r(E.ev / 10000)}만원</dd></div><div><dt>월평균 차이</dt><dd>${r(Math.abs(E.month) / 10000)}만원 ${E.diff >= 0 ? '적게' : '더'} 듦</dd></div></dl><table class="ctab"><thead><tr><th>1년</th><th>3년</th><th>5년</th></tr></thead><tbody><tr>${[1, 3, 5].map(y => html`<td>${r(Math.abs(E.diff) * y / 10000)}만원 ${E.diff >= 0 ? '절약' : '추가'}</td>`)}</tr></tbody></table><p class="muted">입력한 조건만으로 계산한 에너지 비용입니다. 보험료, 정비비, 감가는 포함하지 않았습니다.</p>` : html`<p class="cwarn">연비와 전비를 입력해 주세요.</p>`);
     const O = y => ownership({ years: y, buy: T.total, interest: P.interest, energyYear: E ? E.ev / 10000 : 0, insuranceYear: n('ins'), taxYear: n('tax'), maintYear: n('maint'), residual: n('resid') }), o = O(s.years);
     const miss = [['ins', '보험료'], ['tax', '자동차세'], ['maint', '정비비'], ['resid', '잔존 가치']].filter(([k]) => s[k] === '').map(x => x[1]);
@@ -55,11 +60,11 @@ export default async function (root, { home, dealer }) {
   const text = () => { const { T, P, E, down } = model(); return [`[구매 비용 문의] ${car ? `${fullName(car)} (관리번호 ${car.stockNo})` : '차량 미정'}`, `차량 가격 ${man(s.price)}, 총비용 약 ${r(T.total)}만원`, `선수금 ${r(down)}만원, ${s.months}개월, 연 ${s.rate}% 가정 시 월 약 ${r(P.pay)}만원`, E ? `연간 에너지 비용 차이 약 ${r(Math.abs(E.diff) / 10000)}만원 ${E.diff >= 0 ? '절약' : '추가'}` : '', T.tradeIn ? `기존 차량 대차 희망 (예상 ${r(T.tradeIn)}만원)` : ''].filter(Boolean).join('\n'); };
   root.addEventListener('input', e => {
     const k = e.target.dataset.k; if (!k) return;
-    if (e.target.type === 'range') s[k] = +e.target.value;
+    if (e.target.type === 'range') { s[k] = +e.target.value; if (k === 'rate') ownRate = true; }
     else { const x = e.target.value.replace(/[^\d.]/g, ''); if (x !== e.target.value) e.target.value = x; s[k] = x === '' || isNaN(+x) ? '' : +x; if (k === 'price') s.price = s.price || 0; }
     draw(); trackOnce('calc', id || 'none', { page: 'cost', v: id || undefined });
   });
-  root.addEventListener('change', e => { if (e.target.name === 'mon') s.months = +e.target.value; else if (e.target.name === 'yr') s.years = +e.target.value; else if (e.target.id === 'inc') s.inc = e.target.checked; else return; draw(); });
+  root.addEventListener('change', e => { if (e.target.name === 'mon') { s.months = +e.target.value; if (!ownRate) { s.rate = rateOf(s.months); const r0 = $('[data-k=rate]', root); if (r0) r0.value = s.rate; } } else if (e.target.name === 'yr') s.years = +e.target.value; else if (e.target.id === 'inc') s.inc = e.target.checked; else return; draw(); });
   root.addEventListener('click', async e => {
     if (e.target.closest('[data-copy]')) { const ok = await copyText(text()); toast(ok ? '문의 문구를 복사했습니다' : '복사하지 못했습니다', ok ? 'good' : 'bad'); if (ok && c.kakao) window.open(c.kakao, '_blank', 'noopener'); }
     if (e.target.closest('[data-share]')) { const u = new URL(to('cost/')); if (car) u.searchParams.set('id', car.id); for (const k of KEYS) if (typeof s[k] === 'number' && !(car && k === 'price')) u.searchParams.set(k, s[k]); track('share', { page: 'cost', v: id || undefined }); shareLink('구매 비용 계산', u.href); }
