@@ -6,18 +6,21 @@ export function createAiStore(db, FieldValue) {
     settings: async () => (await db.doc('appSettings/ai').get()).data() || {},
     quota: async b => (await q(b).get()).data() || {},
     updateQuota: (b, fn) => db.runTransaction(async t => { const cur = (await t.get(q(b))).data() || {}, next = await fn(structuredClone(cur)); if (next) t.set(q(b), next); return next || cur; }),
+    // 추천 설명용 차량 읽기(공개 여부 판단은 tasks.js의 sellable)
+    vehicles: async ids => (await db.getAll(...ids.map(id => db.doc(`vehicles/${id}`)))).map(d => d.exists ? { ...d.data(), id: d.id } : null),
     cache: async h => (await c(h).get()).data() || null,
     saveCache: (h, v) => c(h).set(v),
     log: x => db.collection('aiUsageLogs').add({ ...x, at: FieldValue.serverTimestamp() }),
   };
 }
-export function memoryAiStore(settings = {}) {
+export function memoryAiStore(settings = {}, cars = {}) {
   const m = new Map(), logs = []; let chain = Promise.resolve(), s = settings;
   return {
     settings: async () => structuredClone(s), setSettings: x => { s = x; },
     quota: async b => structuredClone(m.get(b) || {}),
     // 트랜잭션처럼 한 번에 하나씩 처리한다(동시 요청 시험용)
     updateQuota: (b, fn) => chain = chain.catch(() => {}).then(async () => { const cur = structuredClone(m.get(b) || {}), next = await fn(cur); if (next) m.set(b, next); return next || cur; }),
+    vehicles: async ids => ids.map(id => cars[id] ? { ...structuredClone(cars[id]), id } : null),
     cache: async h => structuredClone(m.get('c:' + h) || null), saveCache: async (h, v) => { m.set('c:' + h, structuredClone(v)); },
     log: async x => { logs.push({ ...x, at: Date.now() }); }, logs, raw: m,
   };

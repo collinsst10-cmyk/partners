@@ -26,3 +26,37 @@ export const TASKS = {
   },
 };
 export const taskOf = id => Object.hasOwn(TASKS, id) ? TASKS[id] : null;
+
+// 고객 추천 설명(P1-A). 브라우저는 고른 조건(선택지 값)과 규칙 추천 차량 id(최대 3)만 보낸다
+// 차량 사실은 서버가 DB에서 직접 읽고, 공개·판매 중·테스트 아님·삭제 아님인 차량만 쓴다
+const ANS = {
+  budget: { 3500: '예산 3,500만원 이하', 4500: '예산 4,500만원 이하', 6000: '예산 6,000만원 이하', 9000: '예산 9,000만원 이하' },
+  model: { 'Model 3': '희망 모델 Model 3', 'Model Y': '희망 모델 Model Y', 'Model S': '희망 모델 Model S', 'Model X': '희망 모델 Model X', any: '희망 모델 없음' },
+  people: { few: '주로 혼자 또는 둘이 탐', many: '가족이 함께 탐' },
+  purpose: { commute: '출퇴근용', family: '가족용', trip: '여행·주말용' },
+  distance: { long: '장거리 주행 잦음', short: '장거리 주행 적음' },
+  charge: { home: '집 충전 가능', work: '직장·근처 충전', none: '충전 환경 미정' },
+  taste: { space: '넉넉한 공간 선호', perf: '강한 성능 선호', eco: '부담 없는 가격 선호' },
+  prio: { price: '가장 중요: 가격', km: '가장 중요: 짧은 주행거리', year: '가장 중요: 최근 연식' },
+  timing: { now: '한 달 안에 구매', soon: '3개월 안에 구매', later: '천천히 알아보는 중' },
+};
+export const sellable = v => !!v && v.published === true && v.status === 'available' && v.isTest !== true && !v.deletedAt;
+// 근거 자료에 없는 내용을 쓴 설명은 버린다(화면에는 규칙 추천만 남는다)
+const RISKY = /배터리|사고|무사고|보증|옵션|FSD|오토파일럿|할인|침수|성능점검|수리|교체/i;
+const cond = c => Object.keys(ANS).flatMap(k => typeof c?.[k] === 'string' && Object.hasOwn(ANS[k], c[k]) ? [ANS[k][c[k]]] : []);
+TASKS.recommend = {
+  budget: 'customer', maxIn: 1500, maxOut: 450, cacheSec: 6 * 3600,
+  async load(d, store) {
+    const ids = [...new Set(Array.isArray(d?.ids) ? d.ids : [])].filter(x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x)).slice(0, 3);
+    const cars = ids.length ? (await store.vehicles(ids)).filter(sellable) : [];
+    if (!cars.length) throw new AiError('bad-request', '추천할 차량이 없습니다.');
+    return { cond: cond(d?.cond), cars: cars.map(v => ({ id: v.id, name: [v.year ? `${v.year}년식` : '', v.model, v.trim].filter(Boolean).join(' ').slice(0, 80), price: v.price > 0 ? `${v.price}만원` : '', km: Number.isFinite(v.km) ? `${v.km}km` : '' })) };
+  },
+  build: d => ({ instructions: `중고 테슬라를 찾는 고객에게 차량마다 왜 맞는지 1~2문장(90자 이내)으로 설명한다. data.cond(고객 조건)와 data.cars(차량 사실)만 근거로 쓰고, 조건과 다른 점이 있으면 솔직하게 함께 적는다. 과장·구매 압박·비교 우열 단정은 하지 않는다. 각 차량의 id를 그대로 돌려준다. ${GUARD}`, data: d }),
+  json: { name: 'rec', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'text'], properties: { id: { type: 'string' }, text: { type: 'string' } } } } } } },
+  check(o, d) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const ok = new Set(d.cars.map(c => c.id)), seen = new Set();
+    return { items: o.items.flatMap(x => { const t = str(x?.text, 200).trim(); if (!ok.has(x?.id) || seen.has(x.id) || !t || RISKY.test(t)) return []; seen.add(x.id); return [{ id: x.id, text: t }]; }) };
+  },
+};

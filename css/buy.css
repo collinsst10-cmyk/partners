@@ -176,3 +176,6 @@ body.sub>#root{min-height:100svh}
   .cf2{grid-template-columns:repeat(3,1fr)}
   .fbar{justify-content:center}.fbar .btn{flex:0 1 260px}
 }
+.fit__ai{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);font-size:14px;line-height:1.6}
+.fit__ai b{display:block;font-size:12px;opacity:.7;margin-bottom:2px}
+.fit__ai small{display:block;margin-top:4px;font-size:12px;opacity:.6}

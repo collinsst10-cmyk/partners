@@ -1,0 +1,21 @@
+// 고객 AI: 찾기 결과의 차량별 맞춤 설명만 받는다. 실패·꺼짐·한도 초과면 조용히 규칙 추천만 보인다
+import { SDK, getApp, emulator, demo, configured } from './firebase.js';
+import { sid } from './track.js';
+
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+let fnP;
+const fn = () => fnP ??= (async () => {
+  const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js')]);
+  const f = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001);
+  return m.httpsCallable(f, 'ai', { timeout: 30000 });
+})().catch(e => { fnP = null; throw e; });
+// 같은 조건·차량은 이 탭에서 다시 부르지 않는다. 꺼짐·한도 초과를 한 번 받으면 이 탭에서는 더 부르지 않는다
+export async function explain(cond, ids) {
+  if (demo || !configured || !ids.length || ss.get('ai:off')) return null;
+  const k = 'ai:rec:' + JSON.stringify([cond, ids]), c = ss.get(k); if (c) return JSON.parse(c);
+  try {
+    const items = (await (await fn())({ action: 'run', task: 'recommend', sid, data: { cond, ids } })).data?.text?.items || [], m = {};
+    for (const x of items) if (typeof x?.text === 'string') m[x.id] = x.text;
+    ss.set(k, JSON.stringify(m)); return m;
+  } catch (e) { if (/failed-precondition|resource-exhausted|permission-denied|unavailable/.test(e?.code || '')) ss.set('ai:off', 1); return null; }
+}

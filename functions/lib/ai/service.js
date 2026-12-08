@@ -32,7 +32,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     if (t.budget === 'customer' && !s.customer.enabled) throw new AiError('off', 'AI 추천이 꺼져 있습니다.');
     if (t.budget === 'customer' && me?.role !== 'admin') { if (!/^c:[\w-]{6,24}$/.test(me?.who || '')) throw new AiError('bad-request', '세션 정보가 없습니다.'); if (s.customer.appCheck && !me.app) throw new AiError('denied', '확인되지 않은 요청입니다.'); }
     const p = providerOf(s.provider); if (!p || !s.model || !B.priced(s)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
-    const b = t.build(data), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
+    const d = t.load ? await t.load(data, store) : data, b = t.build(d), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
     if (text.length > t.maxIn + 200) throw new AiError('bad-request', '보낼 자료가 너무 깁니다.');
     const hash = createHash('sha256').update(JSON.stringify([task, s.provider, s.model, b.instructions, text, imgs])).digest('hex').slice(0, 40), who = me?.who || '';
     if (t.cacheSec) { const c = await store.cache(hash); if (c && now() - c.at < t.cacheSec * 1000) return { text: c.text, cached: true }; }
@@ -53,7 +53,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
       await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: r.inTok + r.outTok, won: cost, err: r.text ? '' : 'empty', cut: r.cut });
       if (!r.text) throw new AiError('format', 'AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
       let out = r.text.slice(0, OUT_MAX);
-      if (t.json) { try { out = t.check(JSON.parse(out), data); } catch (e) { throw e instanceof AiError ? e : new AiError('format', 'AI 응답 형식이 맞지 않습니다.'); } }
+      if (t.json) { try { out = t.check(JSON.parse(out), d); } catch (e) { throw e instanceof AiError ? e : new AiError('format', 'AI 응답 형식이 맞지 않습니다.'); } }
       if (t.cacheSec) await store.saveCache(hash, { text: out, at: now(), task });
       return { text: out, cached: false, ...(me?.role === 'admin' ? { cost, est } : {}) };
     })().finally(() => running.delete(k));

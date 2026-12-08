@@ -139,7 +139,9 @@ export function findFit(a, cars) {
     if (a.charge === 'none') note.push('집이나 직장 충전이 어려우면 가까운 급속 충전소를 먼저 확인해 주세요');
     if (a.taste === 'space' && (suv || big)) { why.push('공간을 우선한 선택'); s += 1; }
     if (a.taste === 'perf' && perf) { why.push('고성능 등급'); s += 2; }
-    if (a.model && a.model !== v.model) continue;
+    if (a.model && a.model !== 'any' && a.model !== v.model) continue;
+    if (a.prio === 'km' && Number.isFinite(v.km) && v.km < 60000) { why.push('주행거리 6만km 미만'); s += 1; }
+    if (a.prio === 'year' && v.year >= new Date().getFullYear() - 3) { why.push('최근 3년 이내 연식'); s += 1; }
     if (why.length) R.push({ v, s, why, note });
   }
   return R.sort((x, y) => y.s - x.s || x.v.price - y.v.price);

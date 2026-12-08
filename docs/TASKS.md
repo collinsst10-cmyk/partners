@@ -7,7 +7,7 @@
 |---|---|---|
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
-| AI 통합 P0~P2 | 브랜치 `partners-ai-v2`(worktree `.claude/worktrees/ai`) | P0 공통 엔진·P2-A 비회원 수집 완료(미배포, 규칙 변경 포함). 다음: P1-A 고객 추천 → P1-B 매물 등록 → P2-B 수요 분석 |
+| AI 통합 P0~P2 | 브랜치 `partners-ai-v2`(worktree `.claude/worktrees/ai`) | P0 공통 엔진·P2-A 비회원 수집·P1-A 고객 추천 설명 완료(미배포, 규칙 변경 포함). 서버 함수 에뮬레이터 테스트는 이 PC에서 Firestore 에뮬레이터가 시작되지 않아(Java 소켓 오류) 미실행. 다음: P1-B 매물 등록 → P2-B 수요 분석 |
 
 ## 보류 (사업자 정보·허가·서버 필요)
 | 항목 | 필요한 것 | 현재 구현 | 할 일 |
