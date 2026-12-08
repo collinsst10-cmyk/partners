@@ -118,4 +118,20 @@ await t('근거 없는 배터리·사고·옵션 문장, 없는 차량·중복 i
 await t('같은 조건·차량은 다른 방문자도 결과 재사용, 가격이 바뀌면 새로 만듦', async () => { const cars = structuredClone(CARS), m = await make({ cars, handler: () => recJson([]) }); await m.run('run', rec(['a']), CUST('aaaaaa')); assert.equal((await m.run('run', rec(['a']), CUST('bbbbbb'))).cached, true); assert.equal(m.calls.length, 1); cars.a.price = 4100; await m.run('run', rec(['a']), CUST('bbbbbb')); assert.equal(m.calls.length, 2); });
 await t('고객 추천이 꺼져 있거나 세션당 한도(2)를 넘으면 거절', async () => { const off = await make({ cars: CARS, settings: { ...SET, customer: { ...SET.customer, enabled: false } } }); await code(off.run('run', rec(['a']), CUST()), 'off'); const m = await make({ cars: CARS, handler: () => recJson([]) }); await m.run('run', rec(['a']), CUST()); await m.run('run', rec(['b']), CUST()); await code(m.run('run', rec(['a', 'b']), CUST()), 'quota'); assert.equal(m.calls.length, 2); });
 
+console.log('[관리자 서류 분석]');
+const IMG = 'data:image/jpeg;base64,AAAA', docs = (o = {}) => ({ task: 'docs', data: { kinds: ['reg', 'insp'] }, images: [IMG, IMG], ...o });
+const docJson = (items, missing = []) => res(200, body(JSON.stringify({ items, missing })));
+await t('고객은 서류 분석 불가, 사진 0장·4장·너무 큰 사진은 호출 없이 거절', async () => { const m = await make(); await code(m.run('run', docs(), CUST()), 'denied'); for (const images of [[], [IMG, IMG, IMG, IMG], ['data:image/jpeg;base64,' + 'A'.repeat(2_000_001)], ['http://x/a.jpg']]) await code(m.run('run', docs({ images })), 'bad-request'); assert.equal(m.calls.length, 0); });
+await t('사진은 이미지로, 지시문에 서류 종류·항목, 결과는 매번 새로 만듦', async () => { const m = await make({ handler: () => docJson([]) }); await m.run('run', docs()); await m.run('run', docs()); const b = m.calls[0].b; assert.equal(b.input[0].content.filter(c => c.type === 'input_image').length, 2); assert.ok(b.input[0].content[0].text.includes('자동차등록증')); assert.equal(m.calls.length, 2); });
+await t('불일치 묶음·미확인 목록, 주민번호·전화번호 섞인 값과 없는 사진 번호·없는 항목은 버림', async () => {
+  const m = await make({ handler: () => docJson([{ field: 'km', value: '45,210', doc: 0, evidence: '주행거리 45,210km' }, { field: 'km', value: '45210', doc: 1, evidence: '45210' }, { field: 'year', value: '2022', doc: 0, evidence: '2022' }, { field: 'year', value: '2021', doc: 1, evidence: '2021' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '900101-1234567' }, { field: 'trim', value: 'LR', doc: 5, evidence: 'LR' }, { field: 'owner', value: '홍길동', doc: 0, evidence: '' }]) });
+  const r = (await m.run('run', docs())).text; assert.equal(r.items.length, 4); assert.deepEqual(r.conflicts, ['year']); assert.ok(r.missing.includes('plate') && r.missing.includes('trim') && !r.missing.includes('km'));
+});
+const { toField } = await import('../admin/js/docmap.js');
+await t('서류 값 → 저장 형식(모델·주행거리·날짜·번호판·이력·배터리), 이상한 값은 적용 안 함', async () => {
+  assert.deepEqual(toField('model', 'Model Y Long Range'), ['model', 'Model Y']); assert.deepEqual(toField('model', '모델S'), ['model', 'Model S']); assert.deepEqual(toField('km', '45,210 km'), ['km', 45210]); assert.deepEqual(toField('firstReg', '2022년 3월 5일'), ['firstReg', '2022-03-05']);
+  assert.deepEqual(toField('plate', '12가 3456'), ['P.plate', '12가3456']); assert.deepEqual(toField('accident', '없음'), ['condition.accident.v', 'none']); assert.deepEqual(toField('flood', '있음'), ['condition.flood.v', 'yes']); assert.deepEqual(toField('soh', '92.5%'), ['ev.soh', 92.5]);
+  for (const [f, v] of [['model', 'Modelo'], ['year', '1999'], ['plate', '홍길동'], ['soh', '150'], ['accident', '확인 필요'], ['x', '1']]) assert.equal(toField(f, v), null);
+});
+
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);

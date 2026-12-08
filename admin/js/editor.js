@@ -35,6 +35,8 @@ export default async function (box, { id, q, alive }) {
   const seen = new Set(isNewPage ? [] : ['cond']);
   const orig = { published: F.published, status: F.status };
   let [dealer, home] = await Promise.all([api.dealerWithUrl(), api.getHome()]);
+  // 서류 AI 버튼은 AI 설정(모델·단가·환율)이 끝났을 때만 보인다
+  let aiOk = false; if (!demo) import('./ai-service.js').then(async m => { aiOk = m.ready(await m.settings()); const b = $('.docai', box); if (b) b.hidden = !aiOk; }).catch(() => {});
 
   /* 입력 중 사고에 대비한 이 기기 백업(글자 입력만, 사진 제외) */
   const BK = (demo ? 'demo-editor:' : 'editor:') + (id || 'new');
@@ -53,7 +55,7 @@ export default async function (box, { id, q, alive }) {
 
   function basicTab() {
     const tesla = F.make === 'Tesla';
-    return html`${grp('1-1', '차량', 'model,trim', html`<div class="grid grid--ed">
+    return html`<div class="docai" ${aiOk ? '' : raw('hidden')}><button class="btn" type="button" id="docai">서류 사진으로 채우기</button><small class="muted">등록증·점검기록부·계기판 사진을 AI가 읽어 초안을 만듭니다. 확인 후 저장하세요.</small></div>${grp('1-1', '차량', 'model,trim', html`<div class="grid grid--ed">
       <label class="f"><span>제조사</span><select id="make">${opts({ Tesla: 'Tesla', [OTHER]: '기타(직접 입력)' }, tesla ? 'Tesla' : OTHER)}</select></label>
       ${tesla ? '' : inp('make', '제조사 이름', F.make, { req: 1 })}
       ${tesla ? html`<label class="f"><span>모델명 <i class="req">*</i></span><select id="model">${opts({ '': '선택', ...Object.fromEntries(Object.keys(TESLA).map(m => [m, m])), [OTHER]: '기타(직접 입력)' }, modelOther ? OTHER : modelSel())}</select></label>` : ''}
@@ -269,6 +271,7 @@ export default async function (box, { id, q, alive }) {
     if (el.id === 'feat') { featured = el.checked; mark(); pubInfo(); }
   });
   box.addEventListener('click', e => {
+    if (e.target.closest('#docai')) return import('./docai.js').then(m => m.open(F, P, () => { modelOther = !!F.model && !known(F.model); trimOther = !!F.trim && !(known(F.model) || []).includes(F.trim); drawAll(); mark(); }));
     const t = e.target.closest('[data-tab]'); if (t) return showTab(t.dataset.tab);
     const g = e.target.closest('[data-need]'); if (g) return goNeed(g.dataset.need);
     const st = e.target.closest('[data-step]'); if (st) return showTab(st.dataset.step, true);

@@ -301,3 +301,10 @@
   .startbox .trk li{grid-template-columns:29px 1fr;justify-items:start;gap:12px;padding:0;text-align:left}
   .startbox .trk li+li::before{top:-14px;bottom:calc(100% - 0px);left:14px;right:auto;width:2px;height:14px}
 }
+/* 서류 사진으로 채우기(AI) */
+.docai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.dai__g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.dai__s{border:1px solid var(--line,#dde3ec);border-radius:10px;padding:8px;min-width:0}
+.dai__h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dai__s canvas{width:100%;margin-top:8px;cursor:crosshair;touch-action:none;border-radius:6px}
+.dai__t td{vertical-align:top}.dai__t tr.is-off{opacity:.55}.dai__t q{font-size:13px}
