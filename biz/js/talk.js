@@ -4,6 +4,7 @@ import { fullName, LEAD_TYPES, LEAD_STATUS } from '../../js/core/model.js';
 import * as chat from '../../js/core/chat.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads, updateLead } from '../../admin/js/data.js';
+import { hydrate } from '../../admin/js/ui.js';
 import { bar, ic, ago, empty, sheet, ask, busy } from './ui.js';
 import { visitDay } from './today.js';
 
@@ -125,12 +126,13 @@ async function lead(box, { alive }, id) {
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
-    const info = [['희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && `${num(d.km)}km`]].filter(x => x[1]);
+    const info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`]].filter(x => x[1]);
+    const pics = +(d.photos || 0);
     set(box, html`${bar(LEAD_TYPES[l.type] || '문의', { back: '#/talk/leads' })}<section class="pad">
       <div class="card"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${l.phone || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span></div>
         <div class="acts">${tel ? html`<a class="btn btn--main" href="${tel}">${ic('call')} 전화</a>` : ''}${sms ? html`<a class="btn" href="${sms}">${ic('sms')} 문자</a>` : ''}</div>
         ${l.vehicleId ? html`<a class="carlink" href="#/car/${l.vehicleId}">${ic('cars')} ${l.vehicleName || '문의 차량'}</a>` : ''}
-        ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}</div>
+        ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
       <form class="card form" id="lf">
         <label class="f"><span>진행 상태</span><select name="status">${Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).map(([k, t]) => html`<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`)}</select></label>
         <label class="f"><span>다음 연락일</span><input type="date" name="nextAt" value="${l.nextAt || ''}"></label>
@@ -138,6 +140,7 @@ async function lead(box, { alive }, id) {
         <button class="btn btn--main btn--block" type="submit">저장</button></form>
       ${l.log?.length ? html`<h2 class="h">상담 기록</h2><ol class="log">${[...l.log].reverse().map(x => html`<li><small class="muted">${new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${x.by}</small><p>${x.text}</p></li>`)}</ol>` : ''}
     </section>`);
+    hydrate(box);
     $('#lf', box).onsubmit = e => {
       e.preventDefault(); const f = e.target, note = f.note.value.trim(), patch = { status: f.status.value, nextAt: f.nextAt.value || '' };
       busy($('[type=submit]', f), '저장 중…', async () => {

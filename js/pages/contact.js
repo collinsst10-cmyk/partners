@@ -99,7 +99,10 @@ export default async function (root, ctx) {
   };
   const close = () => { sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
   root.addEventListener('click', async e => {
-    const g = e.target.closest('[data-goal]'); if (g) return open(g.dataset.goal);
+    const g = e.target.closest('[data-goal]');
+    // 온라인 접수가 켜져 있으면 내 차 판매는 전용 화면(차량·사진·연락처)으로 보낸다
+    if (g?.dataset.goal === 'sell' && form && menuOn(home, 'sell')) { location.href = to('sell/'); return; }
+    if (g) return open(g.dataset.goal);
     if (e.target.closest('[data-close]')) return close();
     const car = e.target.closest('[data-car]'); if (car) { pickId = car.dataset.car; return drawSheet(); }
     const cp = e.target.closest('[data-copy]');
