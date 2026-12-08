@@ -38,7 +38,7 @@ function cars(D) {
       createdAt: ago(days), updatedAt: ago(Math.min(days, 2)), statusAt: ago(status === 'sold' ? days - 28 : days) });
     if (done) Object.assign(v.condition, { accident: n === 6 ? { v: 'yes', note: '앞 범퍼 단순 교환 1회' } : ok('보험 이력 확인'), frame: ok('진단 업체 확인'), flood: ok(''), total: ok(''), insurance: n === 1 ? { v: 'yes', note: '내 차 피해 1회, 82만원' } : ok(''),
       maintenance: '와이퍼, 에어컨 필터 교환\n타이어 4본 중 2본 교환', exterior: '전체 광택과 생활 흠집 정리를 마쳤습니다.', interior: '운전석 시트에 가벼운 주름이 있고 냄새는 없습니다.', options: '글래스 루프\n열선 시트\n통풍 시트\n프리미엄 오디오', flaws: '앞 범퍼 하단에 손가락 길이의 흠집이 있습니다.' });
-    Object.assign(v.ev, { soh, sohDate: soh ? day(days) : '', sohMethod: soh ? '진단기 측정(예시)' : '', warranty: done ? `${year + 8}년 ${month}월까지(예시)` : '', charging: done ? '완속 충전 위주로 사용' : '' });
+    Object.assign(v.ev, { soh, range: soh && n % 3 !== 2 ? [438, 412, 365, 451, 398, 520, 489][n % 7] : null, sohDate: soh ? day(days) : '', sohMethod: soh ? '진단기 측정(예시)' : '', warranty: done ? `${year + 8}년 ${month}월까지(예시)` : '', charging: done ? '완속 충전 위주로 사용' : '' });
     Object.assign(v.tesla, { hw, ap, applied: ['eap', 'fsd'].includes(ap) ? 'yes' : 'unknown', transfer: ['eap', 'fsd'].includes(ap) ? 'yes' : 'unknown' });
     if (done) Object.assign(v.legal, { plate: status === 'sold' ? '' : plate, lien: 'none', presentationNo: `예시-${1000 + n}`, inspectionNo: `예시-${2000 + n}`, saleType: 'direct' });
     if (n === 5) Object.assign(v, { priceWas: 4120, priceDropAt: ago(8), showDrop: true });

@@ -11,10 +11,20 @@ export const badges = (v, featured, hot) => [v.status !== 'available' && STATUS[
   featured && v.status === 'available' && 'PARTNERS PICK', hot === 'steady' && v.status === 'available' && '꾸준한 관심'].filter(Boolean).slice(0, 2);
 export const metaText = v => [v.year ? `${v.year}년식` : '', v.km == null ? '' : km(v.km), v.extColor].filter(Boolean).join(' · ');
 const first = t => String(t || '').split(/\n+/).map(s => s.trim()).find(Boolean) || '';
-export const facts = keyFacts;
+// 배터리는 아래 전용 줄(car__bat)에 보이므로 칩에서는 뺀다
+export const facts = v => keyFacts(v).filter(([t]) => !t.startsWith('배터리'));
+// 고객이 가장 많이 묻는 두 가지: 완충 시 주행가능거리, 배터리 건강도(SOH). 관리자가 입력한 값만, 없으면 '상담 시 확인'
+const ymd = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.slice(2).replaceAll('-', '.') : '';
+export function battery(v) {
+  if (v.fuel && v.fuel !== '전기') return null;
+  const r = v.ev?.range > 0 ? v.ev.range : null, s = v.ev?.soh != null ? v.ev.soh : null, d = ymd(v.ev?.sohDate);
+  if (r == null && s == null) return { miss: true, text: '주행가능거리·배터리 상태 상담 시 확인' };
+  return { miss: false, text: [r != null ? `완충 약 ${num(r)}km` : '완충 주행거리 상담 시 확인', s != null ? `SOH ${s}%${d ? ` (${d} 측정)` : ''}` : 'SOH 상담 시 확인'].join(' · ') };
+}
+const batIcon = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/><path d="M10.5 8.8 8.6 12.4h3.2l-1.900 3.600"/></svg>');
 
 export function showCard(v, { eager, featured, hot, rate } = {}) {
-  const mo = monthlyGuess(v.price, rate), name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
+  const mo = monthlyGuess(v.price, rate), bat = battery(v), name = fullName(v), u = api.urls(v.id, v.cover.mid), b = badges(v, featured, hot), note = first(v.dealerNote), was = priceDrop(v);
   return html`<article class="car ${v.status === 'contract' ? 'car--wait' : ''}" data-car="${v.id}" style="--bg:url('${u.s}')">
     <div class="car__img"><img src="${u.m}" srcset="${u.s} 480w, ${u.m} 1080w" sizes="(min-width:1100px) 400px, (min-width:720px) 46vw, 100vw" alt="${name}" ${eager ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">
       ${b.length ? html`<p class="car__tags">${b.map(x => html`<span>${x}</span>`)}</p>` : ''}
@@ -24,6 +34,7 @@ export function showCard(v, { eager, featured, hot, rate } = {}) {
         <p class="car__price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}</s>` : ''}<b>${man(v.price)}</b>${mo ? html`<small class="car__mo">월 약 ${num(mo)}만원</small>` : ''}</p></div>
       <div class="car__row car__row--m"><p class="car__meta">${metaText(v)}</p><button class="car__cmp" type="button" data-cmp="${v.id}" aria-pressed="${compare.has(v.id)}" aria-label="${name} 비교">${compare.has(v.id) ? '비교 담김' : '비교'}</button></div>
       ${facts(v).length ? html`<ul class="car__facts" aria-label="확인된 정보">${facts(v).map(([t, k]) => html`<li class="${k ? 'is-' + k : ''}">${t}</li>`)}</ul>` : ''}
+      ${bat ? html`<p class="car__bat ${bat.miss ? 'is-miss' : ''}">${batIcon}<span>${bat.text}</span></p>` : ''}
       ${note ? html`<p class="car__note">${note}</p>` : ''}
     </div></article>`;
 }
