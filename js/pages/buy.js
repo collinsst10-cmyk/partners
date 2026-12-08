@@ -101,6 +101,12 @@ export default async function (root) {
   const nodes = new Map();
   const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id], rate })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
+  // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래에 순서와 '다음 차량'
+  function nexts(list) {
+    list.forEach((v, i) => { const el = nodes.get(v.id), body = $('.car__body', el); let h = $('.car__next', el); if (!h) { h = document.createElement('div'); h.className = 'car__next'; body.append(h); }
+      set(h, html`<span>${i + 1} / ${list.length}</span>${i < list.length - 1 ? html`<button type="button" data-down>다음 차량<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : html`<em>마지막 차량</em>`}`);
+      const b = $('[data-down]', h); if (b) b.onclick = () => el.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); });
+  }
   let T;
   function logSearch(n) {
     clearTimeout(T);
@@ -125,7 +131,7 @@ export default async function (root) {
     const act = st.wish ? [] : active(st); $('.show').classList.toggle('is-wish', st.wish);
     set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
     $('#sort').value = st.sort;
-    if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); }
+    if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); nexts(list); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
       : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '아직 담아 둔 차가 없습니다' : '조건에 맞는 차가 없습니다'}</b>${st.wish && any ? html`<span class="empty__p">마음에 드는 차의 ♡를 누르면 이곳에 모입니다.</span>` : ''}${any ? html`<button type="button" data-reset>${st.wish ? '매물 보러 가기' : '전체 차량 보기'}</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);

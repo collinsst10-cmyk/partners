@@ -281,7 +281,14 @@
   .cars--feed .car__img{flex:1 1 auto;aspect-ratio:auto;min-height:180px}
   .cars--feed .car__body::after{display:none}
   .act:empty{display:none}
+  .cars--feed .car__next{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:#9aa1ad;font-variant-numeric:tabular-nums}
+  .car__next button{display:flex;align-items:center;gap:2px;min-height:40px;margin:-8px -6px -8px 0;padding:0 6px;border:0;background:none;color:#e6e9ef;font-size:14px;font-weight:600}
+  .car__next svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:next-bob 1.6s ease-in-out infinite}
+  .car__next em{font-style:normal}
+  @keyframes next-bob{50%{transform:translateY(3px)}}
+  @media(prefers-reduced-motion:reduce){.car__next svg{animation:none}}
 }
+.car__next{display:none}
 .show__find{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 var(--pad) 20px;padding:14px 16px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:linear-gradient(100deg,rgba(62,224,168,.08),rgba(255,255,255,.03));color:var(--text);text-decoration:none}
 .show__find b{display:block;font-size:15px;font-weight:600}
 .show__find small{display:block;margin-top:1px;font-size:13px;color:var(--muted)}
