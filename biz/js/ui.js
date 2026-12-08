@@ -17,11 +17,15 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   chev: '<path d="m9 5 7 7-7 7"/>',
+  tesla: '<path d="M2.6 4.6C8.2 2.3 15.8 2.3 21.4 4.6L20.9 5.6C15.5 3.6 8.5 3.6 3.1 5.6ZM3.3 6.5C5.6 5.7 8.2 5.3 10.4 5.3L12 8.1 13.6 5.3C15.8 5.3 18.4 5.7 20.7 6.5 19.6 6.9 18.6 7.7 18 8.7 16.8 8.1 15.4 7.9 14.2 8L12 21.6 9.8 8C8.6 7.9 7.2 8.1 6 8.7 5.4 7.7 4.4 6.9 3.3 6.5Z"/>',
 };
 export const ic = n => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`);
 
 // 상단 막대: 제목, 뒤로, 오른쪽 버튼
-export const bar = (title, { back, right } = {}) => html`<header class="bar">${back ? html`<a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a>` : ''}<h1 class="bar__t">${title}</h1>${right || ''}</header>`;
+// 첫 화면(탭)은 고객 사이트처럼 PARTNERS 글자 로고 + 큰 제목, 하위 화면은 뒤로 + 제목
+export const bar = (title, { back, right } = {}) => back
+  ? html`<header class="bar"><a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a><h1 class="bar__t">${title}</h1>${right || ''}</header>`
+  : html`<header class="bar bar--top"><span class="wordmark">PARTNERS<small>BUSINESS</small></span>${right || ''}</header><h1 class="title">${title}</h1>`;
 export const chip = s => html`<span class="chip chip--${s}">${STATUS[s] || s}</span>`;
 export const empty = (t, sub = '') => html`<div class="empty"><b>${t}</b>${sub ? html`<p>${sub}</p>` : ''}</div>`;
 export const loading = () => html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>불러오는 중…</p></div>`;

@@ -17,22 +17,37 @@ export default async function (box, ctx) {
 const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk" role="tab" aria-selected="${on === 'chat'}">채팅</a>` : ''}<a href="#/talk/leads" role="tab" aria-selected="${on === 'leads'}">문의·예약</a></div>`;
 
 /* ---------- 채팅 목록 ---------- */
+// 지금 상담 가능 스위치(고객 상담문의 화면에 표시). chat.js 에 기능이 있을 때만 보인다
+const CB = '[전화 예약]';
+const isCallback = c => String(c.lastText || '').startsWith(CB);
+function liveBox(live) {
+  if (!chat.setLive) return '';
+  const on = chat.liveOn(live), until = on && live?.until ? new Date(live.until.toMillis ? live.until.toMillis() : live.until.seconds ? live.until.seconds * 1000 : live.until) : null;
+  return html`<label class="live ${on ? 'is-on' : ''}"><span class="live__dot" aria-hidden="true"></span><span class="live__m"><b>${on ? '지금 상담 가능' : '부재중'}</b><small>${on ? `고객 화면에 ‘지금 상담 가능’ 표시 중 · ${until ? until.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : ''} 자동 꺼짐` : '켜면 고객 화면에 바로 상담 가능으로 보입니다'}</small></span><span class="sw"><input type="checkbox" id="live" ${on ? 'checked' : ''} aria-label="지금 상담 가능"></span></label>`;
+}
+
 async function rooms(box, { me }) {
-  let st = { f: 'open' }, L = [];
+  let st = { f: 'open' }, L = [], live = null;
   const draw = () => {
     // 답을 기다리는 상담을 맨 위에
     const show = L.filter(c => st.f === 'all' || (st.f === 'open' ? c.status !== 'closed' : c.status === 'closed')).sort((a, b) => (b.ownerNew && b.status !== 'closed') - (a.ownerNew && a.status !== 'closed'));
     const waiting = L.filter(c => c.ownerNew && c.status !== 'closed').length;
     set(box, html`${bar('상담')}<section class="pad">${seg('chat', me.owner)}
+      <div id="livebox">${liveBox(live)}</div>
       ${waiting ? html`<p class="alert">답을 기다리는 고객 <b>${waiting}명</b> · 빠른 답장이 계약으로 이어집니다</p>` : ''}
       <div class="filters">${[['open', '진행 중'], ['closed', '종료'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t}</button>`)}</div>
-      ${show.length ? html`<ul class="list">${show.map(c => html`<li><a class="row" href="#/talk/c/${c.id}"><span class="av">${(c.name || '고')[0]}</span><span class="row__m"><b>${c.name || '고객'} <small class="muted">${chat.TOPICS[c.topic] || ''}</small></b><small>${c.lastFrom === 'o' ? '나: ' : ''}${c.lastText || ''}</small>${c.vehicleName ? html`<small class="muted">${c.vehicleName}</small>` : ''}</span><span class="row__r"><small class="${c.ownerNew && c.status !== 'closed' ? 'wait' : 'muted'}">${c.ownerNew && c.status !== 'closed' ? (ago(c.lastAt) === '방금' ? '방금 도착' : `${ago(c.lastAt).replace(' 전', '')}째 대기`) : ago(c.lastAt)}</small>${c.ownerNew && c.status !== 'closed' ? html`<i class="dot dot--on">N</i>` : ''}</span></a></li>`)}</ul>`
+      ${show.length ? html`<ul class="list">${show.map(c => html`<li><a class="row" href="#/talk/c/${c.id}"><span class="av">${(c.name || '고')[0]}</span><span class="row__m"><b>${c.name || '고객'} ${isCallback(c) ? html`<span class="tag tag--amber">전화 예약</span>` : html`<small class="muted">${chat.TOPICS[c.topic] || ''}</small>`}</b><small>${c.lastFrom === 'o' ? '나: ' : ''}${c.lastText || ''}</small>${c.vehicleName ? html`<small class="muted">${c.vehicleName}</small>` : ''}</span><span class="row__r"><small class="${c.ownerNew && c.status !== 'closed' ? 'wait' : 'muted'}">${c.ownerNew && c.status !== 'closed' ? (ago(c.lastAt) === '방금' ? '방금 도착' : `${ago(c.lastAt).replace(' 전', '')}째 대기`) : ago(c.lastAt)}</small>${c.ownerNew && c.status !== 'closed' ? html`<i class="dot dot--on">N</i>` : ''}</span></a></li>`)}</ul>`
         : empty(st.f === 'open' ? '진행 중인 채팅이 없습니다' : '채팅이 없습니다', '고객이 홈페이지에서 ‘대표와 상담하기’를 누르면 여기로 옵니다.')}
     </section>`);
   };
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; draw(); } });
+  box.addEventListener('change', async e => {
+    if (e.target.id !== 'live') return; const on = e.target.checked; e.target.disabled = true;
+    try { await chat.setLive(on); toast(on ? '지금 상담 가능으로 바꿨습니다' : '부재중으로 바꿨습니다'); } catch (err) { e.target.checked = !on; toast(api.errText(err), 'bad'); } finally { e.target.disabled = false; }
+  });
+  const stopLive = chat.watchLive ? await chat.watchLive(x => { live = x; const b = $('#livebox', box); if (b) set(b, liveBox(live)); }, 'owner').catch(() => null) : null;
   const stop = await chat.watchAll((list, err) => { if (err) { set(box, html`${bar('상담')}<section class="pad">${seg('chat', true)}${empty('채팅을 불러오지 못했습니다', api.errText(err))}</section>`); return; } L = list; draw(); });
-  return stop;
+  return () => { stop?.(); stopLive?.(); };
 }
 
 /* ---------- 채팅방 ---------- */
@@ -59,7 +74,7 @@ async function room(box, { me, alive }, cid) {
   const quick = () => set($('#qr', box), html`${car ? html`<button type="button" data-q="car" class="is-key">차량 배터리·주행거리 넣기</button>` : ''}${QUICK.map((q, i) => html`<button type="button" data-q="${i}">${q}</button>`)}`);
   const draw = () => {
     const ol = $('#msgs', box), near = innerHeight + scrollY > document.body.scrollHeight - 120;
-    set(ol, html`${M.map(m => html`<li class="msg msg--${m.from === 'o' ? 'me' : 'them'}"><p>${m.text}</p><small>${chat.clock(m.at)}</small></li>`)}`);
+    set(ol, html`${M.map(m => html`<li class="msg msg--${m.from === 'o' ? 'me' : 'them'} ${m.from !== 'o' && String(m.text).startsWith(CB) ? 'msg--cb' : ''}"><p>${m.text}</p><small>${chat.clock(m.at)}</small></li>`)}`);
     if (first || near) { scrollTo(0, document.body.scrollHeight); first = false; }
   };
   const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
