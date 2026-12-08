@@ -278,14 +278,15 @@
 /* 2026-12-09 매물조회 개선(스마트폰): 표지 없이 바로 차. 한 화면에 한 대는 그대로, 위쪽 빈 공간 없이 사진이 남은 높이를 채운다 */
 @media(max-width:980px){
   .cars--feed .car,.cars--feed .car:first-child{justify-content:flex-start}
-  .cars--feed .car__img{flex:1 1 auto;aspect-ratio:auto;min-height:180px}
+  .cars--feed .car__img{flex:1 1 auto;aspect-ratio:auto;min-height:140px}
   .cars--feed .car__body::after{display:none}
   .act:empty{display:none}
-  .cars--feed .car__next{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:#9aa1ad;font-variant-numeric:tabular-nums}
-  .car__next button{display:flex;align-items:center;gap:2px;min-height:40px;margin:-8px -6px -8px 0;padding:0 6px;border:0;background:none;color:#e6e9ef;font-size:14px;font-weight:600}
-  .car__next svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:next-bob 1.6s ease-in-out infinite}
-  .car__next em{font-style:normal}
-  @keyframes next-bob{50%{transform:translateY(3px)}}
+  .cars--feed .car__next{position:relative;z-index:1;display:flex;justify-content:center;margin-top:6px}
+  .car__next:empty{display:none}
+  .cars--feed .car__body{padding-bottom:calc(124px + env(safe-area-inset-bottom))} /* 화살표가 가운데 상담문의 버튼에 가리지 않게 */
+  .car__next button{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 16px 0;border:0;background:none;font-size:13px;color:#c9cfdb;white-space:nowrap}
+  .car__next svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:next-bob 1.6s ease-in-out infinite}
+  @keyframes next-bob{50%{transform:translateY(5px)}}
   @media(prefers-reduced-motion:reduce){.car__next svg{animation:none}}
 }
 .car__next{display:none}

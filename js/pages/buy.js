@@ -101,10 +101,10 @@ export default async function (root) {
   const nodes = new Map();
   const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id], rate })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
-  // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래에 순서와 '다음 차량'
+  // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래 가운데에 '다음 차량'과 화살표(마지막 차는 없음)
   function nexts(list) {
     list.forEach((v, i) => { const el = nodes.get(v.id), body = $('.car__body', el); let h = $('.car__next', el); if (!h) { h = document.createElement('div'); h.className = 'car__next'; body.append(h); }
-      set(h, html`<span>${i + 1} / ${list.length}</span>${i < list.length - 1 ? html`<button type="button" data-down>다음 차량<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : html`<em>마지막 차량</em>`}`);
+      set(h, i < list.length - 1 ? html`<button type="button" data-down>다음 차량<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '');
       const b = $('[data-down]', h); if (b) b.onclick = () => el.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); });
   }
   let T;
