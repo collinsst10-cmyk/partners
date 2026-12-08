@@ -44,8 +44,8 @@ const shot = (p, n, full) => p.screenshot({ path: path.join(OUT, n + '.png'), fu
 const ahash = async h => { await A.evaluate(x => { location.hash = x; }, h); await wait(250); await A.waitForFunction(() => document.querySelector('.page .view, .page .note--bad'), { timeout: 12000 }); await wait(450); };
 const toast = async (p, re) => { for (let i = 0; i < 50; i++) { const t = await txt(p, '#toast'); if (t && re.test(t)) return true; await wait(150); } return false; };
 const confirmOk = async () => { await A.waitForSelector('dialog [data-ok]', { timeout: 6000 }); await A.$$eval('dialog [data-ok]', b => b.at(-1).click()); await wait(400); };
-const setF = (p, o) => p.evaluate(o => { const f = [...document.querySelectorAll('dialog form, form.lead')].at(-1); for (const [k, v] of Object.entries(o)) { const e = f.elements[k]; if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } }, o);
-const submit = p => p.evaluate(() => [...document.querySelectorAll('dialog form, form.lead')].at(-1).requestSubmit());
+const setF = (p, o) => p.evaluate(o => { const f = [...document.querySelectorAll('dialog form, form.lead, form.sl')].at(-1); for (const [k, v] of Object.entries(o)) { const e = f.elements[k]; if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); } }, o);
+const submit = p => p.evaluate(() => [...document.querySelectorAll('dialog form, form.lead, form.sl')].at(-1).requestSubmit());
 
 console.log('\n[고객용: 메뉴와 화면]');
 const PAGES = ['/', '/cars/', '/sell/', '/guide/', '/story/', '/contact/', '/car/?id=testcar00000'];
@@ -92,10 +92,11 @@ await ahash('#/'); await A.evaluate(() => document.querySelectorAll('details[dat
 console.log('\n[데이터 연동: 접수와 통계 켜기]');
 await ahash('#/settings/data'); await shot(A, 'p-integrations'); await A.click('label:has([data-k=formsOpen])'); await confirmOk(); ck('접수 시작', await toast(A, /시작했습니다/)); await wait(400); await A.click('label:has([data-k=analytics])'); await confirmOk(); await wait(700);
 C = await mobile(); await go(C, '/?utm_source=youtube&utm_medium=video&utm_content=dQw4w9WgXcQ'); await go(C, '/sell/'); await shot(C, 'm5-sell', true);
-await wait(1600); await submit(C); await wait(200); ck('필수 항목 안내', /필수 항목/.test(await txt(C, '.lead__err')));
-await setF(C, { model: 'Model Y' }); await setF(C, { trim: 'RWD', year: '2023', km: '42,000', price: '3500', name: '김판매', phone: '010-1111-2222', message: '<b>문의</b>' }); await submit(C); await wait(200); ck('동의 없이는 접수 불가', /동의/.test(await txt(C, '.lead__err')));
-{ const up = await C.$('[name=photos]'); const fs = await import('node:fs'); const f = path.resolve(OUT, 'lead.jpg'); fs.writeFileSync(f, await jpg(10)); await up.uploadFile(f, f); await wait(1200); }
-ck('사진 미리보기', await C.$$eval('.pics img', e => e.length) === 2); await setF(C, { consent: true }); await submit(C); ck('판매 접수 완료', !!(await C.waitForSelector('.done', { timeout: 12000 }).catch(() => 0)) && /판매 상담을 접수/.test(await txt(C, '.done'))); await shot(C, 'm5-sell-done');
+await wait(1600); await submit(C); await wait(200); ck('필수 항목 안내', /모델, 연식, 주행거리/.test(await txt(C, '.sl__err')));
+for (const s of ['.sl__m:nth-child(4)', '.sl__ch:has(input[value="RWD"])', '.sl__ch:has(input[value="2023"])', '.sl__ch:has(input[value="3~6만"])', '.sl__ch:has(input[value="FSD"])']) await C.click(s);
+await setF(C, { soh: '92', price: '3500', name: '김판매', phone: '010-1111-2222' }); await submit(C); await wait(200); ck('동의 없이는 접수 불가', /동의/.test(await txt(C, '.sl__err')));
+{ const fs = await import('node:fs'); const f = path.resolve(OUT, 'lead.jpg'); fs.writeFileSync(f, await jpg(10)); for (const n of [0, 4]) { await (await C.$(`[data-slot="${n}"]`)).uploadFile(f); await wait(800); } }
+ck('사진 미리보기', await C.$$eval('.sl__pic img', e => e.length) === 2); await setF(C, { consent: true }); await submit(C); ck('판매 접수 완료', !!(await C.waitForSelector('.sl--done', { timeout: 12000 }).catch(() => 0)) && /접수했습니다/.test(await txt(C, '.sl--done'))); await shot(C, 'm5-sell-done');
 await go(C, '/car/?id=testcar00000'); await C.evaluate(() => document.querySelector('[data-cta]').click()); await wait(400); ck('상세에서 방문 예약 연결', !!(await C.$('.bar a[href*="type=visit"]'))); await shot(C, 'm3-sheet');
 await go(C, '/contact/?type=visit&v=testcar00000'); ck('문의 차량 표시', /Model 3 Long Range AWD/.test(await txt(C, '.lead__car'))); await wait(1600); const tm = day(2); await setF(C, { visitDate: tm, visitTime: '오후', name: '이방문', phone: '01033334444', consent: true }); await shot(C, 'm4-visit', true); await submit(C); await C.waitForSelector('.done', { timeout: 10000 }); ck('방문 예약은 확정이 아님을 안내', /확정된 예약이 아닙니다/.test(await txt(C, '.done')));
 await go(C, '/contact/?type=want'); await wait(1600); await setF(C, { model: 'Model Y' }); await setF(C, { budget: '4,000만원 이하', name: '박희망', phone: '01055556666', consent: true }); await submit(C); await C.waitForSelector('.done', { timeout: 10000 }); ck('희망 매물 등록', true);
