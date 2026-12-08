@@ -40,9 +40,19 @@ const ANS = {
   prio: { price: '가장 중요: 가격', km: '가장 중요: 짧은 주행거리', year: '가장 중요: 최근 연식' },
   timing: { now: '한 달 안에 구매', soon: '3개월 안에 구매', later: '천천히 알아보는 중' },
 };
+// 등록된 배터리 값만 근거로 넘긴다(없으면 항목 자체를 넣지 않는다)
+const bat = v => { const o = {}, e = v.ev || {}; if (Number.isFinite(e.range) && e.range > 0) o.range = `완충 시 주행가능거리 ${e.range}km(계기판)`; if (Number.isFinite(e.soh)) o.soh = `배터리 건강도(SOH) ${e.soh}%${/^\d{4}-\d{2}-\d{2}$/.test(e.sohDate || '') ? ` (${e.sohDate} 측정)` : ''}`; return o; };
 export const sellable = v => !!v && v.published === true && v.status === 'available' && v.isTest !== true && !v.deletedAt;
 // 근거 자료에 없는 내용을 쓴 설명은 버린다(화면에는 규칙 추천만 남는다)
-const RISKY = /배터리|사고|무사고|보증|옵션|FSD|오토파일럿|할인|침수|성능점검|수리|교체/i;
+const RISKY = /사고|무사고|보증|옵션|FSD|오토파일럿|할인|침수|성능점검|수리|교체/i;
+const BATT = /배터리|SOH|건강도|주행\s*가능|완충|1회\s*충전|한\s*번\s*충전/i;
+const nums = (t, re) => [...t.matchAll(re)].map(m => Number(m[1].replace(/,/g, '')));
+export function battOk(t, c) {
+  if (!BATT.test(t)) return true;
+  if (c.soh == null && c.range == null) return false;
+  const pct = nums(t, /(\d+(?:\.\d+)?)\s*%/g), kms = nums(t, /(\d[\d,]*)\s*km/gi);
+  return pct.every(n => n === c.soh) && kms.every(n => n === c.range || n === c.kmN) && (/SOH|건강도|%/i.test(t) ? c.soh != null : true) && (/주행\s*가능|완충|충전/.test(t) ? c.range != null : true);
+}
 const cond = c => Object.keys(ANS).flatMap(k => typeof c?.[k] === 'string' && Object.hasOwn(ANS[k], c[k]) ? [ANS[k][c[k]]] : []);
 TASKS.recommend = {
   budget: 'customer', maxIn: 1500, maxOut: 450, cacheSec: 6 * 3600,
@@ -50,14 +60,14 @@ TASKS.recommend = {
     const ids = [...new Set(Array.isArray(d?.ids) ? d.ids : [])].filter(x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x)).slice(0, 3);
     const cars = ids.length ? (await store.vehicles(ids)).filter(sellable) : [];
     if (!cars.length) throw new AiError('bad-request', '추천할 차량이 없습니다.');
-    return { cond: cond(d?.cond), cars: cars.map(v => ({ id: v.id, name: [v.year ? `${v.year}년식` : '', v.model, v.trim].filter(Boolean).join(' ').slice(0, 80), price: v.price > 0 ? `${v.price}만원` : '', km: Number.isFinite(v.km) ? `${v.km}km` : '' })) };
+    return { cond: cond(d?.cond), cars: cars.map(v => ({ id: v.id, name: [v.year ? `${v.year}년식` : '', v.model, v.trim].filter(Boolean).join(' ').slice(0, 80), price: v.price > 0 ? `${v.price}만원` : '', km: Number.isFinite(v.km) ? `${v.km}km` : '', ...bat(v) })) };
   },
-  build: d => ({ instructions: `중고 테슬라를 찾는 고객에게 차량마다 왜 맞는지 1~2문장(90자 이내)으로 설명한다. data.cond(고객 조건)와 data.cars(차량 사실)만 근거로 쓰고, 조건과 다른 점이 있으면 솔직하게 함께 적는다. 과장·구매 압박·비교 우열 단정은 하지 않는다. 각 차량의 id를 그대로 돌려준다. ${GUARD}`, data: d }),
+  build: d => ({ instructions: `중고 테슬라를 찾는 고객에게 차량마다 왜 맞는지 1~2문장(90자 이내)으로 설명한다. data.cond(고객 조건)와 data.cars(차량 사실)만 근거로 쓰고, 배터리·주행가능거리는 그 차량의 range·soh 값이 있을 때만 숫자 그대로 쓴다(없으면 언급하지 않는다). 조건과 다른 점이 있으면 솔직하게 함께 적는다. 과장·구매 압박·비교 우열 단정은 하지 않는다. 각 차량의 id를 그대로 돌려준다. ${GUARD}`, data: d }),
   json: { name: 'rec', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'text'], properties: { id: { type: 'string' }, text: { type: 'string' } } } } } } },
   check(o, d) {
     if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
-    const ok = new Set(d.cars.map(c => c.id)), seen = new Set();
-    return { items: o.items.flatMap(x => { const t = str(x?.text, 200).trim(); if (!ok.has(x?.id) || seen.has(x.id) || !t || RISKY.test(t)) return []; seen.add(x.id); return [{ id: x.id, text: t }]; }) };
+    const ok = new Set(d.cars.map(c => c.id)), seen = new Set(), F = new Map(d.cars.map(c => [c.id, { soh: c.soh ? Number(c.soh.match(/([\d.]+)%/)[1]) : null, range: c.range ? Number(c.range.match(/(\d+)km/)[1]) : null, kmN: c.km ? Number(c.km.replace(/\D/g, '')) : null }]));
+    return { items: o.items.flatMap(x => { const t = str(x?.text, 200).trim(); if (!ok.has(x?.id) || seen.has(x.id) || !t || RISKY.test(t) || !battOk(t, F.get(x.id))) return []; seen.add(x.id); return [{ id: x.id, text: t }]; }) };
   },
 };
 

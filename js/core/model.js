@@ -45,7 +45,7 @@ export function newVehicle() {
     purposes: [], related: [], showDrop: false, priceWas: null, priceDropAt: null,
     condition: { accident: hist(), frame: hist(), flood: hist(), total: hist(), insurance: hist(), usage: hist(),
       maintenance: '', exterior: '', interior: '', options: '', features: '', flaws: '' },
-    ev: { soh: null, sohDate: '', sohMethod: '', warranty: '', charging: '' },
+    ev: { soh: null, range: null, sohDate: '', sohMethod: '', warranty: '', charging: '' },
     tesla: { hw: 'unknown', hwNote: '', ap: 'unknown', applied: 'unknown', transfer: 'unknown', note: '' },
     legal: { showPlate: true, plate: '', lien: 'unknown', lienNote: '', presentationNo: '', inspectionNo: '', inspectionUrl: '', saleType: '', saleTypeNote: '' },
     cover: null, photoCount: 0, photosChecked: false, rev: 0,

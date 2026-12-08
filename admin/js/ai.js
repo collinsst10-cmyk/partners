@@ -14,7 +14,7 @@ const OUT = { detail: '차량 상세 소개', reason: '차량별 추천 이유',
 const link = v => new URL(`../car/?id=${v.id}`, location.href.split('#')[0]).href;
 // 확인된 정보만 문장에 넣는다. 미확인 항목은 쓰지 않는다
 export function facts(v) {
-  const f = [`${v.year}년식`, v.km != null && `주행거리 ${km(v.km)}`, v.extColor && `외장 ${v.extColor}`, v.intColor && `내장 ${v.intColor}`, v.drive && v.drive, v.ev.soh != null && `배터리 건강도 ${v.ev.soh}%${v.ev.sohDate ? ` (${v.ev.sohDate} 진단)` : ''}`, v.condition.accident.v !== 'unknown' && `사고 이력 ${HV[v.condition.accident.v]}`, v.tesla.hw !== 'unknown' && HW[v.tesla.hw], v.tesla.ap !== 'unknown' && AP[v.tesla.ap], v.ev.warranty && `보증 ${v.ev.warranty}`].filter(Boolean);
+  const f = [`${v.year}년식`, v.km != null && `주행거리 ${km(v.km)}`, v.extColor && `외장 ${v.extColor}`, v.intColor && `내장 ${v.intColor}`, v.drive && v.drive, v.ev.range > 0 && `완충 시 주행가능거리 ${v.ev.range}km`, v.ev.soh != null && `배터리 건강도 ${v.ev.soh}%${v.ev.sohDate ? ` (${v.ev.sohDate} 진단)` : ''}`, v.condition.accident.v !== 'unknown' && `사고 이력 ${HV[v.condition.accident.v]}`, v.tesla.hw !== 'unknown' && HW[v.tesla.hw], v.tesla.ap !== 'unknown' && AP[v.tesla.ap], v.ev.warranty && `보증 ${v.ev.warranty}`].filter(Boolean);
   const u = [v.ev.soh == null && '배터리 건강도', v.condition.accident.v === 'unknown' && '사고 이력', v.condition.flood.v === 'unknown' && '침수 이력', v.tesla.hw === 'unknown' && '하드웨어', v.tesla.ap === 'unknown' && '주행 보조 옵션'].filter(Boolean);
   return { f, u };
 }
