@@ -1,94 +1,128 @@
-import { $, $$, set, html, raw } from '../core/util.js';
+// 상담문의: 대표 프로필, 상담 목적 2×2, 관심 차량 상담, 문자·전화. 목적을 누르면 아래에서 선택창이 올라와 문자(내용 자동 작성)나 전화로 바로 연결한다.
+// 다른 화면에서 상담 종류(type·model)를 담아 들어오면 기존 신청 양식을 아래에 그대로 보인다.
+import { $, $$, set, html, raw, man } from '../core/util.js';
 import * as api from '../core/public-api.js';
 import { configured } from '../core/firebase.js';
 import { fullName, menuOn } from '../core/model.js';
 import { contactLinks } from '../core/detail.js';
 import { leadForm } from '../core/leadform.js';
-import { battery } from '../core/showcard.js';
-import { to } from '../core/site.js';
+import { to, wish } from '../core/site.js';
 import * as S from '../core/suite-api.js';
 import * as C from '../core/chat.js';
 
 const T = { buy: '구매 상담', visit: '실차 확인 예약', intent: '구매 의사 전달', want: '희망 매물' };
-const phoneText = p => String(p || '').replace(/\D/g, '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 const I = {
-  chat: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>`,
-  tel: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>`
+  car: svg('<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2M19 18v2"/>'),
+  cal: svg('<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'),
+  wallet: svg('<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'),
+  swap: svg('<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>'),
+  heart: svg('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+  next: svg('<path d="m9 18 6-6-6-6"/>'),
+  sms: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+  tel: svg('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+  user: svg('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  copy: svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>')
 };
-// 최근에 본 차량(이 기기에서 이용 통계가 켜져 있을 때만 남는다)
-const lastSeen = () => { try { const m = JSON.parse(localStorage.getItem('pview') || '{}'); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; } catch { return ''; } };
+// 상담 목적: 아이콘, 이름, 문자 기본 문구
+const GOALS = {
+  pick: [I.car, '차량 추천', '안녕하세요. 테슬라 구매를 고민 중인데 차량을 추천받고 싶습니다.'],
+  visit: [I.cal, '방문·시승', '안녕하세요. 실제 차량을 확인하고 싶습니다. 방문 가능한 시간이 궁금합니다.'],
+  price: [I.wallet, '가격·할부', '안녕하세요. 차량 구매 비용과 할부 조건이 궁금합니다.'],
+  sell: [I.swap, '내 차 판매', '안녕하세요. 보유 차량의 매입 또는 대차 상담을 받고 싶습니다.']
+};
+// 문자 내용 자동 입력이 잘 안 되는 앱 안 브라우저(카카오톡 등)에서는 복사 버튼을 앞에 둔다
+const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent);
 
 export default async function (root, ctx) {
   const { home, dealer: d } = ctx, c = contactLinks(d, home), q = new URLSearchParams(location.search);
-  // 들어온 경로에 맞춰 상담 종류를 미리 고른다. 모델만 담긴 링크(입고 알림)는 희망 매물
-  let type = T[q.get('type')] ? q.get('type') : q.get('model') ? 'want' : 'buy', vehicle = null, car = null;
-  const vid = q.get('v') || lastSeen();
-  if (configured && /^[a-z0-9]{6,40}$/.test(vid)) try {
-    const x = await api.getVehicle(vid);
-    if (x && x.vehicle.status !== 'sold') { vehicle = { id: vid, name: `${fullName(x.vehicle)} (${x.vehicle.stockNo})` }; car = { v: x.vehicle, img: x.media[0]?.s || '' }; }
-  } catch (e) { console.error(e); }
-  const form = home.formsOpen === true, booking = form ? await S.getBooking().catch(() => null) : null;
-  // 채팅은 온라인 접수가 켜져 있어야 서버가 받는다. 꺼져 있으면 전화가 첫 버튼이 된다
-  const chatOn = configured && menuOn(home, 'chat') && form;
-  const boss = d?.name ? `${d.name} 대표` : '대표';
-  const sms = C.smsHref(d?.phone, `[${home.brandName} 상담] `);
-  const vq = vehicle ? `v=${vehicle.id}` : '';
-  const chatUrl = (p = '') => to('chat/') + ([vq, p].filter(Boolean).join('&').replace(/^./, m => '?' + m));
-  const prefill = { model: q.get('model') || '', trim: q.get('trim') || '', purpose: (q.get('purpose') || '').slice(0, 60) };
+  const digits = String(d?.phone || '').replace(/\D/g, '');
+  const form = home.formsOpen === true, legacy = form && !!(T[q.get('type')] || q.get('model'));
+  const wishIds = wish.list().slice(0, 12);
+  let type = T[q.get('type')] ? q.get('type') : q.get('model') ? 'want' : 'buy', draw = () => {};
 
-  set(root, html`<section class="pg pg--form pg--cx">
-    <div class="cx" id="cx" data-live="0">
-      <div class="cx__ava">${d?.photoUrl ? html`<img src="${d.photoUrl}" alt="" width="84" height="84">` : html`<span aria-hidden="true">${(d?.name || 'P').slice(0, 1)}</span>`}<i></i></div>
-      <p class="cx__pill" id="cxp" role="status"></p>
-      <h1 id="cxh">상담</h1><p class="cx__sub" id="cxs"></p>
-      <div class="cx__cta" id="cxc"></div>
+  set(root, html`<section class="pg pg--cx">
+    <div class="cx__me" id="cxme">
+      <span class="cx__ava">${d?.photoUrl ? html`<img src="${d.photoUrl}" alt="${d?.name ? `${d.name} 대표` : '대표'}" width="88" height="88">` : I.user}</span>
+      <h1>대표가 직접 상담합니다.</h1><p>TESLA SPECIALIST</p>
     </div>
     <a class="cx__resume" id="cxr" hidden></a>
-    ${car ? html`<div class="cx__sec"><h2>보시던 차량으로 문의</h2><a class="cx__car" href="${chatOn ? chatUrl() : to(`car/?id=${vehicle.id}`)}">
-      ${car.img ? html`<img src="${car.img}" alt="" width="86" height="60" loading="lazy">` : html`<span class="cx__ph" aria-hidden="true"></span>`}
-      <span><b>${fullName(car.v)}</b><small>${battery(car.v)?.text || ''}</small></span><em>${chatOn ? '이 차로 문의' : '차량 보기'}</em></a></div>` : ''}
-    ${chatOn ? html`<div class="cx__sec"><h2>누르면 바로 물어봅니다</h2><div class="cx__chips">${Object.entries(C.QUICK).map(([k, [l]]) => html`<a href="${chatUrl(`q=${k}`)}">${l}</a>`)}</div></div>` : ''}
-    ${d?.address || d?.hours ? html`<div class="cx__sec"><h2>전시장</h2><dl class="rows rows--lg">${d.hours ? html`<div><dt>상담 시간</dt><dd>${d.hours}</dd></div>` : ''}${d.address ? html`<div><dt>위치</dt><dd>${d.address} <a class="link" href="https://map.kakao.com/?q=${encodeURIComponent(d.address)}" target="_blank" rel="noopener">지도 보기</a></dd></div>` : ''}</dl></div>` : ''}
-    ${form ? html`<div class="cx__sec cx__sec--form"><h2>방문·구매 신청</h2><div class="chips chips--type" role="group" aria-label="상담 종류">${Object.entries(T).map(([k, l]) => html`<button type="button" data-t="${k}" aria-pressed="${k === type}">${l}</button>`)}${menuOn(home, 'sell') ? html`<a href="${to('sell/')}">내 차 판매</a>` : ''}</div></div>` : ''}
-    <div id="lf"></div></section>`);
+    <div class="cx__goals" role="group" aria-label="상담 목적">${Object.entries(GOALS).map(([k, [ic, l]]) => html`<button type="button" class="cx__goal" data-goal="${k}">${ic}<b>${l}</b></button>`)}</div>
+    ${wishIds.length ? html`<button type="button" class="cx__wish" data-goal="wish">${I.heart}<b>관심 차량 상담</b><span class="cx__n">${wishIds.length}</span>${I.next}</button>` : ''}
+    <div class="cx__direct">
+      ${digits ? html`<a class="cx__btn cx__btn--sms" href="${C.smsHref(digits)}" data-ev="cta" data-v="sms">${I.sms}<b>문자 상담</b></a><a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel">${I.tel}<b>전화 상담</b></a>`
+        : c.kakao ? html`<a class="cx__btn cx__btn--tel" href="${c.kakao}" target="_blank" rel="noopener" data-ev="kakao"><b>카카오톡 상담</b></a>` : ''}
+    </div>
+    ${legacy ? html`<div class="cx__form"><div class="chips chips--type" role="group" aria-label="상담 종류">${Object.entries(T).map(([k, l]) => html`<button type="button" data-t="${k}">${l}</button>`)}${menuOn(home, 'sell') ? html`<a href="${to('sell/')}">내 차 판매</a>` : ''}</div></div>` : ''}
+    <div id="lf"></div>
+  </section>
+  <div class="cx__sheet" id="cxs" hidden><div class="cx__dim" data-close></div><div class="cx__panel" role="dialog" aria-modal="true" aria-labelledby="cxst"><span class="cx__grip" aria-hidden="true"></span><div id="cxsb"></div></div></div>`);
 
-  // 맨 위: 대표가 지금 상담 가능한지에 따라 문구와 첫 버튼이 바뀐다
-  const btn = (cls, href, body, ext) => html`<a class="btn ${cls}" href="${href}" ${ext ? raw('target="_blank" rel="noopener"') : ''}>${body}</a>`;
-  const subs = [c.tel ? ['tel', c.tel, html`${I.tel}전화 연결`] : null, sms ? ['sms', sms, '문자 보내기'] : null, c.kakao ? ['kakao', c.kakao, '카카오톡', 1] : null].filter(Boolean);
-  const row = list => list.length ? html`<div class="cx__row">${list.slice(0, 2).map(([, h, b, e]) => btn('cx__ghost', h, b, e))}</div>` : '';
-  const hero = live => {
-    $('#cx', root).dataset.live = live ? '1' : '0';
-    const P = $('#cxp', root), H = $('#cxh', root), Sb = $('#cxs', root), A = $('#cxc', root);
-    P.hidden = !chatOn;
-    if (chatOn && live) {
-      P.textContent = `${boss} 지금 상담 가능`;
-      set(H, html`테슬라만 다루는 대표가<br>지금 바로 답해 드립니다`); Sb.textContent = '채팅이든 전화든, 편한 방법으로';
-      set(A, html`${btn('cx__main', chatUrl(), html`${I.chat}실시간 채팅 시작`)}${row(subs)}`);
-    } else if (chatOn) {
-      P.textContent = d?.hours ? `지금은 자리를 비웠습니다 · ${d.hours}` : '지금은 자리를 비웠습니다';
-      set(H, html`질문을 남겨 주시면<br>대표가 직접 답드립니다`); Sb.textContent = '연락처를 남기시면 답장 소식을 문자로 알려 드립니다';
-      set(A, html`${btn('cx__main', chatUrl(), html`${I.chat}질문 남기기`)}${row([['cb', chatUrl('cb=1'), html`${I.tel}전화 예약`], ...subs.filter(s => s[0] !== 'tel')])}`);
-    } else {
-      set(H, html`테슬라만 다루는 대표가<br>직접 상담해 드립니다`); Sb.textContent = d?.phone ? phoneText(d.phone) : '';
-      const [first, ...rest] = subs;
-      set(A, first ? html`${btn('cx__main', first[1], first[2], first[3])}${row(rest)}` : '');
+  /* ---------- 선택창 ---------- */
+  const sheet = $('#cxs', root), body = $('#cxsb', root);
+  let cars = null, pickId = '', goal = '';
+  const msgFor = () => {
+    if (goal !== 'wish') return GOALS[goal][2];
+    const v = cars?.find(x => x.id === pickId);
+    return v ? `안녕하세요. 관심 차량 상담을 받고 싶습니다.\n${fullName(v)} · ${man(v.price)}\n${new URL(to(`car/?id=${v.id}`), location.href).href}` : '안녕하세요. 관심 차량 상담을 받고 싶습니다.';
+  };
+  const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`;
+  const drawSheet = () => {
+    const [ic, label] = goal === 'wish' ? [I.heart, '관심 차량 상담'] : GOALS[goal];
+    const live = cars?.filter(v => v.status !== 'sold') || [], sold = cars?.filter(v => v.status === 'sold') || [];
+    const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
+    set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}</h2>
+      ${goal === 'wish' ? (cars ? html`<ul class="cx__cars" role="radiogroup" aria-label="문의할 차량">${live.map(x => html`<li><button type="button" role="radio" data-car="${x.id}" aria-checked="${x.id === pickId}">${thumb(x)}<span><b>${fullName(x)}</b><small>${man(x.price)}</small></span></button></li>`)}${sold.map(x => html`<li><span class="cx__sold">${thumb(x)}<span><b>${fullName(x)}</b><small>판매 완료</small></span></span></li>`)}</ul>` : html`<p class="cx__wait">불러오는 중</p>`) : ''}
+      ${noCar ? '' : digits ? html`<div class="cx__acts">
+        <a class="cx__btn cx__btn--sms" href="${C.smsHref(digits, msgFor())}" data-ev="cta" data-v="${v}">${I.sms}<b>문자로 문의하기</b></a>
+        <a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel" data-v="${v}">${I.tel}<b>전화로 문의하기</b></a></div>
+        <button type="button" class="cx__copy${inApp ? ' is-on' : ''}" data-copy>${I.copy}<span>${inApp ? '문구 복사 후 문자에 붙여 넣기' : '문구 복사'}</span></button>`
+        : c.kakao ? html`<div class="cx__acts"><a class="cx__btn cx__btn--tel" href="${c.kakao}" target="_blank" rel="noopener" data-ev="kakao"><b>카카오톡으로 문의하기</b></a></div>` : ''}`);
+  };
+  const open = async g => {
+    goal = g; drawSheet(); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('is-open'));
+    document.documentElement.style.overflow = 'hidden';
+    if (g === 'wish' && !cars) {
+      const list = await Promise.all(wishIds.map(id => configured ? api.getVehicle(id).catch(() => null) : null));
+      cars = list.filter(Boolean).map(x => ({ ...x.vehicle, img: x.media[0]?.s || '' }));
+      pickId = cars.find(x => x.status !== 'sold')?.id || '';
+      if (goal === 'wish') drawSheet();
     }
   };
-  hero(false);
+  const close = () => { sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
+  root.addEventListener('click', async e => {
+    const g = e.target.closest('[data-goal]'); if (g) return open(g.dataset.goal);
+    if (e.target.closest('[data-close]')) return close();
+    const car = e.target.closest('[data-car]'); if (car) { pickId = car.dataset.car; return drawSheet(); }
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { try { await navigator.clipboard.writeText(msgFor()); $('span', cp).textContent = '복사했습니다'; } catch { $('span', cp).textContent = '복사하지 못했습니다'; } return; }
+    const t = e.target.closest('[data-t]'); if (t) { type = t.dataset.t; draw(); }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
+  // 손잡이를 아래로 끌어 닫기
+  let y0 = null;
+  sheet.addEventListener('touchstart', e => { if (e.target.closest('.cx__grip, .cx__st')) y0 = e.touches[0].clientY; }, { passive: true });
+  sheet.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 60) close(); y0 = null; });
+
+  /* ---------- 진행 중인 채팅, 대표 상담 가능 표시(초록 테두리) ---------- */
   let stop = null;
-  if (chatOn) C.watchLive(x => hero(C.liveOn(x))).then(s => { stop = s; }).catch(e => console.error(e));
   if (configured && menuOn(home, 'chat')) {
-    // 이미 대화 중인 고객이면 맨 위에 이어서 보여 준다(처음 온 고객은 로그인하지 않는다)
+    if (form) C.watchLive(x => $('#cxme', root)?.classList.toggle('is-live', C.liveOn(x))).then(s => { stop = s; }).catch(() => {});
     C.peek().then(async me => {
       const m = me && await C.myConsult(me); if (!m || m.status === 'closed') return;
-      const r = $('#cxr', root); r.href = to('chat/'); r.hidden = false;
-      set(r, html`<b>${m.custNew ? `${boss} 답장이 도착했습니다` : '진행 중인 상담이 있습니다'}</b><span>${m.lastFrom === 'o' ? `${boss}: ` : '나: '}${m.lastText || ''}</span>`);
-      r.classList.toggle('is-new', !!m.custNew);
+      const r = $('#cxr', root); r.href = to('chat/'); r.hidden = false; r.classList.toggle('is-new', !!m.custNew);
+      set(r, html`${I.sms}<b>${m.custNew ? '대표 답장 도착' : '진행 중인 상담'}</b>${I.next}`);
     }).catch(() => {});
   }
   addEventListener('pagehide', () => stop?.(), { once: true });
 
-  const draw = () => { $$('[data-t]', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type)); if (form || !(c.tel || c.kakao)) leadForm($('#lf'), type, { ...ctx, booking, prefill, topic: q.get('topic'), vehicle: type === 'want' ? null : vehicle }); };
-  root.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { type = b.dataset.t; draw(); } });
+  /* ---------- 기존 신청 양식: 다른 화면에서 상담 종류를 담아 들어왔거나 연락처가 하나도 없을 때 ---------- */
+  if (!(legacy || (form && !(c.tel || c.kakao)))) return;
+  let vehicle = null; const vid = q.get('v') || '';
+  if (configured && /^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getVehicle(vid); if (x && x.vehicle.status !== 'sold') vehicle = { id: vid, name: `${fullName(x.vehicle)} (${x.vehicle.stockNo})` }; } catch (e) { console.error(e); }
+  const booking = await S.getBooking().catch(() => null);
+  const prefill = { model: q.get('model') || '', trim: q.get('trim') || '', purpose: (q.get('purpose') || '').slice(0, 60) };
+  draw = () => { $$('[data-t]', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type)); leadForm($('#lf'), type, { ...ctx, booking, prefill, topic: q.get('topic'), vehicle: type === 'want' ? null : vehicle }); };
   draw();
+  if (legacy) $('.cx__form', root)?.scrollIntoView({ block: 'start' });
 }
