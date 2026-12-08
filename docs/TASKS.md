@@ -9,6 +9,7 @@
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
+| 사진 문구 자동 넣기(`/biz/` 촬영, `admin/js/caption.js`) | 브랜치 `claude/project-thread-ay8oig` | 단위 테스트·글꼴 렌더 확인. 실제 휴대폰 촬영 확인·배포 승인 대기(규칙 변경 없음) |
 
 | AI 통합 P0~P2 | 브랜치 `partners-ai-v2`(worktree `.claude/worktrees/ai`) | P0 공통 엔진·P2-A 비회원 수집·P1-A 고객 추천 설명·P1-B 서류 AI 초안·P2-B 수요 분석 확장 배포 완료(2026-12-09, 규칙·함수 ai·사이트, AI는 꺼진 상태). 검증(2026-12-09): 서버 로직 46건, 서버 함수 10건, 보안 규칙 376건, 화면·업무 흐름(e2e-suite) 112건 통과. 남은 것: 관리자 화면에서 Claude 키·모델·환율 입력 후 실제 키로 추천·서류 검증, 사용자 확인 후 배포 |
 

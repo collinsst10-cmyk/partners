@@ -1,0 +1,49 @@
+// 사진 문구(하단 캡션): 구도와 등록한 차량 정보로 한두 줄을 만들어 PHOTO STUDIO 글자 레이어(g:'cap')로 넣는다.
+// 등록하지 않은 정보는 쓰지 않는다(FSD는 '적용 확인'일 때만). 기타 사진은 자동 문구가 없다.
+// 레이어는 일반 글자 레이어라 PC PHOTO STUDIO에서도 고칠 수 있다. capA: 자동으로 만든 문구(구도를 바꾸면 다시 만든다)
+import { layer } from './studio-text.js';
+import { SHOTS, FLAW } from '../../js/core/shots.js';
+import { num } from '../../js/core/util.js';
+
+export const CAP = 'cap';
+const ok = v => v !== null && v !== undefined && v !== '';
+const dot = (...a) => a.filter(Boolean).join(' · ');
+
+// 자동 문구. m: { shot, category, note }, v: 차량 등록 정보. 없으면 ''
+export function autoCaption(m = {}, v = {}) {
+  const s = SHOTS[m.shot], t = v.tesla || {}, ev = v.ev || {};
+  const name = [v.model, v.trim].filter(Boolean).join(' ');
+  const hw = ['HW2.5', 'HW3', 'HW4'].includes(t.hw) ? `하드웨어 ${t.hw}` : '';
+  const ap = t.ap === 'basic' ? '기본 오토파일럿' : t.applied === 'yes' ? { fsd: 'FSD 적용 차량', eap: '향상된 오토파일럿(EAP) 적용' }[t.ap] || '' : '';
+  let a = '', b = '';
+  if (m.category === FLAW || s?.g === 'cond') a = (m.note || '').trim() || s?.label || '';
+  else if (!s || !s.g) return '';
+  else if (s.g === 'ext' && m.shot !== 'wheel') { a = name; b = dot(ok(v.year) && `${v.year}년식`, ok(v.km) && `${num(v.km)}km`); }
+  else if (m.shot === 'display') { a = ap || s.label; b = hw; }
+  else if (m.shot === 'battery') { a = ok(ev.soh) ? `배터리 SOH ${ev.soh}%` : s.label; b = ok(ev.range) ? `1회 충전 주행 ${num(ev.range)}km` : ''; }
+  else if (m.shot === 'steer' && ap) { a = s.label; b = ap; }
+  else a = s.label;
+  return [a, b].filter(Boolean).join('\n');
+}
+
+// 지금 사진의 문구. has: 문구 레이어가 있는지, auto: 자동 문구 그대로인지
+export function capOf(ed) {
+  const L = (ed?.tx || []).filter(l => l.g === CAP && l.kind !== 'box');
+  return { has: L.length > 0, auto: L.length > 0 && L.every(l => l.capA), text: L.map(l => l.text).join('\n') };
+}
+
+// 문구를 넣거나 바꾼다. 빈 글이면 뺀다. 두 줄까지(첫 줄 굵게, 둘째 줄 작게). 아래를 살짝 어둡게 깔아 어떤 사진에서도 읽힌다
+export function setCaption(ed, text, auto = false) {
+  const keep = (ed.tx || []).filter(L => L.g !== CAP);
+  const [a, b] = String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!a) { ed.tx = keep; return ed; }
+  const base = { kind: 'text', g: CAP, capA: !!auto, font: 'sans', align: 'left', x: .5, w: .9, color: '#FFFFFF' };
+  ed.tx = [...keep,
+    layer({ kind: 'box', g: CAP, x: .5, y: .88, w: 1, hh: .24, bg: '#05070D', bgA: .66, grad: true, rad: 0 }),
+    layer({ ...base, text: a.slice(0, 40), y: b ? .882 : .925, size: 38, weight: 600, shadow: 6 }),
+    ...(b ? [layer({ ...base, text: b.slice(0, 60), y: .943, size: 24, weight: 400, color: '#D3D7DD', shadow: 4 })] : [])];
+  return ed;
+}
+
+// 캔버스에 그리기 전에 사이트 글꼴(Pretendard, 글자별로 나눠 받는 방식)을 그 문구의 글자로 불러 둔다. 못 불러오면 기본 고딕으로 그린다
+export const capFonts = (text = '') => Promise.all(['400', '600'].map(w => document.fonts?.load(`${w} 40px "Pretendard Variable"`, `${text}가A1·%`))).catch(() => {});
