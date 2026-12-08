@@ -56,6 +56,7 @@ async function setV(box, { label }) {
   const s = await AI.settings(); let U = [], st = null, stErr = '';
   [U, st] = await Promise.all([AI.usage().catch(() => []), AI.status().catch(e => { stErr = e.message; return null; })]);
   const nv = v => String(v ?? '').trim() === '' ? null : +String(v).replace(/,/g, ''), on = v => v ? raw('checked') : '';
+  const boss = api.currentUser()?.owner === true, lock = boss ? '' : raw('disabled'); // 예산은 대표만(규칙도 막는다)
   const bar = b => b ? `${b.dayCount} / ${b.dayLimit}회 · ${num(Math.round(b.monthWon + b.held))} / ${num(b.monthLimit)}원` : '-';
   const by = k => U.filter(u => (u.budget || 'admin') === k), won = L => num(Math.round(L.reduce((a, u) => a + (u.won || 0), 0)));
   const keyRow = st ? st.providers.map(p => [p.name + (p.verified ? '' : ' (실제 연결 미확인)'), p.hasKey ? html`<span class="good">등록됨</span>` : html`<span class="muted">없음</span>`]) : [];
@@ -75,18 +76,18 @@ async function setV(box, { label }) {
       <label class="f"><span>${s.fxAuto ? '환율 (자동을 못 받을 때)' : '환율'}</span><span class="unit"><input name="usdKrw" inputmode="decimal" value="${s.usdKrw ?? ''}"><i>원 / USD</i></span></label>
       <p class="muted f--w">목록의 Claude 모델(Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, 100만 토큰당)은 공식 단가를 서버가 자동으로 쓰므로 단가 칸을 비워 둬도 됩니다. 환율은 자동을 켜면 서버가 매일 받아 오고, 끄면 직접 넣습니다. 다른 모델은 단가와 환율을 공급자 가격표에서 확인한 값으로 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p>
       <h3 class="f--w">관리자 예산</h3>
-      <label class="f"><span>하루 요청</span><span class="unit"><input name="aDay" inputmode="numeric" value="${s.admin.day}"><i>회</i></span></label>
-      <label class="f"><span>월 비용</span><span class="unit"><input name="aMonth" inputmode="numeric" value="${s.admin.monthWon}"><i>원</i></span></label>
-      <label class="f"><span>관리자 1명 하루</span><span class="unit"><input name="aUser" inputmode="numeric" value="${s.admin.userDay}"><i>회</i></span></label>
+      <label class="f"><span>하루 요청</span><span class="unit"><input name="aDay" inputmode="numeric" ${lock} value="${s.admin.day}"><i>회</i></span></label>
+      <label class="f"><span>월 비용</span><span class="unit"><input name="aMonth" inputmode="numeric" ${lock} value="${s.admin.monthWon}"><i>원</i></span></label>
+      <label class="f"><span>관리자 1명 하루</span><span class="unit"><input name="aUser" inputmode="numeric" ${lock} value="${s.admin.userDay}"><i>회</i></span></label>
       <h3 class="f--w">고객 예산 (로그인 없는 고객)</h3>
-      <label class="sw f--w"><input type="checkbox" name="cOn" ${on(s.customer.enabled)}><i></i><span>고객 화면 AI 사용</span></label>
+      <label class="sw f--w"><input type="checkbox" name="cOn" ${on(s.customer.enabled)} ${lock}><i></i><span>고객 화면 AI 사용</span></label>
       <label class="f"><span>고객용 모델</span><select name="cModel">${opts({ '': '기본 모델과 같게', ...mlist(s.customer.model) }, s.customer.model || 'claude-haiku-5-5')}</select></label>
-      <label class="f"><span>하루 전체 요청</span><span class="unit"><input name="cDay" inputmode="numeric" value="${s.customer.day}"><i>회</i></span></label>
-      <label class="f"><span>월 비용</span><span class="unit"><input name="cMonth" inputmode="numeric" value="${s.customer.monthWon}"><i>원</i></span></label>
-      <label class="f"><span>방문 1회 하루</span><span class="unit"><input name="cSes" inputmode="numeric" value="${s.customer.sessionDay}"><i>회</i></span></label>
+      <label class="f"><span>하루 전체 요청</span><span class="unit"><input name="cDay" inputmode="numeric" ${lock} value="${s.customer.day}"><i>회</i></span></label>
+      <label class="f"><span>월 비용</span><span class="unit"><input name="cMonth" inputmode="numeric" ${lock} value="${s.customer.monthWon}"><i>원</i></span></label>
+      <label class="f"><span>방문 1회 하루</span><span class="unit"><input name="cSes" inputmode="numeric" ${lock} value="${s.customer.sessionDay}"><i>회</i></span></label>
       <label class="sw f--w"><input type="checkbox" name="cApp" ${on(s.customer.appCheck)}><i></i><span>App Check 확인된 요청만 받기 (App Check 설정 후 켜기)</span></label>
       <div class="f--w"><button class="btn btn--main">저장</button></div></form>
-      <p class="muted">예산 금액은 사업주가 정한 값으로 바꿔 주세요. 지금 값은 임시값입니다.</p>`)}
+      <p class="muted">${boss ? '예산 금액은 대표가 정합니다. 지금 값이 임시값이면 확정값으로 바꿔 주세요.' : '예산(한도·월 비용·고객 AI 사용)은 대표 계정만 바꿀 수 있습니다. 개발자는 연결·모델·단가만 바꿉니다.'}</p>`)}
     ${sec('API 키', html`${st ? table(['공급자', '키'], keyRow) : html`<p class="muted">서버 함수에 연결된 뒤 확인할 수 있습니다.</p>`}
       <form id="k" class="grid" autocomplete="off"><label class="f"><span>공급자</span><select name="p">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label><label class="f f--w"><span>새 API 키</span><input name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="등록하면 서버 비밀 저장소로만 보냅니다"></label>
       <div class="ph__btns f--w"><button class="btn btn--main">키 등록·교체</button><button class="btn" type="button" id="kd">키 삭제</button><button class="btn" type="button" id="kt">연결 확인</button></div></form>
@@ -94,6 +95,7 @@ async function setV(box, { label }) {
   $('#f', box).onsubmit = async e => {
     e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value), fxAuto: f.fxAuto.checked,
       admin: { day: nv(f.aDay.value) ?? 0, monthWon: nv(f.aMonth.value) ?? 0, userDay: nv(f.aUser.value) ?? 0 }, customer: { enabled: f.cOn.checked, model: f.cModel.value.trim(), day: nv(f.cDay.value) ?? 0, monthWon: nv(f.cMonth.value) ?? 0, sessionDay: nv(f.cSes.value) ?? 0, appCheck: f.cApp.checked } };
+    if (!boss) { x.admin = s.admin; x.customer = { ...s.customer, model: x.customer.model, appCheck: x.customer.appCheck }; for (const k of ['dailyLimit', 'monthlyWon']) if (s[k] != null) x[k] = s[k]; }
     const nums = [x.priceIn, x.priceOut, x.usdKrw, ...Object.values(x.admin), x.customer.day, x.customer.monthWon, x.customer.sessionDay];
     if (nums.some(v => v != null && !(Number.isFinite(v) && v >= 0))) return toast('숫자를 확인해 주세요', 'bad');
     if (/sk-|key|token/i.test(x.model + x.customer.model)) return toast('모델 이름 칸에 키를 넣지 마세요', 'bad');
