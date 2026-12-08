@@ -1,8 +1,10 @@
 // 고객용 차량 상세. 공유 링크, 추천 링크, 관리자 미리보기가 모두 이 컴포넌트를 쓴다.
 import { html, raw, set, $, $$, num, man, km, safeUrl, telHref, dateText, copyText, toast } from './util.js';
-import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, keyFacts } from './model.js';
+import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, keyFacts, trustItems } from './model.js';
 import { ytId } from './public-api.js';
 import { demo } from './demo-flag.js';
+import { emulator } from './firebase.js';
+import { firebaseConfig } from '../config.js';
 import { openViewer } from './viewer.js';
 import { isFlaw, photoLabel } from './shots.js';
 import { monthlyGuess, guessNote, LOAN_GUESS } from './calc.js';
@@ -56,6 +58,27 @@ function checks(v) {
   const soh = v.fuel === '전기' ? html`<div class="ck ck--${v.ev.soh != null ? 'val' : 'unknown'}"><dt>배터리 건강도</dt><dd>${v.ev.soh != null ? html`${v.ev.soh}%<small>${[v.ev.sohDate, v.ev.sohMethod].filter(Boolean).join(', ') || '진단 정보 미입력'}</small>` : UNK}</dd></div>` : '';
   return html`<dl class="cks">${h}${soh}</dl>`;
 }
+// 안심 구매: 아이콘을 누르면 관리자가 적은 안내가 아래에 열린다
+const TRUST_ICON = {
+  warranty: '<path d="M12 3l7 3v5c0 4.500-3 8.200-7 10-4-1.800-7-5.500-7-10V6z"/><path d="M8.500 12l2.500 2.500 4.500-4.500"/>',
+  refund: '<path d="M4 12a8 8 0 1 0 2.300-5.600"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
+  delivery: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/>',
+  steps: '<path d="M7 4h10v16H7z"/><path d="M10 8h4M10 12h4M10 16h2"/>' };
+function trustBlock(home) {
+  const t = trustItems(home); if (!t.length) return '';
+  return html`<div class="trust"><h2 class="trust__h">안심 구매</h2><div class="trust__row" style="--n:${t.length}">${t.map(x => html`<button type="button" class="trust__b" data-trust="${x.k}" aria-expanded="false" aria-controls="trustp"><svg viewBox="0 0 24 24" aria-hidden="true">${raw(TRUST_ICON[x.k])}</svg><span>${x.label}</span></button>`)}</div>
+    <div class="trust__p" id="trustp" role="region" aria-live="polite" hidden>${t.map(x => html`<div data-tp="${x.k}" hidden>${x.k === 'steps' && /\n/.test(x.text) ? html`<ol>${x.text.split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<li>${s}</li>`)}</ol>` : para(x.text)}</div>`)}</div></div>`;
+}
+function bindTrust(root) {
+  const p = $('#trustp', root); if (!p) return;
+  $$('[data-trust]', root).forEach(b => { b.onclick = () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    $$('[data-trust]', root).forEach(x => x.setAttribute('aria-expanded', x === b && open));
+    $$('[data-tp]', p).forEach(d => { d.hidden = d.dataset.tp !== b.dataset.trust; }); p.hidden = !open;
+  }; });
+}
+// 링크 미리보기(카카오톡 등)용 공유 주소. 운영에서는 서버 함수 share가 차량 제목·가격·사진을 담아 준 뒤 상세로 보낸다
+export const carShareUrl = (id, fallback) => !demo && !emulator && firebaseConfig.projectId && id ? `https://asia-northeast3-${firebaseConfig.projectId}.cloudfunctions.net/share?id=${encodeURIComponent(id)}` : fallback;
 const fold = (title, inner, brief = '') => html`<details class="fold"><summary><span>${title}</span>${brief ? html`<small>${brief}</small>` : ''}</summary><div class="fold__in">${inner}</div></details>`;
 
 /* 영상: 누르기 전에는 재생기를 불러오지 않는다 */
@@ -145,14 +168,14 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
           ${row('제시신고번호', l.presentationNo)}${row('성능점검기록부', insp ? html`${l.inspectionNo} <a class="link" href="${insp}" target="_blank" rel="noopener">기록부 보기</a>` : l.inspectionNo)}
           ${l.saleType ? row('매매 유형', html`${SALETYPE[l.saleType]}${l.saleTypeNote ? html`<small>${l.saleTypeNote}</small>` : ''}`) : ''}${sellerRows(dealer)}${row('정보 수정일', dateText(v.updatedAt))}</dl>`)}
       </section>
-      ${dealer?.name ? html`<section class="sec sec--dealer">${dealerBlock(dealer, home)}</section>` : ''}
+      ${dealer?.name || trustItems(home).length ? html`<section class="sec sec--dealer">${trustBlock(home)}${dealer?.name ? dealerBlock(dealer, home) : ''}</section>` : ''}
     </div>
     <section class="rels" id="others" hidden><h2>함께 볼 만한 차량</h2><div class="rels__list"></div></section>
   </article>
   ${ways ? html`<div class="bar"><div class="bar__in"><a class="btn btn--main bar__go" data-cta href="../contact/?car=${v.id}">${ask}</a></div></div>` : ''}`);
 
   bindGallery(root, media, groups);
-  bindVideo(root, opt);
+  bindVideo(root, opt); bindTrust(root);
   const q = $('.why__q', root), more = $('.why__more', root);
   if (q && q.scrollHeight > q.clientHeight + 2) { more.hidden = false; more.onclick = () => { const on = q.classList.toggle('is-open'); more.textContent = on ? '접기' : '더 보기'; more.setAttribute('aria-expanded', on); }; }
 }

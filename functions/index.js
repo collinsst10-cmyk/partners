@@ -1,7 +1,7 @@
-// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리). 외부 API 키는 이 안에서만 쓴다
+// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기). 외부 API 키는 이 안에서만 쓴다
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { onCall, HttpsError } from 'firebase-functions/https';
+import { onCall, onRequest, HttpsError } from 'firebase-functions/https';
 import { logger } from 'firebase-functions';
 import { createService } from './lib/service.js';
 import { createStore } from './lib/store.js';
@@ -10,6 +10,7 @@ import { MarketError } from './lib/errors.js';
 import { createAiService } from './lib/ai/service.js';
 import { createAiStore } from './lib/ai/store.js';
 import { AiError } from './lib/ai/errors.js';
+import { sharePage, listed, ID_RE } from './lib/share.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -60,4 +61,18 @@ export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurren
     logger.error('ai 처리 실패', { action: String(action).slice(0, 20), task: String(args.task).slice(0, 20), name: e?.name, code: e?.code });
     throw new HttpsError('internal', '서버에서 처리하지 못했습니다.', { code: 'internal' });
   }
+});
+
+// 차량 링크 미리보기(카카오톡 등). 공개 차량의 공개 정보만 읽는다. 읽기 전용 서비스 계정(share-fn, datastore.viewer)
+export const share = onRequest({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 10, ...(emulator ? {} : { serviceAccount: 'share-fn@' }) }, async (req, res) => {
+  const id = String(req.query.id || ''), site = process.env.SITE_URL || 'https://collinsst10-cmyk.github.io/partners/';
+  const self = `https://${req.get('host')}${emulator ? '/' + process.env.GCLOUD_PROJECT + '/asia-northeast3' : ''}/share?id=${encodeURIComponent(id)}`;
+  let v = null, img = '', brand = 'PARTNERS';
+  if (ID_RE.test(id)) try {
+    const [d, h] = await Promise.all([db.doc(`vehicles/${id}`).get(), db.doc('homepageSettings/main').get()]);
+    v = d.exists ? d.data() : null; brand = (h.exists && h.data().brandName) || brand;
+    if (listed(v) && v.cover?.mid) img = `https://firebasestorage.googleapis.com/v0/b/${process.env.STORAGE_BUCKET || `${process.env.GCLOUD_PROJECT}.firebasestorage.app`}/o/${encodeURIComponent(`vehicles/${id}/${v.cover.mid}_m.jpg`)}?alt=media`;
+  } catch (e) { logger.warn('share', e.message); v = null; }
+  res.set('Cache-Control', 'public, max-age=300, s-maxage=600').set('X-Robots-Tag', 'noindex').type('html')
+    .send(sharePage({ id: ID_RE.test(id) ? id : '', v, site, self, img, brand }));
 });
