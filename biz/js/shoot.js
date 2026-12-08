@@ -35,6 +35,26 @@ export async function photos(box, { alive }, vid) {
     mk = s.mediaKit({ vid, S, vars: () => t.varsOf(r.vehicle), onChange: st => { if (!st.busy && alive()) { draw(); onKit?.(); } } });
     return { s, i, c, t };
   });
+  // AI 문구: 사진을 보고 핵심 장면을 한 줄로(예: 자동 주차 가능). 관리자 AI 설정이 끝났을 때만, 한 장씩 차례로.
+  // 외관(번호판이 보임)·차량 상태(설명이 있음) 사진은 보내지 않고 규칙 문구를 쓴다. 실패·한도 초과면 규칙 문구가 그대로 남는다
+  let aiP = null, aiQ = Promise.resolve();
+  const aiApi = () => aiP ??= import('../../admin/js/ai-service.js').then(async a => (await a.settings().then(a.ready).catch(() => false)) ? a : null).catch(() => null);
+  const byKey = k => S.media.find(x => x.k === k);
+  const toUrl = b => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); });
+  async function aiCap(m0, force = false) {
+    const g = SHOTS[m0.shot]?.g ?? ''; if (!force && (g === 'ext' || g === 'cond')) return '';
+    const a = await aiApi(); if (!a) return force ? 'AI 설정이 필요합니다. PC 관리자 화면의 AI 설정에서 켜 주세요.' : '';
+    const { c, i } = await kit(), k = mk.key(m0); S.adding++; if (alive()) draw();
+    try {
+      const src = m0.file || (await mk.sourceBlob(m0)).blob, url = await toUrl(await i.single(src, 1024));
+      const r = (await a.call('run', { task: 'caption', data: { id: vid, shot: m0.shot || '', label: SHOTS[m0.shot]?.label || '기타 사진' }, images: [url] }))?.text;
+      const m = byKey(k); if (!m) return '';
+      if (!r?.title) return '사진에서 따로 알릴 기능을 찾지 못해 지금 문구를 그대로 둡니다.';
+      const cap = c.capOf(m.ed); if (!force && cap.has && !cap.auto) return ''; // 직접 고친 문구는 건드리지 않는다
+      await c.capFonts(r.title + r.sub); c.setCaption(mk.edit(m), [r.title, r.sub].filter(Boolean).join('\n'), 'ai'); S.dirty = true; mk.queue(m); return '';
+    } catch (e) { console.error(e); return force ? (e.message || 'AI 문구를 만들지 못했습니다.') : ''; }
+    finally { S.adding--; if (alive()) draw(); }
+  }
   // 새 사진에 문구 자동 넣기(이 기기 설정)
   const CAPK = 'partners.biz.autoCaption'; let capOn = localStorage.getItem(CAPK) !== '0';
   const mark = () => { S.dirty = true; draw(); };
@@ -69,7 +89,8 @@ export async function photos(box, { alive }, vid) {
         else {
           const cap = capOn ? c.autoCaption({ shot, category: SHOTS[shot]?.cat || '기타' }, r.vehicle) : ''; if (cap) await c.capFonts(cap);
           const x = await s.freshPhoto(file, style, shot, cap ? ed => c.setCaption(ed, cap, true) : null, t.varsOf(r.vehicle));
-          S.media.push({ id: uid(), category: SHOTS[shot]?.cat || '기타', shot: shot || '', note: '', actual: true, checked: false, w: x.w, h: x.h, hash, orig: uid(), file, blobs: x.blobs, local: i.localUrls(x.blobs), ed: x.ed });
+          const nm = { id: uid(), category: SHOTS[shot]?.cat || '기타', shot: shot || '', note: '', actual: true, checked: false, w: x.w, h: x.h, hash, orig: uid(), file, blobs: x.blobs, local: i.localUrls(x.blobs), ed: x.ed };
+          S.media.push(nm); if (capOn) aiQ = aiQ.then(() => aiCap(nm));
           S.dirty = true;
         }
       } catch (e) { console.error(e); toast('사진을 열지 못했습니다', 'bad'); }
@@ -83,7 +104,7 @@ export async function photos(box, { alive }, vid) {
     const img = x => x.m || x.local?.m || x.s || x.local?.s || '';
     const d = sheet(html`<img class="sheet__img" id="pimg" src="${img(m)}" alt="">
       <label class="f"><span>사진 문구 <small class="muted">두 줄까지 · 비우면 문구 없음</small></span><textarea id="cap" rows="2" maxlength="100" placeholder="예: FSD 적용 차량">${c.capOf(m.ed).text}</textarea></label>
-      <div class="caprow"><button class="btn" type="button" data-c="auto">자동 문구</button><button class="btn" type="button" data-c="clear">지우기</button><button class="btn btn--main" type="button" data-c="apply">사진에 적용</button><span class="muted small" id="capst"></span></div>
+      <div class="caprow"><button class="btn" type="button" data-c="ai">AI 문구</button><button class="btn" type="button" data-c="auto">자동 문구</button><button class="btn" type="button" data-c="clear">지우기</button><button class="btn btn--main" type="button" data-c="apply">사진에 적용</button><span class="muted small" id="capst"></span></div>
       <label class="f"><span>구도</span><select id="shot"><option value="">기타 사진</option>${Object.entries(SHOTS).filter(([k]) => k !== 'misc').map(([k, x]) => html`<option value="${k}" ${m.shot === k ? 'selected' : ''}>${SHOT_GROUPS[x.g] || ''} · ${x.label}</option>`)}</select></label>
       <label class="sw"><input type="checkbox" id="chk" ${m.checked ? 'checked' : ''}><span><b>개인정보 확인</b><small class="muted">번호판·사람 얼굴이 보이지 않음</small></span></label>
       <div class="sheet__grid"><button class="btn" type="button" data-a="cover" ${i === 0 ? 'disabled' : ''}>대표 사진으로</button><button class="btn" type="button" data-a="up" ${i === 0 ? 'disabled' : ''}>앞으로</button><button class="btn" type="button" data-a="down" ${i === S.media.length - 1 ? 'disabled' : ''}>뒤로</button><button class="btn btn--bad" type="button" data-a="del">삭제</button></div>
@@ -104,12 +125,13 @@ export async function photos(box, { alive }, vid) {
     $('#shot', d).onchange = e => {
       const k = e.target.value; m = cur(); m.shot = k; m.category = SHOTS[k]?.cat || '기타'; S.dirty = true;
       // 자동 문구였거나(또는 문구 없이 자동 넣기가 켜져 있으면) 새 구도에 맞춰 다시 만든다
-      const cap = c.capOf(m.ed); if (cap.has ? cap.auto : capOn) apply(c.autoCaption(m, r.vehicle), true);
+      const cap = c.capOf(m.ed); if (cap.has ? cap.auto && !cap.ai : capOn) apply(c.autoCaption(m, r.vehicle), true);
     };
     d.addEventListener('click', async e => {
       const ca = e.target.closest('[data-c]')?.dataset.c;
       if (ca === 'auto') { const t = c.autoCaption(cur(), r.vehicle); if (!t) { st.textContent = '기타 사진은 자동 문구가 없습니다. 직접 입력해 주세요'; return; } return apply(t, true); }
       if (ca === 'clear') return apply('', false);
+      if (ca === 'ai') { st.textContent = 'AI가 사진을 보는 중…'; const msg = await (aiQ = aiQ.then(() => aiCap(cur(), true))); if (d.open) { ta.value = c.capOf(cur().ed).text; st.textContent = msg || '사진에 적용 중…'; } return; }
       if (ca === 'apply') return ta.onchange();
       const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
       m = cur(); i = S.media.indexOf(m);

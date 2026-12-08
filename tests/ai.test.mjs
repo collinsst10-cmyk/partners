@@ -181,4 +181,11 @@ await t('자동 환율: 받아 온 값으로 비용 계산, 12시간 재사용, 
   const m = createAiService({ store: memoryAiStore({ ...SET, fxAuto: true }), secrets, fetch, now: () => T, tasks, baseUrl: 'http://mock' }), s2 = await m.run('status', {}, ADMIN); assert.equal(s2.fx, null); assert.equal(s2.settings.usdKrw, 1400);
 });
 
+console.log('[사진 문구]');
+const CAPCARS = { c1: { year: 2023, model: 'Model Y', trim: 'Long Range', tesla: { ap: 'fsd', applied: 'unknown', hw: 'HW4' }, ev: { soh: 95 } }, c2: { model: 'Model 3', tesla: { ap: 'fsd', applied: 'yes' } } };
+const cap = (o = {}) => ({ task: 'caption', data: { id: 'c1', shot: 'display', label: '센터 디스플레이' }, images: [IMG], ...o }), capJson = (title, sub = '') => res(200, body(JSON.stringify({ title, sub })));
+await t('사진 문구: 고객 불가, 사진 1장만, 없는 차량은 호출 없이 거절', async () => { const m = await make({ cars: CAPCARS }); await code(m.run('run', cap(), CUST()), 'denied'); for (const images of [[], [IMG, IMG]]) await code(m.run('run', cap({ images })), 'bad-request'); await code(m.run('run', cap({ data: { id: 'zz' } })), 'bad-request'); assert.equal(m.calls.length, 0); });
+await t('사진 문구: 차량 사실은 서버가 넣고 사진은 이미지로 보냄', async () => { const m = await make({ cars: CAPCARS, handler: () => capJson('자동 주차 가능') }); const r = (await m.run('run', cap())).text; assert.deepEqual(r, { title: '자동 주차 가능', sub: '' }); const c = m.calls[0].b.input[0].content; assert.equal(c.filter(x => x.type === 'input_image').length, 1); assert.ok(c[0].text.includes('Model Y') && c[0].text.includes('95%')); });
+await t('사진 문구: FSD 미확인 차량의 FSD 문구·다른 배터리 숫자·가격은 버림', async () => { for (const [tt, s, want] of [['FSD 자율주행 가능', '', ''], ['배터리 SOH 90%', '', ''], ['배터리 SOH 95%', '4,200만원', '배터리 SOH 95%']]) { const m = await make({ cars: CAPCARS, handler: () => capJson(tt, s) }); const r = (await m.run('run', cap())).text; assert.equal(r.title, want); assert.equal(r.sub, ''); } });
+await t('사진 문구: FSD 적용 확인 차량은 FSD 문구 허용', async () => { const m = await make({ cars: CAPCARS, handler: () => capJson('FSD 적용 차량', 'V14 주행 화면') }); assert.deepEqual((await m.run('run', cap({ data: { id: 'c2', shot: 'display' } }))).text, { title: 'FSD 적용 차량', sub: 'V14 주행 화면' }); });
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);

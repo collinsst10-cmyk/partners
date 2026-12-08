@@ -1,6 +1,6 @@
 // 사진 문구(하단 캡션): 구도와 등록한 차량 정보로 한두 줄을 만들어 PHOTO STUDIO 글자 레이어(g:'cap')로 넣는다.
 // 등록하지 않은 정보는 쓰지 않는다(FSD는 '적용 확인'일 때만). 기타 사진은 자동 문구가 없다.
-// 레이어는 일반 글자 레이어라 PC PHOTO STUDIO에서도 고칠 수 있다. capA: 자동으로 만든 문구(구도를 바꾸면 다시 만든다)
+// 레이어는 일반 글자 레이어라 PC PHOTO STUDIO에서도 고칠 수 있다. capA: true 규칙 자동 문구(구도를 바꾸면 다시 만든다), 'ai' AI가 사진을 보고 쓴 문구
 import { layer } from './studio-text.js';
 import { SHOTS, FLAW } from '../../js/core/shots.js';
 import { num } from '../../js/core/util.js';
@@ -29,7 +29,7 @@ export function autoCaption(m = {}, v = {}) {
 // 지금 사진의 문구. has: 문구 레이어가 있는지, auto: 자동 문구 그대로인지
 export function capOf(ed) {
   const L = (ed?.tx || []).filter(l => l.g === CAP && l.kind !== 'box');
-  return { has: L.length > 0, auto: L.length > 0 && L.every(l => l.capA), text: L.map(l => l.text).join('\n') };
+  return { has: L.length > 0, auto: L.length > 0 && L.every(l => l.capA), ai: L.length > 0 && L[0].capA === 'ai', text: L.map(l => l.text).join('\n') };
 }
 
 // 문구를 넣거나 바꾼다. 빈 글이면 뺀다. 두 줄까지(첫 줄 굵게, 둘째 줄 작게). 아래를 살짝 어둡게 깔아 어떤 사진에서도 읽힌다
@@ -37,7 +37,7 @@ export function setCaption(ed, text, auto = false) {
   const keep = (ed.tx || []).filter(L => L.g !== CAP);
   const [a, b] = String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
   if (!a) { ed.tx = keep; return ed; }
-  const base = { kind: 'text', g: CAP, capA: !!auto, font: 'tesla', align: 'left', x: .5, w: .9, color: '#FFFFFF' };
+  const base = { kind: 'text', g: CAP, capA: auto === 'ai' ? 'ai' : !!auto, font: 'tesla', align: 'left', x: .5, w: .9, color: '#FFFFFF' };
   ed.tx = [...keep,
     layer({ kind: 'box', g: CAP, x: .5, y: .88, w: 1, hh: .24, bg: '#05070D', bgA: .66, grad: true, rad: 0 }),
     layer({ ...base, text: a.slice(0, 40), y: b ? .882 : .925, size: 38, weight: 600, shadow: 6 }),

@@ -115,3 +115,33 @@ TASKS.demand = {
     data: { total: { req: +d?.total?.req || 0, ppl: +d?.total?.ppl || 0, none: +d?.total?.none || 0, intent: +d?.total?.intent || 0 }, funnel: Object.fromEntries(['visit', 'start', 'done', 'talk', 'deal'].map(k => [k, +d?.funnel?.[k] || 0])),
       by: Object.fromEntries(['model', 'budget', 'purpose', 'timing', 'prio'].map(k => [k, (Array.isArray(d?.by?.[k]) ? d.by[k] : []).slice(0, 6).map(row)])), gaps: (Array.isArray(d?.gaps) ? d.gaps : []).slice(0, 10).map(row) } }),
 };
+
+// 사진 문구(관리자 촬영). 사진 1장에서 고객에게 알릴 핵심 장면을 짧은 문구로 쓴다. 예: 자동 주차 화면 → '자동 주차 가능'
+// 차량 사실은 서버가 DB에서 읽는다. FSD·자율주행 표현은 적용 확인일 때만, 배터리 숫자는 등록값과 같을 때만. 맞지 않으면 빈 문구(규칙 문구가 남는다)
+const SHOT_ID = /^[a-z0-9]{0,12}$/;
+const NO_CAP = /사고|무사고|보증|할인|침수|수리|교체|가격|만원|최저|특가|\d{2,3}[가-힣]\s?\d{4}/;
+const DRIVE = /FSD|완전\s*자율|자율\s*주행|자동\s*운전|오토\s*파일럿|autopilot|EAP|향상된/i;
+export const capFacts = v => { const t = v?.tesla || {}; return { name: [v?.year ? `${v.year}년식` : '', v?.model, v?.trim].filter(Boolean).join(' ').slice(0, 80), drive: t.ap === 'basic' ? '기본 오토파일럿' : ['fsd', 'eap'].includes(t.ap) && t.applied === 'yes' ? (t.ap === 'fsd' ? 'FSD 적용 확인' : '향상된 오토파일럿(EAP) 적용 확인') : '', hw: ['HW2.5', 'HW3', 'HW4'].includes(t.hw) ? t.hw : '', ...bat(v || {}) }; };
+TASKS.caption = {
+  budget: 'admin', maxIn: 800, maxOut: 300, cacheSec: 0,
+  images(v) {
+    const a = Array.isArray(v) ? v : [];
+    if (a.length !== 1 || typeof a[0] !== 'string' || a[0].length > IMG_MAX) throw new AiError('bad-request', '사진 1장(1.5MB 이하)을 보내 주세요.');
+    return a;
+  },
+  async load(d, store) {
+    const id = typeof d?.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : '', [v] = id ? await store.vehicles([id]) : [];
+    if (!v) throw new AiError('bad-request', '차량을 찾을 수 없습니다.');
+    return { shot: SHOT_ID.test(d?.shot || '') ? str(d.shot, 12) : '', label: str(d?.label, 30), car: capFacts(v) };
+  },
+  build: d => ({ instructions: `첨부 사진은 판매 중인 중고 테슬라를 찍은 것이다. 사진에서 분명히 보이는 핵심 기능이나 장면을 고객에게 알리는 문구를 쓴다. title은 14자 이내 한 줄(예: 자동 주차 화면 → "자동 주차 가능", 통풍 시트 버튼 → "앞좌석 통풍 시트"), sub는 필요할 때만 22자 이내 보조 설명(없으면 빈 문자열). 화면 글자나 사진 속 사물로 확인되는 것만 쓰고, 특별한 기능이 보이지 않거나 확실하지 않으면 title을 빈 문자열로 둔다. FSD·오토파일럿·자율주행은 data.car.drive에 있을 때만 그 표현 그대로 쓰고, 배터리 숫자는 data.car의 soh·range 값 그대로만 쓴다. 가격·사고·보증·할인·차량번호·사람에 대한 내용은 쓰지 않는다. 과장 없이 담백하게 쓴다. data.label은 촬영할 때 고른 구도다. ${GUARD}`, data: d }),
+  json: { name: 'cap', schema: { type: 'object', additionalProperties: false, required: ['title', 'sub'], properties: { title: { type: 'string' }, sub: { type: 'string' } } } },
+  check(o, d) {
+    if (typeof o?.title !== 'string' || typeof o?.sub !== 'string') throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const c = d.car || {}, F = { soh: c.soh ? Number(c.soh.match(/([\d.]+)%/)[1]) : null, range: c.range ? Number(c.range.match(/(\d+)km/)[1]) : null, kmN: null };
+    const ok = t => !!t && !NO_CAP.test(t) && !PERSONAL.test(t) && (!DRIVE.test(t) || !!c.drive) && battOk(t, F);
+    const title = str(o.title, 24).replace(/\s+/g, ' ').trim(), sub = str(o.sub, 36).replace(/\s+/g, ' ').trim();
+    if (!ok(title)) return { title: '', sub: '' };
+    return { title, sub: ok(sub) ? sub : '' };
+  },
+};
