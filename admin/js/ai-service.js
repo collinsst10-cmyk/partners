@@ -7,7 +7,7 @@ import * as S from './suite.js';
 // 금액은 사업주 확정 전 임시값(서버 functions/lib/ai/budget.js DEFAULTS와 같게)
 // Claude 공식 단가(USD/100만 토큰). 서버 functions/lib/ai/budget.js PRICES와 같게. 표의 모델은 단가 입력이 필요 없다
 export const MODELS = { 'claude-haiku-5-5': [0.10, 0.50, 'Claude Haiku 5.5 · 가장 저렴, 고객 추천 설명용'], 'claude-sonnet-5-5': [2, 10, 'Claude Sonnet 5.5 · 서류 분석·문구·분석 권장'], 'claude-opus-5-5': [4, 20, 'Claude Opus 5.5 · 고성능, 비쌈'] };
-export const DEFAULT_AI = { enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null,
+export const DEFAULT_AI = { enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null, fxAuto: true,
   admin: { day: 30, monthWon: 10000, userDay: 30 }, customer: { enabled: false, model: '', day: 100, monthWon: 10000, sessionDay: 3, appCheck: false } };
 export async function settings() {
   const r = await S.read('appSettings', 'ai') || {}, admin = { ...DEFAULT_AI.admin, ...(r.admin || {}) };
@@ -15,7 +15,7 @@ export async function settings() {
   return { ...DEFAULT_AI, ...r, admin, customer: { ...DEFAULT_AI.customer, ...(r.customer || {}) } };
 }
 // 화면에서 AI 버튼을 보일지(키 등록 여부는 서버가 확인)
-export const ready = s => s.enabled === true && !!s.model && (Object.hasOwn(MODELS, s.model) || (+s.priceIn > 0 && +s.priceOut > 0)) && +s.usdKrw > 0
+export const ready = s => s.enabled === true && !!s.model && (Object.hasOwn(MODELS, s.model) || (+s.priceIn > 0 && +s.priceOut > 0)) && (s.fxAuto === true || +s.usdKrw > 0)
   && (!s.customer?.model || Object.hasOwn(MODELS, s.customer.model) || (+s.priceIn > 0 && +s.priceOut > 0));
 
 let fnP;

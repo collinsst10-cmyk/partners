@@ -170,4 +170,15 @@ await t('요청 건수와 고객 수 구분, 희망 조건과 재고 비교, 추
 });
 await t('AI 수요 분석: 관리자만, 집계 숫자만 전달(이름·연락처 칸 없음)', async () => { const m = await make(); await code(m.run('run', { task: 'demand', data: {} }, CUST()), 'denied'); await m.run('run', { task: 'demand', data: { total: { req: 3, ppl: 2 }, gaps: [{ label: 'Model Y · 4,500만원 이하', req: 2, ppl: 1, stock: 0, name: '홍길동', phone: '010-1111-2222' }] } }); const sent = m.calls[0].b.input[0].content[0].text; assert.ok(sent.includes('Model Y') && !sent.includes('홍길동') && !sent.includes('010')); });
 
+console.log('[자동 환율]');
+await t('자동 환율: 받아 온 값으로 비용 계산, 12시간 재사용, 실패하면 마지막 값·3일 지나면 오래됨 표시', async () => {
+  let T = Date.UTC(2026, 11, 8, 3), ok = true, fx = 0; const store = memoryAiStore({ ...SET, provider: 'claude', model: 'claude-haiku-5-5', usdKrw: 1000, fxAuto: true }), secrets = memorySecrets(); await secrets.set('claude', KEY);
+  const fetch = async u => { if (String(u).includes('er-api')) { fx++; if (!ok) throw new Error('down'); return res(200, { result: 'success', time_last_update_unix: T / 1000, rates: { KRW: 1500 } }); } return res(200, { content: [{ type: 'text', text: '초안' }], usage: { input_tokens: 1000, output_tokens: 100 }, stop_reason: 'end_turn' }); };
+  const svc = createAiService({ store, secrets, fetch, now: () => T, tasks, baseUrl: 'http://mock' });
+  const a = await svc.run('run', copy(), ADMIN); assert.equal(a.cost, B.costOf({ priceIn: 0.1, priceOut: 0.5, usdKrw: 1500 }, 1000, 100));
+  let st = await svc.run('status', {}, ADMIN); assert.equal(st.fx.rate, 1500); assert.equal(st.fx.old, false); assert.equal(fx, 1);
+  ok = false; T += 4 * 864e5; st = await svc.run('status', {}, ADMIN); assert.equal(st.fx.rate, 1500); assert.equal(st.fx.old, true); assert.equal(fx, 2);
+  const m = createAiService({ store: memoryAiStore({ ...SET, fxAuto: true }), secrets, fetch, now: () => T, tasks, baseUrl: 'http://mock' }), s2 = await m.run('status', {}, ADMIN); assert.equal(s2.fx, null); assert.equal(s2.settings.usdKrw, 1400);
+});
+
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);
