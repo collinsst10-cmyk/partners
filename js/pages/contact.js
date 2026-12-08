@@ -9,6 +9,7 @@ import { leadForm } from '../core/leadform.js';
 import { to, wish } from '../core/site.js';
 import * as S from '../core/suite-api.js';
 import * as C from '../core/chat.js';
+import { monthlyGuess, guessNote, loanTerms, LOAN_MONTHS } from '../core/calc.js';
 
 const T = { buy: '구매 상담', visit: '실차 확인 예약', intent: '구매 의사 전달', want: '희망 매물' };
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
@@ -41,6 +42,9 @@ export default async function (root, ctx) {
   const wishIds = wish.list().slice(0, 12);
   // 차량 상세의 '상담하기'로 들어오면 그 차량을 골라 둔 채 선택창을 연다
   const carQ = /^[a-z0-9]{6,40}$/i.test(q.get('car') || '') ? q.get('car') : '';
+  // 차량 상세 '할부 예상'에서 고른 조건(선수금%-개월)
+  const lq = (q.get('loan') || '').match(/^(\d{1,3})-(\d{2})$/), loanQ = carQ && lq && +lq[1] <= 100 && LOAN_MONTHS.includes(+lq[2]) ? { down: +lq[1], months: +lq[2] } : null;
+  const LT = loanQ ? loanTerms(configured ? await api.getCost().catch(() => null) : null) : null;
   let type = T[q.get('type')] ? q.get('type') : q.get('model') ? 'want' : 'buy', draw = () => {};
 
   set(root, html`<section class="pg pg--cx">
@@ -66,11 +70,13 @@ export default async function (root, ctx) {
   const msgFor = () => {
     if (goal !== 'wish') return GOALS[goal][2];
     const v = cars?.find(x => x.id === pickId);
-    return v ? `안녕하세요. 관심 차량 상담을 받고 싶습니다.\n${fullName(v)} · ${man(v.price)}\n${new URL(to(`car/?id=${v.id}`), location.href).href}` : '안녕하세요. 관심 차량 상담을 받고 싶습니다.';
+    const loan = loanQ && v?.id === carQ && v.price ? `\n할부 희망: ${guessNote(LT, loanQ)} 시 월 약 ${monthlyGuess(v.price, LT, loanQ).toLocaleString()}만원(예상)` : '';
+    const hi = loan ? '안녕하세요. 이 차량 할부 상담을 받고 싶습니다.' : '안녕하세요. 관심 차량 상담을 받고 싶습니다.';
+    return v ? `${hi}\n${fullName(v)} · ${man(v.price)}${loan}\n${new URL(to(`car/?id=${v.id}`), location.href).href}` : hi;
   };
   const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`;
   const drawSheet = () => {
-    const [ic, label] = goal === 'wish' ? [I.heart, carQ ? '이 차량 상담' : '관심 차량 상담'] : GOALS[goal];
+    const [ic, label] = goal === 'wish' ? loanQ ? [I.wallet, '할부 상담'] : [I.heart, carQ ? '이 차량 상담' : '관심 차량 상담'] : GOALS[goal];
     const live = cars?.filter(v => v.status !== 'sold') || [], sold = cars?.filter(v => v.status === 'sold') || [];
     const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
     set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}</h2>

@@ -7,19 +7,22 @@ import { STATUS, HISTORY, HV, HW, AP, fullName } from '../core/model.js';
 import { shareLink } from '../core/detail.js';
 import { wish, compare, to } from '../core/site.js';
 import { track } from '../core/track.js';
-import { loan } from '../core/calc.js';
+import { monthlyGuess, guessNote, loanTerms } from '../core/calc.js';
+
+let LT = loanTerms();
 
 const unk = html`<span class="unk">미확인</span>`;
 export const ROWS = [
   ['판매 가격', v => html`<b>${man(v.price)}</b>`, v => v.price], ['판매 상태', v => STATUS[v.status], v => v.status], ['연식', v => `${v.year}년`, v => v.year], ['주행거리', v => km(v.km), v => v.km],
   ['배터리 건강도', v => v.ev.soh != null ? `${v.ev.soh}%` : unk, v => v.ev.soh], ['사고 이력', v => v.condition.accident.v === 'unknown' ? unk : HV[v.condition.accident.v], v => v.condition.accident.v], ['침수 이력', v => v.condition.flood.v === 'unknown' ? unk : HV[v.condition.flood.v], v => v.condition.flood.v],
   ['구동 방식', v => v.drive || '-', v => v.drive], ['외장 / 내장', v => `${v.extColor || '-'} / ${v.intColor || '-'}`, v => v.extColor + v.intColor], ['하드웨어', v => v.tesla.hw === 'unknown' ? unk : HW[v.tesla.hw], v => v.tesla.hw], ['주행 보조', v => v.tesla.ap === 'unknown' ? unk : AP[v.tesla.ap], v => v.tesla.ap],
-  ['배터리 보증', v => v.ev.warranty || unk, v => v.ev.warranty], ['주요 옵션', v => v.condition.options || '-', v => v.condition.options], ['예상 월 납입', v => html`${Math.round(loan(v.price * .7, 6.5, 48).pay).toLocaleString()}만원<small>선수금 30%, 연 6.5%, 48개월 가정</small>`, v => v.price], ['딜러 추천', v => v.dealerNote || '-', v => v.dealerNote],
+  ['배터리 보증', v => v.ev.warranty || unk, v => v.ev.warranty], ['주요 옵션', v => v.condition.options || '-', v => v.condition.options], ['예상 월 납입', v => html`${(monthlyGuess(v.price, LT) || 0).toLocaleString()}만원<small>${guessNote(LT)}</small>`, v => v.price], ['딜러 추천', v => v.dealerNote || '-', v => v.dealerNote],
 ];
 export default async function (root, { home }) {
   const q = new URLSearchParams(location.search), list = q.get('view') === 'list';
   const ids = (q.get('ids') || '').split(',').filter(x => /^[a-z0-9]{6,40}$/.test(x)).slice(0, list ? 30 : 3), use = ids.length ? ids : list ? wish.list() : compare.list().slice(0, 3);
   const cars = configured && use.length ? await S.getVehicles(use) : [];
+  if (configured) LT = loanTerms(await api.getCost().catch(() => null));
   const t = list ? '관심 차량' : '차량 비교', gone = use.length - cars.length;
   let onlyDiff = false;
   const share = () => { track('share', { page: 'compare', n: cars.length }); shareLink(`${t} | ${home.brandName}`, `${to('compare/')}?ids=${cars.map(c => c.id).join(',')}${list ? '&view=list' : ''}`); };

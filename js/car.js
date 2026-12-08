@@ -8,7 +8,7 @@ import { miniCard } from './core/showcard.js';
 import { goBack, morphFrom } from './core/move.js';
 import { startTracking, track, trackView, trackWish } from './core/track.js';
 import { enhance } from './core/buyflow.js';
-import { guessRate } from './core/calc.js';
+import { loanTerms } from './core/calc.js';
 
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
 const preview = q.has('preview') && window.parent !== window;
@@ -75,7 +75,7 @@ async function main() {
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
-    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: guessRate(cost) }, { onVideo: n => track('video', { page: 'car', v: n }) });
+    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost) }, { onVideo: n => track('video', { page: 'car', v: n }) });
     enhance(root, { vehicle: v, dealer, home: home || {} });
       startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
