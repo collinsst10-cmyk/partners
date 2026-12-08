@@ -3,7 +3,7 @@
 // 화면 부품(JS·CSS·아이콘·이미지): 저장본으로 바로 열고 뒤에서 서버에 확인해 새것으로 바꿔 둔다. 메뉴를 옮길 때 부품마다 서버를 기다리던 지연(부품이 부품을 부르는 6~7단계)을 없앤다.
 //   새로 배포된 것을 놓치지 않게: 화면 주소의 응답(ETag·Last-Modified)이 이전과 다르거나 더 새것이면 부품 저장본을 모두 지우고 그 화면부터 서버에서 새로 받는다.
 // 연결이 끊겼을 때는 저장해 둔 화면을, 그것도 없으면 오프라인 안내를 보인다.
-// 관리용(/admin/), 다른 사이트(Firebase·글꼴 등), GET 이 아닌 요청은 건드리지 않는다.
+// 관리용(/admin/)·업무 앱(/biz/), 다른 사이트(Firebase·글꼴 등), GET 이 아닌 요청은 건드리지 않는다.
 // 화면 파일을 크게 바꾸면 VER 를 올린다. 이전 저장분은 새 워커가 켜질 때 지운다.
 const VER = 'partners-v6';
 const OFFLINE = new URL('offline.html', self.registration.scope).href;
@@ -17,7 +17,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('partners-') && k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-const mine = url => url.origin === location.origin && url.href.startsWith(self.registration.scope) && !url.pathname.includes('/admin/');
+const mine = url => url.origin === location.origin && url.href.startsWith(self.registration.scope) && !url.pathname.includes('/admin/') && !url.pathname.includes('/biz/');
 const isPage = (req, url) => req.mode === 'navigate' || req.destination === 'document' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
 const keep = (req, res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(); return caches.open(VER).then(c => c.put(req, copy)).catch(() => {}); } };
 const fresh = req => fetch(new Request(req, { cache: 'no-cache' }));

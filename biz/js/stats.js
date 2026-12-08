@@ -1,0 +1,53 @@
+// 분석(보기 전용): 최근 30일 문의·조회·관심, 관심 많은 차량, 문의 많은 모델, 시세 비교, AI 전략 분석 요약.
+// 자세한 분석과 자료 입력은 PC 관리자의 수요분석·중고차 시장분석·차량별 관심도에서 한다.
+import { html, set, $, toMs, man, num } from '../../js/core/util.js';
+import { fullName } from '../../js/core/model.js';
+import * as api from '../../admin/js/api.js';
+import { list, listLeads, listEvents, median, count } from '../../admin/js/data.js';
+import { aggregate, hotOf } from '../../admin/js/interest-calc.js';
+import { bar, empty, ago } from './ui.js';
+
+const DAY = 864e5;
+const within = (t, d) => Date.now() - toMs(t) < d * DAY;
+const modelOf = s => (String(s || '').match(/Model [3SXY]/) || [])[0] || '';
+
+export default async function (box, { alive }) {
+  const [vs, leads, ev, ins, mk] = await Promise.all([api.listVehicles(), listLeads(), listEvents(30), list('insights').catch(() => []), list('marketListings').catch(() => [])]);
+  if (!alive()) return;
+  const cars = vs.filter(v => !v.isTest && !v.deletedAt), A = aggregate(ev);
+  const L30 = leads.filter(l => within(l.createdAt, 30)), L7 = leads.filter(l => within(l.createdAt, 7));
+  const sold30 = cars.filter(v => v.status === 'sold' && within(v.statusAt, 30));
+  const views = ev.filter(e => e.t === 'view').length, wishes = ev.filter(e => e.t === 'wish').length;
+  const top = cars.filter(v => v.status !== 'sold').map(v => ({ v, s: A.get(v.id), n: L30.filter(l => l.vehicleId === v.id).length }))
+    .filter(x => x.s || x.n).sort((a, b) => (b.s?.view30 || 0) + b.n * 10 - (a.s?.view30 || 0) - a.n * 10).slice(0, 5);
+  const byModel = count(L30, l => modelOf(l.detail?.model || l.vehicleName));
+  const maxM = Math.max(1, ...byModel.map(x => x[1]));
+  // 시세: 최근 30일 직접 입력한 호가의 모델별 중앙값과 우리 판매 중 차량 가격 비교
+  const cut = new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10);
+  const ask30 = mk.filter(x => x.kind === 'ask' && (x.date || '') >= cut && x.price > 0);
+  const mkt = ['Model 3', 'Model Y', 'Model S', 'Model X'].map(m => {
+    const a = ask30.filter(x => modelOf(x.model) === m).map(x => +x.price), mine = cars.filter(v => v.model === m && v.status === 'available' && v.price > 0).map(v => v.price);
+    return { m, n: a.length, med: median(a), mine: median(mine), k: mine.length };
+  }).filter(x => x.n || x.k);
+  const ai = ins.filter(x => x.section === 'strategy').sort((a, b) => toMs(b.createdAt || b.updatedAt) - toMs(a.createdAt || a.updatedAt)).slice(0, 3);
+  const HOT = { rising: '관심 증가', steady: '꾸준한 관심' };
+
+  set(box, html`${bar('분석')}<section class="pad">
+    <p class="muted small">최근 30일 기준 · 보기 전용</p>
+    <div class="kpis">
+      <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div>
+      <div class="kpi"><b>${sold30.length}</b><span>판매 완료</span></div>
+      <div class="kpi"><b>${num(views)}</b><span>차량 조회</span></div>
+      <div class="kpi"><b>${num(wishes)}</b><span>관심 추가</span></div>
+    </div>
+    <h2 class="h">관심 많은 차량</h2>
+    ${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다', 'PC 관리자 › 사업 설정 › 데이터 연동에서 통계를 켜면 쌓입니다.')}
+    <h2 class="h">문의 많은 모델</h2>
+    ${byModel.length ? html`<ul class="bars">${byModel.map(([m, n]) => html`<li><span>${m}</span><i style="width:${Math.round(n / maxM * 100)}%"></i><b>${n}</b></li>`)}</ul>` : empty('최근 30일 문의가 없습니다')}
+    <h2 class="h">시세 비교 <small class="muted">직접 입력한 호가 중앙값</small></h2>
+    ${mkt.length ? html`<table class="tbl"><thead><tr><th>모델</th><th>시장 호가</th><th>우리 가격</th></tr></thead><tbody>${mkt.map(x => html`<tr><td>${x.m}</td><td>${x.med != null ? man(Math.round(x.med)) : '-'} <small class="muted">${x.n}건</small></td><td>${x.mine != null ? man(Math.round(x.mine)) : '-'} <small class="muted">${x.k}대</small></td></tr>`)}</tbody></table>` : empty('최근 30일 시세 자료가 없습니다', 'PC 관리자 › 중고차 시장분석에서 입력하거나 불러옵니다.')}
+    <h2 class="h">AI 전략 분석</h2>
+    ${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
+    <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a>
+  </section>`);
+}
