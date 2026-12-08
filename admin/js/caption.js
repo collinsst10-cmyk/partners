@@ -37,7 +37,7 @@ export function setCaption(ed, text, auto = false) {
   const keep = (ed.tx || []).filter(L => L.g !== CAP);
   const [a, b] = String(text || '').split('\n').map(s => s.trim()).filter(Boolean);
   if (!a) { ed.tx = keep; return ed; }
-  const base = { kind: 'text', g: CAP, capA: !!auto, font: 'sans', align: 'left', x: .5, w: .9, color: '#FFFFFF' };
+  const base = { kind: 'text', g: CAP, capA: !!auto, font: 'tesla', align: 'left', x: .5, w: .9, color: '#FFFFFF' };
   ed.tx = [...keep,
     layer({ kind: 'box', g: CAP, x: .5, y: .88, w: 1, hh: .24, bg: '#05070D', bgA: .66, grad: true, rad: 0 }),
     layer({ ...base, text: a.slice(0, 40), y: b ? .882 : .925, size: 38, weight: 600, shadow: 6 }),
@@ -45,5 +45,13 @@ export function setCaption(ed, text, auto = false) {
   return ed;
 }
 
-// 캔버스에 그리기 전에 사이트 글꼴(Pretendard, 글자별로 나눠 받는 방식)을 그 문구의 글자로 불러 둔다. 못 불러오면 기본 고딕으로 그린다
-export const capFonts = (text = '') => Promise.all(['400', '600'].map(w => document.fonts?.load(`${w} 40px "Pretendard Variable"`, `${text}가A1·%`))).catch(() => {});
+// 캔버스에 그리기 전에 글꼴을 불러 둔다. 영문·숫자는 Montserrat(테슬라 Gotham과 비슷한 기하학 고딕), 한글은 사이트 글꼴 Pretendard가 맡는다.
+// Pretendard는 글자별로 나눠 받으므로 그 문구의 글자로 부른다. 못 불러오면 기본 고딕으로 그린다
+const MONT = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap';
+export function capFonts(text = '') {
+  if (typeof document === 'undefined') return Promise.resolve();
+  if (!document.querySelector(`link[href="${MONT}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MONT }));
+  const css = [...document.styleSheets].find(s => s.href === MONT), ready = css ? Promise.resolve() : new Promise(r => { const l = document.querySelector(`link[href="${MONT}"]`); l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
+  const t = `${text}가A1·%`;
+  return ready.then(() => Promise.all(['400', '600'].flatMap(w => [document.fonts?.load(`${w} 40px "Pretendard Variable"`, t), document.fonts?.load(`${w} 40px Montserrat`, t)]))).catch(() => {});
+}
