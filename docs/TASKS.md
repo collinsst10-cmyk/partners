@@ -10,6 +10,7 @@
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
 
+| 내 차 판매 상세 구현(세 화면·사진 6칸·대차 연결·업무앱 표시) | 브랜치 `claude/project-thread-ikx0d1` | PR 검토·배포 승인 대기(규칙 변경 없음, 사이트만) |
 | AI 통합 P0~P2 | 브랜치 `partners-ai-v2`(worktree `.claude/worktrees/ai`) | P0 공통 엔진·P2-A 비회원 수집·P1-A 고객 추천 설명·P1-B 서류 AI 초안·P2-B 수요 분석 확장 배포 완료(2026-12-09, 규칙·함수 ai·사이트, AI는 꺼진 상태). 검증(2026-12-09): 서버 로직 46건, 서버 함수 10건, 보안 규칙 376건, 화면·업무 흐름(e2e-suite) 112건 통과. 남은 것: 관리자 화면에서 Claude 키·모델·환율 입력 후 실제 키로 추천·서류 검증, 사용자 확인 후 배포 |
 
 ## 보류 (사업자 정보·허가·서버 필요)

@@ -19,7 +19,7 @@ body.sub>#root{min-height:100svh}
 .askbox__b{display:grid;gap:8px}
 .intent{display:grid;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .soldbox__want{margin-top:12px}
-.bftools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:18px 0 4px}
+.bftools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:18px 0 4px}
 .bftools>*{display:grid;place-items:center;min-height:46px;padding:4px;border:1px solid var(--line);border-radius:6px;background:none;font-size:14.5px;text-align:center}
 .bftools [aria-pressed=true]{background:var(--active)}
 .pdrop{margin-top:2px;color:var(--good);font-size:14px}
