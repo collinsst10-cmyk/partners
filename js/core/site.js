@@ -121,7 +121,9 @@ export async function adminBar() {
 /* PARTNERS 앱(PWA): 홈 화면에 설치할 수 있게 서비스 워커를 등록한다. 관리자 미리보기 프레임 안에서는 하지 않는다 */
 function registerApp() {
   if (!('serviceWorker' in navigator) || window.parent !== window || !isSecureContext) return;
-  const go = () => navigator.serviceWorker.register(to('sw.js'), { scope: to('') || './' }).catch(e => console.error(e));
+  // 첫 방문에 이미 받은 화면 부품을 앱 저장소에 넣어 두어 다음 메뉴부터 바로 열리게 한다
+  const warm = () => navigator.serviceWorker.ready.then(r => r.active?.postMessage({ type: 'warm', urls: performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin)) })).catch(() => {});
+  const go = () => navigator.serviceWorker.register(to('sw.js'), { scope: to('') || './' }).then(warm, e => console.error(e));
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
 export async function boot(page) {
