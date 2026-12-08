@@ -1,10 +1,14 @@
 // PARTNERS 앱(PWA) 서비스 워커. 고객용 화면만 다룬다.
-// 원칙: 항상 네트워크를 먼저 쓴다(매물·가격이 바로 바뀌어야 하므로). 브라우저 캐시(GitHub Pages 10분)도 거치지 않고 서버에 바뀌었는지 묻는다(바뀌지 않았으면 짧은 304 응답). 연결이 끊겼을 때만 저장해 둔 화면을, 그것도 없으면 오프라인 안내를 보인다.
+// 화면 주소(HTML): 항상 네트워크 먼저. 브라우저 캐시(GitHub Pages 10분)도 거치지 않고 서버에 바뀌었는지 묻는다. 매물·가격·문구가 바로 바뀌어야 하므로.
+// 화면 부품(JS·CSS·아이콘·이미지): 저장본으로 바로 열고 뒤에서 서버에 확인해 새것으로 바꿔 둔다. 메뉴를 옮길 때 부품마다 서버를 기다리던 지연(부품이 부품을 부르는 6~7단계)을 없앤다.
+//   새로 배포된 것을 놓치지 않게: 화면 주소의 응답(ETag·Last-Modified)이 이전과 다르거나 더 새것이면 부품 저장본을 모두 지우고 그 화면부터 서버에서 새로 받는다.
+// 연결이 끊겼을 때는 저장해 둔 화면을, 그것도 없으면 오프라인 안내를 보인다.
 // 관리용(/admin/), 다른 사이트(Firebase·글꼴 등), GET 이 아닌 요청은 건드리지 않는다.
 // 화면 파일을 크게 바꾸면 VER 를 올린다. 이전 저장분은 새 워커가 켜질 때 지운다.
-const VER = 'partners-v5';
+const VER = 'partners-v6';
 const OFFLINE = new URL('offline.html', self.registration.scope).href;
 const PRE = ['offline.html', 'assets/icons/icon-192.png', 'manifest.webmanifest'].map(p => new URL(p, self.registration.scope).href);
+const STAMP = new URL('__deploy', self.registration.scope).href; // 마지막으로 본 배포 표시(화면 응답의 Last-Modified·ETag)
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(PRE)).then(() => self.skipWaiting()));
@@ -14,21 +18,70 @@ self.addEventListener('activate', e => {
 });
 
 const mine = url => url.origin === location.origin && url.href.startsWith(self.registration.scope) && !url.pathname.includes('/admin/');
+const isPage = (req, url) => req.mode === 'navigate' || req.destination === 'document' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+const keep = (req, res) => { if (res.ok && res.type === 'basic') { const copy = res.clone(); return caches.open(VER).then(c => c.put(req, copy)).catch(() => {}); } };
+const fresh = req => fetch(new Request(req, { cache: 'no-cache' }));
+
+// 배포가 바뀌었는지: 같은 화면의 ETag 가 달라졌거나, Last-Modified 가 지금까지 본 것보다 새로우면
+async function deployChanged(req, res) {
+  const c = await caches.open(VER), [old, st] = await Promise.all([c.match(req), c.match(STAMP)]);
+  const lm = Date.parse(res.headers.get('last-modified') || '') || 0, seen = st ? +(await st.text()) || 0 : 0;
+  const et = res.headers.get('etag'), oldEt = old?.headers.get('etag');
+  const changed = (et && oldEt && et !== oldEt) || (lm && lm > seen && seen > 0);
+  if (lm > seen) await c.put(STAMP, new Response(String(lm)));
+  return changed;
+}
+async function dropParts() {
+  const c = await caches.open(VER), keys = await c.keys();
+  await Promise.all(keys.filter(r => { const u = new URL(r.url); return u.href !== STAMP && !PRE.includes(u.href) && !isPage(r, u); }).map(r => c.delete(r)));
+  checked.clear();
+}
+
+// 같은 부품을 짧은 시간에 여러 번 확인하지 않는다
+const checked = new Map(), RECHECK_MS = 5e3;
+function revalidate(req) {
+  const k = req.url, t = checked.get(k);
+  if (t && Date.now() - t < RECHECK_MS) return;
+  checked.set(k, Date.now());
+  return fresh(req).then(res => keep(req, res)).catch(() => checked.delete(k));
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || !mine(url)) return;
+  if (isPage(req, url)) {
+    e.respondWith((async () => {
+      try {
+        const res = await fresh(req);
+        if (res.ok && res.type === 'basic') { if (await deployChanged(req, res).catch(() => false)) await dropParts(); await keep(req, res); }
+        return res;
+      } catch (err) {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (req.mode === 'navigate') return (await caches.match(OFFLINE)) || Response.error();
+        throw err;
+      }
+    })());
+    return;
+  }
   e.respondWith((async () => {
-    try {
-      const res = await fetch(new Request(req, { cache: 'no-cache' }));
-      // 정상 응답만 저장한다. 화면 주소의 검색어(차량 id 등)는 그대로 구분해 저장된다
-      if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(VER).then(c => c.put(req, copy)).catch(() => {}); }
-      return res;
-    } catch (err) {
-      const hit = await caches.match(req);
-      if (hit) return hit;
-      if (req.mode === 'navigate') return (await caches.match(OFFLINE)) || Response.error();
-      throw err;
-    }
+    const hit = await caches.match(req);
+    if (hit) { e.waitUntil(Promise.resolve(revalidate(req))); return hit; }
+    const res = await fresh(req);
+    checked.set(req.url, Date.now());
+    e.waitUntil(Promise.resolve(keep(req, res)));
+    return res;
   })());
+});
+
+// 서비스 워커가 켜지기 전에 이미 받은 부품(첫 방문)을 저장해 둔다. 다음 메뉴부터 바로 열리게
+self.addEventListener('message', e => {
+  if (e.data?.type !== 'warm' || !Array.isArray(e.data.urls)) return;
+  e.waitUntil(caches.open(VER).then(async c => {
+    for (const u of e.data.urls.slice(0, 80)) {
+      let url; try { url = new URL(u); } catch { continue; }
+      if (!mine(url) || isPage({}, url) || await c.match(u)) continue;
+      try { const res = await fetch(u); if (res.ok && res.type === 'basic') await c.put(u, res); } catch {}
+    }
+  }));
 });
