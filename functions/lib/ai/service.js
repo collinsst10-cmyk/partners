@@ -66,7 +66,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     run,
     async status(_, me) {
       admin(me); const s = await conf(), [qa, qc] = await Promise.all([store.quota('admin'), store.quota('customer')]);
-      const providers = await Promise.all(Object.values(PROVIDERS).map(async p => ({ id: p.id, name: p.name, verified: p.verified, hasKey: await secrets.has(p.id) })));
+      const providers = await Promise.all(Object.values(PROVIDERS).map(async p => ({ id: p.id, name: p.name, verified: p.verified, hasKey: await secrets.has(p.id).catch(() => false) })));
       return { test, settings: s, priced: B.priced(B.forModel(s, s.model)), providers, admin: B.view(qa, B.limitsOf(s, 'admin'), now()), customer: B.view(qc, B.limitsOf(s, 'customer'), now()) };
     },
     async setKey({ provider, key }, me) {

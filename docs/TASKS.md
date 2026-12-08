@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 상담문의 첫 화면(상담 가능·부재중·전화 예약) | 브랜치 `claude/project-thread-ngr9jn` | 예시 화면 검수 완료, 배포 승인 대기. 운영은 온라인 접수가 켜져 있어야 채팅 가능. 업무 앱 상담 탭 스위치는 `chat.setLive` 사용 |
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 구현·예시 모드 검수 완료. main 병합·배포 승인 대기. 다음: 휴대폰 푸시 알림(새 상담) |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |

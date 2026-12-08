@@ -348,3 +348,37 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .topic-d__next small{color:var(--muted);font-size:12px}
 .topic-d__next .topic__go{top:50%;bottom:auto;right:18px;transform:translateY(-50%)}
 @media(min-width:720px){.topics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 상담문의: 빨간 버튼을 누르고 들어온 고객을 맞는 첫 화면 */
+.pg--cx{padding-top:0}
+.cx{position:relative;margin:0 -20px;padding:26px 20px 22px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,rgba(227,25,55,.26),rgba(227,25,55,0) 65%)}
+.cx__ava{position:relative;width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:linear-gradient(145deg,#3a3d44,#22252a);display:grid;place-items:center;font-size:32px;font-weight:700;color:#cfd2d8;--ring:#4a4d55;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ring)}
+.cx__ava img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.cx__ava i{position:absolute;right:2px;bottom:4px;width:18px;height:18px;border-radius:50%;border:3px solid var(--bg);background:var(--ring)}
+.cx[data-live="1"] .cx__ava{--ring:var(--good)}
+.cx[data-live="1"] .cx__ava::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--good);opacity:.6;animation:cxp 1.8s infinite}
+@keyframes cxp{to{inset:-16px;opacity:0}}
+@media (prefers-reduced-motion:reduce){.cx[data-live="1"] .cx__ava::after{animation:none}}
+.cx__pill{display:inline-block;margin-bottom:10px;padding:5px 12px;border-radius:99px;background:var(--card);color:var(--muted);font-size:13px}
+.cx__pill::before{content:"● "}
+.cx[data-live="1"] .cx__pill{background:rgba(0,201,139,.14);color:#4fe0a2}
+.cx h1{font-size:25px;line-height:1.35;font-weight:700}
+.cx__sub{margin-top:6px;color:var(--muted);font-size:14.5px}
+.cx__cta{display:grid;gap:10px;margin-top:20px}
+.cx .btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;border-radius:14px;font-size:17px;font-weight:700}
+.cx .btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.cx__main{background:linear-gradient(180deg,#f0294a,#d1122f);color:#fff;box-shadow:0 8px 24px rgba(227,25,55,.35)}
+.cx__row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.cx__ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.cx__resume{display:grid;gap:2px;margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.cx__resume.is-new{border-color:var(--good)}
+.cx__resume span{color:var(--muted);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cx__sec{margin-top:24px}
+.cx__sec h2{margin-bottom:10px;color:var(--muted);font-size:15px;font-weight:600}
+.cx__car{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.cx__car img,.cx__ph{flex:none;width:86px;height:60px;border-radius:9px;object-fit:cover;background:var(--active)}
+.cx__car span{display:grid;min-width:0}.cx__car b{font-size:15px}.cx__car small{color:var(--muted);font-size:13px}
+.cx__car em{margin-left:auto;font-style:normal;font-size:13px;font-weight:700;color:#f0294a;white-space:nowrap}
+.cx__chips{display:flex;flex-wrap:wrap;gap:8px}
+.cx__chips a{padding:10px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px}
+.cx__sec--form{margin-top:30px}
+@media (min-width:768px){.cx{margin:0;border-radius:20px}.pg--cx{max-width:560px}}

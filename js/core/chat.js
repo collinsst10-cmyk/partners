@@ -34,6 +34,13 @@ export async function guest() {
   if (!f.au.currentUser) await f.am.signInAnonymously(f.au);
   return f.au.currentUser.uid;
 }
+// 이미 로그인한 고객이면 번호를, 아니면 null(새로 로그인하지 않는다)
+export async function peek() {
+  const f = await rt('guest');
+  if (f.demo) return DEMO_UID;
+  await f.au.authStateReady();
+  return f.au.currentUser?.uid || null;
+}
 // 이 기기에서 시작한 상담 중 가장 최근 것
 export async function myConsult(me) {
   const f = await rt('guest'), s = await f.getDocs(f.query(f.collection(f.db, 'consults'), f.where('uid', '==', me)));
@@ -101,3 +108,28 @@ async function demoSeed(f) {
 // 문자 앱을 여는 주소. 받는 번호와 내용을 미리 채운다(문자 요금은 보내는 사람 휴대폰 요금제)
 export const smsHref = (phone, body = '') => { const d = String(phone || '').replace(/\D/g, ''); return d.length >= 8 ? `sms:${d}${body ? `?&body=${encodeURIComponent(body)}` : ''}` : ''; };
 export const clock = t => { const m = toMs(t); if (!m) return ''; const d = new Date(m), today = new Date().toDateString() === d.toDateString(); return d.toLocaleString('ko-KR', today ? { hour: 'numeric', minute: '2-digit' } : { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+
+/* ---------- 지금 상담 가능(대표가 켜고 끈다) ---------- */
+// homepageSettings/live = { on, until }: 누구나 읽고 관리자만 쓴다(기존 규칙). until이 지나면 꺼진 것으로 본다
+export const liveOn = x => !!x?.on && toMs(x.until) > Date.now();
+export async function watchLive(cb, who = 'guest') {
+  const f = await rt(who);
+  return f.onSnapshot(f.doc(f.db, 'homepageSettings', 'live'), s => cb(s.exists() ? s.data() : null), () => cb(null));
+}
+// 켜면 오늘 밤 9시까지(이미 지났으면 2시간) 상담 가능으로 보인다. 관리자 화면과 업무 앱에서 함께 쓴다
+export async function setLive(on) {
+  const f = await rt('owner'), end = new Date(); end.setHours(21, 0, 0, 0);
+  const until = on ? new Date(Math.max(end.getTime(), Date.now() + 2 * 36e5)) : new Date();
+  await f.setDoc(f.doc(f.db, 'homepageSettings', 'live'), { on: !!on, until, at: f.serverTimestamp() });
+}
+// 자주 묻는 질문: 누르면 이 문장으로 채팅을 시작한다(상담문의 화면과 채팅 화면이 함께 쓴다)
+export const QUICK = {
+  soh: ['배터리 SOH', '배터리 상태(SOH)가 궁금합니다.'],
+  range: ['완충 주행거리', '완충 시 실제 주행거리가 궁금합니다.'],
+  hist: ['사고·수리 이력', '사고·수리 이력이 궁금합니다.'],
+  visit: ['실차 보러 가기', '실차를 직접 보고 싶습니다. 가능한 날짜를 알려 주세요.'],
+  fin: ['할부·리스', '할부·리스 조건이 궁금합니다.'],
+  sell: ['내 차 판매', '타던 차 판매 상담을 받고 싶습니다.']
+};
+// 전화 예약: 고객이 고른 시간대(첫 질문 문장에 넣어 대표에게 보낸다)
+export const CALLBACK = { am: '오전', pm: '오후', eve: '저녁' };

@@ -12,6 +12,7 @@ export default async function (box, { alive, q }) {
   let all = [], cur = q.get('id') || '', f = 'open', msgs = [], unMsgs = null;
   const brand = '[PARTNERS]', link = new URL('../chat/', location.href).href;
   set(box, html`${head('대표와 상담하기', '고객이 홈페이지에서 보낸 질문에 실시간으로 답합니다. 대표 계정만 볼 수 있습니다.')}
+    <label class="cs__live" id="cslive"><input type="checkbox" role="switch"><span><b>지금 상담 가능</b><small>켜면 고객 상담문의 화면에 ‘대표 지금 상담 가능’이 보입니다. 밤 9시에 자동으로 꺼집니다.</small></span></label>
     <div class="cs"><aside class="cs__list"><div class="seg" role="group" aria-label="상담 구분" id="csf"><button type="button" data-f="open" aria-pressed="true">진행 중</button><button type="button" data-f="new">답변 대기</button><button type="button" data-f="closed">종료</button></div><ul id="csl"></ul></aside>
     <section class="cs__room" id="csr"></section></div>`);
   const F = { open: x => x.status !== 'closed', new: x => x.status !== 'closed' && x.ownerNew, closed: x => x.status === 'closed' };
@@ -75,6 +76,10 @@ export default async function (box, { alive, q }) {
     all = list; if (!first && fresh.length) toast(`${fresh[0].name}님의 새 상담 글이 도착했습니다`, 'good');
     first = false; drawList(); drawRoom();
   });
+  // 지금 상담 가능: 고객 화면의 첫 버튼과 문구가 이 스위치를 따른다
+  const sw = $('#cslive input', box);
+  const unLive = await C.watchLive(x => { sw.checked = C.liveOn(x); }, 'owner');
+  sw.onchange = async () => { sw.disabled = true; try { await C.setLive(sw.checked); toast(sw.checked ? '고객 화면에 상담 가능으로 표시합니다' : '상담 가능 표시를 껐습니다', 'good'); } catch (e) { sw.checked = !sw.checked; toast(api.errText(e), 'bad'); } sw.disabled = false; };
   // 화면을 떠나면 실시간 연결을 끊는다
-  addEventListener('hashchange', function off() { if (!alive()) { unAll?.(); unMsgs?.(); removeEventListener('hashchange', off); } });
+  addEventListener('hashchange', function off() { if (!alive()) { unAll?.(); unMsgs?.(); unLive?.(); removeEventListener('hashchange', off); } });
 }
