@@ -76,7 +76,7 @@ await go(C, '/car/?id=testcar00000'); ck('상세 관심 버튼', !!(await C.$('#
 ck('비공개 정보 미노출', !/비밀메모|12가3456.*메모/.test(await C.content()));
 
 console.log('\n[접수 꺼짐 상태]');
-await go(C, '/sell/'); ck('접수 꺼짐: 전화·카카오만 안내', !(await C.$('form.lead')) && !!(await C.$('.formoff a[href^="tel:"]'))); await go(C, '/contact/'); ck('상담: 전화·카카오 연결', !!(await C.$('.direct a[href^="https://pf.kakao"]')) && !!(await C.$('.direct a[href^="tel:"]'))); await shot(C, 'm4-contact-off');
+await go(C, '/sell/'); ck('접수 꺼짐: 전화·카카오만 안내', !(await C.$('form.lead')) && !!(await C.$('.formoff a[href^="tel:"]'))); await go(C, '/contact/'); ck('상담: 전화·카카오 연결', !!(await C.$('#cxc a[href^="https://pf.kakao"]')) && !!(await C.$('#cxc a[href^="tel:"]'))); await shot(C, 'm4-contact-off');
 ck('통계 꺼짐: 기록 없음', (await rows('events')).length === 0);
 
 console.log('\n[관리용: 로그인과 메뉴]');
