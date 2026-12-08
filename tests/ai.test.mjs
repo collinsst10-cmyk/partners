@@ -134,4 +134,21 @@ await t('서류 값 → 저장 형식(모델·주행거리·날짜·번호판·�
   for (const [f, v] of [['model', 'Modelo'], ['year', '1999'], ['plate', '홍길동'], ['soh', '150'], ['accident', '확인 필요'], ['x', '1']]) assert.equal(toField(f, v), null);
 });
 
+console.log('[수요 분석 집계]');
+const { findStats } = await import('../admin/js/demandcalc.js');
+await t('요청 건수와 고객 수 구분, 희망 조건과 재고 비교, 추천 전환', async () => {
+  const f = (sid, vid, c, n) => ({ t: 'find', sid, vid, c, n });
+  const ev = [{ t: 'visit', sid: 's1' }, { t: 'visit', sid: 's2' }, { t: 'visit', sid: 's3' }, { t: 'rs', sid: 's1' }, { t: 'rs', sid: 's2' },
+    f('s1', 'v1', { model: 'Model Y', budget: '4500', timing: 'now' }, 0), f('s1', 'v1', { model: 'Model Y', budget: '4500', timing: 'now' }, 0), f('s2', 'v2', { model: 'Model 3', budget: '4500', purpose: 'commute' }, 2), f('s2', 'v2', { model: 'nope', budget: 'x' }, 1),
+    { t: 'tel', sid: 's1' }, { t: 'kakao', sid: 's3' }];
+  const cars = [{ model: 'Model 3', price: 3300, published: true, status: 'available' }, { model: 'Model 3', price: 3900, published: true, status: 'available' }, { model: 'Model Y', price: 4200, published: true, status: 'sold' }, { model: 'Model Y', price: 4000, published: false, status: 'available' }, { model: 'Model Y', price: 4100, published: true, status: 'available', isTest: true }];
+  const r = findStats(ev, [{ sid: 's2', type: 'buy', status: 'contract' }, { type: 'want' }], cars);
+  assert.equal(r.req, 4); assert.equal(r.ppl, 2); assert.equal(r.none, 2);
+  assert.deepEqual(r.by.model.map(x => [x.v, x.req, x.ppl]), [['Model Y', 2, 1], ['Model 3', 1, 1]]);
+  const y = r.gaps.find(g => g.label.startsWith('Model Y')), m3 = r.gaps.find(g => g.label.startsWith('Model 3'));
+  assert.deepEqual([y.ppl, y.req, y.none, y.hot, y.stock, y.buy], [1, 2, 1, 1, 0, true]); assert.deepEqual([m3.stock, m3.buy], [2, false]); assert.equal(r.gaps.length, 2);
+  assert.deepEqual(r.funnel, { visit: 3, start: 2, done: 2, talk: 2, deal: 1 }); assert.equal(r.intent, 2);
+});
+await t('AI 수요 분석: 관리자만, 집계 숫자만 전달(이름·연락처 칸 없음)', async () => { const m = await make(); await code(m.run('run', { task: 'demand', data: {} }, CUST()), 'denied'); await m.run('run', { task: 'demand', data: { total: { req: 3, ppl: 2 }, gaps: [{ label: 'Model Y · 4,500만원 이하', req: 2, ppl: 1, stock: 0, name: '홍길동', phone: '010-1111-2222' }] } }); const sent = m.calls[0].b.input[0].content[0].text; assert.ok(sent.includes('Model Y') && !sent.includes('홍길동') && !sent.includes('010')); });
+
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);

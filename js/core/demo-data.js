@@ -140,6 +140,7 @@ function biz(D) {
     if (n % 5 === 0) E('wish', n, d, { page: 'car', v }); if (n % 6 === 0) E('kakao', n, d, { page: 'car', v }); if (n % 9 === 0) E('tel', n, d, { page: 'car', v });
     if (n % 8 === 0) E('compare', n, d, { page: 'compare', n: 2 }); if (n % 10 === 0) E('share', n, d, { page: 'car', v }); if (n % 7 === 0) E('video', n, d, { page: 'home', v: 'demo0000001' });
     if (n % 6 === 1) E('search', n, d, { page: 'buy', n: 2, q: { model: CARS[c][0], price: '0-5000' } }); if (n % 20 === 0) E('empty', n, d, { page: 'buy', n: 0, q: { model: 'Model X', price: '0-5000' } });
+    if (n % 4 === 2) { const M = ['Model Y', 'Model 3', 'Model Y', 'Model X', 'any'][n % 5], B = ['4500', '6000', '3500', '9000'][n % 4 === 2 ? (n >> 2) % 4 : 0]; E('rs', n, d, { page: 'find' }); if (n % 8 !== 6) E('find', n, d, { page: 'find', vid: `demovid${n % 13}`, n: M === 'Model X' ? 0 : 1 + n % 3, c: { model: M, budget: B, purpose: ['commute', 'family', 'trip'][n % 3], timing: ['now', 'soon', 'later'][n % 3], prio: ['price', 'km', 'year'][n % 3] } }); }
   }
   for (let n = 1; n <= 8; n++) E('lead', n, n / 2, { page: 'buy' });
   D['users/demo'] = { role: 'admin', active: true, name: by };

@@ -96,3 +96,12 @@ TASKS.docs = {
     return { items, conflicts, missing };
   },
 };
+
+// 관리자 수요 전략 분석(P2-B). 관리자가 버튼을 누를 때만 호출. 집계 숫자만 보내고 개인 단위 기록은 보내지 않는다
+const row = r => ({ label: str(r?.label, 40), req: +r?.req || 0, ppl: +r?.ppl || 0, ...(r?.stock != null ? { stock: +r.stock || 0, none: +r.none || 0, hot: +r.hot || 0 } : {}) });
+TASKS.demand = {
+  budget: 'admin', maxIn: 3500, maxOut: 900, cacheSec: 0,
+  build: d => ({ instructions: `중고 테슬라 판매점 관리자에게 최근 90일 찾기(추천) 집계로 매입·재고·마케팅 제안을 5개 이내 항목으로 쓴다. 각 항목은 근거가 된 숫자를 함께 적는다. req는 요청 건수, ppl은 실제 고객 수이며 판단은 ppl 기준으로 한다. 표본이 적으면(고객 10명 미만) 그 한계를 먼저 밝힌다. 자료에 없는 시장 시세·경쟁사 정보는 쓰지 않는다. ${GUARD}`,
+    data: { total: { req: +d?.total?.req || 0, ppl: +d?.total?.ppl || 0, none: +d?.total?.none || 0, intent: +d?.total?.intent || 0 }, funnel: Object.fromEntries(['visit', 'start', 'done', 'talk', 'deal'].map(k => [k, +d?.funnel?.[k] || 0])),
+      by: Object.fromEntries(['model', 'budget', 'purpose', 'timing', 'prio'].map(k => [k, (Array.isArray(d?.by?.[k]) ? d.by[k] : []).slice(0, 6).map(row)])), gaps: (Array.isArray(d?.gaps) ? d.gaps : []).slice(0, 10).map(row) } }),
+};
