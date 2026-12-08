@@ -31,9 +31,17 @@ export async function track(t, d = {}) {
   try {
     const f = await fs(), e = { t, sid, vid: visitor(), at: f.serverTimestamp(), dev: matchMedia('(max-width:860px)').matches ? 'm' : 'pc' };
     for (const k of ['page', 'v', 'q', 'n']) if (d[k] != null && d[k] !== '') e[k] = d[k];
+    const c = cond(d.c); if (c) e.c = c;
     if (Object.keys(src).length) e.src = src;
     await f.addDoc(f.collection(f.db, 'events'), e);
   } catch {}
+}
+// 추천 조건: 정해진 선택지 값만 남긴다(자유 입력·연락처·위치는 받지 않는다)
+export const COND = ['budget', 'people', 'purpose', 'distance', 'charge', 'taste', 'model', 'timing', 'prio'];
+function cond(c) {
+  if (!c || typeof c !== 'object') return null; const o = {};
+  for (const k of COND) if (typeof c[k] === 'string' && /^[\w .-]{1,20}$/.test(c[k])) o[k] = c[k];
+  return Object.keys(o).length ? o : null;
 }
 // 같은 세션에서 한 번만 세는 기록
 export function trackOnce(t, key, d) { const k = `ev:${t}:${key}`; if (!on || ss.get(k)) return; ss.set(k, 1); track(t, d); }
@@ -48,6 +56,13 @@ export function trackView(id, page = 'car') {
 }
 // 관심 등록과 해제. 현재 인원은 관리자 화면에서 기기별 마지막 상태로 계산한다
 export const trackWish = (id, added, page) => track(added ? 'wish' : 'unwish', { page, v: id });
+
+// 차량 추천: 시작은 세션당 한 번, 완료는 같은 조건이면 세션당 한 번(다시 고르기·새로고침 중복 제외)
+// n=추천 차량 수(0이면 재고 미충족), c=선택한 조건
+export const recStart = page => trackOnce('rs', 's', { page });
+export function recDone(c, n, page) { const k = JSON.stringify(cond(c) || {}); trackOnce('find', k, { page, n, c }); }
+// 추천 결과에서 상담·희망 매물로 넘어간 기록(같은 세션·같은 종류는 한 번)
+export const recNext = (kind, page) => trackOnce('rnext', kind, { page, v: kind });
 
 // 관리자와 미리보기 화면은 집계하지 않는다
 export function startTracking(home, page, vehicleId) {

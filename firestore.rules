@@ -188,15 +188,22 @@ service cloud.firestore {
       allow create: if siteOn('analytics') && eventOk(request.resource.data);
     }
     function eventOk(d) {
-      return d.keys().hasOnly(['t', 'sid', 'vid', 'at', 'page', 'v', 'q', 'n', 'src', 'dev'])
+      return d.keys().hasOnly(['t', 'sid', 'vid', 'at', 'page', 'v', 'q', 'n', 'c', 'src', 'dev'])
         && (!('vid' in d) || (d.vid is string && d.vid.size() <= 20))
         && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'unwish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar',
-          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat']
+          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat', 'rs', 'rnext']
         && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
         && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
         && (!('src' in d) || srcOk(d.src))
         && (!('q' in d) || (d.q is map && d.q.keys().hasOnly(['model', 'trim', 'price', 'year', 'km'])
-          && str(d.q, 'model', 40) && str(d.q, 'trim', 40) && str(d.q, 'price', 20) && str(d.q, 'year', 20) && str(d.q, 'km', 20)));
+          && str(d.q, 'model', 40) && str(d.q, 'trim', 40) && str(d.q, 'price', 20) && str(d.q, 'year', 20) && str(d.q, 'km', 20)))
+        && (!('c' in d) || condOk(d.c));
+    }
+    // 추천 조건: 선택지 값만(연락처·위치·자유 입력 없음)
+    function condOk(c) {
+      return c is map && c.keys().hasOnly(['budget', 'people', 'purpose', 'distance', 'charge', 'taste', 'model', 'timing', 'prio'])
+        && str(c, 'budget', 20) && str(c, 'people', 20) && str(c, 'purpose', 20) && str(c, 'distance', 20) && str(c, 'charge', 20)
+        && str(c, 'taste', 20) && str(c, 'model', 20) && str(c, 'timing', 20) && str(c, 'prio', 20);
     }
 
     /* ---------- 대표와 상담하기: 고객은 이 기기(익명 로그인)의 자기 대화만, 대표만 모든 대화와 답변 ---------- */

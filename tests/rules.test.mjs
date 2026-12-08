@@ -164,6 +164,8 @@ await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users/boss')
 }
 for (const ty of ['home', 'cta', 'model', 'consult', 'vcar', 'chat']) await t(`이용 기록: ${ty}`, ok(addDoc(collection(A, 'events'), EVT({ t: ty }))));
 await t('이용 기록', ok(addDoc(collection(A, 'events'), EVT({ q: { model: 'Model 3' }, n: 0, src: { source: 'youtube' }, v: 'x' }))));
+await t('이용 기록: 추천 시작·완료·전환', ok(Promise.all([EVT({ t: 'rs', page: 'find' }), EVT({ t: 'find', n: 0, c: { budget: '4500', purpose: 'family', model: 'Model Y', timing: '1m' } }), EVT({ t: 'rnext', v: 'want' })].map(e => addDoc(collection(A, 'events'), e)))));
+for (const [n2, c] of Object.entries({ '연락처': { phone: '01012345678' }, '위치': { gps: '35.1,128.1' }, '긴 값': { budget: 'x'.repeat(21) }, '목록 아님': 'x' })) await t(`추천 조건 거부: ${n2}`, no(addDoc(collection(A, 'events'), EVT({ t: 'find', c }))));
 await t('이용 기록: 관심 해제·기기 번호', ok(addDoc(collection(A, 'events'), EVT({ t: 'unwish', vid: 'abcdefgh12345678', v: 'x' }))));
 await t('이용 기록 거부: 긴 기기 번호', no(addDoc(collection(A, 'events'), EVT({ vid: 'x'.repeat(21) }))));
 await t('관심 배지 문서: 고객 읽기 가능', ok(getDoc(doc(A, 'homepageSettings/interest'))));
