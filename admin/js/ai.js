@@ -65,19 +65,21 @@ async function setV(box, { label }) {
       <p class="muted">이번 달 요청 ${U.length}회, 오류 ${U.filter(u => u.err).length}회. 한도를 넘으면 AI 없이 기존 기능으로 동작합니다.</p>`)}
     ${sec('연결과 단가', html`<form id="f" class="grid">
       <label class="sw f--w"><input type="checkbox" name="enabled" ${on(s.enabled)}><i></i><span>AI 사용</span></label>
-      <label class="f"><span>공급자</span><select name="provider">${opts({ openai: 'OpenAI', claude: 'Claude (실제 연결 미확인)' }, s.provider)}</select></label>
-      <label class="f"><span>모델 이름</span><input name="model" value="${s.model}" placeholder="공급자 문서의 모델 이름" autocomplete="off"></label>
+      <label class="f"><span>공급자</span><select name="provider">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label>
+      <label class="f"><span>기본 모델 (관리자 작업)</span><input name="model" value="${s.model}" placeholder="claude-sonnet-5-5" list="aimodels" autocomplete="off"></label>
+      <datalist id="aimodels">${Object.entries(AI.MODELS).map(([k, v]) => html`<option value="${k}">${v[2]}</option>`)}</datalist>
       <label class="f"><span>추론 강도 (선택)</span><select name="effort">${opts({ '': '보내지 않음', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' }, s.effort)}</select></label>
       <label class="f"><span>입력 단가</span><span class="unit"><input name="priceIn" inputmode="decimal" value="${s.priceIn ?? ''}"><i>USD / 100만 토큰</i></span></label>
       <label class="f"><span>출력 단가</span><span class="unit"><input name="priceOut" inputmode="decimal" value="${s.priceOut ?? ''}"><i>USD / 100만 토큰</i></span></label>
       <label class="f"><span>환율</span><span class="unit"><input name="usdKrw" inputmode="decimal" value="${s.usdKrw ?? ''}"><i>원 / USD</i></span></label>
-      <p class="muted f--w">단가와 환율은 공급자 가격표에서 확인한 값을 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p>
+      <p class="muted f--w">목록의 Claude 모델(Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, 100만 토큰당)은 공식 단가를 서버가 자동으로 쓰므로 단가 칸을 비워 둬도 됩니다. 환율은 꼭 넣어 주세요. 다른 모델은 단가와 환율을 공급자 가격표에서 확인한 값으로 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p>
       <h3 class="f--w">관리자 예산</h3>
       <label class="f"><span>하루 요청</span><span class="unit"><input name="aDay" inputmode="numeric" value="${s.admin.day}"><i>회</i></span></label>
       <label class="f"><span>월 비용</span><span class="unit"><input name="aMonth" inputmode="numeric" value="${s.admin.monthWon}"><i>원</i></span></label>
       <label class="f"><span>관리자 1명 하루</span><span class="unit"><input name="aUser" inputmode="numeric" value="${s.admin.userDay}"><i>회</i></span></label>
       <h3 class="f--w">고객 예산 (로그인 없는 고객)</h3>
       <label class="sw f--w"><input type="checkbox" name="cOn" ${on(s.customer.enabled)}><i></i><span>고객 화면 AI 사용</span></label>
+      <label class="f"><span>고객용 모델 (비우면 기본 모델)</span><input name="cModel" value="${s.customer.model || ''}" placeholder="claude-haiku-5-5" list="aimodels" autocomplete="off"></label>
       <label class="f"><span>하루 전체 요청</span><span class="unit"><input name="cDay" inputmode="numeric" value="${s.customer.day}"><i>회</i></span></label>
       <label class="f"><span>월 비용</span><span class="unit"><input name="cMonth" inputmode="numeric" value="${s.customer.monthWon}"><i>원</i></span></label>
       <label class="f"><span>방문 1회 하루</span><span class="unit"><input name="cSes" inputmode="numeric" value="${s.customer.sessionDay}"><i>회</i></span></label>
@@ -85,16 +87,16 @@ async function setV(box, { label }) {
       <div class="f--w"><button class="btn btn--main">저장</button></div></form>
       <p class="muted">예산 금액은 사업주가 정한 값으로 바꿔 주세요. 지금 값은 임시값입니다.</p>`)}
     ${sec('API 키', html`${st ? table(['공급자', '키'], keyRow) : html`<p class="muted">서버 함수에 연결된 뒤 확인할 수 있습니다.</p>`}
-      <form id="k" class="grid" autocomplete="off"><label class="f"><span>공급자</span><select name="p">${opts({ openai: 'OpenAI', claude: 'Claude' }, s.provider)}</select></label><label class="f f--w"><span>새 API 키</span><input name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="등록하면 서버 비밀 저장소로만 보냅니다"></label>
+      <form id="k" class="grid" autocomplete="off"><label class="f"><span>공급자</span><select name="p">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label><label class="f f--w"><span>새 API 키</span><input name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="등록하면 서버 비밀 저장소로만 보냅니다"></label>
       <div class="ph__btns f--w"><button class="btn btn--main">키 등록·교체</button><button class="btn" type="button" id="kd">키 삭제</button><button class="btn" type="button" id="kt">연결 확인</button></div></form>
       <p class="muted">키를 바꾸면 이전 키는 서버에서 폐기됩니다. 키를 대화, 메일, 문서에 남기지 마세요. 연결 확인은 아주 짧은 요청 1회를 관리자 예산에서 씁니다.</p>`)}`);
   $('#f', box).onsubmit = async e => {
     e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value),
-      admin: { day: nv(f.aDay.value) ?? 0, monthWon: nv(f.aMonth.value) ?? 0, userDay: nv(f.aUser.value) ?? 0 }, customer: { enabled: f.cOn.checked, day: nv(f.cDay.value) ?? 0, monthWon: nv(f.cMonth.value) ?? 0, sessionDay: nv(f.cSes.value) ?? 0, appCheck: f.cApp.checked } };
+      admin: { day: nv(f.aDay.value) ?? 0, monthWon: nv(f.aMonth.value) ?? 0, userDay: nv(f.aUser.value) ?? 0 }, customer: { enabled: f.cOn.checked, model: f.cModel.value.trim(), day: nv(f.cDay.value) ?? 0, monthWon: nv(f.cMonth.value) ?? 0, sessionDay: nv(f.cSes.value) ?? 0, appCheck: f.cApp.checked } };
     const nums = [x.priceIn, x.priceOut, x.usdKrw, ...Object.values(x.admin), x.customer.day, x.customer.monthWon, x.customer.sessionDay];
     if (nums.some(v => v != null && !(Number.isFinite(v) && v >= 0))) return toast('숫자를 확인해 주세요', 'bad');
-    if (/sk-|key|token/i.test(x.model)) return toast('모델 이름 칸에 키를 넣지 마세요', 'bad');
-    if (x.enabled && !AI.ready(x)) return toast('AI를 켜려면 모델 이름, 단가, 환율을 모두 입력해 주세요', 'bad');
+    if (/sk-|key|token/i.test(x.model + x.customer.model)) return toast('모델 이름 칸에 키를 넣지 마세요', 'bad');
+    if (x.enabled && !AI.ready(x)) return toast('AI를 켜려면 모델 이름과 환율을 입력해 주세요(목록에 없는 모델은 단가도)', 'bad');
     if (x.enabled && !s.enabled && !await confirmBox('AI 사용 시작', '요청마다 비용이 생깁니다. 예산 한도를 확인했나요?', '시작')) return;
     if (x.customer.enabled && !s.customer.enabled && !await confirmBox('고객 화면 AI 사용', '로그인하지 않은 고객도 정해진 횟수 안에서 AI 설명을 받습니다. 고객 예산을 확인했나요?', '켜기')) return;
     if (await act(() => S.write(['appSettings', 'ai'], x), '저장했습니다')) dispatchEvent(new HashChangeEvent('hashchange'));

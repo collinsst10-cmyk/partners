@@ -2,12 +2,16 @@
 // 요청 전에 최대 비용을 예약(held)하고, 응답을 받으면 실제 비용으로 정산한다. 정산되지 않은 예약은 HOLD_MS 뒤 최대 비용으로 확정한다(보수적)
 import { AiError } from './errors.js';
 
-export const HOLD_MS = 5 * 60e3, IMG_TOK = 2000, BASE_TOK = 400;
+export const HOLD_MS = 5 * 60e3, IMG_TOK = 3000, BASE_TOK = 400;
+// Claude 공식 단가(USD/100만 토큰, Anthropic 문서 2026-11 기준, Haiku는 10만 토큰 이하 요청 단가). 표에 있는 모델은 이 값을 쓰고, 없으면 관리자가 넣은 단가를 쓴다
+// admin/js/ai-service.js의 MODELS와 같게 유지한다
+export const PRICES = Object.freeze({ 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-5-5': [2, 10], 'claude-opus-5-5': [4, 20] });
+export const forModel = (s, model) => Object.hasOwn(PRICES, model) ? { ...s, model, priceIn: PRICES[model][0], priceOut: PRICES[model][1] } : { ...s, model };
 // 금액은 사업주 확정 전 임시값. 관리자 'AI 설정'에서 바꾼다. 단가·환율은 확인한 값을 직접 넣어야 하며 없으면 호출하지 않는다
 export const DEFAULTS = Object.freeze({
-  enabled: false, provider: 'openai', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null,
+  enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null,
   admin: { day: 30, monthWon: 10000, userDay: 30 },
-  customer: { enabled: false, day: 100, monthWon: 10000, sessionDay: 3, appCheck: false },
+  customer: { enabled: false, model: '', day: 100, monthWon: 10000, sessionDay: 3, appCheck: false },
 });
 const n = (v, d, max) => Number.isFinite(+v) && v !== null && v !== '' && +v >= 0 ? Math.min(+v, max) : d;
 const p = v => Number.isFinite(+v) && v !== null && v !== '' && +v > 0 ? +v : null;
@@ -20,7 +24,7 @@ export function normalize(raw = {}) {
     model: typeof r.model === 'string' ? r.model.trim().slice(0, 80) : '', effort: ['minimal', 'low', 'medium', 'high'].includes(r.effort) ? r.effort : '',
     priceIn: p(r.priceIn), priceOut: p(r.priceOut), usdKrw: p(r.usdKrw),
     admin: { day: n(a.day, 30, 10000), monthWon: n(a.monthWon, 10000, 1e7), userDay: n(a.userDay, 30, 10000) },
-    customer: { enabled: c.enabled === true, day: n(c.day, 100, 100000), monthWon: n(c.monthWon, 10000, 1e7), sessionDay: n(c.sessionDay, 3, 50), appCheck: c.appCheck === true },
+    customer: { enabled: c.enabled === true, model: typeof c.model === 'string' ? c.model.trim().slice(0, 80) : '', day: n(c.day, 100, 100000), monthWon: n(c.monthWon, 10000, 1e7), sessionDay: n(c.sessionDay, 3, 50), appCheck: c.appCheck === true },
   };
 }
 export const priced = s => !!(s.priceIn && s.priceOut && s.usdKrw);

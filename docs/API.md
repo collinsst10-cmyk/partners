@@ -46,7 +46,7 @@
 | `functions/lib/ai/service.js` | 작업 확인 → 설정·권한 → 같은 자료 결과 재사용 → 최대 비용 예약 → 호출 → 실제 비용 정산·기록 |
 | `functions/lib/ai/tasks.js` | 허용 작업(`ping` `copy` `talk`)과 지시문·자료 길이·출력 상한. 브라우저는 작업 이름과 자료만 보낸다 |
 | `functions/lib/ai/budget.js` | 설정 정리, 예산(`admin`·`customer`) 한국 날짜 기준 하루 횟수·사람(세션)당 횟수·월 비용, 예약·정산 |
-| `functions/lib/ai/providers.js` | OpenAI(Responses API, `store:false`), Claude(구조만, 실제 연결 미확인) |
+| `functions/lib/ai/providers.js` | OpenAI(Responses API, `store:false`), Claude(Messages API 2026-10-21, 기본 공급자, 모의 서버로 검증·실제 키 확인 전) |
 | `admin/js/ai-service.js` `ai.js` | 호출, AI 설정 화면. 실패하면 문구 틀 그대로 |
 - 키: Secret Manager `ai-{공급자}-key`, 전용 계정 `ai-fn`. 관리자 화면에서 등록하면 서버로만 간다. 이전 버전은 폐기.
 - 설정 `appSettings/ai`(관리자): 사용, 공급자, 모델, 추론 강도(선택), 단가(USD/100만 토큰), 환율, 관리자·고객 예산, App Check 필수. 단가·환율이 없으면 호출하지 않는다.

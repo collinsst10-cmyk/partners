@@ -20,7 +20,7 @@ const body = (text = '초안입니다', i = 100, o = 50) => ({ output_text: text
 const res = (s, b = {}) => new Response(JSON.stringify(b), { status: s });
 async function make({ settings = SET, handler, key = true, delay = 0, store: shared, cars } = {}) {
   let T = Date.UTC(2026, 11, 8, 3); const calls = [], store = shared || memoryAiStore(structuredClone(settings), cars), secrets = memorySecrets();
-  if (key) await secrets.set('openai', KEY);
+  if (key) await secrets.set(settings.provider || 'openai', KEY);
   const fetch = async (u, o) => {
     calls.push({ u: String(u), h: o.headers, b: JSON.parse(o.body) }); if (delay) await new Promise(r => setTimeout(r, delay));
     const r = handler?.(calls.length, JSON.parse(o.body)); if (r instanceof Error) throw r; return r || res(200, body());
@@ -99,7 +99,24 @@ await t('자료 안의 지시문은 data로만 전달(지시문 칸에 섞이지
 await t('빈 응답은 오류지만 비용은 정산·기록', async () => { const m = await make({ handler: () => res(200, body('', 100, 50)) }); await code(m.run('run', copy()), 'format'); assert.equal((await m.q('admin')).monthWon, 0.42); assert.equal(m.store.logs[0].err, 'empty'); });
 await t('JSON 작업은 형식 확인, 틀리면 오류', async () => { const ok = await make({ handler: () => res(200, body('{"ok":true}')) }); assert.deepEqual((await ok.run('run', { task: 'pick', data: {} })).text, { ok: true }); assert.equal(ok.calls[0].b.text.format.type, 'json_schema'); const no = await make({ handler: () => res(200, body('{"ok":false}')) }); await code(no.run('run', { task: 'pick', data: {} }), 'format'); const nj = await make({ handler: () => res(200, body('not json')) }); await code(nj.run('run', { task: 'pick', data: {} }), 'format'); });
 await t('응답 output 배열에서도 글을 읽음', async () => { assert.equal(openai.parse({ output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'A' }, { type: 'output_text', text: 'B' }] }], usage: { input_tokens: 3, output_tokens: 2 } }).text, 'AB'); });
-await t('Claude 어댑터: 요청 형식과 응답 읽기', async () => { const r = claude.request({ key: KEY, model: 'm', instructions: 'i', text: 't', images: ['data:image/png;base64,AAAA'], maxOut: 10 }); assert.equal(r.path, '/v1/messages'); assert.equal(r.headers['x-api-key'], KEY); assert.equal(r.body.system, 'i'); assert.equal(r.body.messages[0].content[0].type, 'image'); assert.deepEqual(claude.parse({ content: [{ type: 'text', text: 'hi' }], usage: { input_tokens: 1, output_tokens: 2 } }), { text: 'hi', inTok: 1, outTok: 2, cut: false }); assert.throws(() => openai.request({ text: 't', images: ['http://x/a.png'] })); });
+await t('Claude 어댑터: 요청 형식과 응답 읽기', async () => {
+  const r = claude.request({ key: KEY, model: 'claude-haiku-5-5', instructions: 'i', text: 't', images: ['data:image/png;base64,AAAA'], maxOut: 10, json: { name: 'x', schema: { type: 'object' } }, effort: 'low' });
+  assert.equal(r.path, '/v1/messages'); assert.equal(r.headers['x-api-key'], KEY); assert.equal(r.headers['anthropic-version'], '2026-10-21'); assert.equal(r.body.system, 'i'); assert.equal(r.body.messages[0].content[0].type, 'image'); assert.equal(r.body.messages[0].content[1].text, 't');
+  assert.deepEqual(r.body.output_config, { effort: 'low', format: { type: 'json_schema', schema: { type: 'object' } } }); assert.deepEqual(r.body.thinking, { type: 'disabled' });
+  assert.deepEqual(claude.request({ key: KEY, model: 'claude-sonnet-5-5', instructions: 'i', text: 't', maxOut: 10 }).body.thinking, { type: 'between_tools' }); assert.equal(claude.request({ key: KEY, model: 'claude-opus-5-5', instructions: 'i', text: 't', maxOut: 10 }).body.thinking, undefined);
+  assert.equal(claude.pad('claude-haiku-5-5'), 0); assert.equal(claude.pad('claude-opus-5-5'), 4000);
+  assert.deepEqual(claude.parse({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'hi' }], usage: { input_tokens: 1, cache_read_input_tokens: 2, output_tokens: 2 }, stop_reason: 'end_turn' }), { text: 'hi', inTok: 3, outTok: 2, cut: false, refusal: false });
+  assert.throws(() => openai.request({ text: 't', images: ['http://x/a.png'] }));
+});
+const CL = { ...SET, provider: 'claude', model: 'claude-sonnet-5-5', priceIn: null, priceOut: null, customer: { ...SET.customer, model: 'claude-haiku-5-5' } }, clBody = (text, i = 1000, o = 100, stop = 'end_turn') => res(200, { content: [{ type: 'text', text }], usage: { input_tokens: i, output_tokens: o }, stop_reason: stop });
+await t('Claude: 단가 표 모델은 단가 입력 없이 사용, 고객 작업은 고객용 모델(Haiku)·관리자는 기본 모델(Sonnet) 단가로 정산, 거절은 오류', async () => {
+  const m = await make({ settings: CL, cars: { a: { published: true, status: 'available', model: 'Model Y', price: 4200 } }, handler: (_, b) => b.output_config?.format ? clBody(JSON.stringify({ items: [{ id: 'a', text: '알맞습니다.' }] })) : clBody('초안') });
+  const a = await m.run('run', copy()); assert.equal(a.text, '초안'); assert.equal(m.calls[0].b.model, 'claude-sonnet-5-5'); assert.equal(m.calls[0].u, 'http://mock/v1/messages'); assert.equal(a.cost, B.costOf({ priceIn: 2, priceOut: 10, usdKrw: 1400 }, 1000, 100));
+  const c = await m.run('run', { task: 'recommend', data: { cond: { budget: '4500' }, ids: ['a'] } }, CUST()); assert.equal(m.calls[1].b.model, 'claude-haiku-5-5'); assert.deepEqual(c.text.items, [{ id: 'a', text: '알맞습니다.' }]);
+  assert.equal((await m.q('customer')).monthWon, B.costOf({ priceIn: 0.1, priceOut: 0.5, usdKrw: 1400 }, 1000, 100));
+  const r = await make({ settings: CL, handler: () => clBody('', 50, 0, 'refusal') }); await code(r.run('run', copy()), 'format'); assert.equal(r.store.logs[0].err, 'refusal');
+  const u = await make({ settings: { ...CL, model: 'claude-unknown' } }); await code(u.run('run', copy()), 'setup'); assert.equal(u.calls.length, 0);
+});
 await t('예전 설정(하루 30회·월 1만원)을 관리자 예산으로 읽음, 이상한 값은 기본값', async () => { const s = B.normalize({ dailyLimit: 7, monthlyWon: 500, priceIn: -1, model: 5 }); assert.equal(s.admin.day, 7); assert.equal(s.admin.monthWon, 500); assert.equal(s.priceIn, null); assert.equal(s.model, ''); assert.equal(s.customer.enabled, false); });
 
 console.log('[고객 추천 설명]');

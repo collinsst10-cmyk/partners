@@ -20,15 +20,25 @@ export const openai = {
   },
 };
 
-// Claude(Messages API). 구조만 맞춰 두었고 실제 키로는 아직 확인하지 않았다(verified: false)
+// Claude(Messages API, API 버전 2026-10-21). 키를 등록한 뒤 관리자 '연결 확인'으로 실제 응답을 확인한다
+// 짧은 작업이라 생각(thinking)을 끌 수 있는 모델은 끈다: Haiku 5.5는 disabled, Sonnet 5.5는 between_tools(도구가 없으면 생각 없음)
+// 끌 수 없는 모델(Opus 5.5 등)은 생각 토큰 여유(pad)를 더해 최대 비용을 예약한다
+const NO_THINK = { 'claude-haiku-5-5': { type: 'disabled' }, 'claude-sonnet-5-5': { type: 'between_tools' } };
 export const claude = {
   id: 'claude', name: 'Claude', base: 'https://api.anthropic.com', verified: false,
-  request({ key, model, instructions, text, images = [], maxOut, json }) {
-    const content = [...images.map(s => { const m = img(s); return { type: 'image', source: { type: 'base64', media_type: m.type, data: m.data } }; }), { type: 'text', text: json ? `${text}\n\n다음 JSON 스키마에 맞는 JSON만 출력한다:\n${JSON.stringify(json.schema)}` : text }];
-    return { path: '/v1/messages', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: { model, system: instructions, max_tokens: maxOut, messages: [{ role: 'user', content }] } };
+  pad: model => Object.hasOwn(NO_THINK, model) ? 0 : 4000,
+  request({ key, model, instructions, text, images = [], maxOut, json, effort }) {
+    const content = [...images.map(s => { const m = img(s); return { type: 'image', source: { type: 'base64', media_type: m.type, data: m.data } }; }), { type: 'text', text }];
+    const body = { model, system: instructions, max_tokens: maxOut, messages: [{ role: 'user', content }] }, oc = {};
+    if (['low', 'medium', 'high'].includes(effort)) oc.effort = effort;
+    if (json) oc.format = { type: 'json_schema', schema: json.schema };
+    if (Object.keys(oc).length) body.output_config = oc;
+    if (Object.hasOwn(NO_THINK, model)) body.thinking = NO_THINK[model];
+    return { path: '/v1/messages', headers: { 'x-api-key': key, 'anthropic-version': '2026-10-21', 'content-type': 'application/json' }, body };
   },
   parse(j) {
-    return { text: (j?.content || []).filter(c => c?.type === 'text').map(c => c.text).join(''), inTok: +j?.usage?.input_tokens || 0, outTok: +j?.usage?.output_tokens || 0, cut: j?.stop_reason === 'max_tokens' };
+    const u = j?.usage || {};
+    return { text: (j?.content || []).filter(c => c?.type === 'text').map(c => c.text).join(''), inTok: (+u.input_tokens || 0) + (+u.cache_creation_input_tokens || 0) + (+u.cache_read_input_tokens || 0), outTok: +u.output_tokens || 0, cut: j?.stop_reason === 'max_tokens', refusal: j?.stop_reason === 'refusal' };
   },
 };
 

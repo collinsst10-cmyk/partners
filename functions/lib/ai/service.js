@@ -31,26 +31,28 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     if (!s.enabled) throw new AiError('off', 'AI 서비스가 꺼져 있습니다.');
     if (t.budget === 'customer' && !s.customer.enabled) throw new AiError('off', 'AI 추천이 꺼져 있습니다.');
     if (t.budget === 'customer' && me?.role !== 'admin') { if (!/^c:[\w-]{6,24}$/.test(me?.who || '')) throw new AiError('bad-request', '세션 정보가 없습니다.'); if (s.customer.appCheck && !me.app) throw new AiError('denied', '확인되지 않은 요청입니다.'); }
-    const p = providerOf(s.provider); if (!p || !s.model || !B.priced(s)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
+    const model = t.budget === 'customer' && s.customer.model ? s.customer.model : s.model, sm = B.forModel(s, model); // 고객 작업은 고객용 모델(비우면 기본 모델)
+    const p = providerOf(s.provider); if (!p || !model || !B.priced(sm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
     const d = t.load ? await t.load(data, store) : data, b = t.build(d), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
     if (text.length > t.maxIn + 200) throw new AiError('bad-request', '보낼 자료가 너무 깁니다.');
-    const hash = createHash('sha256').update(JSON.stringify([task, s.provider, s.model, b.instructions, text, imgs])).digest('hex').slice(0, 40), who = me?.who || '';
+    const hash = createHash('sha256').update(JSON.stringify([task, s.provider, model, b.instructions, text, imgs])).digest('hex').slice(0, 40), who = me?.who || '';
     if (t.cacheSec) { const c = await store.cache(hash); if (c && now() - c.at < t.cacheSec * 1000) return { text: c.text, cached: true }; }
     const k = `${hash}|${who}`; if (running.has(k)) return running.get(k); // 같은 서버에서 겹친 같은 요청은 결과를 나눠 쓴다
     const job = (async () => {
       const key = await secrets.get(p.id); if (!key) throw new AiError('no-key', 'AI 키를 먼저 등록해 주세요.');
-      const est = B.estimate(s, text.length + b.instructions.length, imgs.length, t.maxOut), lim = B.limitsOf(s, t.budget), id = newId();
+      const pad = p.pad ? p.pad(model) : 0, est = B.estimate(sm, text.length + b.instructions.length, imgs.length, t.maxOut + pad), lim = B.limitsOf(s, t.budget), id = newId();
       await B.reserve(store, t.budget, lim, { id, who, hash, est }, now());
-      const req = p.request({ key, model: s.model, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut, json: t.json, effort: s.effort });
-      const base = { task, budget: t.budget, provider: p.id, model: s.model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer' };
+      const req = p.request({ key, model, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut + pad, json: t.json, effort: s.effort });
+      const base = { task, budget: t.budget, provider: p.id, model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer' };
       let j;
       try { try { j = await send(p, req); } catch (e) { if (!e.retry) throw e; j = await send(p, req); } }
       catch (e) {
         const cost = e.free ? 0 : est; // 응답을 받지 못하면 과금 여부를 알 수 없어 최대 비용으로 정산
         await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: 0, won: cost, err: e.code || 'error' }); throw e;
       }
-      const r = p.parse(j), cost = B.costOf(s, r.inTok, r.outTok);
-      await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: r.inTok + r.outTok, won: cost, err: r.text ? '' : 'empty', cut: r.cut });
+      const r = p.parse(j), cost = B.costOf(sm, r.inTok, r.outTok);
+      await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: r.inTok + r.outTok, won: cost, err: r.refusal ? 'refusal' : r.text ? '' : 'empty', cut: r.cut });
+      if (r.refusal) throw new AiError('format', 'AI가 이 요청을 처리하지 않았습니다. 내용을 확인해 주세요.');
       if (!r.text) throw new AiError('format', 'AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
       let out = r.text.slice(0, OUT_MAX);
       if (t.json) { try { out = t.check(JSON.parse(out), d); } catch (e) { throw e instanceof AiError ? e : new AiError('format', 'AI 응답 형식이 맞지 않습니다.'); } }
@@ -65,7 +67,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     async status(_, me) {
       admin(me); const s = await conf(), [qa, qc] = await Promise.all([store.quota('admin'), store.quota('customer')]);
       const providers = await Promise.all(Object.values(PROVIDERS).map(async p => ({ id: p.id, name: p.name, verified: p.verified, hasKey: await secrets.has(p.id) })));
-      return { test, settings: s, priced: B.priced(s), providers, admin: B.view(qa, B.limitsOf(s, 'admin'), now()), customer: B.view(qc, B.limitsOf(s, 'customer'), now()) };
+      return { test, settings: s, priced: B.priced(B.forModel(s, s.model)), providers, admin: B.view(qa, B.limitsOf(s, 'admin'), now()), customer: B.view(qc, B.limitsOf(s, 'customer'), now()) };
     },
     async setKey({ provider, key }, me) {
       admin(me); const p = providerOf(provider), k = typeof key === 'string' ? key.trim() : '';
