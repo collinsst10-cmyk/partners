@@ -45,7 +45,7 @@ const aiService = createAiService({
   fetch: globalThis.fetch, test: emulator,
   baseUrl: emulator && process.env.AI_LIVE !== '1' ? process.env.AI_MOCK_URL || 'http://127.0.0.1:5598' : null,
 });
-export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 60, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-fn@' }) }, async req => {
+export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 60, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
   const { action, ...args } = req.data || {};
   let me = { role: 'customer', who: typeof args.sid === 'string' ? `c:${args.sid.slice(0, 24)}` : '', app: !!req.app };
   if (req.auth && !req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) {

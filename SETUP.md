@@ -119,13 +119,13 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 ### 1. 서버 계정과 키 보관함 (Cloud Shell에서 한 번)
 
     P=<프로젝트 ID>
-    gcloud iam service-accounts create ai-fn --display-name="AI 서버 함수" --project $P
-    gcloud projects add-iam-policy-binding $P --member="serviceAccount:ai-fn@$P.iam.gserviceaccount.com" --role="roles/datastore.user" --condition=None
+    gcloud iam service-accounts create ai-func --display-name="AI 서버 함수" --project $P
+    gcloud projects add-iam-policy-binding $P --member="serviceAccount:ai-func@$P.iam.gserviceaccount.com" --role="roles/datastore.user" --condition=None
     # 쓰는 공급자마다(기본 Claude). OpenAI도 쓰면 for 목록에 openai 추가
     for K in claude; do
       gcloud secrets create ai-$K-key --replication-policy=automatic --project $P
-      gcloud secrets add-iam-policy-binding ai-$K-key --project $P --member="serviceAccount:ai-fn@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
-      gcloud secrets add-iam-policy-binding ai-$K-key --project $P --member="serviceAccount:ai-fn@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager"
+      gcloud secrets add-iam-policy-binding ai-$K-key --project $P --member="serviceAccount:ai-func@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
+      gcloud secrets add-iam-policy-binding ai-$K-key --project $P --member="serviceAccount:ai-func@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager"
     done
 
 ### 2. 배포 (규칙 → 함수 → 사이트)
