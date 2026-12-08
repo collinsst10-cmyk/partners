@@ -16,6 +16,8 @@ export default async function (root, ctx) {
   const shell = body => set(root, html`<section class="pg pg--form pg--chat"><div class="chat__head">
       ${d?.photoUrl ? html`<img src="${d.photoUrl}" alt="" width="52" height="52">` : html`<span class="chat__ava" aria-hidden="true">${(d?.name || 'P').slice(0, 1)}</span>`}
       <div><h1>대표와 상담하기</h1><p>${boss}가 직접 답합니다${d?.hours ? ` · 상담 시간 ${d.hours}` : ''}</p></div></div>${body}${alt()}</section>`);
+  // ?q=자주 묻는 질문, ?cb=1 전화 예약(상담문의 화면에서 들어온다)
+  const quick = C.QUICK[q.get('q')]?.[1] || '', cb = q.get('cb') === '1';
   const off = msg => shell(html`<div class="formoff"><b>${msg}</b><span class="muted">아래 문자, 전화, 카카오톡으로 연락하시면 대표가 바로 답합니다.</span></div>`);
 
   if (!configured) return off('판매 준비 중입니다.');
@@ -29,25 +31,30 @@ export default async function (root, ctx) {
   // 문의 차량(?v=)이 있으면 함께 보낸다
   let vehicle = null; const vid = q.get('v') || '';
   if (/^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getVehicle(vid); if (x) vehicle = { id: vid, name: `${fullName(x.vehicle)} (${x.vehicle.stockNo})`.slice(0, 80) }; } catch (e) { console.error(e); }
-  const topic0 = ['buy', 'sell', 'other'].includes(q.get('topic')) ? q.get('topic') : vehicle ? 'buy' : '';
+  const topic0 = ['buy', 'sell', 'other'].includes(q.get('topic')) ? q.get('topic') : q.get('q') === 'sell' ? 'sell' : vehicle ? 'buy' : '';
   shell(html`<form class="chat__start" novalidate>
-    <p class="lead-p">궁금한 점을 남기면 ${boss}가 이 화면으로 답장합니다. 연락처를 남기면 답장 소식을 문자로도 받을 수 있습니다.</p>
+    <p class="lead-p">${cb ? `전화 받기 편한 시간과 연락처를 남겨 주시면 ${boss}가 직접 전화드립니다.` : `궁금한 점을 남기면 ${boss}가 이 화면으로 답장합니다. 연락처를 남기면 답장 소식을 문자로도 받을 수 있습니다.`}</p>
     ${vehicle ? html`<p class="lead__car">문의 차량 <b>${vehicle.name}</b></p>` : ''}
+    ${cb ? html`<div class="chips chips--type" role="group" aria-label="전화 받기 편한 시간">${Object.entries(C.CALLBACK).map(([k, l], i) => html`<button type="button" data-slot="${k}" aria-pressed="${!i}">${l}</button>`)}</div>` : ''}
     <div class="chips chips--type" role="group" aria-label="상담 주제">${Object.entries(C.TOPICS).map(([k, l]) => html`<button type="button" data-topic="${k}" aria-pressed="${k === topic0}">${l}</button>`)}</div>
     <div class="lead__grid"><label class="fld"><span>이름 <i>필수</i></span><input name="name" maxlength="40" autocomplete="name" required></label>
-    <label class="fld"><span>연락처 <i>선택</i></span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="010-0000-0000"><small>답장이 오면 문자로 알려 드릴 때만 씁니다</small></label>
-    <label class="fld fld--w"><span>첫 질문 <i>필수</i></span><textarea name="text" rows="4" maxlength="1000" required placeholder="예: 이 차량 배터리 상태와 사고 이력이 궁금합니다"></textarea></label></div>
+    <label class="fld"><span>연락처 <i>${cb ? '필수' : '선택'}</i></span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="010-0000-0000"><small>${cb ? '대표가 이 번호로 전화드립니다' : '답장이 오면 문자로 알려 드릴 때만 씁니다'}</small></label>
+    <label class="fld fld--w"><span>${cb ? '미리 전할 말' : '첫 질문'} <i>${cb ? '선택' : '필수'}</i></span><textarea name="text" rows="4" maxlength="900" placeholder="${cb ? '예: 배터리 상태와 할부 조건을 전화로 듣고 싶습니다' : '예: 이 차량 배터리 상태와 사고 이력이 궁금합니다'}">${quick}</textarea></label></div>
     <div class="consent"><label><input type="checkbox" name="consent" required><span>개인정보 수집·이용에 동의합니다 <i>필수</i></span></label>
       <dl><div><dt>수집 항목</dt><dd>이름, 연락처(선택), 상담 대화</dd></div><div><dt>이용 목적</dt><dd>${CONSENT.purpose}</dd></div><div><dt>보유 기간</dt><dd>${CONSENT.keep}</dd></div></dl><p>${CONSENT.deny}</p></div>
-    <p class="err" role="alert"></p><button class="btn btn--light chat__go">대표에게 보내기</button></form>`);
+    <p class="err" role="alert"></p><button class="btn btn--light chat__go">${cb ? '전화 예약하기' : '대표에게 보내기'}</button></form>`);
   const f = $('.chat__start', root), err = $('.err', f);
-  let topic = topic0;
-  f.addEventListener('click', e => { const b = e.target.closest('[data-topic]'); if (!b) return; topic = topic === b.dataset.topic ? '' : b.dataset.topic; f.querySelectorAll('[data-topic]').forEach(x => x.setAttribute('aria-pressed', x.dataset.topic === topic)); });
+  let topic = topic0, slot = 'am';
+  f.addEventListener('click', e => {
+    const t = e.target.closest('[data-slot]'); if (t) { slot = t.dataset.slot; f.querySelectorAll('[data-slot]').forEach(x => x.setAttribute('aria-pressed', x.dataset.slot === slot)); return; }
+    const b = e.target.closest('[data-topic]'); if (!b) return; topic = topic === b.dataset.topic ? '' : b.dataset.topic; f.querySelectorAll('[data-topic]').forEach(x => x.setAttribute('aria-pressed', x.dataset.topic === topic)); });
   f.onsubmit = async e => {
     e.preventDefault(); err.textContent = '';
-    const name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, ''), text = f.text.value.trim();
+    const name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, ''), memo = f.text.value.trim();
+    const text = cb ? `[전화 예약] ${C.CALLBACK[slot]}에 전화 부탁드립니다.${memo ? `\n${memo}` : ''}` : memo;
     const bad = (el, m) => { err.textContent = m; el.focus(); };
     if (!name) return bad(f.name, '이름을 입력해 주세요.');
+    if (cb && !phone) return bad(f.phone, '전화받을 연락처를 입력해 주세요.');
     if (phone && !/^0\d{8,11}$/.test(phone)) return bad(f.phone, '연락처를 확인해 주세요.');
     if (!text) return bad(f.text, '질문을 입력해 주세요.');
     if (!f.consent.checked) return bad(f.consent, '개인정보 수집·이용 동의가 필요합니다.');
@@ -56,7 +63,7 @@ export default async function (root, ctx) {
       const id = await C.start(me, { name, phone, topic, vehicleId: vehicle?.id, vehicleName: vehicle?.name, sid }, text);
       track('chat', { page: 'chat', v: vehicle?.id || '' });
       room(id);
-    } catch (x) { console.error(x); err.textContent = '보내지 못했습니다. 잠시 후 다시 시도하거나 문자·전화로 연락해 주세요.'; btn.disabled = false; btn.textContent = '대표에게 보내기'; }
+    } catch (x) { console.error(x); err.textContent = '보내지 못했습니다. 잠시 후 다시 시도하거나 문자·전화로 연락해 주세요.'; btn.disabled = false; btn.textContent = cb ? '전화 예약하기' : '대표에게 보내기'; }
   };
 
   // 대화방: 메시지와 대화 상태를 실시간으로 받는다
@@ -66,6 +73,7 @@ export default async function (root, ctx) {
       <form class="chat__box" id="box"><label class="sr" for="msg">메시지</label><textarea id="msg" rows="1" maxlength="1000" placeholder="메시지를 입력하세요" enterkeyhint="send"></textarea><button class="btn btn--light" type="submit">보내기</button></form></div>`);
     scrollTo(0, 0);
     const log = $('#log'), box = $('#box'), msg = $('#msg'), cst = $('#cst');
+    if (quick) msg.value = quick;
     let consult = null, list = [];
     const draw = () => {
       const near = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
