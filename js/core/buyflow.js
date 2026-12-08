@@ -34,7 +34,7 @@ async function sections(root, v) {
   const inCmp = () => compare.has(v.id);
   const tools = document.createElement('div'); tools.className = 'bftools';
   const ic = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);
-  const drawTools = () => set(tools, html`<button type="button" data-cmp aria-pressed="${inCmp()}" aria-label="${inCmp() ? '비교에 담김' : '비교 담기'}">${ic('M4 20V10M10 20V4M16 20v-8M22 20H2')}<span>${inCmp() ? '담김' : '비교'}</span></button><a href="${to('cost/?id=' + v.id)}" aria-label="총 구매 비용">${ic('M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2')}<span>총비용</span></a><button type="button" data-share aria-label="가족에게 공유">${ic('M12 3v12M7 8l5-5 5 5M5 13v8h14v-8')}<span>공유</span></button>`);
+  const drawTools = () => set(tools, html`<button type="button" data-cmp aria-pressed="${inCmp()}" aria-label="${inCmp() ? '비교에 담김' : '비교 담기'}">${ic('M4 20V10M10 20V4M16 20v-8M22 20H2')}<span>${inCmp() ? '담김' : '비교'}</span></button><a href="${to('cost/?id=' + v.id)}" aria-label="총 구매 비용">${ic('M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2')}<span>총비용</span></a><button type="button" data-share aria-label="가족에게 공유">${ic('M12 3v12M7 8l5-5 5 5M5 13v8h14v-8')}<span>공유</span></button><a href="${to('sell/?car=' + v.id)}" aria-label="내 차 대차">${ic('M7 7h12l-3-3M17 17H5l3 3')}<span>대차</span></a>`);
   drawTools(); ($('.sec--dealer', root) || box).append(tools);
   tools.addEventListener('click', e => {
     if (e.target.closest('[data-cmp]')) {
