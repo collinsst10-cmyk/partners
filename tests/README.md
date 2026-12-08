@@ -25,3 +25,5 @@ PHOTO STUDIO 보정 엔진은 `node tests/studio.test.mjs`(에뮬레이터 불�
 시장분석 서버 로직은 `node tests/market.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 화면은 에뮬레이터(auth, firestore, storage)를 켜고 `functions` 에서 `npm i` 한 뒤 `node tests/mock-encar.mjs`, `node tests/fn-host.mjs`, `node tests/serve.cjs` 를 띄우고 `node e2e-market.mjs` 로 확인합니다. 모의 업체의 값은 실제 시장 자료가 아닙니다.
 두 세션이 같은 에뮬레이터 포트를 쓰면 서로의 데이터를 지웁니다. 전용 포트를 쓰세요.
+
+AI 서버 로직은 `node tests/ai.test.mjs`(에뮬레이터 불필요, 모의 공급자). 서버 함수 권한·기록은 `functions` 에서 `npm ci` 한 뒤 에뮬레이터(firestore) 안에서 `FS_PORT=<포트> node tests/ai-server.test.mjs`(포트를 꼭 맞출 것, 모의 공급자 5598). 실제 AI 호출 없음.

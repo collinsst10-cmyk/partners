@@ -20,6 +20,7 @@
 | `docs/FEATURES.md` | 메뉴 구조, 구현된 기능 |
 | `docs/DATA.md` | 컬렉션, 접근 권한, 저장 정책 |
 | `docs/API.md` | Firebase, 시장분석 API, AI, 호출량·보안 |
+| `docs/AI.md` | AI 검토 결과, 통합 계획, 예산 분리, 권한·인수인계 정책 |
 | `docs/DECISIONS.md` | 주요 결정 이력 |
 | `docs/TASKS.md` | 진행·보류·예정·완료 작업 |
 | `SETUP.md` | 서버 설정·배포 명령 |

@@ -268,7 +268,8 @@ service cloud.firestore {
     match /customers/{id} { allow read, write: if isAdmin(); }
     match /auctionListings/{id} { allow read, write: if isAdmin(); }
     match /collectionLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
-    match /aiUsageLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
+    // AI 사용 기록은 서버 함수(ai)만 쓴다. 관리자는 읽기만
+    match /aiUsageLogs/{id} { allow read: if isAdmin(); allow create, update, delete: if false; }
     match /auditLogs/{id} {
       allow read: if isAdmin();
       allow create: if isAdmin() && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
@@ -283,6 +284,9 @@ service cloud.firestore {
     // 시장분석 API의 연결 상태와 호출량은 서버 함수만 읽고 쓴다
     match /marketApi/{id} { allow read, write: if false; }
     match /marketQuota/{id} { allow read, write: if false; }
+    // AI 예산·사용량과 같은 자료 결과는 서버 함수 전용
+    match /aiQuota/{id} { allow read, write: if false; }
+    match /aiCache/{id} { allow read, write: if false; }
     // 외부 업체에서 받은 매물 누적·날짜별 통계: 서버 함수만 읽고 쓴다(관리자도 서버 함수를 거쳐 본다)
     match /marketData/{rest=**} { allow read, write: if false; }
     match /marketDaily/{id} { allow read, write: if false; }

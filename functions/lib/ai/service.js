@@ -1,0 +1,79 @@
+// AI 서버 동작. 저장소·비밀 저장소·통신을 밖에서 받아 테스트할 수 있다
+// 순서: 작업 확인 → 설정·권한 확인 → 같은 자료 결과 재사용 → 최대 비용 예약 → 공급자 호출 → 실제 비용 정산·기록
+import { createHash, randomUUID } from 'node:crypto';
+import { AiError } from './errors.js';
+import { providerOf, PROVIDERS } from './providers.js';
+import { TASKS } from './tasks.js';
+import * as B from './budget.js';
+
+const KEY = /^[\x21-\x7e]{20,300}$/, OUT_MAX = 6000;
+
+export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl = null, test = false, timeout = 45000, tasks = TASKS, newId = randomUUID }) {
+  const running = new Map();
+  const admin = me => { if (me?.role !== 'admin') throw new AiError('denied', '관리자만 사용할 수 있습니다.'); };
+  const conf = async () => B.normalize(await store.settings());
+
+  async function send(p, req) {
+    let r;
+    try { r = await fetch((baseUrl || p.base) + req.path, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), redirect: 'error', signal: AbortSignal.timeout(timeout) }); }
+    catch (e) { throw /timeout|abort/i.test(e?.name) ? new AiError('timeout', 'AI 응답이 늦어 중단했습니다. 잠시 후 다시 시도해 주세요.') : new AiError('upstream', 'AI 서비스에 연결하지 못했습니다.'); }
+    if (r.status === 401 || r.status === 403) throw Object.assign(new AiError('bad-key', 'AI 키가 거부되었습니다. 관리자에게 키 확인을 요청해 주세요.'), { free: true });
+    if (r.status === 429) throw Object.assign(new AiError('rate-limited', 'AI 서비스 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.'), { free: true });
+    if (r.status >= 500) throw Object.assign(new AiError('upstream', `AI 서비스 오류(${r.status})입니다. 잠시 후 다시 시도해 주세요.`), { free: true, retry: true });
+    if (!r.ok) throw Object.assign(new AiError('upstream', `AI 요청이 거절되었습니다(${r.status}). 모델 이름과 설정을 확인해 주세요.`), { free: true });
+    try { return await r.json(); } catch { throw new AiError('format', 'AI 응답을 읽을 수 없습니다.'); }
+  }
+
+  async function run({ task, data, images }, me) {
+    const t = Object.hasOwn(tasks, task) ? tasks[task] : null; if (!t) throw new AiError('bad-request', '지원하지 않는 AI 작업입니다.');
+    if (t.budget === 'admin') admin(me);
+    const s = await conf();
+    if (!s.enabled) throw new AiError('off', 'AI 서비스가 꺼져 있습니다.');
+    if (t.budget === 'customer' && !s.customer.enabled) throw new AiError('off', 'AI 추천이 꺼져 있습니다.');
+    if (t.budget === 'customer' && me?.role !== 'admin') { if (!/^c:[\w-]{6,24}$/.test(me?.who || '')) throw new AiError('bad-request', '세션 정보가 없습니다.'); if (s.customer.appCheck && !me.app) throw new AiError('denied', '확인되지 않은 요청입니다.'); }
+    const p = providerOf(s.provider); if (!p || !s.model || !B.priced(s)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
+    const b = t.build(data), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
+    if (text.length > t.maxIn + 200) throw new AiError('bad-request', '보낼 자료가 너무 깁니다.');
+    const hash = createHash('sha256').update(JSON.stringify([task, s.provider, s.model, b.instructions, text, imgs])).digest('hex').slice(0, 40), who = me?.who || '';
+    if (t.cacheSec) { const c = await store.cache(hash); if (c && now() - c.at < t.cacheSec * 1000) return { text: c.text, cached: true }; }
+    const k = `${hash}|${who}`; if (running.has(k)) return running.get(k); // 같은 서버에서 겹친 같은 요청은 결과를 나눠 쓴다
+    const job = (async () => {
+      const key = await secrets.get(p.id); if (!key) throw new AiError('no-key', 'AI 키를 먼저 등록해 주세요.');
+      const est = B.estimate(s, text.length + b.instructions.length, imgs.length, t.maxOut), lim = B.limitsOf(s, t.budget), id = newId();
+      await B.reserve(store, t.budget, lim, { id, who, hash, est }, now());
+      const req = p.request({ key, model: s.model, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut, json: t.json, effort: s.effort });
+      const base = { task, budget: t.budget, provider: p.id, model: s.model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer' };
+      let j;
+      try { try { j = await send(p, req); } catch (e) { if (!e.retry) throw e; j = await send(p, req); } }
+      catch (e) {
+        const cost = e.free ? 0 : est; // 응답을 받지 못하면 과금 여부를 알 수 없어 최대 비용으로 정산
+        await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: 0, won: cost, err: e.code || 'error' }); throw e;
+      }
+      const r = p.parse(j), cost = B.costOf(s, r.inTok, r.outTok);
+      await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: r.inTok + r.outTok, won: cost, err: r.text ? '' : 'empty', cut: r.cut });
+      if (!r.text) throw new AiError('format', 'AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
+      let out = r.text.slice(0, OUT_MAX);
+      if (t.json) { try { out = t.check(JSON.parse(out), data); } catch (e) { throw e instanceof AiError ? e : new AiError('format', 'AI 응답 형식이 맞지 않습니다.'); } }
+      if (t.cacheSec) await store.saveCache(hash, { text: out, at: now(), task });
+      return { text: out, cached: false, ...(me?.role === 'admin' ? { cost, est } : {}) };
+    })().finally(() => running.delete(k));
+    running.set(k, job); return job;
+  }
+
+  const A = {
+    run,
+    async status(_, me) {
+      admin(me); const s = await conf(), [qa, qc] = await Promise.all([store.quota('admin'), store.quota('customer')]);
+      const providers = await Promise.all(Object.values(PROVIDERS).map(async p => ({ id: p.id, name: p.name, verified: p.verified, hasKey: await secrets.has(p.id) })));
+      return { test, settings: s, priced: B.priced(s), providers, admin: B.view(qa, B.limitsOf(s, 'admin'), now()), customer: B.view(qc, B.limitsOf(s, 'customer'), now()) };
+    },
+    async setKey({ provider, key }, me) {
+      admin(me); const p = providerOf(provider), k = typeof key === 'string' ? key.trim() : '';
+      if (!p) throw new AiError('bad-request', '없는 공급자입니다.'); if (!KEY.test(k)) throw new AiError('bad-request', 'API 키 형식을 확인해 주세요.');
+      await secrets.set(p.id, k); return {};
+    },
+    async removeKey({ provider }, me) { admin(me); const p = providerOf(provider); if (!p) throw new AiError('bad-request', '없는 공급자입니다.'); await secrets.remove(p.id); return {}; },
+    test: (_, me) => run({ task: 'ping', data: {} }, me),
+  };
+  return { async run(action, args, me) { if (!Object.hasOwn(A, action)) throw new AiError('bad-request', '지원하지 않는 요청입니다.'); return A[action](args || {}, me || {}); } };
+}

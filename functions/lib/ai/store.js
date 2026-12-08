@@ -1,0 +1,24 @@
+// AI 저장. aiQuota·aiCache는 서버만 읽고 쓰며, aiUsageLogs는 서버가 쓰고 관리자가 읽는다(firestore.rules)
+// appSettings/ai: 관리자가 화면에서 정한 설정(서버는 읽기만), aiQuota/{admin|customer}: 사용량·예약, aiCache/{hash}: 같은 자료 결과
+export function createAiStore(db, FieldValue) {
+  const q = b => db.doc(`aiQuota/${b}`), c = h => db.doc(`aiCache/${h}`);
+  return {
+    settings: async () => (await db.doc('appSettings/ai').get()).data() || {},
+    quota: async b => (await q(b).get()).data() || {},
+    updateQuota: (b, fn) => db.runTransaction(async t => { const cur = (await t.get(q(b))).data() || {}, next = await fn(structuredClone(cur)); if (next) t.set(q(b), next); return next || cur; }),
+    cache: async h => (await c(h).get()).data() || null,
+    saveCache: (h, v) => c(h).set(v),
+    log: x => db.collection('aiUsageLogs').add({ ...x, at: FieldValue.serverTimestamp() }),
+  };
+}
+export function memoryAiStore(settings = {}) {
+  const m = new Map(), logs = []; let chain = Promise.resolve(), s = settings;
+  return {
+    settings: async () => structuredClone(s), setSettings: x => { s = x; },
+    quota: async b => structuredClone(m.get(b) || {}),
+    // 트랜잭션처럼 한 번에 하나씩 처리한다(동시 요청 시험용)
+    updateQuota: (b, fn) => chain = chain.catch(() => {}).then(async () => { const cur = structuredClone(m.get(b) || {}), next = await fn(cur); if (next) m.set(b, next); return next || cur; }),
+    cache: async h => structuredClone(m.get('c:' + h) || null), saveCache: async (h, v) => { m.set('c:' + h, structuredClone(v)); },
+    log: async x => { logs.push({ ...x, at: Date.now() }); }, logs, raw: m,
+  };
+}

@@ -1,8 +1,9 @@
 // API 키 보관. 운영은 Google Secret Manager, 테스트 서버는 메모리
 import { MarketError } from './errors.js';
-const id = provider => `market-${provider}-key`;
+// 비밀 이름: {용도}-{업체}-key (시장분석 market-encarapi-key, AI ai-openai-key)
 
-export function secretManager(project, { fetch = globalThis.fetch } = {}) {
+export function secretManager(project, { fetch = globalThis.fetch, prefix = 'market' } = {}) {
+  const id = provider => `${prefix}-${provider}-key`;
   const base = `https://secretmanager.googleapis.com/v1/projects/${project}/secrets`;
   let tok = null;
   async function token() {

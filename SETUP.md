@@ -112,3 +112,31 @@ https://www.encar-api.com/ko 에서 이메일로 무료 키를 받습니다. 결
 '응답 구조'에 빠진 항목이 표시되면 `functions/lib/providers/encarapi.js` 를 실제 응답에 맞춥니다.
 
 설계와 정책은 `docs/API.md`, 2·3단계 계획은 `docs/TASKS.md` 에 있습니다.
+
+## AI 서버 함수 (2026-12-09, 승인 후 배포)
+AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, 관리자 화면에서 등록하면 서버로만 갑니다. 아래 `$P`는 Firebase 프로젝트 ID입니다(개인 계정·주소를 코드에 적지 않습니다).
+
+### 1. 서버 계정과 키 보관함 (Cloud Shell에서 한 번)
+
+    P=<프로젝트 ID>
+    gcloud iam service-accounts create ai-fn --display-name="AI 서버 함수" --project $P
+    gcloud projects add-iam-policy-binding $P --member="serviceAccount:ai-fn@$P.iam.gserviceaccount.com" --role="roles/datastore.user" --condition=None
+    gcloud secrets create ai-openai-key --replication-policy=automatic --project $P
+    gcloud secrets add-iam-policy-binding ai-openai-key --project $P --member="serviceAccount:ai-fn@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
+    gcloud secrets add-iam-policy-binding ai-openai-key --project $P --member="serviceAccount:ai-fn@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager"
+
+### 2. 배포 (규칙 → 함수 → 사이트)
+
+    npx firebase-tools deploy --only firestore:rules --project $P
+    npx firebase-tools deploy --only functions:ai --project $P
+
+### 3. 설정
+관리용 > 사업 설정 > AI 설정: 모델 이름, 단가(공급자 가격표에서 확인한 USD/100만 토큰), 환율, 예산(사업주가 정한 금액) 입력 → API 키 등록 → 연결 확인(짧은 요청 1회) → AI 사용 켜기. 고객 화면 AI는 고객 예산을 확인한 뒤 따로 켭니다. App Check를 설정했다면 'App Check 확인된 요청만 받기'를 켭니다.
+키 교체: 같은 화면에서 새 키를 등록하면 이전 키는 폐기됩니다. 키는 대화·메일·문서에 남기지 않습니다.
+
+## 개발·운영 분리와 사업주 인수인계
+- 운영: 사업주 명의의 Firebase·Google Cloud 프로젝트와 결제 계정, AI 공급자 결제 계정, 도메인. 운영비는 사업주가 부담합니다.
+- 개발: 로컬 에뮬레이터(`demo-partners`, 모의 AI 서버)를 기본으로 씁니다. 실제 AI 확인은 개발용 키와 낮은 한도로만 하고 운영 DB를 쓰지 않습니다. 별도 개발용 Firebase 프로젝트를 두면 `.firebaserc` 별칭으로 나눕니다.
+- 개발자 권한: 사업주가 프로젝트에 '편집자'(또는 함수 배포·Secret 버전 관리 역할)로 초대합니다. 결제 계정 관리자, 프로젝트 소유자 권한은 사업주만 가집니다.
+- 인계 순서: ① 사업주 계정을 프로젝트 소유자·결제 관리자로 추가 ② AI 공급자 결제 계정을 사업주 명의로 만들고 새 키 발급 ③ AI 설정 화면에서 새 키 등록(이전 키 폐기) ④ 사이트 주소가 바뀌면 `functions/.env` `MARKET_ORIGINS`에 추가하고 함수 재배포 ⑤ 개발자 권한을 위임 범위로 조정 ⑥ 관리자 계정(`users/{uid}`) 확인.
+- 결제·소유권 설정 변경, 운영 배포, `main` 병합은 매번 사업주 승인 후에 합니다.

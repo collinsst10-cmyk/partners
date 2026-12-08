@@ -92,7 +92,7 @@ await t('관리자: 이력 수정 차단', no(updateDoc(doc(D, 'vehicleStatusHis
 const LEAD = (o = {}) => ({ type: 'buy', origin: 'web', status: 'new', name: '홍길동', phone: '01012345678', message: '문의', detail: {}, consent: true, consentVer: 'v1', src: {}, sid: 'a', createdAt: serverTimestamp(), ...o });
 const EVT = (o = {}) => ({ t: 'view', sid: 'abc', at: serverTimestamp(), dev: 'm', page: 'car', ...o });
 const { addDoc } = await import('firebase/firestore');
-for (const c of ['marketApi/config', 'marketQuota/encarapi', 'marketData/encarapi', 'marketData/encarapi/parts/0', 'marketDaily/encarapi_2026-12']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
+for (const c of ['marketApi/config', 'marketQuota/encarapi', 'marketData/encarapi', 'marketData/encarapi/parts/0', 'marketDaily/encarapi_2026-12', 'aiQuota/admin', 'aiQuota/customer', 'aiCache/x']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
   await t(`${who}: ${c} 읽기 차단`, no(getDoc(doc(F, c)))); await t(`${who}: ${c} 쓰기 차단`, no(setDoc(doc(F, c), { dayUsed: 0 })));
 }
 const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights'];
@@ -242,6 +242,8 @@ for (const k of ['bookingOwners', 'customers', 'auctionListings', 'collectionLog
   await t(`${k}: 관리자 조회`, ok(getDoc(doc(D, k + '/x'))));
 }
 for (const k of ['collectionLogs', 'aiUsageLogs', 'auditLogs']) await t(`${k}: 기록 수정 차단`, no(updateDoc(doc(D, k + '/x'), { a: 2 })));
+await t('aiUsageLogs: 관리자 브라우저 기록 차단(서버만)', no(addDoc(collection(D, 'aiUsageLogs'), { task: 'copy', won: 0 })));
+await t('aiUsageLogs: 비로그인 기록 차단', no(addDoc(collection(A, 'aiUsageLogs'), { task: 'copy', won: 0 })));
 await t('감사 기록: 다른 사람 이름 차단', no(setDoc(doc(D, 'auditLogs/y'), { by: 'other', at: serverTimestamp() })));
 await t('판매 사례: 동의 없이 공개 차단', no(setDoc(doc(D, 'contents/c1'), { type: 'case', published: true, permit: false })));
 await t('판매 사례: 동의 후 공개', ok(setDoc(doc(D, 'contents/c1'), { type: 'case', published: true, permit: true })));

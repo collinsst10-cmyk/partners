@@ -16,7 +16,9 @@
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
-| `collectionLogs`, `aiUsageLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
+| `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
+| `aiUsageLogs` | 차단 | AI 사용 기록. 서버 함수만 쓰고 관리자는 읽기만 |
+| `aiQuota`, `aiCache` | 브라우저 전부 차단 | 서버 함수 전용(AI 예산별 사용량·예약, 같은 자료 결과) |
 | `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
 | `marketData/{업체}`(+`parts/{n}`), `marketDaily/{업체}_{YYYY-MM}` | 브라우저 전부 차단 | 외부 API 매물 누적·가격 이력, 날짜별 시세 통계. 서버 함수 전용, 관리자는 `market` 함수로만 읽음 |
 

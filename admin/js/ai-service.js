@@ -1,24 +1,41 @@
-// AI 서비스 공통 계층. 비밀 키는 브라우저에 두지 않는다. 승인된 서버 주소(중계 서버)가 설정된 경우에만 호출한다.
-import { fs } from '../../js/core/firebase.js';
+// AI 서비스 공통 계층. 호출·한도·비용 정산은 서버 함수(ai)가 한다. 비밀 키는 브라우저에 두지 않는다
+// 서버가 꺼져 있거나 한도를 넘으면 오류를 돌려주고, 화면은 기존 문구 틀 기능을 그대로 쓴다
+import { SDK, getApp, emulator, fs } from '../../js/core/firebase.js';
 import * as api from './api.js';
 import * as S from './suite.js';
 
-export const DEFAULT_AI = { enabled: false, endpoint: '', model: '', dailyLimit: 30, monthlyWon: 10000 };
-export const settings = async () => ({ ...DEFAULT_AI, ...await S.read('appSettings', 'ai') });
-export const ready = s => s.enabled === true && /^https:\/\//.test(s.endpoint);
-export async function usage() { const f = await fs(), m = new Date(); m.setDate(1); m.setHours(0, 0, 0, 0); return (await f.getDocs(f.query(f.collection(f.db, 'aiUsageLogs'), f.where('at', '>=', m)))).docs.map(d => d.data()); }
-// 외부 문구에 섞인 지시문이 동작을 바꾸지 못하도록 데이터와 지시를 분리해 보낸다
-export async function ask({ task, instructions, data, signal }) {
-  const s = await settings(); if (!ready(s)) throw new Error('AI 서비스가 연결되지 않았습니다');
-  const U = await usage(), today = new Date().toDateString(), t = U.filter(u => new Date(u.at.seconds * 1000).toDateString() === today).length, won = U.reduce((a, u) => a + (u.won || 0), 0);
-  if (t >= s.dailyLimit) throw new Error(`하루 사용 한도(${s.dailyLimit}회)에 도달했습니다`); if (won >= s.monthlyWon) throw new Error(`월 비용 한도(${s.monthlyWon.toLocaleString()}원)에 도달했습니다`);
-  const a = await api.auth(), token = await a.au.currentUser.getIdToken(); let r, err = '';
-  try {
-    for (let i = 0; i < 2; i++) { r = await fetch(s.endpoint, { method: 'POST', signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ task, model: s.model, instructions, data }) }); if (r.ok || r.status < 500) break; }
-    if (!r.ok) throw new Error(`AI 서버 오류 (${r.status})`);
-    const j = await r.json(); if (typeof j.text !== 'string') throw new Error('AI 응답 형식이 올바르지 않습니다'); log(task, j, ''); return j.text;
-  } catch (e) { err = e.name === 'AbortError' ? '취소' : e.message; if (err !== '취소') log(task, {}, err); throw e; }
+// 금액은 사업주 확정 전 임시값(서버 functions/lib/ai/budget.js DEFAULTS와 같게)
+export const DEFAULT_AI = { enabled: false, provider: 'openai', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null,
+  admin: { day: 30, monthWon: 10000, userDay: 30 }, customer: { enabled: false, day: 100, monthWon: 10000, sessionDay: 3, appCheck: false } };
+export async function settings() {
+  const r = await S.read('appSettings', 'ai') || {}, admin = { ...DEFAULT_AI.admin, ...(r.admin || {}) };
+  if (!r.admin) { if (r.dailyLimit != null) admin.day = r.dailyLimit; if (r.monthlyWon != null) admin.monthWon = r.monthlyWon; }
+  return { ...DEFAULT_AI, ...r, admin, customer: { ...DEFAULT_AI.customer, ...(r.customer || {}) } };
 }
-async function log(task, j, err) { try { const f = await fs(); await f.addDoc(f.collection(f.db, 'aiUsageLogs'), { task, tokens: j.tokens || 0, won: j.won || 0, err, at: f.serverTimestamp(), by: api.currentUser().email }); } catch {} }
+// 화면에서 AI 버튼을 보일지(키 등록 여부는 서버가 확인)
+export const ready = s => s.enabled === true && !!s.model && +s.priceIn > 0 && +s.priceOut > 0 && +s.usdKrw > 0;
+
+let fnP;
+const fn = () => fnP ??= (async () => {
+  const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]);
+  const f = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001);
+  return m.httpsCallable(f, 'ai', { timeout: 65000 });
+})().catch(e => { fnP = null; throw e; });
+export async function call(action, args = {}) {
+  try { return (await (await fn())({ action, ...args })).data; }
+  catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? 'AI 서버에서 처리하지 못했습니다' : e.message); }
+}
+// 취소하면 화면에서만 기다리지 않는다(서버 비용은 정산된다)
+export async function ask({ task, data, signal }) {
+  const p = call('run', { task, data });
+  const r = signal ? await Promise.race([p, new Promise((_, no) => signal.addEventListener('abort', () => no(Object.assign(new Error('취소'), { name: 'AbortError' })), { once: true }))]) : await p;
+  if (typeof r?.text !== 'string') throw new Error('AI 응답 형식이 바르지 않습니다'); return r.text;
+}
+export const status = () => call('status');
+export const setKey = (provider, key) => call('setKey', { provider, key });
+export const removeKey = provider => call('removeKey', { provider });
+export const test = () => call('test');
+// 이번 달 기록(서버가 쓴 aiUsageLogs)
+export async function usage() { const f = await fs(), m = new Date(); m.setDate(1); m.setHours(0, 0, 0, 0); return (await f.getDocs(f.query(f.collection(f.db, 'aiUsageLogs'), f.where('at', '>=', m)))).docs.map(d => d.data()); }
 // 외부로 보낼 때 개인정보를 지운다
 export const scrub = t => String(t || '').replace(/01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, '[전화번호]').replace(/\d{6}[-\s]?[1-4]\d{6}/g, '[주민번호]').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[이메일]').replace(/\d{2,3}[가-힣]\s?\d{4}/g, '[차량번호]');
