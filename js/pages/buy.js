@@ -57,7 +57,7 @@ export default async function (root) {
   set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">매물조회</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
     <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
     <div id="purposes"></div>
-    <a class="show__find" href="${to('find/')}"><span><b>나에게 맞는 차 찾기</b><small>예산·용도만 고르면 맞는 차를 골라 드려요</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+    <a class="show__find" href="${to('find/')}"><b>나에게 맞는 차 찾기</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
     <div class="act" id="act"></div>
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
     <p class="show__fine" id="mofine" hidden></p>
