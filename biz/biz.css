@@ -270,3 +270,6 @@ a.row:active{background:var(--card)}
 .lpics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
 .lpics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#eee}
 .lpics img.is-missing{visibility:hidden}
+.sellnew{margin:4px 0 14px;padding:2px 12px 8px;border:1px solid rgba(213,16,31,.45);border-radius:14px;background:rgba(213,16,31,.08)}
+.sellnew .h{margin-top:10px}
+.sellnew .h small{color:#d5101f;margin-left:4px}

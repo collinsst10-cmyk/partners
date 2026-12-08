@@ -465,3 +465,9 @@ html:has(.sl__pg){scroll-snap-type:y proximity}
 .sl__flow .is-on i{border-color:var(--red);background:var(--red);color:#fff}
 .sl__flow b{color:var(--text);font-weight:500;font-size:13px}
 .sl--done .ctas{justify-content:center}
+.sl__hd{position:relative}
+.sl__share{position:absolute;right:0;top:0;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--panel)}
+.sl__share svg{width:18px;height:18px;fill:none;stroke:var(--text);stroke-width:1.7}
+.sl__promise{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:-4px;font-size:13px;color:var(--muted)}
+.sl__promise li{display:flex;align-items:center;gap:5px}
+.sl__promise svg{flex:none;width:14px;height:14px;fill:none;stroke:var(--text);stroke-width:2.2}

@@ -20,6 +20,8 @@ export default async function (box, { me, alive }) {
   const t = todayKey(), live = vs.filter(v => !v.isTest && !v.deletedAt);
   const newChat = chats.filter(c => c.ownerNew && c.status !== 'closed');
   const newLead = leads.filter(l => l.status === 'new');
+  // 직거래 매입이 가장 급하다: 새 판매 문의는 오늘 화면 맨 위에 따로 보인다
+  const newSell = newLead.filter(l => l.type === 'sell');
   const visits = leads.filter(l => OPEN(l) && visitDay(l) === t);
   const follow = leads.filter(l => OPEN(l) && l.nextAt && l.nextAt <= t && !visits.includes(l));
   const selling = live.filter(v => v.published && v.status === 'available');
@@ -36,13 +38,14 @@ export default async function (box, { me, alive }) {
   const tasks = [
     ...newChat.map(c => ({ href: `#/talk/c/${c.id}`, tag: '채팅', cls: 'red', t: c.name || '고객', s: c.lastText, at: c.lastAt })),
     ...visits.map(l => ({ href: `#/talk/l/${l.id}`, tag: '방문', cls: 'blue', t: l.name, s: `${l.detail?.visitTime || ''} ${l.vehicleName || ''}`.trim(), at: l.createdAt })),
-    ...newLead.filter(l => !visits.includes(l)).map(l => ({ href: `#/talk/l/${l.id}`, tag: '신규', cls: 'red', t: l.name, s: `${LEAD_TYPES[l.type] || '문의'} · ${l.vehicleName || l.detail?.topic || l.message || ''}`, at: l.createdAt })),
+    ...newLead.filter(l => !visits.includes(l) && l.type !== 'sell').map(l => ({ href: `#/talk/l/${l.id}`, tag: '신규', cls: 'red', t: l.name, s: `${LEAD_TYPES[l.type] || '문의'} · ${l.vehicleName || l.detail?.topic || l.message || ''}`, at: l.createdAt })),
     ...follow.map(l => ({ href: `#/talk/l/${l.id}`, tag: '연락', cls: 'amber', t: l.name, s: (l.log?.at(-1)?.text) || LEAD_TYPES[l.type] || '', at: l.updatedAt || l.createdAt })),
   ];
   const d = new Date(), hello = d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
   set(box, html`${bar('오늘', { right: html`<button class="bar__btn" type="button" id="me" aria-label="계정">${ic('more')}</button>` })}
     <section class="pad">
-      <p class="hello"><span class="muted">${hello}</span><b>${me.name || '대표'}님, 오늘 할 일 ${tasks.length}건</b></p>
+      <p class="hello"><span class="muted">${hello}</span><b>${me.name || '대표'}님, 오늘 할 일 ${tasks.length + newSell.length}건</b></p>
+      ${newSell.length ? html`<div class="sellnew"><h2 class="h">새 매입 문의 <small>${newSell.length}</small></h2><ul class="list">${newSell.map(l => { const d = l.detail || {}; return html`<li><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--red">${d.kind === '대차' ? '대차' : '매입'}</span><span class="row__m"><b>${l.name} · ${[d.model, d.year && `${d.year}년`].filter(Boolean).join(' ')}</b><small>${[d.km && (/^\d+$/.test(d.km) ? `${Number(d.km).toLocaleString()}km` : d.km), d.options, d.photos && `사진 ${d.photos}장`].filter(Boolean).join(' · ')}</small></span><small class="muted">${ago(l.createdAt)}</small></a></li>`; })}</ul></div>` : ''}
       <div class="kpis">
         ${me.owner ? html`<a class="kpi ${newChat.length ? 'is-hot' : ''}" href="#/talk"><b>${newChat.length}</b><span>새 채팅</span></a>` : ''}
         <a class="kpi ${newLead.length ? 'is-hot' : ''}" href="#/talk/leads"><b>${newLead.length}</b><span>새 문의</span></a>

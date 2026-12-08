@@ -6,6 +6,7 @@ import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { TESLA, CONSENT, fullName } from '../core/model.js';
 import { ctaButtons } from '../core/site.js';
+import { shareLink } from '../core/detail.js';
 import { sid, src, track, trackOnce } from '../core/track.js';
 import * as S from '../core/suite-api.js';
 
@@ -16,6 +17,7 @@ const I = {
   down: svg('<path d="M6 9l6 6 6-6"/>'),
   swap: svg('<path d="M7 7h12l-3-3M17 17H5l3 3"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  share: svg('<path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/>'),
 };
 const MODELS = [['Model S', 'S'], ['Model 3', '3'], ['Model X', 'X'], ['Model Y', 'Y']];
 const KM = ['3만 이하', '3~6만', '6~10만', '10~15만', '15만 이상'];
@@ -23,10 +25,13 @@ const AP = ['기본', 'EAP', 'FSD', '모름'];
 const ACC = ['없음', '단순 교환', '있음', '모름'];
 const SLOTS = ['앞', '뒤', '왼쪽', '오른쪽', '실내', '계기판'];
 const FLOW = [['접수', '완료'], ['연락', '전화'], ['진단', '실차 확인'], ['매입', '가격·이전']];
+// 화면 맨 위 약속. 관리자 HOME 설정(상담)에서 바꾼다. 기본 문구는 약속이 되지 않는 사실만 쓴다
+const PROMISE = '대표가 직접 매입합니다\n실차 확인 후 가격을 제안합니다';
+const promise = h => String(h.sellPromise || PROMISE).split('\n').map(s => s.trim()).filter(Boolean).slice(0, 3);
 const years = () => { const n = new Date().getFullYear(); return Array.from({ length: n - 2016 }, (_, i) => String(n - i)); };
 const chips = (name, list, cls = '') => html`<div class="sl__chips ${cls}" role="radiogroup">${list.map(x => html`<label class="sl__ch"><input type="radio" name="${name}" value="${x}"><span>${x}</span></label>`)}</div>`;
 const grp = (t, inner, req, row) => html`<fieldset class="sl__g ${row ? 'sl__g--row' : ''}"><legend>${t}${req ? html`<i class="sl__req" aria-label="필수"></i>` : ''}</legend>${inner}</fieldset>`;
-const head = (n, t) => html`<header class="sl__hd"><small>${n} / 3</small><h2>${t}</h2></header>`;
+const head = (n, t, extra = '') => html`<header class="sl__hd"><small>${n} / 3</small><h2>${t}</h2>${extra}</header>`;
 const next = (to, t = '다음') => html`<button type="button" class="sl__next" data-go="${to}" aria-label="${t}">${I.down}</button>`;
 
 export default async function (root, ctx) {
@@ -41,7 +46,8 @@ export default async function (root, ctx) {
   const pics = Array(6).fill(null);
   set(root, html`<form class="sl" novalidate>
     <section class="sl__pg" id="sl1" aria-label="1단계 내 차">
-      ${head(1, '내 차')}
+      ${head(1, '내 차', html`<button type="button" class="sl__share" data-share aria-label="이 화면 링크 공유">${I.share}</button>`)}
+      <ul class="sl__promise">${promise(home).map(t => html`<li>${I.ok}<span>${t}</span></li>`)}</ul>
       ${car ? html`<p class="sl__car">${I.swap}<span>대차 희망 <b>${car.name}</b></span></p>` : ''}
       ${grp('모델', html`<div class="sl__models" role="radiogroup">${MODELS.map(([v, l]) => html`<label class="sl__m"><input type="radio" name="model" value="${v}"><b>${l}</b></label>`)}</div>`, 1)}
       ${grp('트림', html`<div id="sltrim"><p class="sl__hint">모델을 먼저 고르세요</p></div>`)}
@@ -80,6 +86,8 @@ export default async function (root, ctx) {
   });
   f.soh.addEventListener('input', () => { f.soh.value = f.soh.value.replace(/\D/g, ''); if (+f.soh.value > 100) f.soh.value = '100'; });
   f.price.addEventListener('input', () => { f.price.value = f.price.value.replace(/\D/g, ''); });
+  // 오너 커뮤니티·지인에게 보내는 링크. 유입 경로가 'share'로 기록된다
+  $('[data-share]', root).onclick = () => { track('share', { page: 'sell' }); shareLink('테슬라 직거래 매입 | PARTNERS', new URL('?utm_source=share&utm_medium=sell', location.href.split('?')[0]).href); };
   root.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) $('#' + b.dataset.go, root).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
   /* 사진: 칸마다 한 장. 위치 정보는 다시 그리면서 지워진다 */
