@@ -7,7 +7,7 @@ import { ic, loading, fail } from './ui.js';
 
 const app = $('#app');
 const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js') };
-// 고객 사이트 하단 메뉴와 같은 배치: 가운데 빨간 테슬라 버튼이 상담(고객 상담문의가 여기로 온다)
+// 고객 사이트와 같은 하단 메뉴 모양. 업무 앱에는 가운데 빨간 버튼 없이 다섯 칸이 같은 크기(사용자 요청)
 const TABS = [['today', '오늘'], ['cars', '매물'], ['talk', '상담'], ['shoot', '촬영'], ['stats', '분석']];
 const TAB_OF = { car: 'cars', new: 'cars' };
 export const state = { me: null, unread: 0 };
@@ -16,7 +16,7 @@ let token = 0, cleanup = null, stopChat = null;
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k}" data-tab="${k}" class="${k === 'talk' ? 'tabbar__contact' : ''}">${ic(k === 'talk' ? 'tesla' : k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
 }
 function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.textContent = state.unread > 9 ? '9+' : state.unread || ''; } }
 
