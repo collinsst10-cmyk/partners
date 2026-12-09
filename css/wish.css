@@ -1,0 +1,137 @@
+/* 관심차량(구매 후보 비교·상담)과 아래 선택창. 고객용 다크 테마 */
+.wv{--wcard:#1B1D20;--gold:#CBB58A;max-width:760px;margin:0 auto;padding:8px 16px calc(112px + env(safe-area-inset-bottom))}
+.wv__head{display:flex;align-items:center;gap:4px;min-height:48px}
+.wv__head h1{flex:1;font-size:22px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.wv__head h1 b{font-family:var(--en);font-weight:600}
+.wv__sort select{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 22px 0 8px;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A1A5AD' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center/14px;color:var(--muted);font-size:14px}
+.wv__sort option{background:var(--panel);color:var(--text)}
+.wv__edit{min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--text);font-size:14px;font-weight:600}
+.wv__tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.wv__tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid var(--line);border-radius:16px;background:var(--wcard);font-size:14px;font-weight:600}
+.wv__tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.wv__tools i{margin-left:6px;font:600 10px/1 var(--en);font-style:normal;color:var(--good);letter-spacing:.08em}
+.wv__list{display:grid;gap:12px}
+
+/* 가로형 카드: 왼쪽 실제 사진(4:3, 자르지 않음), 오른쪽 핵심 정보 */
+.wc{position:relative;padding:12px;border-radius:18px;background:var(--wcard)}
+.wc--skel{height:168px;opacity:.6}
+.wc__top{display:flex;gap:12px;align-items:flex-start}
+.wc__img{position:relative;flex:0 0 38%;max-width:200px;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#0b0c0e;display:block}
+.wc__img img{width:100%;height:100%;object-fit:contain;display:block}
+.wc__img--none{display:grid;place-items:center;color:#3b3e44}
+.wc__img--none svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5}
+.wc__so{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);font:700 13px/1 var(--en);letter-spacing:.18em;color:#fff}
+.wc__info{flex:1;min-width:0;padding-right:34px}
+.wc__info h3{font-family:var(--en);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.wc__info h3 small{display:block;font-family:var(--sans);font-size:12.5px;font-weight:400;color:var(--muted);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc__st{font-size:12px;font-weight:600;margin-bottom:2px}
+.wc__st--contract{color:var(--warn)}.wc__st--sold,.wc__st--gone{color:var(--bad)}.wc__st--want{color:var(--good)}
+.wc__price{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;margin-top:4px}
+.wc__price b{font-family:var(--en);font-size:17px;font-weight:700;letter-spacing:-.01em}
+.wc__price s{font-size:12.5px;color:var(--muted)}
+.wc__price em{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:12.5px;font-weight:700}
+.wc__price em svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.wc__price .is-down{color:var(--good)}.wc__price .is-up{color:var(--bad)}
+.wc__meta{font-size:12.5px;color:var(--muted);margin-top:1px}
+.wc__opt{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.wc__opt span{padding:1px 7px;border:1px solid var(--line);border-radius:10px;font-size:11px;color:#d6d9de}
+.wc__heart{position:absolute;top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--red)}
+.wc__heart svg{width:21px;height:21px;fill:currentColor}
+.wc__acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.wc__acts a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:600}
+.wc__acts a.is-main{background:var(--text);border-color:var(--text);color:#0b0c0e}
+.wc__acts a:only-child{grid-column:1/-1}
+.wc--sold .wc__img img,.wc--gone .wc__info{opacity:.55}
+.wc--gone .wc__top{align-items:center}
+.wc__pick{position:absolute;inset:0;z-index:2;width:100%;border:2px solid transparent;border-radius:18px;background:none;display:flex;justify-content:flex-end;align-items:flex-start;padding:12px}
+.wc__pick svg{width:26px;height:26px;padding:4px;border-radius:50%;border:1.5px solid var(--muted);fill:none;stroke:transparent;stroke-width:3}
+.wc__pick[aria-checked=true]{border-color:var(--text)}
+.wc__pick[aria-checked=true] svg{background:var(--text);border-color:var(--text);stroke:#0b0c0e}
+
+/* 대표에게 추천받기: 절제된 샴페인 골드 */
+.wv__ask{margin-top:20px;padding:18px 16px 8px;border:1px solid #4a4335;border-radius:20px;background:linear-gradient(180deg,#1d1b17,#17171a);text-align:center}
+.wv__ask p{font-size:16px;font-weight:600}
+.wv__askbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--gold,#CBB58A);color:#16140f;font-size:16px;font-weight:700}
+.wv__askbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
+.wv__share{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:4px;padding:0 12px;border:0;background:none;color:var(--muted);font-size:14px}
+.wv__share svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 함께 볼 만한 차량: 가로로 넘기는 작은 카드 */
+.wv__more{margin-top:28px}
+.wv__more h2{font-size:16px;font-weight:600;margin-bottom:10px}
+.wv__more ul{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.wv__more ul::-webkit-scrollbar{display:none}
+.wv__more li{flex:0 0 42%;max-width:180px;scroll-snap-align:start}
+.wv__more a{display:block;padding:8px;border-radius:16px;background:var(--wcard)}
+.wv__mimg{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#0b0c0e;margin-bottom:6px}
+.wv__mimg img{width:100%;height:100%;object-fit:contain;display:block}
+.wv__more b{display:block;font-family:var(--en);font-size:14px;font-weight:600}
+.wv__more small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.4em}
+.wv__more em{font-style:normal;font-family:var(--en);font-size:14px;font-weight:700}
+
+/* 편집: 하단 메뉴 위에 뜨는 막대 */
+.wv.is-edit{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+.wv__bar{position:fixed;z-index:18;left:12px;right:12px;bottom:calc(100px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--panel);max-width:736px;margin:0 auto}
+.wv__bar button:first-child{min-height:44px;padding:0 14px;border:0;background:none;font-size:14px;font-weight:600}
+.wv__bar .btn{flex:1;min-height:44px;padding:0 12px;border-radius:12px}
+.wv__bar .btn:disabled{opacity:.4}
+
+.wv--empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:calc(100svh - 240px);text-align:center;color:var(--muted)}
+.wv__eh svg{width:44px;height:44px;fill:none;stroke:var(--muted);stroke-width:1.3}
+.wv--empty .btn{min-height:48px;border-radius:14px;padding:0 28px}
+
+/* 아래 선택창 */
+.wsh{width:100%;max-width:560px;max-height:86dvh;margin:auto auto 0;padding:0;border:0;border-radius:20px 20px 0 0;background:var(--panel);color:var(--text);overflow:hidden}
+.wsh[open]{display:flex;flex-direction:column;animation:wshin .25s cubic-bezier(.2,.7,.2,1)}
+.wsh.is-out{transform:translateY(100%);transition:transform .18s ease-in}
+.wsh::backdrop{background:rgba(0,0,0,.62)}
+@keyframes wshin{from{transform:translateY(100%)}}
+.wsh__top{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 20px}
+.wsh__top h2{font-size:17px;font-weight:600}
+.wsh__top button{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--muted)}
+.wsh__body{overflow-y:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom))}
+.wsh__hint{font-size:13.5px;color:var(--muted);margin-bottom:8px}
+.wsh__cars{display:grid;gap:8px}
+.wsh__cars button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:6px 12px 6px 6px;border:1px solid var(--line);border-radius:14px;background:#1B1D20;text-align:left}
+.wsh__cars button[aria-checked=true]{border-color:var(--text)}
+.wsh__img{flex:none;width:64px;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#0b0c0e}
+.wsh__img img{width:100%;height:100%;object-fit:contain;display:block}
+.wsh__cars span:not(.wsh__img){flex:1;min-width:0}
+.wsh__cars b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsh__cars small{color:var(--muted);font-size:13px}
+.wsh__ck svg,.wsh__agree i svg{width:24px;height:24px;padding:3px;border-radius:50%;border:1.5px solid var(--muted);fill:none;stroke:transparent;stroke-width:3;display:block}
+[aria-checked=true] .wsh__ck svg,.wsh__agree[aria-checked=true] i svg{background:var(--text);border-color:var(--text);stroke:#0b0c0e}
+.wsh__lbl{margin:16px 0 6px;font-size:14px;font-weight:600}
+.wsh__lbl small{font-weight:400;color:var(--muted);margin-left:6px}
+.wsh__msg{margin:0;padding:12px;border-radius:12px;background:#0f1012;border:1px solid var(--line);font:13px/1.55 var(--sans);white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto;color:#d6d9de}
+.wsh__foot{display:flex;gap:8px;margin-top:14px}
+.wsh__foot .btn{flex:1;min-height:50px;border-radius:14px;padding:0 12px;gap:8px}
+.wsh__foot .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9}
+.wsh__foot--col{flex-direction:column}
+.wsh__foot .btn:disabled,.wsh__foot .is-off{opacity:.4;pointer-events:none}
+.btn--line{border:1px solid var(--line);background:none}
+.btn--quiet{border-color:transparent;color:var(--muted)}
+.wsh__want{display:grid;gap:8px;margin:8px 0 12px}
+.wsh__want li{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:14px;background:#1B1D20}
+.wsh__want li>span{flex:1;min-width:0}
+.wsh__want b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsh__want small{color:var(--muted);font-size:12.5px}
+.wsh__want label{display:flex;align-items:center;gap:4px}
+.wsh__want input{width:96px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#0f1012;text-align:right;font-size:15px}
+.wsh__want i{font-style:normal;font-size:13px;color:var(--muted)}
+.wsh__agree{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 4px;border:0;background:none;font-size:14.5px;text-align:left}
+.wsh__note{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+/* 비교 화면: 2대·3대 바꿔 보기, 같은 항목은 한 줄, 대표 상담 */
+.cmpsw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.cmpsw button{min-width:0;min-height:44px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:20px;background:none;color:var(--muted);font-size:13px;white-space:nowrap}
+.cmpsw button[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#0b0c0e;font-weight:600}
+.cmpg__img{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#0b0c0e}
+.cmpg__head .cmpg__img img{width:100%;height:100%;object-fit:contain;aspect-ratio:auto;border-radius:0;background:none}
+.cmpg__same{color:var(--muted);text-align:center}
+.cmpg__row.is-diff p{font-weight:600}
+.cmpask{margin-top:24px;padding:18px 16px 8px;border:1px solid #4a4335;border-radius:20px;background:linear-gradient(180deg,#1d1b17,#17171a);text-align:center;max-width:560px}
+.cmpask p{font-size:16px;font-weight:600}
+@media(min-width:981px){.wv{padding-top:24px}.wv__bar{bottom:24px}.cmpask{margin-left:auto;margin-right:auto}}
+@media(prefers-reduced-motion:reduce){.wsh[open]{animation:none}}
+.has-ins .wv__bar{bottom:calc(154px + env(safe-area-inset-bottom))}

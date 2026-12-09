@@ -2,7 +2,7 @@
 import { $, $$, set, html, raw } from './util.js';
 import { configured, demo, demoStore } from './firebase.js';
 import * as api from './public-api.js';
-import { SITE_MENU, menuOn, DEFAULT_HOME } from './model.js';
+import { SITE_MENU, menuOn, DEFAULT_HOME, fullName } from './model.js';
 import { sellerRows, contactLinks } from './detail.js';
 import { startTracking, adminHint } from './track.js';
 import { cached } from './member.js';
@@ -37,6 +37,15 @@ const store = name => {
   return { has: i => s.has(i), list: () => [...s], size: () => s.size, set: (i, on) => { on ? s.add(i) : s.delete(i); save(); }, reload: () => { s = read(); } };
 };
 export const wish = store('wish'), compare = store('compare');
+/* 관심 등록 당시 가격·시각(p: 만원, t: ms), 희망 가격(want). 차량 번호별로 이 기기에만 둔다. 예전에 담은 차는 처음 볼 때 그때 가격으로 채운다 */
+const MK = (demo ? 'demo-' : '') + 'wish-meta';
+export const wishMeta = {
+  all: () => { try { const o = JSON.parse(localStorage.getItem(MK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } },
+  save: o => { try { localStorage.setItem(MK, JSON.stringify(o)); } catch {} },
+  put(id, x) { const o = this.all(); o[id] = { ...o[id], ...x }; this.save(o); },
+};
+// 관심 담기·빼기. 담을 때 그 순간의 가격을 함께 남겨 나중에 실제 가격 변동을 보여 준다
+export const setWish = (id, on, v) => { wish.set(id, on); const o = wishMeta.all(); if (on) o[id] = { p: Number.isFinite(+v?.price) && v.price > 0 ? +v.price : null, t: Date.now(), n: v ? fullName(v) : '' }; else delete o[id]; wishMeta.save(o); };
 export const drawWishCount = () => $$('[data-wishcount]').forEach(e => { e.textContent = wish.size(); e.hidden = !wish.size(); });
 
 const I = {

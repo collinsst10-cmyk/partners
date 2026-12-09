@@ -3,7 +3,8 @@ import { $, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { TESLA, STATUS, HISTORY, HV, HW, AP, PURPOSES, fullName, confirmedOptions } from '../core/model.js';
-import { wish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
+import { wish, setWish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
+import { wishView } from '../core/wishlist.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
@@ -63,7 +64,7 @@ export default async function (root) {
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
     <p class="show__fine" id="mofine" hidden></p>
     <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
-    <div class="cmpbar" id="cmpbar" hidden></div>`);
+    <div id="wishv" hidden></div><div class="cmpbar" id="cmpbar" hidden></div>`);
   if (configured) try { [cars, feats, hot, cost] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), api.getCost().catch(() => null)]); } catch (e) { console.error(e); failed = true; }
   $('#cards').removeAttribute('aria-busy');
   const rate = loanTerms(cost);
@@ -141,7 +142,16 @@ export default async function (root) {
     if (!Object.keys(c).length) return;
     T = setTimeout(() => { const k = JSON.stringify(c); trackOnce('search', k, { page: 'buy', q: c, n }); if (!n) trackOnce('empty', k, { page: 'buy', q: c }); }, 1500);
   }
+  let wv = null;
   function draw(user) {
+    // 관심차량은 비교·상담 중심의 전용 화면(wishlist.js)으로 그린다
+    $('.show').hidden = st.wish; $('#wishv').hidden = !st.wish;
+    if (st.wish) {
+      document.documentElement.classList.remove('feed'); $('#cmpbar').hidden = true; document.body.classList.remove('has-cmp');
+      document.title = document.title.replace(/^[^|]+/, '관심차량 '); if (user) history.replaceState(history.state, '', '?wish=1');
+      (wv ||= wishView($('#wishv'), cars, { failed })).draw(); tabCurrent('wish'); return;
+    }
+    drawView(); wv?.reset();
     const any = cars.length > 0, list = cars.filter(c => match(c, st)).sort((a, b) => (a.status === 'contract') - (b.status === 'contract') || CMP[st.sort](a, b));
     const sale = list.filter(c => c.status === 'available').length, wait = list.length - sale;
     $('#ttl').textContent = st.wish ? '관심차량' : '매물조회'; document.title = document.title.replace(/^[^|]+/, (st.wish ? '관심차량' : '매물조회') + ' ');
@@ -236,7 +246,7 @@ export default async function (root) {
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     else if ('reload' in d) location.reload();
     // 관심과 비교는 목록을 다시 그리지 않고 누른 버튼만 바꾼다
-    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); trackWish(d.wish, on, 'buy'); drawWishCount(); if (st.wish) draw(); else root.querySelectorAll(`[data-wish="${CSS.escape(d.wish)}"]`).forEach(x => x.setAttribute('aria-pressed', on)); }
+    else if (d.wish) { const on = !wish.has(d.wish); setWish(d.wish, on, cars.find(c => c.id === d.wish)); trackWish(d.wish, on, 'buy'); drawWishCount(); if (st.wish) draw(); else root.querySelectorAll(`[data-wish="${CSS.escape(d.wish)}"]`).forEach(x => x.setAttribute('aria-pressed', on)); }
     else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); marks(); drawCmp(); }
     else if ('more' in d) toFirst();
     else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); marks(); drawCmp(); }

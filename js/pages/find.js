@@ -4,7 +4,7 @@ import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { to } from '../core/site.js';
 import { card } from '../core/card.js';
-import { wish, drawWishCount } from '../core/site.js';
+import { wish, setWish, drawWishCount } from '../core/site.js';
 import { findFit } from '../core/calc.js';
 import { trackWish, recStart, recDone, recNext } from '../core/track.js';
 import { explain } from '../core/ai.js';
@@ -45,7 +45,7 @@ export default async function (root, { home }) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.v || 'skip' in d || 'now' in d) recStart('find');
     if (d.v) { a[Q[i][0]] = d.v; next(); } else if ('skip' in d) { delete a[Q[i][0]]; next(); } else if ('back' in d) { i--; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; step(); }
-    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); b.setAttribute('aria-pressed', on); drawWishCount(); trackWish(d.wish, on, 'find'); }
+    else if (d.wish) { const on = !wish.has(d.wish); setWish(d.wish, on, cars.find(c => c.id === d.wish)); b.setAttribute('aria-pressed', on); drawWishCount(); trackWish(d.wish, on, 'find'); }
     else if (d.calc) { const id = b.closest('.card')?.querySelector('[data-wish]')?.dataset.wish; if (id) location.href = to('cost/?id=' + id); }
   });
   step();
