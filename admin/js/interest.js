@@ -61,13 +61,15 @@ export default async function (box, { label }) {
 const listOf = async types => { const f = await fs(); return (await f.getDocs(f.query(f.collection(f.db, 'events'), f.where('t', 'in', types)))).docs.map(d => ({ ...d.data(), id: d.id })); };
 
 // 공개 배지 문서에는 차량 번호 목록만 적는다(숫자 없음). 수집이 꺼져 있으면 비운다
+// top: 판매 중인 차 중 최근 7일 조회가 많은 순(3회 이상, 최대 3대) → 고객 매물조회 첫 화면 '가장 인기 많은 매물'
 async function syncBadges(rows, on) {
+  const top = on ? rows.filter(r => r.v.status === 'available' && r.s.view7 >= 3).sort((a, b) => b.s.view7 - a.s.view7 || b.s.view30 - a.s.view30).slice(0, 3).map(r => r.v.id) : [];
   const rising = on ? rows.filter(r => r.hot === 'rising').map(r => r.v.id).sort() : [], steady = on ? rows.filter(r => r.hot === 'steady').map(r => r.v.id).sort() : [];
   try {
     const f = await fs(), cur = (await f.getDoc(f.doc(f.db, 'homepageSettings', 'interest'))).data() || {};
-    const same = JSON.stringify(cur.rising || []) === JSON.stringify(rising) && JSON.stringify(cur.steady || []) === JSON.stringify(steady);
+    const same = JSON.stringify(cur.rising || []) === JSON.stringify(rising) && JSON.stringify(cur.steady || []) === JSON.stringify(steady) && JSON.stringify(cur.top || []) === JSON.stringify(top);
     if (same && Date.now() - (+cur.at || 0) < DAY) return;
-    if (same && !rising.length && !steady.length && !cur.at) return;
-    await save('homepageSettings', 'interest', { at: Date.now(), rising, steady });
+    if (same && !rising.length && !steady.length && !top.length && !cur.at) return;
+    await save('homepageSettings', 'interest', { at: Date.now(), rising, steady, top });
   } catch (e) { console.error(e); }
 }

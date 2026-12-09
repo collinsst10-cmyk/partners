@@ -108,16 +108,15 @@ export default async function (root) {
       set(h, i < list.length - 1 ? html`<button type="button" data-down aria-label="다음 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '');
       const b = $('[data-down]', h); if (b) b.onclick = () => el.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); });
   }
-  /* 첫 화면(스마트폰 크게 보기, 전체·조건 없음): 가장 관심 많은 차 한 대 크게 + 새로 들어온 차 2대. 실제 자료만 쓴다
-     (관심 집계 → 대표 추천 → 최신 입고 순으로 고르고, 문구도 그 근거대로) */
+  /* 첫 화면(스마트폰 크게 보기, 전체·조건 없음): 가장 인기 많은 매물(최근 7일 조회 많은 순, 관리자 관심도 집계) 한 대 크게 + 새로 들어온 차 2대.
+     조회 자료가 없으면 '추천'이라 하지 않고 최신 입고 차를 그대로 보여 준다 */
   let pickOn = false;
   function drawPick(list) {
     const ok = list.filter(c => c.status === 'available');
     pickOn = !st.wish && !st.model && !st.purpose && !active(st).length && ok.length >= 3;
     if (!pickOn) return set($('#pick'), '');
-    const byNew = [...ok].sort((a, b) => t(b) - t(a)), hotOf = c => hot[c.id] === 'rising' ? 2 : hot[c.id] ? 1 : 0;
-    const hotOne = [...ok].filter(hotOf).sort((a, b) => hotOf(b) - hotOf(a) || t(b) - t(a))[0], pick = [...ok].filter(c => rank.has(c.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id))[0];
-    const top = hotOne || pick || byNew[0], [k, h, sub] = hotOne ? ['MOST WANTED', '지금 가장 인기 있는 테슬라', '최근 일주일 가장 많은 관심을 받은 차량'] : pick ? ['PARTNERS PICK', '지금 추천하는 테슬라', '대표가 직접 고른 추천 차량'] : ['NEW ARRIVAL', '지금 만나는 테슬라', '가장 최근 들어온 차량'];
+    const byNew = [...ok].sort((a, b) => t(b) - t(a)), most = (hot['#top'] || []).map(id => ok.find(c => c.id === id)).find(Boolean);
+    const top = most || byNew[0], [k, h, sub] = most ? ['MOST WANTED', '가장 인기 많은 매물', '최근 7일 조회가 가장 많은 차량'] : ['NEW ARRIVAL', '지금 만나는 테슬라', '가장 최근 들어온 차량'];
     const news = byNew.filter(c => c !== top).slice(0, 2), img = (c, big) => { const u = api.urls(c.id, c.cover.mid); return html`<img src="${big ? u.m : u.s}" alt="" ${big ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">`; };
     const go = c => to('car/?id=' + c.id), nm = c => `${c.model}${c.trim ? ' ' + c.trim : ''}`;
     set($('#pick'), html`<section class="pick" aria-label="${h}"><p class="pick__k">${k}</p><h2 class="pick__h">${h}</h2>
