@@ -330,19 +330,20 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 
 /* 차량 강점 버튼(확인된 것만). 색은 의미별: 무사고·보증 에메랄드, FSD·EAP 샴페인 골드, HW 티타늄 블루, 가격 인하 레드 */
 .stats dt{margin-top:2px}
-.perks__row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.perks__row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 .perks__row::-webkit-scrollbar{display:none}
-.perk{--c:#e6e9ee;--b:rgba(255,255,255,.06);display:inline-flex;flex:none;align-items:center;gap:6px;min-height:40px;padding:0 13px 0 10px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:12px;background:var(--b);color:var(--c);font:700 14px var(--sans);letter-spacing:-.01em;cursor:pointer;transition:background .15s}
-.perk svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.perk--ok{--c:#3ee0a8;--b:rgba(0,201,139,.12)}
-.perk--gold{--c:#e6cd98;--b:rgba(214,184,124,.13)}
-.perk--blue{--c:#a9c8e8;--b:rgba(120,165,210,.13)}
-.perk--red{--c:#ff7183;--b:rgba(227,25,55,.14)}
-.perk[aria-expanded=true]{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.perk{--c:#e6e9ee;position:relative;display:inline-flex;flex:none;align-items:center;gap:7px;height:34px;padding:0 14px 0 11px;border:1px solid rgba(255,255,255,.1);border-radius:99px;background:rgba(255,255,255,.035);color:#eceef1;font:500 13.5px var(--sans);letter-spacing:-.005em;cursor:pointer;transition:background .2s,border-color .2s}
+.perk::after{content:"";position:absolute;inset:-5px 0}
+.perk svg{width:15px;height:15px;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.perk--ok{--c:#34d39a}
+.perk--gold{--c:#cbb58a}
+.perk--blue{--c:#8fb2d6}
+.perk--red{--c:#f0566a}
+.perk[aria-expanded=true]{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:rgba(255,255,255,.07)}
 .perk:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.perks__p{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--panel);font-size:14px;line-height:1.5;color:#dcdfe4}
+.perks__p{margin-top:8px;padding:0 2px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .gal__count{display:flex;align-items:center;gap:6px}
 .gal__count svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 @media(min-width:900px){.perks{margin:16px 0 4px}}
 .sec--state .cks{margin-top:4px}
-@media(max-width:374px){.scr1 .name h1{font-size:27px}.scr1 .price b{font-size:27px}.scr1 .stats dd{font-size:20px}.perk{font-size:13px;padding:0 11px 0 9px}}
+@media(max-width:374px){.scr1 .name h1{font-size:27px}.scr1 .price b{font-size:27px}.scr1 .stats dd{font-size:20px}.perk{font-size:13px;padding:0 12px 0 10px}}
