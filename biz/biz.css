@@ -180,7 +180,7 @@ a.row:active{background:var(--card)}
 .grid small{position:absolute;left:0;right:0;bottom:0;padding:10px 5px 3px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{position:absolute;top:4px;left:4px;padding:1px 6px;border-radius:5px;background:var(--text);color:var(--bg);font-size:11px}
 .badge--new{left:auto;right:4px;background:var(--good)}
-.savebar{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + var(--safe-b) + 34px);z-index:25;max-width:536px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:28px;background:rgba(255,255,255,.97);border:1px solid var(--glass-line);box-shadow:0 10px 30px rgba(15,27,61,.12)}
+.savebar{position:fixed;left:12px;right:12px;bottom:calc(max(8px,env(safe-area-inset-bottom) - 14px) + 66px);z-index:25;max-width:536px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:28px;background:rgba(255,255,255,.97);border:1px solid var(--glass-line);box-shadow:0 10px 30px rgba(15,27,61,.12)}
 .savebar span{flex:1;font-size:14px}
 .savebar .btn{min-width:110px}
 .view--car .pad:has(+.savebar),.view--car{padding-bottom:calc(var(--tab) + var(--safe-b) + 90px)}
@@ -296,7 +296,7 @@ button.row{width:100%;border:0;background:none;color:inherit;font:inherit;text-a
 .bat{margin-top:14px;padding:10px 12px 12px;border-radius:12px;background:rgba(48,209,88,.06);border:1px solid rgba(48,209,88,.18)}
 .bat__h{font-weight:700}.bat__h small{margin-left:6px;font-weight:500;color:var(--muted)}
 .bat .f{margin-top:8px}
-.savebar--pg{bottom:calc(var(--tab) + var(--safe-b) + 10px);padding:6px}
+.savebar--pg{padding:6px}
 .savebar--pg span{text-align:center;color:var(--muted)}
 .savebar--pg .btn{min-width:0;min-height:44px}.savebar--pg #next{min-width:110px}
 .fill{display:flex;align-items:center;gap:10px}.fill>span{flex:1;display:flex;flex-direction:column;gap:3px}
@@ -310,3 +310,7 @@ button.row{width:100%;border:0;background:none;color:inherit;font:inherit;text-a
 .spin--sm{display:inline-block;width:14px;height:14px;margin:0 6px -2px 0;border-width:2px}
 .car__m small.bad{color:var(--bad)}.car__m small.ok{color:var(--good)}
 .bar:not(.bar--top) .bar__btn.bar__txt{display:inline-flex;align-items:center;gap:4px}.bar__txt .ic{width:18px;height:18px}
+/* 날짜 칸: iOS 기본 날짜 칸이 상자 밖으로 나가지 않게 */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.aibtn{display:flex;width:100%;margin-bottom:10px}
