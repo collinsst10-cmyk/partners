@@ -41,8 +41,9 @@
 - 이 PC의 Edge는 puppeteer로 실행되지 않는 경우가 있어 Chrome을 쓴다.
 
 ## 버전
-- 현재 v1. 전반적 개편이나 큰 기능 메뉴가 새로 생기면 v2, v3…로 올린다(작은 수정은 그대로).
-- 올릴 때: `index.html`의 `.splash__ver`, `CHANGELOG.md` 맨 위 현재 버전, `DECISIONS.md` 한 줄.
+- 현재 v2. 로딩 화면 하단에 표시한다.
+- 세부 개선을 배포할 때마다 v2.1, v2.2…로 올린다. v3 같은 큰 버전은 사용자가 정한다.
+- 올릴 때: `index.html`과 `biz/index.html`의 `.splash__ver`, `CHANGELOG.md` 맨 위 현재 버전(큰 버전은 `DECISIONS.md` 한 줄도).
 
 ## 완료 보고 형식
 - 구현 완료:
