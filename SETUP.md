@@ -142,7 +142,7 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 
     gcloud iam service-accounts create share-fn --display-name="링크 미리보기 함수" --project partners-8333e
     gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:share-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/datastore.viewer" --condition=None
-    npx firebase-tools deploy --only functions:share --project partners-8333e
+    $env:FUNCTIONS_DISCOVERY_TIMEOUT=90; npx firebase-tools deploy --only functions:share --project partners-8333e
 
 함수를 먼저 배포한 뒤 사이트를 올립니다(사이트의 공유 버튼이 이 주소를 씁니다). 확인: `https://asia-northeast3-partners-8333e.cloudfunctions.net/share?id=차량ID`. 카카오톡은 미리보기를 저장해 두므로 가격·사진을 바꾼 뒤에는 카카오 공유 디버거(https://developers.kakao.com/tool/debugger/sharing)에서 해당 주소의 캐시를 지웁니다.
 
