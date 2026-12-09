@@ -105,8 +105,8 @@ async function room(box, { me, alive }, cid) {
 }
 
 /* ---------- 문의·예약 목록 ---------- */
-async function leads(box, { me }) {
-  const L = await listLeads(), st = { f: 'open' };
+async function leads(box, { me, parts = [] }) {
+  const L = await listLeads(), st = { f: ['new', 'visit', 'all'].includes(parts[2]) ? parts[2] : 'open' };
   const OPEN = l => !['done', 'lost'].includes(l.status);
   const draw = () => {
     const show = L.filter(l => st.f === 'all' || (st.f === 'new' ? l.status === 'new' : st.f === 'visit' ? l.type === 'visit' && OPEN(l) : OPEN(l)));
