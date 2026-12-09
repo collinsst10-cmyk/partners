@@ -12,7 +12,7 @@ import { monthlyGuess, loanPlan, loanTerms, LOAN_GUESS, LOAN_MONTHS } from './ca
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
 const row = (k, v, cls = '') => v === '' || v == null ? '' : html`<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
 const unk = v => v === 'unknown';
-const UNK = html`<span class="unk">미확인</span>`;
+const UNK = ''; // 고객 화면에는 확인되지 않은 항목을 나열하지 않는다
 
 export function contactLinks(dealer, home = {}) {
   const d = dealer || {}, mode = home.ctaMode || 'both';
@@ -36,6 +36,8 @@ export function dealerBlock(d, home, opt = {}) {
       ${opt.cta && (c.tel || c.kakao) ? html`${opt.note ? html`<p class="dealer__note">${opt.note}</p>` : ''}<p class="dealer__cta">${c.tel ? html`<a class="btn btn--line" href="${c.tel}">전화 상담</a>` : ''}${c.kakao ? html`<a class="btn btn--line" href="${c.kakao}" target="_blank" rel="noopener">카카오톡 상담</a>` : ''}</p>` : ''}
     </div></section>`;
 }
+// 이름만 있는 판매자 카드는 띄우지 않는다(이름은 '차량 이력 및 판매자 정보'에 있다)
+const hasProfile = d => !!(d?.name && (d.photoUrl || d.intro || d.specialty || d.title));
 export function sellerRows(d) {
   if (!d) return '';
   return html`${row('매매상사', d.company)}${row('상사 주소', d.companyAddress)}${row('상사 전화', d.companyPhone)}${row('종사원', [d.name, d.employeeNo && `사원증 ${d.employeeNo}`].filter(Boolean).join(', '))}${row('사업자 정보', d.bizInfo)}${row('광고 정보', d.adInfo)}`;
@@ -48,15 +50,17 @@ function stats(v) {
     [v.fuel === '전기' && v.ev.soh != null ? html`${v.ev.soh}<i>%</i>` : null, '배터리 SOH'], [v.drive ? driveShort(v.drive) : null, '구동 방식'],
     [!unk(v.condition.accident.v) ? (v.condition.accident.v === 'none' ? '없음' : '있음') : null, '사고 이력']].filter(x => x[0]).slice(0, 3);
   if (v.fuel !== '전기') return html`<dl class="stats">${s.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>`;
-  // 전기차는 고객이 가장 먼저 묻는 주행가능거리와 배터리 SOH를 크게, 나머지는 한 줄로
-  const ask = html`<em>상담 시 확인</em>`, sub = [v.km == null ? '' : `${num(v.km)}km`, v.drive ? driveShort(v.drive) : ''].filter(Boolean).join(' · ');
-  return html`<dl class="stats stats--ev"><div><dd>${v.ev.range > 0 ? html`${num(v.ev.range)}<i>km</i>` : ask}</dd><dt>완충 주행가능거리</dt></div><div><dd>${v.ev.soh != null ? html`${v.ev.soh}<i>%</i>` : ask}</dd><dt>배터리 SOH</dt></div></dl>${sub ? html`<p class="stats__sub">${sub}</p>` : ''}`;
+  // 전기차는 고객이 가장 먼저 묻는 주행가능거리·배터리 SOH·주행거리를 크게. 확인되지 않은 값은 칸을 만들지 않는다
+  const big = [[v.ev.range > 0 && html`${num(v.ev.range)}<i>km</i>`, '완충 주행거리'], [v.ev.soh != null && html`${v.ev.soh}<i>%</i>`, '배터리 SOH'],
+    [v.km != null && html`${num(v.km)}<i>km</i>`, '주행거리'], [v.year && `${v.year}`, '연식']].filter(x => x[0]).slice(0, 3);
+  const sub = [big.length < 3 && v.km != null && !big.some(x => x[1] === '주행거리') ? `${num(v.km)}km` : '', v.drive ? driveShort(v.drive) : ''].filter(Boolean).join(' · ');
+  return html`<dl class="stats stats--ev stats--${big.length}">${big.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>${sub ? html`<p class="stats__sub">${sub}</p>` : ''}`;
 }
 /* 구매 판단에 직접 영향을 주는 상태는 접지 않고 항상 보여준다 */
 function checks(v) {
-  const c = v.condition, h = Object.entries(HISTORY).map(([k, n]) => html`<div class="ck ck--${c[k].v}"><dt>${n}</dt><dd>${unk(c[k].v) ? UNK : HV[c[k].v]}${c[k].note ? html`<small>${c[k].note}</small>` : ''}</dd></div>`);
-  const soh = v.fuel === '전기' ? html`<div class="ck ck--${v.ev.soh != null ? 'val' : 'unknown'}"><dt>배터리 건강도</dt><dd>${v.ev.soh != null ? html`${v.ev.soh}%<small>${[v.ev.sohDate, v.ev.sohMethod].filter(Boolean).join(', ') || '진단 정보 미입력'}</small>` : UNK}</dd></div>` : '';
-  return html`<dl class="cks">${h}${soh}</dl>`;
+  const c = v.condition, h = Object.entries(HISTORY).filter(([k]) => !unk(c[k].v)).map(([k, n]) => html`<div class="ck ck--${c[k].v}"><dt>${n}</dt><dd>${HV[c[k].v] === '없음 확인' ? '없음' : HV[c[k].v]}${c[k].v === 'yes' && c[k].note ? html`<small>${c[k].note}</small>` : ''}</dd></div>`);
+  const soh = v.fuel === '전기' && v.ev.soh != null ? html`<div class="ck ck--val"><dt>배터리 건강도</dt><dd>${v.ev.soh}%${v.ev.sohDate ? html`<small>${v.ev.sohDate} 진단</small>` : ''}</dd></div>` : '';
+  return h.length || soh ? html`<dl class="cks">${h}${soh}</dl>` : '';
 }
 // 안심 구매: 아이콘을 누르면 관리자가 적은 안내가 아래에 열린다
 const TRUST_ICON = {
@@ -153,23 +157,23 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
     <div class="body" id="body">
       ${v.dealerNote ? html`<section class="why"><h2>이 차량을 추천하는 이유</h2><blockquote class="why__q">${para(v.dealerNote)}</blockquote><button type="button" class="why__more" aria-expanded="false" hidden>더 보기</button>${dealer?.name ? html`<p class="why__by">${dealer.photoUrl ? html`<img src="${dealer.photoUrl}" alt="" loading="lazy" width="40" height="40">` : ''}<span>${dealer.name}${dealer.title ? html` <small>${dealer.title}</small>` : ''}</span></p>` : ''}</section>` : ''}
       ${v.intro ? html`<section class="sec sec--lead">${para(v.intro)}</section>` : ''}
-      <section class="sec"><h2>차량 상태</h2>${checks(v)}<p class="muted">‘미확인’은 아직 확인하지 않은 항목이며, 이력이 없다는 뜻이 아닙니다.</p>
-        ${flawShots(media)}${cond.flaws ? html`<h3>단점 및 사용 흔적</h3>${para(cond.flaws)}` : ''}${cond.features ? html`<h3>차량 특이사항</h3>${para(cond.features)}` : ''}${v.publicNotes ? html`<h3>확인해 주세요</h3>${para(v.publicNotes)}` : ''}</section>
+      ${checks(v) || flawShots(media) || cond.flaws || cond.features || v.publicNotes ? html`<section class="sec sec--state"><h2>차량 상태</h2>${checks(v)}
+        ${flawShots(media)}${cond.flaws ? html`<h3>단점 및 사용 흔적</h3>${para(cond.flaws)}` : ''}${cond.features ? html`<h3>차량 특이사항</h3>${para(cond.features)}` : ''}${v.publicNotes ? html`<h3>확인해 주세요</h3>${para(v.publicNotes)}` : ''}</section>` : ''}
       ${opts.length ? html`<section class="sec"><h2>주요 옵션</h2><ul class="opts">${opts.map(o => html`<li>${o}</li>`)}</ul></section>` : ''}
       ${explore(media, groups)}
       ${videoBlock(v, name, dealer)}
       <section class="sec folds"><h2>상세 정보</h2>
         ${fold('기본 제원', html`<dl class="rows">${row('모델', name)}${row('연식', v.year && `${v.year}년`)}${row('최초 등록일', v.firstReg)}${row('주행거리', v.km == null ? '' : km(v.km))}${row('연료', v.fuel)}${row('구동 방식', v.drive)}${row('외장 색상', v.extColor)}${row('내장 색상', v.intColor)}</dl>`)}
-        ${v.fuel === '전기' ? fold('배터리와 보증', html`<dl class="rows">${row('완충 시 주행가능거리', ev.range > 0 ? `${num(ev.range)}km` : '상담 시 확인')}${row('배터리 건강도', ev.soh != null ? `${ev.soh}%` : UNK)}${ev.soh != null ? html`${row('진단 일자', ev.sohDate || UNK)}${row('진단 방법', ev.sohMethod || UNK)}` : ''}${row('배터리 보증', ev.warranty || UNK)}${row('충전 특이사항', ev.charging)}</dl>`, ev.soh != null ? `SOH ${ev.soh}%` : '') : ''}
-        ${v.make === 'Tesla' ? fold('하드웨어와 소프트웨어', html`<dl class="rows"><div><dt>하드웨어</dt><dd>${U(HW, t.hw)}${t.hwNote ? html`<small>${t.hwNote}</small>` : ''}</dd></div><div><dt>주행 보조</dt><dd>${U(AP, t.ap)}</dd></div>
-          ${['eap', 'fsd'].includes(t.ap) ? html`<div><dt>차량 적용 여부</dt><dd>${U(YN, t.applied)}</dd></div><div><dt>이전 가능 여부</dt><dd>${U(YN, t.transfer)}</dd></div>` : ''}${row('참고', t.note)}</dl><p class="muted">차량에서 직접 확인한 내용만 표시하며, 모델과 연식으로 추정하지 않습니다.</p>`, [unk(t.hw) ? '' : HW[t.hw], unk(t.ap) ? '' : AP[t.ap]].filter(Boolean).join(', ')) : ''}
+        ${v.fuel === '전기' && (ev.range > 0 || ev.soh != null || ev.warranty || ev.charging) ? fold('배터리와 보증', html`<dl class="rows">${row('완충 시 주행가능거리', ev.range > 0 ? `${num(ev.range)}km` : '')}${row('배터리 건강도', ev.soh != null ? `${ev.soh}%` : '')}${ev.soh != null ? html`${row('진단 일자', ev.sohDate)}${row('진단 방법', ev.sohMethod)}` : ''}${row('배터리 보증', ev.warranty)}${row('충전 특이사항', ev.charging)}</dl>`, ev.soh != null ? `SOH ${ev.soh}%` : '') : ''}
+        ${v.make === 'Tesla' && !(unk(t.hw) && unk(t.ap)) ? fold('하드웨어와 소프트웨어', html`<dl class="rows">${unk(t.hw) ? '' : row('하드웨어', html`${HW[t.hw]}${t.hwNote ? html`<small>${t.hwNote}</small>` : ''}`)}${row('주행 보조', U(AP, t.ap))}
+          ${['eap', 'fsd'].includes(t.ap) ? html`${row('차량 적용 여부', U(YN, t.applied))}${row('이전 가능 여부', U(YN, t.transfer))}` : ''}${row('참고', t.note)}</dl><p class="muted">차량에서 직접 확인한 내용만 표시하며, 모델과 연식으로 추정하지 않습니다.</p>`, [unk(t.hw) ? '' : HW[t.hw], unk(t.ap) ? '' : AP[t.ap]].filter(Boolean).join(', ')) : ''}
         ${texts.length ? fold('정비와 외관·실내 상태', html`${texts.map(([n, x]) => html`<h3>${n}</h3>${para(x)}`)}`) : ''}
         ${fold('차량 이력 및 판매자 정보', html`<dl class="rows">${row('관리번호', v.stockNo)}${l.showPlate ? row('차량번호', l.plate) : ''}
-          <div><dt>압류·저당</dt><dd>${U(LIEN, l.lien)}${l.lienNote ? html`<small>${l.lienNote}</small>` : ''}</dd></div>
+          ${unk(l.lien) ? '' : row('압류·저당', html`${LIEN[l.lien]}${l.lienNote ? html`<small>${l.lienNote}</small>` : ''}`)}
           ${row('제시신고번호', l.presentationNo)}${row('성능점검기록부', insp ? html`${l.inspectionNo} <a class="link" href="${insp}" target="_blank" rel="noopener">기록부 보기</a>` : l.inspectionNo)}
           ${l.saleType ? row('매매 유형', html`${SALETYPE[l.saleType]}${l.saleTypeNote ? html`<small>${l.saleTypeNote}</small>` : ''}`) : ''}${sellerRows(dealer)}${row('정보 수정일', dateText(v.updatedAt))}</dl>`)}
       </section>
-      ${dealer?.name || trustItems(home).length ? html`<section class="sec sec--dealer">${trustBlock(home)}${dealer?.name ? dealerBlock(dealer, home) : ''}</section>` : ''}
+      ${dealer?.name || trustItems(home).length ? html`<section class="sec sec--dealer">${trustBlock(home)}${hasProfile(dealer) ? dealerBlock(dealer, home) : ''}</section>` : ''}
     </div>
     <section class="rels" id="others" hidden><h2>함께 볼 만한 차량</h2><div class="rels__list"></div></section>
   </article>
@@ -177,6 +181,9 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
   ${v.price && LT ? loanSheet(v, LT) : ''}`);
 
   bindGallery(root, media, groups);
+  // 첫 화면이 넘치면 '차량 상태' 안내를 숨겨 하단 상담 바 뒤에 걸치지 않게 한다
+  const s1 = $('.scr1', root), nx = $('.scr__next', root);
+  if (s1 && nx && innerWidth < 900) requestAnimationFrame(() => { if (s1.scrollHeight - nx.offsetHeight > parseFloat(getComputedStyle(s1).minHeight) + 1) nx.hidden = true; });
   bindLoan(root, v, LT);
   bindVideo(root, opt); bindTrust(root);
   const q = $('.why__q', root), more = $('.why__more', root);
