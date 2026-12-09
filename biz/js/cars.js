@@ -77,7 +77,7 @@ async function detail(box, { alive }, id) {
   let dealer = null; try { dealer = await api.dealerWithUrl(); } catch {} if (!alive()) return;
   const draw = () => {
     const v = r.vehicle, e = v.ev || {}, todo = v.status === 'sold' ? [] : publishProblems(v, dealer, null, r.priv).filter(p => p.key !== 'pub' && p.key !== 'status');
-    set(box, html`${bar(fullName(v), { back: '#/cars' })}
+    set(box, html`${bar(fullName(v), { back: '#/cars', right: html`<a class="bar__btn bar__txt" href="#/car/${id}/edit">${ic('edit')} 수정</a>` })}
       <a class="hero" href="#/car/${id}/photos">${coverImg(v)}<span class="hero__cta">${ic('shoot')} 사진 ${v.photoCount || 0}장 · 촬영·정리</span></a>
       <section class="pad">
         <p class="sub">${chip(v.status)} <span class="muted">${v.stockNo} · ${v.year || '연식 미입력'} · ${v.trim || '등급 미입력'}</span></p>
@@ -186,16 +186,17 @@ async function editor(box, { alive }, id) {
           <label class="f"><span>점검기록부 번호 ${req}</span><input name="inspectionNo" value="${l.inspectionNo}" placeholder="${l.inspectionUrl ? '링크 등록됨' : ''}"></label></div>
         <fieldset class="f"><legend>매매 유형 ${req}</legend>${pick('saleType', ent(SALETYPE).filter(([k]) => k).map(([k, n]) => [k, n.replace('(자사 소유)', '')]), l.saleType)}</fieldset>
       </section>
-      <section class="page" data-p="intro">
-        ${aiOk ? html`<button class="btn aibtn" type="button" id="aiIntro">AI로 차량 소개 만들기 <small class="muted">입력한 정보만 근거</small></button>` : ''}
-        <label class="f"><span>차량 소개</span><textarea name="intro" rows="4" maxlength="2000" placeholder="예: 1인 신조, 실내 흡연 없음">${F.intro}</textarea></label>
-        <label class="f"><span>담당 딜러 한마디 <small class="muted">첫 줄은 목록에도 보임</small></span><textarea name="dealerNote" rows="2" maxlength="1000">${F.dealerNote}</textarea></label>
+      <section class="page page--intro" data-p="intro">
+        <div class="introhd"><b>차량 소개</b><small class="muted">고객이 상세 화면에서 읽는 글</small>${aiOk ? html`<button class="btn btn--main aibtn" type="button" id="aiIntro">${ic('spark')} AI로 쓰기</button>` : ''}</div>
+        <div id="aiNeed"></div>
+        <textarea class="introtx" name="intro" maxlength="2000" aria-label="차량 소개" placeholder="예: 1인 신조, 실내 흡연 없음">${F.intro}</textarea>
+        <label class="f"><span>담당 딜러 한마디 <small class="muted">첫 줄은 목록에도 보임</small></span><textarea name="dealerNote" rows="3" maxlength="1000">${F.dealerNote}</textarea></label>
         <div id="left">${left.length ? html`<p class="note note--bad small">공개까지 남은 항목: ${left.map(p => p.label).join(', ')}</p>` : html`<p class="note small">필수 정보를 모두 채웠습니다. 사진을 확인한 뒤 공개할 수 있습니다.</p>`}</div>
       </section>
       </form>
       <div class="savebar savebar--pg"><button class="btn btn--icon" type="button" id="prev" aria-label="이전 화면" ${cur ? '' : 'disabled'}>${ic('back')}</button>
         <span id="pgi">${cur + 1} / ${PAGES.length}</span>
-        ${id ? html`<button class="btn" type="button" id="save">저장</button>` : ''}
+        ${id ? html`<button class="btn" type="button" id="save" ${cur < last ? '' : 'hidden'}>저장</button>` : ''}
         <button class="btn btn--main" type="button" id="next">${cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'}</button></div>`);
     const f = $('#ef', box), pg = () => f.clientWidth || 1;
     f.scrollLeft = cur * pg();
@@ -213,7 +214,7 @@ async function editor(box, { alive }, id) {
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };
     // 화면 이동: 넘기기(스와이프)·위 탭·이전/다음. 화면 안에서는 위치를 찾으며 스크롤하지 않는다
-    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 1} / ${PAGES.length}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
+    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 1} / ${PAGES.length}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
     const go = i => { cur = Math.max(0, Math.min(last, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
     let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });
@@ -243,11 +244,17 @@ async function editor(box, { alive }, id) {
     const sv = $('#save', box); if (sv) sv.onclick = () => save(sv);
     // AI 차량 소개: 입력한 정보(미확인 제외)만 보내 초안을 받는다. 기존 문구가 있으면 바꿀지 묻는다
     const ai = $('#aiIntro', box);
+    // 고객이 가장 먼저 보는 정보(주행거리·가격·배터리)가 비면 빈 소개가 나오므로 먼저 채우게 한다
+    const NEED = [['km', '주행거리', 1], ['price', '판매 가격', 1], ['soh', '배터리 건강도(SOH)', 1], ['range', '완충 주행거리', 1]];
     if (ai) ai.onclick = () => { read(); if (!F.model) return toast('모델을 먼저 골라 주세요', 'bad');
+      const miss = NEED.filter(([k]) => (k === 'soh' || k === 'range' ? F.ev[k] : F[k]) == null);
+      const need = $('#aiNeed', box);
+      if (miss.length && !need.dataset.ok) { set(need, html`<div class="note note--bad small"><b>먼저 채우면 고객이 반응하는 소개가 나옵니다</b><br>${miss.map(([, n]) => n).join(', ')}이(가) 비어 있습니다. <button class="link" type="button" data-go="1">가격·배터리 채우기</button> · <button class="link" type="button" id="aiAnyway">있는 정보로 쓰기</button></div>`); $('[data-go]', need).onclick = () => go(1); $('#aiAnyway', need).onclick = () => { need.dataset.ok = '1'; set(need, ''); ai.click(); }; return; }
+      set(need, '');
       busy(ai, 'AI가 쓰는 중…', async () => {
         try {
           const [A, { facts }] = await Promise.all([import('../../admin/js/ai-service.js'), import('../../admin/js/ai.js')]);
-          const t = (await A.ask({ task: 'copy', data: { kind: 'detail', name: fullName(F), price: man(F.price), facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
+          const t = (await A.ask({ task: 'copy', data: { kind: 'detail', name: fullName(F), price: F.price ? man(F.price) : '', facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
           if (!t) return toast('AI가 문구를 만들지 못했습니다', 'bad');
           if (F.intro && !await ask('차량 소개 바꾸기', '지금 쓴 소개를 AI 초안으로 바꿀까요?', '바꾸기')) return;
           F.intro = t; f.intro.value = t; toast('초안을 넣었습니다. 사실과 맞는지 확인해 주세요');

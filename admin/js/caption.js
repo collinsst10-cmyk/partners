@@ -32,6 +32,9 @@ export function capOf(ed) {
   return { has: L.length > 0, auto: L.length > 0 && L.every(l => l.capA), ai: L.length > 0 && L[0].capA === 'ai', text: L.map(l => l.text).join('\n') };
 }
 
+// 휴대폰 목록에서도 읽히는 크기(사진 가로 1000px 기준). 예전 크기로 넣은 문구는 열 때 이 크기로 다시 만든다
+export const CAP_SIZE = 56;
+export const capOld = ed => (ed?.tx || []).some(l => l.g === CAP && l.kind !== 'box' && l.weight === 600 && l.size === 38);
 // 문구를 넣거나 바꾼다. 빈 글이면 뺀다. 두 줄까지(첫 줄 굵게, 둘째 줄 작게). 아래를 살짝 어둡게 깔아 어떤 사진에서도 읽힌다
 export function setCaption(ed, text, auto = false) {
   const keep = (ed.tx || []).filter(L => L.g !== CAP);
@@ -39,19 +42,19 @@ export function setCaption(ed, text, auto = false) {
   if (!a) { ed.tx = keep; return ed; }
   const base = { kind: 'text', g: CAP, capA: auto === 'ai' ? 'ai' : !!auto, font: 'tesla', align: 'left', x: .5, w: .9, color: '#FFFFFF' };
   ed.tx = [...keep,
-    layer({ kind: 'box', g: CAP, x: .5, y: .88, w: 1, hh: .24, bg: '#05070D', bgA: .66, grad: true, rad: 0 }),
-    layer({ ...base, text: a.slice(0, 40), y: b ? .882 : .925, size: 38, weight: 600, shadow: 6 }),
-    ...(b ? [layer({ ...base, text: b.slice(0, 60), y: .943, size: 24, weight: 400, color: '#D3D7DD', shadow: 4 })] : [])];
+    layer({ kind: 'box', g: CAP, x: .5, y: .85, w: 1, hh: .3, bg: '#05070D', bgA: .85, grad: true, rad: 0 }),
+    layer({ ...base, text: a.slice(0, 40), y: b ? .865 : .92, size: CAP_SIZE, weight: 700, shadow: 8 }),
+    ...(b ? [layer({ ...base, text: b.slice(0, 60), y: .935, size: 32, weight: 500, color: '#E5E7EB', shadow: 6 })] : [])];
   return ed;
 }
 
 // 캔버스에 그리기 전에 글꼴을 불러 둔다. 영문·숫자는 Montserrat(테슬라 Gotham과 비슷한 기하학 고딕), 한글은 사이트 글꼴 Pretendard가 맡는다.
 // Pretendard는 글자별로 나눠 받으므로 그 문구의 글자로 부른다. 못 불러오면 기본 고딕으로 그린다
-const MONT = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap';
+const MONT = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap';
 export function capFonts(text = '') {
   if (typeof document === 'undefined') return Promise.resolve();
   if (!document.querySelector(`link[href="${MONT}"]`)) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: MONT }));
   const css = [...document.styleSheets].find(s => s.href === MONT), ready = css ? Promise.resolve() : new Promise(r => { const l = document.querySelector(`link[href="${MONT}"]`); l.addEventListener('load', r, { once: true }); l.addEventListener('error', r, { once: true }); setTimeout(r, 3000); });
   const t = `${text}가A1·%`;
-  return ready.then(() => Promise.all(['400', '600'].flatMap(w => [document.fonts?.load(`${w} 40px "Pretendard Variable"`, t), document.fonts?.load(`${w} 40px Montserrat`, t)]))).catch(() => {});
+  return ready.then(() => Promise.all(['400', '600', '700'].flatMap(w => [document.fonts?.load(`${w} 40px "Pretendard Variable"`, t), document.fonts?.load(`${w} 40px Montserrat`, t)]))).catch(() => {});
 }
