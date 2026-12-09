@@ -11,6 +11,10 @@ export const ROOT = new URL('../../', import.meta.url).href;
 // 화면 사이 전환이 건너뛰어져도(지원 안 함, 너무 빠른 이동) 오류로 남지 않게 한다
 for (const ev of ['pageswap', 'pagereveal']) addEventListener(ev, e => { const t = e.viewTransition; if (t) [t.ready, t.finished, t.updateCallbackDone].forEach(x => x?.catch(() => {})); });
 export const to = p => ROOT + p;
+/* 고객 화면은 두 번 탭·두 손가락으로 확대되지 않게 한다(사진 크게 보기 창은 자체 확대 기능이 있어 그대로).
+   touch-action은 두 번 탭 확대를, gesture 막기는 iOS 사파리의 두 손가락 확대를 막는다(iOS는 viewport의 user-scalable을 무시) */
+document.documentElement.style.touchAction = 'manipulation';
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => { if (!e.target.closest?.('.viewer')) e.preventDefault(); }, { passive: false });
 
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
 const store = name => {
