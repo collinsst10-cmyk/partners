@@ -251,5 +251,65 @@ await t('판매 사례: 동의 없이 공개 차단', no(setDoc(doc(D, 'contents
 await t('판매 사례: 동의 후 공개', ok(setDoc(doc(D, 'contents/c1'), { type: 'case', published: true, permit: true })));
 await t('FAQ: 초안 저장', ok(setDoc(doc(D, 'contents/f1'), { type: 'faq', published: false })));
 await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
+
+/* ---------- MEMBERS: 초대·기록·서류·요청·상품 ---------- */
+{
+  const pw = (u, email) => env.authenticatedContext(u, { email, firebase: { sign_in_provider: 'password' } });
+  const ma = pw('ma', 'ma@x.com'), mb = pw('mb', 'mb@x.com'), mc = pw('mc', 'mc@x.com'), md = pw('md', 'md@x.com'), an = env.authenticatedContext('an', { firebase: { sign_in_provider: 'anonymous' } });
+  const car = [{ id: 'pub', name: 'Model 3 RWD', model: 'Model 3' }];
+  await env.withSecurityRulesDisabled(async c => {
+    const d = c.firestore();
+    await setDoc(doc(d, 'members/ma'), { name: 'A', phone: '01011112222', status: 'verified', cars: car, email: 'ma@x.com' });
+    await setDoc(doc(d, 'members/mb'), { name: 'B', phone: '01033334444', status: 'verified', cars: car, email: 'mb@x.com' });
+    await setDoc(doc(d, 'members/ma/care/r1'), { kind: 'tire', date: '2026-12-01' });
+    await setDoc(doc(d, 'memberCatalog/t1'), { kind: 'tire', name: 'T', on: true });
+    const inv = { name: 'C', phone: '01055556666', cars: car, memberNo: 'OC-0003', refCode: 'ABC123', used: false, exp: new Date(Date.now() + 864e5) };
+    await setDoc(doc(d, 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa1'), inv);
+    await setDoc(doc(d, 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa2'), { ...inv, exp: new Date(Date.now() - 1000) });
+    await setDoc(doc(d, 'memberRequests/q1'), { uid: 'ma', kind: 'tire', status: 'new' });
+    await uploadBytes(ref(c.storage(), 'memberDocs/ma/abcdefghijkm.pdf'), img, { contentType: 'application/pdf' });
+  });
+  const FA = ma.firestore(), FB = mb.firestore(), FC = mc.firestore();
+  await t('회원 기록: 본인 조회', ok(getDocs(collection(FA, 'members/ma/care'))));
+  await t('회원 기록: 다른 회원 차단', no(getDocs(collection(FB, 'members/ma/care'))));
+  await t('회원 기록: 본인 쓰기 차단', no(setDoc(doc(FA, 'members/ma/care/x'), { kind: 'tire' })));
+  await t('회원 기록: 관리자 쓰기', ok(setDoc(doc(D, 'members/ma/care/x'), { kind: 'tire' })));
+  await t('회원 상품: 인증 회원 조회', ok(getDocs(collection(FA, 'memberCatalog'))));
+  await t('회원 상품: 미인증 차단', no(getDocs(collection(FC, 'memberCatalog'))));
+  await t('회원 상품: 비로그인 차단', no(getDocs(collection(A, 'memberCatalog'))));
+  await t('회원 상품: 회원 쓰기 차단', no(setDoc(doc(FA, 'memberCatalog/x'), { on: true })));
+  const rq = (u, o = {}) => ({ uid: u, kind: 'tire', status: 'new', at: serverTimestamp(), name: 'A', phone: '01011112222', note: '견적', ...o });
+  await t('회원 요청: 인증 회원 작성', ok(setDoc(doc(FA, 'memberRequests/q2'), rq('ma'))));
+  await t('회원 요청: 다른 사람 이름 차단', no(setDoc(doc(FA, 'memberRequests/q3'), rq('mb'))));
+  await t('회원 요청: 처리 상태로 작성 차단', no(setDoc(doc(FA, 'memberRequests/q4'), rq('ma', { status: 'done' }))));
+  await t('회원 요청: 금액 넣기 차단', no(setDoc(doc(FA, 'memberRequests/q5'), rq('ma', { amount: 10 }))));
+  await t('회원 요청: 미인증 작성 차단', no(setDoc(doc(FC, 'memberRequests/q6'), rq('mc'))));
+  await t('회원 요청: 익명 작성 차단', no(setDoc(doc(an.firestore(), 'memberRequests/q7'), rq('an'))));
+  await t('회원 요청: 본인 목록', ok(getDocs(query(collection(FA, 'memberRequests'), where('uid', '==', 'ma')))));
+  await t('회원 요청: 남의 목록 차단', no(getDocs(query(collection(FB, 'memberRequests'), where('uid', '==', 'ma')))));
+  await t('회원 요청: 회원 수정 차단', no(updateDoc(doc(FA, 'memberRequests/q1'), { status: 'done' })));
+  await t('회원: 알림 동의 변경', ok(updateDoc(doc(FA, 'members/ma'), { notify: true, odo: { pub: { km: 12000, at: 1 } } })));
+  await t('회원: 차량 정보 직접 수정 차단', no(updateDoc(doc(FA, 'members/ma'), { cars: [] })));
+  await t('회원: 다른 회원 문서 수정 차단', no(updateDoc(doc(FB, 'members/ma'), { notify: true })));
+  const S = p => ref(ma.storage(), p);
+  await t('회원 서류: 본인 열람', ok(getBytes(S('memberDocs/ma/abcdefghijkm.pdf'))));
+  await t('회원 서류: 다른 회원 차단', no(getBytes(ref(mb.storage(), 'memberDocs/ma/abcdefghijkm.pdf'))));
+  await t('회원 서류: 비로그인 차단', no(getBytes(ref(anon.storage(), 'memberDocs/ma/abcdefghijkm.pdf'))));
+  await t('회원 서류: 회원 올리기 차단', no(uploadBytes(S('memberDocs/ma/zzzzzzzzzzzz.pdf'), img, { contentType: 'application/pdf' })));
+  await t('회원 서류: 관리자 올리기', ok(uploadBytes(ref(adm.storage(), 'memberDocs/ma/zzzzzzzzzzzz.pdf'), img, { contentType: 'application/pdf' })));
+  // 초대: 같은 일괄 쓰기에서 초대 사용 + 회원 문서 생성
+  const claim = (F, uid, t2, o = {}) => { const b = writeBatch(F), now = serverTimestamp();
+    b.set(doc(F, 'members/' + uid), { name: 'C', phone: '01055556666', status: 'verified', email: uid + '@x.com', cars: car, memberNo: 'OC-0003', refCode: 'ABC123', invite: t2, verifiedAt: now, note: '', createdAt: now, ...o });
+    b.update(doc(F, 'memberInvites/' + t2), { used: true, usedBy: uid, usedAt: now }); return b.commit(); };
+  await t('초대: 목록 조회 차단', no(getDocs(collection(FC, 'memberInvites'))));
+  await t('초대: 비로그인 조회 차단', no(getDoc(doc(A, 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa1'))));
+  await t('초대: 다른 차량으로 바꿔 사용 차단', no(claim(FC, 'mc', 'invaaaaaaaaaaaaaaaaaaaaa1', { cars: [{ id: 'hid', name: 'X' }] })));
+  await t('초대: 초대만 사용 처리 차단', no(updateDoc(doc(FC, 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa1'), { used: true, usedBy: 'mc', usedAt: serverTimestamp() })));
+  await t('초대: 기한 지난 초대 차단', no(claim(FC, 'mc', 'invaaaaaaaaaaaaaaaaaaaaa2')));
+  await t('초대: 사용 → 인증 회원', ok(claim(FC, 'mc', 'invaaaaaaaaaaaaaaaaaaaaa1')));
+  await t('초대: 같은 초대 재사용 차단', no(claim(md.firestore(), 'md', 'invaaaaaaaaaaaaaaaaaaaaa1')));
+  await t('초대: 인증 후 회원 상품 조회', ok(getDocs(collection(FC, 'memberCatalog'))));
+  await t('회원: 직접 인증 상태 만들기 차단', no(setDoc(doc(md.firestore(), 'members/md'), { name: 'D', phone: '01077778888', note: '', status: 'verified', email: 'md@x.com', createdAt: serverTimestamp() })));
+}
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();
