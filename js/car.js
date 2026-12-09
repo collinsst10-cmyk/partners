@@ -5,12 +5,13 @@ import { renderDetail, renderMissing, shareLink, carShareUrl } from './core/deta
 import { fullName, relatedCars } from './core/model.js';
 import { adminBar, wish } from './core/site.js';
 import { miniCard } from './core/showcard.js';
-import { goBack, morphFrom } from './core/move.js';
+import { goBack, morphFrom, startAtTop } from './core/move.js';
 import { startTracking, track, trackView, trackWish } from './core/track.js';
 import { enhance } from './core/buyflow.js';
 import { loanTerms } from './core/calc.js';
 
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
+const toTop = startAtTop(); // 상세는 항상 맨 위(사진·가격 화면)에서 시작
 const preview = q.has('preview') && window.parent !== window;
 
 $('#back').onclick = goBack;
@@ -76,7 +77,7 @@ async function main() {
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
     renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost) }, { onVideo: n => track('video', { page: 'car', v: n }) });
-    enhance(root, { vehicle: v, dealer, home: home || {} });
+    enhance(root, { vehicle: v, dealer, home: home || {} }); toTop();
       startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
     w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); trackWish(id, on, 'car'); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
