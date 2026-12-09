@@ -154,7 +154,7 @@ TASKS.caption = {
     if (!v) throw new AiError('bad-request', '차량을 찾을 수 없습니다.');
     return { shot: SHOT_ID.test(d?.shot || '') ? str(d.shot, 12) : '', label: str(d?.label, 30), car: capFacts(v) };
   },
-  build: d => ({ instructions: `첨부 사진은 판매 중인 중고 테슬라를 찍은 것이다. 사진에서 분명히 보이는 핵심 기능이나 장면을 고객에게 알리는 문구를 쓴다. title은 14자 이내 한 줄(예: 자동 주차 화면 → "자동 주차 가능", 통풍 시트 버튼 → "앞좌석 통풍 시트"), sub는 필요할 때만 22자 이내 보조 설명(없으면 빈 문자열). 화면 글자나 사진 속 사물로 확인되는 것만 쓰고, 특별한 기능이 보이지 않거나 확실하지 않으면 title을 빈 문자열로 둔다. FSD·오토파일럿·자율주행은 data.car.drive에 있을 때만 그 표현 그대로 쓰고, 배터리 숫자는 data.car의 soh·range 값 그대로만 쓴다. 가격·사고·보증·할인·차량번호·사람에 대한 내용은 쓰지 않는다. 과장 없이 담백하게 쓴다. data.label은 촬영할 때 고른 구도다. ${GUARD}`, data: d }),
+  build: d => ({ instructions: `첨부 사진은 판매 중인 중고 테슬라를 찍은 것이다. 사진에서 분명히 보이는 핵심 기능이나 장면을 고객에게 알리는 문구를 쓴다. 핵심만 쓴다: title 하나(12자 이내)를 우선하고 sub는 거의 비운다. title은 한 줄(예: 자동 주차 화면 → "자동 주차 가능", 통풍 시트 버튼 → "앞좌석 통풍 시트"), sub는 필요할 때만 22자 이내 보조 설명(없으면 빈 문자열). 화면 글자나 사진 속 사물로 확인되는 것만 쓰고, 특별한 기능이 보이지 않거나 확실하지 않으면 title을 빈 문자열로 둔다. FSD·오토파일럿·자율주행은 data.car.drive에 있을 때만 그 표현 그대로 쓰고, 배터리 숫자는 data.car의 soh·range 값 그대로만 쓴다. 가격·사고·보증·할인·차량번호·사람에 대한 내용은 쓰지 않는다. 과장 없이 담백하게 쓴다. data.label은 촬영할 때 고른 구도다. ${GUARD}`, data: d }),
   json: { name: 'cap', schema: { type: 'object', additionalProperties: false, required: ['title', 'sub'], properties: { title: { type: 'string' }, sub: { type: 'string' } } } },
   check(o, d) {
     if (typeof o?.title !== 'string' || typeof o?.sub !== 'string') throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
@@ -162,6 +162,8 @@ TASKS.caption = {
     const ok = t => !!t && !NO_CAP.test(t) && !PERSONAL.test(t) && (!DRIVE.test(t) || !!c.drive) && battOk(t, F);
     const title = str(o.title, 24).replace(/\s+/g, ' ').trim(), sub = str(o.sub, 36).replace(/\s+/g, ' ').trim();
     if (!ok(title)) return { title: '', sub: '' };
-    return { title, sub: ok(sub) ? sub : '' };
+    // sub가 title을 되풀이하면 버린다(핵심 한 줄만)
+    const same = x => x.replace(/[\s·,.]/g, ''), dup = !!sub && (same(title).includes(same(sub)) || same(sub).includes(same(title)));
+    return { title, sub: ok(sub) && !dup ? sub : '' };
   },
 };

@@ -86,9 +86,9 @@ ck('템플릿 위치는 사진 안(0~1)', TEMPLATES.every(t => t.layers.every(L 
 
 // 사진 문구(하단 캡션): 등록한 정보만, 기타 사진은 없음, 저장·복원 후에도 문구로 읽힘
 const cpv = { model: 'Model Y', trim: 'Long Range', year: 2023, km: 41200, tesla: { ap: 'fsd', applied: 'unknown', hw: 'unknown' }, ev: { soh: null } };
-ck('외관 문구는 차량명·연식·주행', autoCaption({ shot: 'f45' }, cpv) === 'Model Y Long Range\n2023년식 · 41,200km');
-ck('FSD는 적용 확인 전에는 쓰지 않음', autoCaption({ shot: 'display' }, cpv) === '센터 디스플레이', autoCaption({ shot: 'display' }, cpv));
-ck('FSD 적용 확인이면 씀', autoCaption({ shot: 'display' }, { ...cpv, tesla: { ap: 'fsd', applied: 'yes', hw: 'HW4' } }) === 'FSD 적용 차량\n하드웨어 HW4');
+ck('외관 문구는 대표 사진에만 차량명 한 줄', autoCaption({ shot: 'f45' }, cpv, true) === 'Model Y Long Range' && autoCaption({ shot: 'rear' }, cpv) === '');
+ck('FSD는 적용 확인 전에는 쓰지 않고, 구도 이름만 되풀이하지 않음', autoCaption({ shot: 'display' }, cpv) === '' && autoCaption({ shot: 'seatf' }, cpv) === '', autoCaption({ shot: 'display' }, cpv));
+ck('FSD 적용 확인이면 씀', autoCaption({ shot: 'display' }, { ...cpv, tesla: { ap: 'fsd', applied: 'yes', hw: 'HW4' } }) === 'FSD 적용 차량');
 ck('기타 사진은 자동 문구 없음', autoCaption({ shot: '' }, cpv) === '' && autoCaption({ shot: 'misc' }, cpv) === '');
 ck('흠집 사진은 입력한 설명', autoCaption({ shot: 'scratch', category: '차량 상태 및 흠집', note: '뒤 범퍼 스크래치' }, cpv) === '뒤 범퍼 스크래치');
 const cpe = { tx: [{ ...LAYER, id: 'x', text: '다른 글자' }] }; setCaption(cpe, 'V14 Lite 자동운전\n둘째 줄\n셋째 줄', false);

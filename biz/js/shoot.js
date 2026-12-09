@@ -91,7 +91,7 @@ export async function photos(box, { alive }, vid) {
         const hash = await i.fileHash(file);
         if (hash && S.media.some(m => m.hash === hash)) toast('이미 있는 사진은 제외했습니다');
         else {
-          const cap = capOn && !bulk ? c.autoCaption({ shot, category: SHOTS[shot]?.cat || '기타' }, r.vehicle) : ''; if (cap) await c.capFonts(cap);
+          const cap = capOn && !bulk ? c.autoCaption({ shot, category: SHOTS[shot]?.cat || '기타' }, r.vehicle, !S.media.length) : ''; if (cap) await c.capFonts(cap);
           const x = await s.freshPhoto(file, style, shot, cap ? ed => c.setCaption(ed, cap, true) : null, t.varsOf(r.vehicle));
           const nm = { id: uid(), category: SHOTS[shot]?.cat || '기타', shot: shot || '', note: '', actual: true, checked: false, w: x.w, h: x.h, hash, orig: uid(), file, blobs: x.blobs, local: i.localUrls(x.blobs), ed: x.ed };
           S.media.push(nm); added.push(nm); if (capOn && !bulk) aiQ = aiQ.then(() => aiCap(nm));
@@ -107,7 +107,7 @@ export async function photos(box, { alive }, vid) {
   const thumb = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .7)); }; im.onerror = no; im.src = src; });
   async function classify(items) {
     if (!items.length) return;
-    if (!aiOk) { if (capOn) { const { c } = await kit(); for (const m of items) { const cap = c.autoCaption({ shot: '', category: m.category }, r.vehicle); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } } } return; }
+    if (!aiOk) { if (capOn) { const { c } = await kit(); for (const m of items) { const cap = c.autoCaption({ shot: '', category: m.category }, r.vehicle, S.media[0] === m); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } } } return; }
     const { call } = await import('../../admin/js/ai-service.js'); let n = 0, done = 0;
     for (let k = 0; k < items.length; k += 8) {
       const part = items.slice(k, k + 8); S.sorting = `AI가 사진 구도를 분류하는 중 ${k}/${items.length}`; if (alive()) draw();
@@ -120,7 +120,7 @@ export async function photos(box, { alive }, vid) {
     }
     S.sorting = '';
     // 분류가 끝난 뒤 문구: 구도에 맞는 자동 문구를 넣고, 실내·기능 사진은 AI 문구로 바꾼다(촬영할 때와 같은 규칙)
-    if (capOn) { const { c } = await kit(); for (const m of items) { if (!S.media.includes(m)) continue; const cap = c.autoCaption({ shot: m.shot, category: m.category }, r.vehicle); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } aiQ = aiQ.then(() => aiCap(m)); } }
+    if (capOn) { const { c } = await kit(); for (const m of items) { if (!S.media.includes(m)) continue; const cap = c.autoCaption({ shot: m.shot, category: m.category }, r.vehicle, S.media[0] === m); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } aiQ = aiQ.then(() => aiCap(m)); } }
     if (n) { const cover = S.media.find(m => m.shot === 'f45'); if (cover && S.media[0] !== cover && items.includes(S.media[0])) { S.media.splice(S.media.indexOf(cover), 1); S.media.unshift(cover); } S.media = recommended(S.media); toast(`AI가 ${n}장을 분류하고 순서를 맞췄습니다. 사진을 눌러 고칠 수 있습니다`); }
     else if (done) toast('AI가 구도를 정하지 못했습니다. 사진을 눌러 골라 주세요');
     if (alive()) draw();
@@ -147,17 +147,17 @@ export async function photos(box, { alive }, vid) {
     };
     onKit = () => { const x = cur(); if (!d.open) return; $('#pimg', d).src = img(x); $('#chk', d).checked = !!x.checked; st.textContent = x.devErr ? '적용하지 못했습니다. 다시 눌러 주세요' : ''; };
     d.addEventListener('close', () => { onKit = null; });
-    ta.onchange = () => apply(ta.value, ta.value.trim() === c.autoCaption(cur(), r.vehicle));
+    ta.onchange = () => apply(ta.value, ta.value.trim() === c.autoCaption(cur(), r.vehicle, S.media[0] === cur()));
     $('#chk', d).onchange = e => { cur().checked = e.target.checked; S.dirty = true; };
     d.addEventListener('close', () => { if (S.dirty) draw(); });
     $('#shot', d).onchange = e => {
       const k = e.target.value; m = cur(); m.shot = k; m.category = SHOTS[k]?.cat || '기타'; S.dirty = true;
       // 자동 문구였거나(또는 문구 없이 자동 넣기가 켜져 있으면) 새 구도에 맞춰 다시 만든다
-      const cap = c.capOf(m.ed); if (cap.has ? cap.auto && !cap.ai : capOn) apply(c.autoCaption(m, r.vehicle), true);
+      const cap = c.capOf(m.ed); if (cap.has ? cap.auto && !cap.ai : capOn) apply(c.autoCaption(m, r.vehicle, S.media[0] === m), true);
     };
     d.addEventListener('click', async e => {
       const ca = e.target.closest('[data-c]')?.dataset.c;
-      if (ca === 'auto') { const t = c.autoCaption(cur(), r.vehicle); if (!t) { st.textContent = '기타 사진은 자동 문구가 없습니다. 직접 입력해 주세요'; return; } return apply(t, true); }
+      if (ca === 'auto') { const t = c.autoCaption(cur(), r.vehicle, S.media[0] === cur()); if (!t) { st.textContent = '기타 사진은 자동 문구가 없습니다. 직접 입력해 주세요'; return; } return apply(t, true); }
       if (ca === 'clear') return apply('', false);
       if (ca === 'ai') { st.textContent = 'AI가 사진을 보는 중…'; const msg = await (aiQ = aiQ.then(() => aiCap(cur(), true))); if (d.open) { ta.value = c.capOf(cur().ed).text; st.textContent = msg || '사진에 적용 중…'; } return; }
       if (ca === 'apply') return ta.onchange();

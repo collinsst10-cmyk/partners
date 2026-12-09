@@ -10,7 +10,8 @@ const ok = v => v !== null && v !== undefined && v !== '';
 const dot = (...a) => a.filter(Boolean).join(' · ');
 
 // 자동 문구. m: { shot, category, note }, v: 차량 등록 정보. 없으면 ''
-export function autoCaption(m = {}, v = {}) {
+export function autoCaption(m = {}, v = {}, cover = false) {
+  // 핵심만: 한 줄. 외관은 대표 사진(첫 장)에만 차량명, 구도 이름만 되풀이하는 문구는 넣지 않는다(AI가 찾은 장면만)
   const s = SHOTS[m.shot], t = v.tesla || {}, ev = v.ev || {};
   const name = [v.model, v.trim].filter(Boolean).join(' ');
   const hw = ['HW2.5', 'HW3', 'HW4'].includes(t.hw) ? `하드웨어 ${t.hw}` : '';
@@ -18,11 +19,10 @@ export function autoCaption(m = {}, v = {}) {
   let a = '', b = '';
   if (m.category === FLAW || s?.g === 'cond') a = (m.note || '').trim() || s?.label || '';
   else if (!s || !s.g) return '';
-  else if (s.g === 'ext' && m.shot !== 'wheel') { a = name; b = dot(ok(v.year) && `${v.year}년식`, ok(v.km) && `${num(v.km)}km`); }
-  else if (m.shot === 'display') { a = ap || s.label; b = hw; }
-  else if (m.shot === 'battery') { a = ok(ev.soh) ? `배터리 SOH ${ev.soh}%` : s.label; b = ok(ev.range) ? `1회 충전 주행 ${num(ev.range)}km` : ''; }
-  else if (m.shot === 'steer' && ap) { a = s.label; b = ap; }
-  else a = s.label;
+  else if (s.g === 'ext' && m.shot !== 'wheel') a = cover ? name : '';
+  else if (m.shot === 'display') a = ap || hw;
+  else if (m.shot === 'battery') a = dot(ok(ev.soh) && `배터리 SOH ${ev.soh}%`, ok(ev.range) && `완충 ${num(ev.range)}km`);
+  else if (m.shot === 'steer') a = ap;
   return [a, b].filter(Boolean).join('\n');
 }
 
