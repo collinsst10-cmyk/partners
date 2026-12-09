@@ -3,14 +3,16 @@
 /* 화면 사이 이동: 지원 브라우저(Chrome·Safari 최신)에서 깜빡임 없이 부드럽게 바뀌고 하단 메뉴는 제자리에 둔다 */
 @view-transition{navigation:auto}
 .tabbar{view-transition-name:tabbar}
-::view-transition-group(tabbar){animation-duration:.22s;z-index:2}
+#nav{view-transition-name:sitenav} /* 위쪽 머리(로고·MEMBERS)도 제자리에 두고 내용만 바뀐다 */
+::view-transition-group(tabbar),::view-transition-group(sitenav){animation-duration:.26s;z-index:2}
+/* 은은한 교차 전환(2026-12-09): 이전 화면은 잠깐 머물다 사라지고 새 화면이 살짝 떠오르며 겹쳐 나타나 중간에 빈 화면(깜빡임)이 없다 */
 @media(prefers-reduced-motion:no-preference){
-  ::view-transition-old(root){animation:.14s ease-out both vt-out}
-  ::view-transition-new(root){animation:.2s cubic-bezier(.2,.7,.2,1) both vt-in}
+  ::view-transition-old(root){animation:.26s ease both vt-out}
+  ::view-transition-new(root){animation:.32s cubic-bezier(.2,.7,.2,1) both vt-in}
 }
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
-@keyframes vt-out{to{opacity:0}}
-@keyframes vt-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes vt-out{0%,40%{opacity:1}to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(4px)}}
 .tabbar{position:fixed;z-index:19;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 112px 1fr 1fr;height:calc(66px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);isolation:isolate}
 /* 바 배경: 위 모서리를 크게 둥글게, 가운데 윗변이 부드럽게 깊이 파여(곡선) 상담문의 원을 감싼다. 배경만 잘라 내고 버튼은 그대로 */
 .tabbar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:28px 28px 0 0;background:linear-gradient(#1b202b,#0a0d13 70%);

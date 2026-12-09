@@ -248,8 +248,9 @@ export default async function (root) {
   $('.tabbar')?.addEventListener('click', e => {
     const a = e.target.closest('.tabbar__buy,.tabbar__wish'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault(); const w = a.classList.contains('tabbar__wish');
-    if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); }
-    tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'smooth' });
+    // 같은 화면 안에서 매물조회 ↔ 관심차량을 바꿀 때도 다른 메뉴처럼 은은하게 전환
+    const swap = () => { if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); } tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'instant' }); };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap).ready.catch(() => {}); else swap();
   });
   drawView(); draw(); restore(); if (!scrollY) landFirst();
 }

@@ -1,6 +1,5 @@
 /* 판매 차량 목록(디지털 쇼룸). 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
 @media(prefers-reduced-motion:no-preference){
-  ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
   ::view-transition-group(partners-car){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
   ::view-transition-old(partners-car),::view-transition-new(partners-car){height:100%;object-fit:cover}
 }
