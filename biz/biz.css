@@ -274,3 +274,20 @@ button.row{width:100%;border:0;background:none;color:inherit;font:inherit;text-a
 .sellnew{margin:4px 0 14px;padding:2px 12px 8px;border:1px solid rgba(213,16,31,.45);border-radius:14px;background:rgba(213,16,31,.08)}
 .sellnew .h{margin-top:10px}
 .sellnew .h small{color:#d5101f;margin-left:4px}
+
+/* 매물 등록: 버튼으로 고르기 */
+.req{margin-left:4px;font-style:normal;font-size:11px;color:var(--bad)}
+.segs--4{grid-template-columns:repeat(4,1fr)}
+.segs--big span{padding:14px 4px;font-family:Montserrat,inherit;font-size:17px;font-weight:700}
+.segs--row{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.segs--row::-webkit-scrollbar{display:none}
+.segs--row label{flex:none}.segs--row span{padding:11px 14px}
+.segs span .sw8{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;border:1px solid rgba(255,255,255,.3);vertical-align:-1px}
+.unit{position:relative;display:block}.unit input{padding-right:48px}
+.unit i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:14px;color:var(--muted);pointer-events:none}
+.bat{margin-top:16px;padding:12px 14px 14px;border-radius:12px;background:rgba(48,209,88,.06);border:1px solid rgba(48,209,88,.18)}
+.bat__h{font-weight:700}.bat__h small{margin-left:6px;font-weight:500;color:var(--muted)}
+.bat .grid2 .f{margin-top:8px}
+.todo{list-style:none;margin:8px 0 0;padding:0}
+.todo li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.todo li:first-child{border-top:0}.todo small{flex:none;color:var(--muted)}
+.unit input::-webkit-inner-spin-button,.unit input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.unit input{-moz-appearance:textfield}

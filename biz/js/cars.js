@@ -1,7 +1,8 @@
-// 매물: 목록, 빠른 수정(상태·공개·가격·주행거리·메모), 새 차량 초안. 세부 정보 입력은 PC 관리자에서 한다.
+// 매물: 목록, 빠른 수정(상태·공개·가격·주행거리·배터리·메모), 새 차량 등록. 세부 정보 입력은 PC 관리자에서 한다.
 import { html, set, $, man, km, num, uid, toast, copyText } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
-import { fullName, STATUS, STATUS_ORDER, TESLA, newVehicle, newPrivate } from '../../js/core/model.js';
+import { fullName, STATUS, STATUS_ORDER, TESLA, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
+import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask } from './ui.js';
 
@@ -42,13 +43,16 @@ async function list(box) {
 }
 
 /* ---------- 빠른 수정 ---------- */
+// 휴대폰에서 바로 채울 수 있는 공개 조건(그 외는 PC)
+const MOBILE = { model: '위 정보', trim: '위 정보', year: '위 정보', km: '위 정보', price: '위 정보', cover: '사진', checked: '사진' };
 const publicUrl = id => new URL(`../car/?id=${encodeURIComponent(id)}`, location.href).href;
 
 async function detail(box, { alive }, id) {
   let r = await api.loadVehicle(id); if (!alive()) return;
   if (!r) return set(box, html`${bar('매물', { back: '#/cars' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
+  let dealer = null; try { dealer = await api.dealerWithUrl(); } catch {} if (!alive()) return;
   const draw = () => {
-    const v = r.vehicle, e = v.ev || {};
+    const v = r.vehicle, e = v.ev || {}, todo = v.status === 'sold' ? [] : publishProblems(v, dealer, null, r.priv).filter(p => p.key !== 'pub' && p.key !== 'status');
     set(box, html`${bar(fullName(v), { back: '#/cars' })}
       <a class="hero" href="#/car/${id}/photos">${coverImg(v)}<span class="hero__cta">${ic('shoot')} 사진 ${v.photoCount || 0}장 · 촬영·정리</span></a>
       <section class="pad">
@@ -61,7 +65,12 @@ async function detail(box, { alive }, id) {
           <label class="f" id="why" hidden><span>가격 변경 이유(관리자만 봄)</span><input name="reason" placeholder="예: 시세 하락 반영"></label>
           <button class="btn btn--main btn--block" type="submit">저장</button>
         </form>
-        <div class="card"><h2 class="h h--in">배터리·주행</h2><dl class="dl"><dt>배터리 SOH</dt><dd>${e.soh != null ? `${e.soh}%` : '미확인'}${e.sohDate ? html` <small class="muted">${e.sohDate}</small>` : ''}</dd><dt>완충 주행가능거리</dt><dd>${e.range != null ? `${num(e.range)}km` : '미확인'}</dd></dl><p class="muted small">배터리 정보와 세부 사양은 PC 관리자에서 수정합니다.</p></div>
+        <form class="card form" id="bf"><h2 class="h h--in">배터리 <small class="muted">고객이 가장 먼저 묻는 정보</small></h2>
+          <div class="grid2"><label class="f"><span>SOH</span><span class="unit"><input name="soh" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${e.soh ?? ''}" placeholder="미확인"><i>%</i></span></label>
+            <label class="f"><span>완충 주행거리</span><span class="unit"><input name="range" type="number" inputmode="numeric" min="0" max="1000" value="${e.range ?? ''}" placeholder="미확인"><i>km</i></span></label></div>
+          <label class="f"><span>SOH 측정일</span><input name="sohDate" type="date" value="${e.sohDate || ''}"></label>
+          <button class="btn btn--block" type="submit">배터리 저장</button></form>
+        ${todo.length ? html`<div class="card"><h2 class="h h--in">공개까지 남은 것 <small class="muted">${todo.length}개</small></h2><ul class="todo">${todo.map(p => html`<li>${p.label}<small>${MOBILE[p.key] || 'PC'}</small></li>`)}</ul>${todo.some(p => !MOBILE[p.key]) ? html`<a class="btn btn--block" href="../admin/#/vehicles/${id}">PC 관리자에서 채우기</a>` : ''}</div>` : ''}
         <form class="card form" id="mf"><label class="f"><span>내부 메모(고객에게 보이지 않음)</span><textarea name="memo" rows="3" maxlength="2000" placeholder="예: 앞범퍼 도색 예정, 키 2개">${r.priv.memo || ''}</textarea></label><button class="btn btn--block" type="submit">메모 저장</button></form>
         <div class="acts acts--wrap">
           ${v.published ? html`<button class="btn" type="button" id="share">${ic('share')} 고객에게 링크 보내기</button><a class="btn" href="${publicUrl(id)}" target="_blank" rel="noopener">고객 화면 보기</a>` : ''}
@@ -85,6 +94,15 @@ async function detail(box, { alive }, id) {
         }
       });
     };
+    $('#bf', box).onsubmit = ev => {
+      ev.preventDefault(); const b = ev.target, n = x => x === '' ? null : +x;
+      const soh = n(b.soh.value), range = n(b.range.value);
+      if (soh != null && (soh <= 0 || soh > 100)) return toast('SOH는 0~100% 사이로 넣어 주세요', 'bad');
+      busy($('[type=submit]', b), '저장 중…', async () => {
+        try { await api.quick(id, { ev: { ...e, soh: soh == null ? null : Math.round(soh * 10) / 10, range: range == null ? null : Math.round(range), sohDate: b.sohDate.value } }); toast('배터리 정보를 저장했습니다'); r = await api.loadVehicle(id); if (alive()) draw(); }
+        catch (err) { toast(api.errText(err), 'bad'); }
+      });
+    };
     $('#mf', box).onsubmit = ev => {
       ev.preventDefault(); const memo = ev.target.memo.value.trim();
       busy($('[type=submit]', ev.target), '저장 중…', async () => {
@@ -103,33 +121,52 @@ async function detail(box, { alive }, id) {
 }
 
 /* ---------- 새 차량 초안 ---------- */
-// 판매 준비 중·비공개로만 만든다. 사진을 찍은 뒤 세부 정보는 PC에서 채운다
+// 판매 준비 중·비공개로만 만든다. 한 손으로 버튼만 눌러 기본 정보와 배터리 정보를 넣고 바로 사진을 찍는다
+const YEARS = (() => { const y = new Date().getFullYear(); return Array.from({ length: y - 2016 }, (_, i) => y - i); })();
+const pick = (name, list, cur, cls = '') => html`<div class="segs ${cls}">${list.map(([val, label, sw]) => html`<label><input type="radio" name="${name}" value="${val}" ${String(cur ?? '') === String(val) ? 'checked' : ''}><span>${sw ? html`<i class="sw8" style="background:${sw}"></i>` : ''}${label}</span></label>`)}</div>`;
 async function draft(box, { alive }) {
   const F = newVehicle(), P = newPrivate();
   let aiOk = false;
   if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
   if (!alive()) return;
   const draw = () => {
-    const trims = TESLA[F.model] || [];
+    const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
+    const years = F.year && !YEARS.includes(F.year) ? [...YEARS, F.year] : YEARS;
     set(box, html`${bar('차량 등록', { back: '#/cars' })}<section class="pad">
-      <p class="muted">기본 정보만 넣고 바로 사진을 찍을 수 있습니다. 판매 준비 중(비공개)으로 만들어지며, 나머지 정보는 PC 관리자에서 채웁니다.</p>
-      ${aiOk ? html`<button class="btn btn--block" type="button" id="doc">서류 사진으로 채우기(AI)</button><p class="muted small">등록증·점검기록부·계기판 사진을 AI가 읽어 초안을 만듭니다. 소유자 이름·주민번호·주소는 손가락으로 가린 뒤 보냅니다.</p>` : ''}
+      ${aiOk ? html`<button class="btn btn--block" type="button" id="doc">${ic('shoot')} 서류·계기판 사진으로 채우기(AI)</button><p class="muted small">등록증·점검기록부·계기판을 AI가 읽어 아래를 채웁니다. 소유자 이름·주민번호·주소는 가린 뒤 보냅니다.</p>` : ''}
       <form class="card form" id="nf">
-        <label class="f"><span>모델</span><select name="model" required><option value="">선택</option>${Object.keys(TESLA).map(m => html`<option ${F.model === m ? 'selected' : ''}>${m}</option>`)}</select></label>
-        <label class="f"><span>세부 등급</span><select name="trim"><option value="">선택</option>${trims.map(t => html`<option ${F.trim === t ? 'selected' : ''}>${t}</option>`)}${F.trim && !trims.includes(F.trim) ? html`<option selected>${F.trim}</option>` : ''}</select></label>
-        <div class="grid2"><label class="f"><span>연식</span><input name="year" type="number" inputmode="numeric" min="2012" max="2030" value="${F.year ?? ''}"></label>
-          <label class="f"><span>주행거리(km)</span><input name="km" type="number" inputmode="numeric" min="0" value="${F.km ?? ''}"></label></div>
-        <div class="grid2"><label class="f"><span>외장 색상</span><input name="extColor" value="${F.extColor}"></label>
-          <label class="f"><span>희망 판매가(만원)</span><input name="price" type="number" inputmode="numeric" min="0" step="10" value="${F.price ?? ''}"></label></div>
-        <label class="f"><span>차량번호(관리자만 봄)</span><input name="plate" value="${P.plate}" autocomplete="off"></label>
+        <fieldset class="f"><legend>모델 <i class="req">필수</i></legend>${pick('model', Object.keys(TESLA).map(m => [m, m.replace('Model ', '')]), F.model, 'segs--4 segs--big')}</fieldset>
+        ${F.model ? html`<fieldset class="f"><legend>세부 등급</legend>${pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(t => [t, t]), F.trim)}</fieldset>` : ''}
+        <fieldset class="f"><legend>연식</legend><div class="segs segs--row">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
+        <div class="grid2"><label class="f"><span>주행거리</span><span class="unit"><input name="km" type="number" inputmode="numeric" min="0" value="${F.km ?? ''}" placeholder="예: 42000"><i>km</i></span></label>
+          <label class="f"><span>판매가</span><span class="unit"><input name="price" type="number" inputmode="numeric" min="0" step="10" value="${F.price ?? ''}" placeholder="예: 3990"><i>만원</i></span></label></div>
+        <fieldset class="f"><legend>외장 색상</legend>${pick('color', [...EXT_COLORS.map(c => [c.code, c.name, c.hex.length > 1 ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]]), [OTHER_COLOR, '기타']], other ? OTHER_COLOR : F.extColorCode, 'segs--4')}
+          ${other ? html`<input name="extColor" value="${F.extColor}" placeholder="색상 이름" style="margin-top:8px">` : ''}</fieldset>
+        <div class="bat"><p class="bat__h">배터리 <small>고객이 가장 먼저 묻는 정보</small></p>
+          <div class="grid2"><label class="f"><span>SOH</span><span class="unit"><input name="soh" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="${F.ev.soh ?? ''}" placeholder="진단값"><i>%</i></span></label>
+            <label class="f"><span>완충 주행거리</span><span class="unit"><input name="range" type="number" inputmode="numeric" min="0" max="1000" value="${F.ev.range ?? ''}" placeholder="계기판"><i>km</i></span></label></div>
+          <p class="muted small">확인한 값만 넣습니다. 비워 두면 고객 화면에 '미확인'으로 보입니다.</p></div>
+        <label class="f"><span>차량번호(관리자만 봄)</span><input name="plate" value="${P.plate}" autocomplete="off" placeholder="예: 12가 3456"></label>
         <button class="btn btn--main btn--block" type="submit">만들고 사진 찍기</button>
-      </form></section>`);
+      </form>
+      <p class="muted small">판매 준비 중(비공개)으로 만들어집니다. 법정 게재 정보는 PC 관리자에서 채웁니다.</p></section>`);
     const f = $('#nf', box);
-    const read = () => { F.model = f.model.value; F.trim = f.trim.value; F.year = f.year.value ? +f.year.value : null; F.km = f.km.value === '' ? null : +f.km.value; F.extColor = f.extColor.value.trim(); F.price = f.price.value ? +f.price.value : null; P.plate = f.plate.value.trim(); };
-    f.model.onchange = () => { read(); F.trim = ''; draw(); };
-    const doc = $('#doc', box); if (doc) doc.onclick = () => { read(); import('../../admin/js/docai.js').then(m => m.open(F, P, () => draw())); };
+    const val = n => f.elements[n]?.value ?? '', numOr = (x, r = Math.round) => x === '' ? null : r(+x);
+    const read = () => {
+      F.model = f.querySelector('[name=model]:checked')?.value || ''; F.trim = f.querySelector('[name=trim]:checked')?.value || '';
+      const y = f.querySelector('[name=year]:checked'); F.year = y ? +y.value : F.year;
+      F.km = numOr(val('km')); F.price = numOr(val('price'));
+      const c = f.querySelector('[name=color]:checked')?.value || '';
+      F.extColorCode = c; F.extColor = c === OTHER_COLOR ? val('extColor').trim() : (EXT_COLORS.find(x => x.code === c)?.name || F.extColor);
+      F.ev.soh = numOr(val('soh'), x => Math.round(x * 10) / 10); F.ev.range = numOr(val('range')); P.plate = val('plate').trim();
+    };
+    f.addEventListener('change', e => { const n = e.target.name; if (n === 'model') { read(); F.trim = ''; draw(); } else if (n === 'color') { read(); draw(); } });
+    const doc = $('#doc', box); if (doc) doc.onclick = () => { read(); import('../../admin/js/docai.js').then(m => m.open(F, P, () => { if (F.extColor && !F.extColorCode) F.extColorCode = EXT_COLORS.find(c => c.name === F.extColor)?.code || OTHER_COLOR; draw(); })); };
     f.onsubmit = e => {
-      e.preventDefault(); read(); const vid = uid();
+      e.preventDefault(); read();
+      if (!F.model) return toast('모델을 골라 주세요', 'bad');
+      if (F.ev.soh != null && (F.ev.soh <= 0 || F.ev.soh > 100)) return toast('SOH는 0~100% 사이로 넣어 주세요', 'bad');
+      const vid = uid();
       busy($('[type=submit]', f), '만드는 중…', async () => {
         try { await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; }
         catch (err) { toast(api.errText(err), 'bad'); }

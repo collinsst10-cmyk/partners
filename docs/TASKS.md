@@ -9,6 +9,7 @@
 | 상담문의 화면 개편(목적 2×2·선택창·문자 자동 작성·관심 차량) | main 배포 | 실제 휴대폰(iOS Safari·카카오톡 인앱)에서 문자 자동 입력 확인 필요. 대표 사진은 관리자 딜러 정보에서 등록 |
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |
+| Business 앱 매물등록 다듬기(버튼 선택·배터리 입력·공개까지 남은 것) | 브랜치 `claude/project-thread-trbgus` | PR 검토·배포 승인 대기(규칙 변경 없음) |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
 | 매물조회 첫 화면(첫 차 빈 공간 수정, 화살표만) | 브랜치 `claude/project-thread-cd9jgx` | 첫 차 빈 공간 수정 + 추천 첫 화면(MOST WANTED·새 입고) 구현, 배포 승인 대기 |
 | 할부 안내·계산 세분화(관리자 기간별 금리, 상세 할부 예상 창, 할부 상담 연결) | 브랜치 `claude/project-thread-0d313b` | PR 검토·배포 승인 대기. 실제 기간별 금리는 대표 확인 후 관리자에서 입력, 리스·렌트 취급 여부 확인 |
