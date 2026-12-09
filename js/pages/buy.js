@@ -7,7 +7,7 @@ import { wish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
-import { guessRate, guessNote } from '../core/calc.js';
+import { loanTerms, guessNote } from '../core/calc.js';
 // 판매 중인 차가 없는 모델 탭: 0 대신 종 모양. 누르면 '입고 알림 받기' 안내가 나온다
 const bell = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>');
 
@@ -65,7 +65,7 @@ export default async function (root) {
     <div class="cmpbar" id="cmpbar" hidden></div>`);
   if (configured) try { [cars, feats, hot, cost] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), api.getCost().catch(() => null)]); } catch (e) { console.error(e); failed = true; }
   $('#cards').removeAttribute('aria-busy');
-  const rate = guessRate(cost);
+  const rate = loanTerms(cost);
   const rank = new Map(feats.map((f, i) => [f.id, i])), OPT = new Map(cars.map(c => [c.id, confirmedOptions(c)]));
   const CMP = { new: (a, b) => t(b) - t(a), pick: (a, b) => (rank.get(a.id) ?? 99) - (rank.get(b.id) ?? 99) || t(b) - t(a), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, km: (a, b) => a.km - b.km, year: (a, b) => b.year - a.year || t(b) - t(a) };
 

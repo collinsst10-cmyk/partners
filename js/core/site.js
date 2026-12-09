@@ -1,10 +1,11 @@
 // 고객용 공통 틀: 상단 메뉴, 모바일 하단 바, 하단 정보, 관리자 전환 바
-import { $, $$, set, html } from './util.js';
+import { $, $$, set, html, raw } from './util.js';
 import { configured, demo, demoStore } from './firebase.js';
 import * as api from './public-api.js';
 import { SITE_MENU, menuOn, DEFAULT_HOME } from './model.js';
 import { sellerRows, contactLinks } from './detail.js';
 import { startTracking, adminHint } from './track.js';
+import { cached } from './member.js';
 
 export const ROOT = new URL('../../', import.meta.url).href;
 // 화면 사이 전환이 건너뛰어져도(지원 안 함, 너무 빠른 이동) 오류로 남지 않게 한다
@@ -23,26 +24,35 @@ export const wish = store('wish'), compare = store('compare');
 export const drawWishCount = () => $$('[data-wishcount]').forEach(e => { e.textContent = wish.size(); e.hidden = !wish.size(); });
 
 const I = {
-  // 하단 메뉴 아이콘: 홈=집, 매물조회=돋보기, 관심차량=하트, 사후관리=방패(보증·관리), 문의=테슬라 T 로고
+  // 하단 메뉴 아이콘: 홈=집, 매물조회=돋보기, 관심차량=하트, 내 차 판매=맞바꿈 화살표, 문의=테슬라 T 로고 (사후관리는 구매 고객용이라 상단 메뉴에만)
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   buy: 'M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM15.300 15.300L20 20',
   wish: 'M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z',
-  care: 'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6zM8.500 12l2.500 2.500 4.500-5',
+  sell: 'M4 8h15l-4-4M20 16H5l4 4',
   contact: 'M2.6 4.6C8.200 2.300 15.800 2.300 21.400 4.600L20.900 5.600C15.500 3.600 8.500 3.600 3.100 5.600ZM3.300 6.500C5.600 5.700 8.200 5.300 10.400 5.300L12 8.100 13.600 5.300C15.800 5.300 18.400 5.700 20.700 6.500 19.600 6.900 18.600 7.700 18 8.700 16.800 8.100 15.400 7.900 14.200 8L12 21.600 9.800 8C8.600 7.900 7.200 8.100 6 8.700 5.400 7.700 4.400 6.900 3.300 6.500Z',
 };
 const icon = k => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
 const brand = h => h.logoUrl ? html`<img src="${h.logoUrl}" alt="${h.brandName}">` : html`${h.brandName}`;
 export const menuLabel = (m, h) => m.id === 'story' ? `${h.brandName} 이야기` : m.label;
 
+// 회원 버튼. 상태는 이 기기에 남긴 값만 본다(매 화면 로그인 SDK를 받지 않게). 실제 회원 자료는 서버 규칙이 지킨다
+const MI = {
+  lock: '<rect x="4" y="10.500" width="16" height="10.500" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.300" r="1.100"/><path d="M12 16.400v1.600"/>',
+  user: '<circle cx="12" cy="8" r="4.500"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+};
+const memberBtn = page => { const v = cached() === 'verified'; return html`<a class="nav__member ${v ? 'is-verified' : ''}" href="${to('club/')}" ${page === 'club' ? raw('aria-current="page"') : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${raw(MI[v ? 'user' : 'lock'])}</svg><span>${v ? 'MY TESLA' : 'MEMBERS'}</span></a>`; };
+export const redrawMember = () => { const a = $('.nav__member'); if (a) a.outerHTML = String(memberBtn(document.body.dataset.page)); };
+
 let navScroll = null;
 function drawNav(page, h) {
   const nav = $('#nav'); if (!nav) return;
-  const items = SITE_MENU.filter(m => menuOn(h, m.id));
+  // 사후관리는 회원(구매 고객) 전용이라 목록 대신 오른쪽 위 MEMBERS 버튼으로 연다
+  const items = SITE_MENU.filter(m => menuOn(h, m.id) && m.id !== 'care');
   set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
     <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}<button type="button" class="nav__info nav__ins" data-ins-open hidden>앱 설치 방법</button><button type="button" class="nav__info" data-info>사업자 정보</button></nav>
-    <div class="nav__end"><a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
+    <div class="nav__end">${memberBtn(page)}<a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="mb1" d="M4 8.500h16"/><path class="mb2" d="M10 15.500h10"/></svg><span>메뉴</span></button></div>`);
   const btn = $('#menuBtn');
-  const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
+  const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.setAttribute('aria-label', o ? '메뉴 닫기' : '메뉴 열기'); $('span', btn).textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
   btn.onclick = () => open(!nav.classList.contains('is-open'));
   $('#navLinks').onclick = e => { if (e.target.closest('a,[data-info],[data-ins-open]')) open(false); };
   nav.onkeydown = e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { open(false); btn.focus(); } };
@@ -51,9 +61,9 @@ function drawNav(page, h) {
   navScroll = () => nav.classList.toggle('is-solid', page !== 'home' || scrollY > 40);
   addEventListener('scroll', navScroll, { passive: true }); navScroll();
 }
-/* 하단 메뉴: 홈·매물조회·관심차량·사후관리·문의. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
+/* 하단 메뉴: 홈·매물조회·문의·관심차량·내 차 팔기. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
 // 가운데(3번째)는 상담문의: 가장 눈에 띄는 큰 원 버튼
-const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['contact', '상담문의', 'contact/'], ['wish', '관심차량', 'cars/?wish=1'], ['care', '사후관리', 'care/']];
+const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['contact', '상담문의', 'contact/'], ['wish', '관심차량', 'cars/?wish=1'], ['sell', '내 차 판매', 'sell/']];
 export function tabCurrent(k) { $$('.tabbar a').forEach(a => a.classList.contains('tabbar__' + k) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
 function drawTabbar(page) {
   const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page === 'chat' ? 'contact' : page;

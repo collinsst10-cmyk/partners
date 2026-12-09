@@ -15,13 +15,29 @@ export function loanPlan({ price, down, rate, months, extra = 0, includeExtra = 
 }
 // 목록·상세에 보이는 월 납입 예상액. 구매 비용 계산 화면의 처음 값과 같은 가정을 쓴다
 export const LOAN_GUESS = { down: 30, months: 48, rate: 6.5 };
-// 관리자가 등록한 금리(homepageSettings/cost.rate)가 있으면 그것을 쓴다
-export const guessRate = D => D?.rate !== '' && D?.rate != null && Number.isFinite(+D.rate) ? +D.rate : LOAN_GUESS.rate;
-export function monthlyGuess(price, rate = LOAN_GUESS.rate) {
-  const p = n0(price); if (!(p > 0)) return null;
-  return Math.round(loanPlan({ price: p, down: p * LOAN_GUESS.down / 100, rate, months: LOAN_GUESS.months }).pay);
+export const LOAN_MONTHS = [24, 36, 48, 60];
+const okN = x => x !== '' && x != null && Number.isFinite(+x);
+// 관리자 '할부 기준'(homepageSettings/cost): rate 기본 금리, rates 기간별 금리, down 기본 선수금 %, months 기본 기간
+export const guessRate = D => okN(D?.rate) ? +D.rate : LOAN_GUESS.rate;
+export function loanTerms(D) {
+  const base = guessRate(D), rates = Object.fromEntries(LOAN_MONTHS.map(m => [m, okN(D?.rates?.[m]) ? +D.rates[m] : base]));
+  const down = okN(D?.down) ? Math.min(100, Math.max(0, +D.down)) : LOAN_GUESS.down, months = LOAN_MONTHS.includes(+D?.months) ? +D?.months : LOAN_GUESS.months;
+  return { down, months, rates, rate: rates[months] };
 }
-export const guessNote = rate => `선수금 ${LOAN_GUESS.down}%, ${LOAN_GUESS.months}개월, 연 ${rate}% 가정`;
+// 기본 금리를 바꾸면 기간별 금리도 같은 폭만큼 옮겨 기간 차이를 유지한다. rateAt = 마지막 확인일(YYYY-MM-DD)
+export const RATE_STALE_DAYS = 30;
+export function bumpRate(D, rate, day) {
+  const d = +rate - guessRate(D), r2 = x => Math.round(x * 100) / 100;
+  return { ...D, rate: r2(+rate), rates: Object.fromEntries(Object.entries(D?.rates || {}).map(([m, x]) => [m, r2(+x + d)])), rateAt: day };
+}
+export const rateAge = (D, now = Date.now()) => /^\d{4}-\d{2}-\d{2}$/.test(D?.rateAt || '') ? Math.max(0, Math.floor((now - Date.parse(D.rateAt + 'T00:00:00')) / 864e5)) : null;
+// t: 금리 숫자(예전 방식) 또는 loanTerms() 결과. pick으로 선수금·기간을 바꿔 볼 수 있다
+const terms = t => t && typeof t === 'object' ? t : loanTerms({ rate: t });
+export function monthlyGuess(price, t, pick = {}) {
+  const p = n0(price); if (!(p > 0)) return null; const T = terms(t), down = pick.down ?? T.down, months = pick.months ?? T.months;
+  return Math.round(loanPlan({ price: p, down: p * down / 100, rate: T.rates[months] ?? T.rate, months }).pay);
+}
+export const guessNote = (t, pick = {}) => { const T = terms(t), m = pick.months ?? T.months; return `선수금 ${pick.down ?? T.down}%, ${m}개월, 연 ${T.rates[m] ?? T.rate}% 가정`; };
 /* ---------- 총 구매 비용 ---------- */
 export function totalCost({ price, items = [], tradeIn = 0 }) {
   const extra = items.reduce((s, i) => s + n0(i.amount), 0);

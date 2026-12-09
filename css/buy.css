@@ -133,6 +133,7 @@ body.sub>#root{min-height:100svh}
 .cchk input{width:20px;height:20px;accent-color:var(--red)}
 .ctab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14.5px;font-variant-numeric:tabular-nums}
 .ctab th{font-weight:400;color:var(--muted);font-size:13px}
+.ctab td small{display:block;color:var(--muted);font-size:11.5px}
 .ctab th,.ctab td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--line)}
 .ctab th:first-child,.ctab td:first-child{text-align:left}
 .ctab .on{background:var(--panel)}

@@ -8,7 +8,7 @@
 3. Firestore Database 만들기: Standard, 데이터베이스 ID `(default)`, 프로덕션 모드, 위치 `asia-northeast3 (서울)`
 4. Storage 시작하기: 프로덕션 모드, 위치 `us-west1` (무료 한도 적용 리전, 나중에 변경 불가)
 5. Authentication > 이메일/비밀번호 사용 설정
-   - 설정 > 사용자 작업에서 '만들기(가입)' 끄기 권장
+   - 설정 > 사용자 작업에서 '만들기(가입)' 켜기: PARTNERS CLUB 회원 가입에 필요(v2). 관리자 권한은 `users` 문서(콘솔에서만 지정)가 따로 지키므로 가입이 열려도 관리자가 될 수 없다
    - 설정 > 승인된 도메인에 `collinsst10-cmyk.github.io` 추가
 6. Authentication > 익명(Anonymous) 사용 설정: '대표와 상담하기'에서 고객이 이 기기의 자기 대화만 다시 볼 수 있게 한다(이름·연락처와 무관)
 

@@ -7,7 +7,7 @@ import { emulator } from './firebase.js';
 import { firebaseConfig } from '../config.js';
 import { openViewer } from './viewer.js';
 import { isFlaw, photoLabel } from './shots.js';
-import { monthlyGuess, guessNote, LOAN_GUESS } from './calc.js';
+import { monthlyGuess, loanPlan, loanTerms, LOAN_GUESS, LOAN_MONTHS } from './calc.js';
 
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
 const row = (k, v, cls = '') => v === '' || v == null ? '' : html`<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -110,6 +110,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
   const c = contactLinks(dealer, home), name = fullName(v), form = home.formsOpen === true, wait = v.status === 'contract';
   // 관리자가 바꾼 버튼 문구가 있으면 그대로 쓴다
   const ask = wait ? '대기 문의' : home.ctaLabel && !['구매 상담', '실차 확인 문의'].includes(home.ctaLabel) ? home.ctaLabel : '상담하기';
+  const LT = rate && typeof rate === 'object' ? rate : loanTerms({ rate });
   const t = v.tesla, cond = v.condition, l = v.legal, ev = v.ev, groups = photoGroups(media), samples = media.some(m => !m.actual), was = priceDrop(v);
   const texts = [['정비 이력', cond.maintenance], ['외관 상태', cond.exterior], ['실내 상태', cond.interior]].filter(x => x[1]);
   const opts = lines(cond.options), U = (m, x) => unk(x) ? UNK : m[x], insp = safeUrl(l.inspectionUrl), ways = [c.tel, c.kakao, form].filter(Boolean).length;
@@ -140,7 +141,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
     <div class="info">
       ${stats(v)}
       <div class="buy"><p class="price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}만원</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 미정'}</p>
-      ${v.price && monthlyGuess(v.price, rate) ? html`<details class="buy__mo"><summary>월 약 <b>${num(monthlyGuess(v.price, rate))}만원</b><span class="buy__i" aria-label="계산 기준 보기">i</span></summary><small>${guessNote(rate)} 예상액, 금융사 심사에 따라 다릅니다. <a class="link" href="../cost/?id=${v.id}">직접 계산</a></small></details>` : ''}
+      ${v.price && monthlyGuess(v.price, LT) ? html`<button type="button" class="buy__mo" data-loan aria-haspopup="dialog">월 약 <b>${num(monthlyGuess(v.price, LT))}만원</b><span class="buy__i" aria-hidden="true">i</span><span class="sr">할부 조건 바꿔 보기</span></button>` : ''}
       ${v.fees?.length ? html`<p class="fees">차량가 외 별도: ${v.fees.map(f => `${f.name} ${man(f.amount)}`).join(', ')}</p>` : ''}
       ${was ? html`<p class="fees">${dateText(v.priceDropAt)}에 가격을 내렸습니다.</p>` : ''}
 </div>
@@ -172,9 +173,11 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
     </div>
     <section class="rels" id="others" hidden><h2>함께 볼 만한 차량</h2><div class="rels__list"></div></section>
   </article>
-  ${ways ? html`<div class="bar"><div class="bar__in"><a class="btn btn--main bar__go" data-cta href="../contact/?car=${v.id}">${ask}</a></div></div>` : ''}`);
+  ${ways ? html`<div class="bar"><div class="bar__in"><a class="btn btn--main bar__go" data-cta href="../contact/?car=${v.id}">${ask}</a></div></div>` : ''}
+  ${v.price && LT ? loanSheet(v, LT) : ''}`);
 
   bindGallery(root, media, groups);
+  bindLoan(root, v, LT);
   bindVideo(root, opt); bindTrust(root);
   const q = $('.why__q', root), more = $('.why__more', root);
   if (q && q.scrollHeight > q.clientHeight + 2) { more.hidden = false; more.onclick = () => { const on = q.classList.toggle('is-open'); more.textContent = on ? '접기' : '더 보기'; more.setAttribute('aria-expanded', on); }; }
@@ -209,6 +212,43 @@ function bindGallery(root, media, groups) {
   $$('[data-i]', root).forEach(b => b.addEventListener('click', () =>
     openViewer(media.map(m => ({ src: m.l, low: m.m, group: photoGroup(m.category), label: photoLabel(m) })), +b.dataset.i, i => to(i, 'instant'), groups)));
   if (media.length < 2) $$('.gal__nav,.gal__count', root).forEach(b => { b.hidden = true; });
+}
+
+/* ---------- 할부 예상: 선수금·기간을 바꿔 보고 그 조건으로 상담 ---------- */
+const DOWNS = [0, 10, 20, 30, 40, 50];
+const seg = (k, list, on, unit) => html`<div class="loan__seg" role="radiogroup">${list.map(x => html`<button type="button" role="radio" data-${raw(k)}="${x}" aria-checked="${x === on}">${x}<small>${unit}</small></button>`)}</div>`;
+function loanSheet(v, T) {
+  const downs = [...new Set([...DOWNS, T.down])].sort((a, b) => a - b);
+  return html`<dialog class="sheet loan" aria-labelledby="loanT"><div class="sheet__in">
+    <div class="loan__h"><h2 id="loanT">할부 예상</h2><button type="button" class="loan__x" data-close aria-label="닫기">✕</button></div>
+    <p class="loan__big"><span>월</span><b data-lo="pay"></b><span>만원</span></p>
+    <p class="loan__sub" data-lo="sub"></p>
+    <div class="loan__g"><p>선수금 <small data-lo="down"></small></p>${seg('dn', downs, T.down, '%')}</div>
+    <div class="loan__g"><p>기간</p>${seg('mo', LOAN_MONTHS, T.months, '개월')}</div>
+    <p class="loan__note">예상치이며 금융사 심사에 따라 달라집니다.</p>
+    <div class="loan__a"><a class="btn btn--main" data-lo="ask" data-ev="cta" data-v="loan">이 조건으로 상담</a><a class="btn btn--line" data-lo="cost">총비용</a></div>
+  </div></dialog>`;
+}
+function bindLoan(root, v, T) {
+  const dlg = $('.loan', root), btn = $('[data-loan]', root); if (!dlg || !btn) return;
+  const s = { down: T.down, months: T.months }, L = k => $(`[data-lo="${k}"]`, dlg);
+  const draw = () => {
+    const rate = T.rates[s.months] ?? T.rate, p = loanPlan({ price: v.price, down: v.price * s.down / 100, rate, months: s.months }), pay = Math.round(p.pay);
+    L('pay').textContent = num(pay); L('down').textContent = `${num(Math.round(v.price * s.down / 100))}만원`;
+    L('sub').textContent = `연 ${rate}% · 할부원금 ${num(Math.round(p.principal))}만원 · 총 이자 ${num(Math.round(p.interest))}만원`;
+    L('ask').href = `../contact/?car=${v.id}&loan=${s.down}-${s.months}`;
+    L('cost').href = `../cost/?id=${v.id}&down=${s.down}&months=${s.months}&rate=${rate}`;
+    $$('[data-dn]', dlg).forEach(b => b.setAttribute('aria-checked', +b.dataset.dn === s.down));
+    $$('[data-mo]', dlg).forEach(b => b.setAttribute('aria-checked', +b.dataset.mo === s.months));
+    $('b', btn).textContent = `${num(pay)}만원`;
+  };
+  btn.onclick = () => { draw(); dlg.showModal(); };
+  dlg.addEventListener('click', e => {
+    if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
+    const d = e.target.closest('[data-dn]'), m = e.target.closest('[data-mo]');
+    if (d) s.down = +d.dataset.dn; else if (m) s.months = +m.dataset.mo; else return;
+    draw();
+  });
 }
 
 const others = title => html`<section class="rels" id="others" hidden><h2>${title}</h2><div class="rels__list"></div></section>`;
