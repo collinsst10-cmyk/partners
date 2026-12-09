@@ -4,7 +4,6 @@ import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
 import { contactLinks } from './core/detail.js';
 import { boot, to } from './core/site.js';
-import { menuOn } from './core/model.js';
 import { watchRig } from './core/fit.js';
 
 // HOME은 S·3·X·Y 순서(테슬라 판매 모델 4종)
@@ -122,7 +121,6 @@ watchRig();
   const { home, dealer } = await start;
   CARS = cars;
   applyHome(home); pickModels(); applyConsult(dealer, home);
-  if (!menuOn(home, 'sell')) $('#heroSell')?.setAttribute('hidden', '');
   // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();

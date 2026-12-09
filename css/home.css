@@ -323,7 +323,3 @@ html.scenes{scroll-padding-top:0;scroll-behavior:auto;overscroll-behavior-y:none
 html:not(.hero-ready) #heroEn,html:not(.hero-ready) #heroTitle,html:not(.hero-ready) #heroSub{visibility:hidden;animation:hero-show 0s 3s forwards}
 @keyframes hero-show{to{visibility:visible}}
 
-/* 첫 화면 보조 입구: 내 차 팔기·대차. 작게, 버튼 줄 아래 가운데 */
-.hero__sell{display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;margin:6px auto 0;padding:6px 10px;font-size:13px;color:var(--muted)}
-.hero__sell svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
-.hero__sell[hidden]{display:none}
