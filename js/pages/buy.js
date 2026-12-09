@@ -82,10 +82,10 @@ export default async function (root) {
   const models = uniq(['Model S', 'Model 3', 'Model X', 'Model Y', ...Object.keys(TESLA), ...cars.map(c => c.model)]);
   /* 보기 방식: 크게(사진 중심) / 목록(한 화면에 여러 대). 이 기기에 기억한다 */
   const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
-  // 크게 보기: 첫 차가 위쪽 영역 아래 남은 화면에 딱 맞게 높이를 잰다
-  const fitFirst = () => { const c = $('#cards'); if (c) c.style.setProperty('--first-h', `calc(100svh - ${Math.round(c.getBoundingClientRect().top + scrollY)}px)`); };
-  addEventListener('resize', fitFirst, { passive: true });
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); fitFirst(); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  // 크게 보기(스마트폰): 모든 차가 같은 높이(한 화면). 처음 들어오거나 모델을 바꾸면 첫 차가 화면에 딱 맞게 선다
+  const feedMode = () => view === 'big' && matchMedia('(max-width:980px)').matches;
+  const toFirst = () => { const c = $('#cards .car'); if (c) { c.scrollIntoView({ block: 'start', behavior: 'instant' }); return true; } };
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -104,7 +104,7 @@ export default async function (root) {
   // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래 가운데에 '다음 차량'과 화살표(마지막 차는 없음)
   function nexts(list) {
     list.forEach((v, i) => { const el = nodes.get(v.id), body = $('.car__body', el); let h = $('.car__next', el); if (!h) { h = document.createElement('div'); h.className = 'car__next'; body.append(h); }
-      set(h, i < list.length - 1 ? html`<button type="button" data-down>다음 차량<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '');
+      set(h, i < list.length - 1 ? html`<button type="button" data-down aria-label="다음 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '');
       const b = $('[data-down]', h); if (b) b.onclick = () => el.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); });
   }
   let T;
@@ -138,10 +138,10 @@ export default async function (root) {
     const fine = $('#mofine'); fine.hidden = !list.length || failed || st.wish; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
     const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
     if (user) history.replaceState(history.state, '', String(p) ? '?' + p : location.pathname);
-    drawCmp(); fitFirst(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
+    drawCmp(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
   }
   // 조건을 바꾸면 목록의 시작이 보이게 한다. 이미 위에 있으면 움직이지 않는다
-  const toTop = () => { const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };
+  const toTop = () => { if (feedMode() && !st.wish && toFirst()) return; const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };
 
   /* 상세 필터: 아래에서 올라오는 창. 적용을 눌러야 목록이 바뀐다 */
   function openFilter() {
@@ -223,5 +223,5 @@ export default async function (root) {
     if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); }
     tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'smooth' });
   });
-  drawView(); draw(); restore();
+  drawView(); draw(); restore(); if (!scrollY && feedMode() && !st.wish) toFirst();
 }

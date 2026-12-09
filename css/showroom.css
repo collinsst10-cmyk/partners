@@ -212,8 +212,6 @@
   /* 크게 보기: 한 화면에 한 대. 맨 위에서도 정보가 하단 메뉴 위에 보이도록 아래 여백을 위쪽 줄 높이만큼 더 둔다 */
   .cars--feed .car__img{flex:1 1 0;min-height:180px}
   .cars--feed .car__body{display:flex;flex-direction:column;gap:2px;padding:16px var(--pad) calc(104px + env(safe-area-inset-bottom))}
-  /* 첫 차는 위쪽(제목·모델 탭·목적) 아래 남은 높이에 딱 맞춘다(--first-h는 화면에서 잰 값) */
-  .cars--feed .car:first-child{height:max(420px,var(--first-h,var(--feed-h)))}
   .cars--feed .car h2{font-size:26px}
   .cars--feed .car h2 small{font-size:16px;color:#d5d8de}
   .cars--feed .car__price b{font-size:26px}
@@ -284,7 +282,7 @@
   .cars--feed .car__next{position:relative;z-index:1;display:flex;justify-content:center;margin-top:6px}
   .car__next:empty{display:none}
   .cars--feed .car__body{padding-bottom:calc(124px + env(safe-area-inset-bottom))} /* 화살표가 가운데 상담문의 버튼에 가리지 않게 */
-  .car__next button{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 16px 0;border:0;background:none;font-size:13px;color:#c9cfdb;white-space:nowrap}
+  .car__next button{display:flex;flex-direction:column;align-items:center;gap:0;padding:4px 24px;border:0;background:none;font-size:13px;color:#c9cfdb;white-space:nowrap}
   .car__next svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;animation:next-bob 1.6s ease-in-out infinite}
   @keyframes next-bob{50%{transform:translateY(5px)}}
   @media(prefers-reduced-motion:reduce){.car__next svg{animation:none}}

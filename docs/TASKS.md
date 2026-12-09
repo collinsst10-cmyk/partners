@@ -9,6 +9,7 @@
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
+| 매물조회 첫 화면(첫 차 빈 공간 수정, 화살표만) | 브랜치 `claude/project-thread-cd9jgx` | 시안 A로 구현, 사용자 선택·배포 승인 대기 |
 | 할부 안내·계산 세분화(관리자 기간별 금리, 상세 할부 예상 창, 할부 상담 연결) | 브랜치 `claude/project-thread-0d313b` | PR 검토·배포 승인 대기. 실제 기간별 금리는 대표 확인 후 관리자에서 입력, 리스·렌트 취급 여부 확인 |
 
 | PARTNERS CLUB(v2) + 하단 탭 내 차 판매 | 브랜치 `claude/project-thread-ikx0d1` | 보안 규칙(members) → 사이트 순서로 배포. Firebase 가입 허용 확인 필요. 회원 세부 서비스는 추후 확정. 내 차 판매 세 화면·직거래 강화는 2026-12-09 배포, 약속 문구·예상금액은 대표와 결정 대기 |
