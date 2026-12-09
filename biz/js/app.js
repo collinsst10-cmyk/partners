@@ -8,9 +8,9 @@ import { ic, loading, fail } from './ui.js';
 const app = $('#app');
 const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js') };
 // 고객 사이트와 같은 하단 메뉴 모양. 업무 앱에는 가운데 빨간 버튼 없이 다섯 칸이 같은 크기(사용자 요청)
-// 매물등록(등록·채우기)과 매물조회(전체 목록)를 나눈다(사용자 요청 2026-12-09). 촬영은 차량 화면에서 들어간다
-const TABS = [['today', '오늘'], ['reg', '매물등록'], ['talk', '상담'], ['cars', '매물조회'], ['stats', '분석']];
-const TAB_OF = { car: 'cars', new: 'reg', shoot: 'reg' };
+// 하단 메뉴 넷(사용자 요청 2026-12-09): HOME·매물관리(안에서 매물 등록·매물조회를 고른다)·상담문의·시장분석
+const TABS = [['today', 'HOME'], ['cars', '매물관리'], ['talk', '상담문의'], ['stats', '시장분석']];
+const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars' };
 export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null;
@@ -27,7 +27,7 @@ function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
-  const name = VIEWS[parts[0]] ? parts[0] : 'today', tab = parts[2] === 'edit' ? 'reg' : TAB_OF[name] || name;
+  const name = VIEWS[parts[0]] ? parts[0] : 'today', tab = TAB_OF[name] || name;
   document.querySelectorAll('.tabbar a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   try { cleanup?.(); } catch {} cleanup = null;
   // 화면마다 새 상자를 써서 이전 화면의 이벤트가 남지 않게 한다
