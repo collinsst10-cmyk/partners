@@ -15,6 +15,10 @@ export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null;
 
+// 시작 화면: 로그인 화면이나 첫 화면 자료가 준비되면 바로 걷는다(인위적 대기 없음). 서버가 늦어도 10초 뒤엔 걷는다
+function splashDone() { const s = $('#splash'); if (!s || s.dataset.out) return; s.dataset.out = 1; s.classList.add('splash--out'); setTimeout(() => s.remove(), 400); }
+setTimeout(splashDone, 10000);
+
 function shell() {
   set(app, html`<main id="view" class="view"></main>
     <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
@@ -34,6 +38,7 @@ async function route() {
     const r = await m.default(box, { parts, name, me: state.me, alive: () => my === token });
     if (my === token) cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r();
   } catch (e) { console.error(e); if (my === token) set(box, fail(e)); }
+  if (my === token) splashDone();
 }
 
 // 새 상담 채팅 수(대표 계정만 읽을 수 있다)
@@ -63,6 +68,7 @@ function login(msg = '') {
       <button class="btn btn--main btn--block" type="submit">로그인</button>
       <button class="btn btn--text" type="button" id="reset">비밀번호를 잊었어요</button></form>` : html`<p class="note note--bad">서버 설정 전입니다.</p>`}
   </section>`);
+  splashDone();
   const f = $('#lf'); if (!f) return;
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('button[type=submit]', f); b.disabled = true; b.textContent = '확인 중…';
