@@ -187,6 +187,7 @@ async function editor(box, { alive }, id) {
         <fieldset class="f"><legend>매매 유형 ${req}</legend>${pick('saleType', ent(SALETYPE).filter(([k]) => k).map(([k, n]) => [k, n.replace('(자사 소유)', '')]), l.saleType)}</fieldset>
       </section>
       <section class="page" data-p="intro">
+        ${aiOk ? html`<button class="btn aibtn" type="button" id="aiIntro">AI로 차량 소개 만들기 <small class="muted">입력한 정보만 근거</small></button>` : ''}
         <label class="f"><span>차량 소개</span><textarea name="intro" rows="4" maxlength="2000" placeholder="예: 1인 신조, 실내 흡연 없음">${F.intro}</textarea></label>
         <label class="f"><span>담당 딜러 한마디 <small class="muted">첫 줄은 목록에도 보임</small></span><textarea name="dealerNote" rows="2" maxlength="1000">${F.dealerNote}</textarea></label>
         <div id="left">${left.length ? html`<p class="note note--bad small">공개까지 남은 항목: ${left.map(p => p.label).join(', ')}</p>` : html`<p class="note small">필수 정보를 모두 채웠습니다. 사진을 확인한 뒤 공개할 수 있습니다.</p>`}</div>
@@ -240,6 +241,21 @@ async function editor(box, { alive }, id) {
     };
     $('#next', box).onclick = ev => cur < last ? go(cur + 1) : save(ev.currentTarget);
     const sv = $('#save', box); if (sv) sv.onclick = () => save(sv);
+    // AI 차량 소개: 입력한 정보(미확인 제외)만 보내 초안을 받는다. 기존 문구가 있으면 바꿀지 묻는다
+    const ai = $('#aiIntro', box);
+    if (ai) ai.onclick = () => { read(); if (!F.model) return toast('모델을 먼저 골라 주세요', 'bad');
+      busy(ai, 'AI가 쓰는 중…', async () => {
+        try {
+          const [A, { facts }] = await Promise.all([import('../../admin/js/ai-service.js'), import('../../admin/js/ai.js')]);
+          const t = (await A.ask({ task: 'copy', data: { kind: 'detail', name: fullName(F), price: man(F.price), facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
+          if (!t) return toast('AI가 문구를 만들지 못했습니다', 'bad');
+          if (F.intro && !await ask('차량 소개 바꾸기', '지금 쓴 소개를 AI 초안으로 바꿀까요?', '바꾸기')) return;
+          F.intro = t; f.intro.value = t; toast('초안을 넣었습니다. 사실과 맞는지 확인해 주세요');
+        } catch (e) { toast(e.message || 'AI 문구를 만들지 못했습니다', 'bad'); }
+      }); };
+    // 화면 높이: 위 탭부터 아래 이전/다음 바 바로 위까지(기기마다 하단 여백이 달라 실제 위치로 맞춘다)
+    const fit = () => { const sb = $('.savebar', box); if (!sb || !f.isConnected) return; f.style.height = `${Math.max(240, sb.getBoundingClientRect().top - f.getBoundingClientRect().top - 8)}px`; };
+    fit(); requestAnimationFrame(fit);
   };
   draw();
 }
