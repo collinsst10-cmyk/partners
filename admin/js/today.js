@@ -10,8 +10,9 @@ import { phone, openLead, detailText } from './customers.js';
 import { matchWant } from '../../js/core/calc.js';
 
 const DAY = 864e5;
-export async function tasks({ staleDays = 60 } = {}) {
-  const [vs, L, C, A] = await Promise.all([api.listVehicles(), listLeads(), list('customers').catch(() => []), list('auctionListings').catch(() => [])]), t = today(), cars = vs.filter(v => !v.isTest && !v.deletedAt), out = {};
+// data: 이미 읽은 [차량, 상담, 고객, 매입 후보]를 넘기면 다시 읽지 않는다(Business 앱 HOME)
+export async function tasks({ staleDays = 60, data } = {}) {
+  const [vs, L, C, A] = data || await Promise.all([api.listVehicles(), listLeads(), list('customers').catch(() => []), list('auctionListings').catch(() => [])]), t = today(), cars = vs.filter(v => !v.isTest && !v.deletedAt), out = {};
   const openL = L.filter(l => !['done', 'lost'].includes(l.status)), openC = C.filter(c => !['delivered', 'closed'].includes(c.stage));
   out.fresh = openL.filter(l => l.status === 'new');
   out.call = [...openL.filter(l => l.nextAt && l.nextAt <= t).map(l => ({ kind: LEAD_TYPES[l.type], name: l.name, phone: l.phone, at: l.nextAt, lead: l })), ...openC.filter(c => c.nextAt && c.nextAt <= t).map(c => ({ kind: STAGES[c.stage], name: c.name, phone: c.phone, at: c.nextAt, href: `#/crm?id=${c.id}` }))].sort((a, b) => a.at.localeCompare(b.at));

@@ -1,5 +1,5 @@
 // 매물: 목록, 빠른 수정(상태·공개·가격·주행거리·메모), 등록·정보 채우기(공개에 필요한 정보 전부). 세밀한 사진 보정·딜러 정보는 PC 관리자에서.
-import { html, set, $, $$, man, km, num, uid, toast, copyText } from '../../js/core/util.js';
+import { html, set, $, $$, man, km, num, uid, toast, copyText, toMs } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
@@ -35,15 +35,17 @@ async function regHome(box, { alive }) {
 /* ---------- 목록 ---------- */
 const evText = v => [v.ev?.soh != null && `SOH ${v.ev.soh}%`, v.ev?.range != null && `완충 ${num(v.ev.range)}km`].filter(Boolean).join(' · ');
 const FILTERS = [['live', '판매 중'], ['preparing', '준비 중'], ['contract', '계약 진행'], ['sold', '판매 완료'], ['all', '전체']];
-const pass = (v, f) => f === 'all' || (f === 'live' ? v.status === 'available' : v.status === f);
+// 장기 재고: HOME에서 넘어올 때만 쓰는 조건(#/cars/old/일수). 판매 가능 상태로 그 일수를 넘긴 차량
+const oldDays = v => Math.floor((Date.now() - (toMs(v.statusAt) || toMs(v.createdAt))) / 864e5);
+const pass = (v, f, d) => f === 'all' || (f === 'old' ? v.status === 'available' && oldDays(v) > d : f === 'live' ? v.status === 'available' : v.status === f);
 let lastFilter = 'live';
 
-async function list(box) {
+async function list(box, { parts = [] } = {}) {
   const vs = (await api.listVehicles()).filter(v => !v.isTest && !v.deletedAt)
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-  const st = { f: lastFilter, q: '' };
+  const od = +parts[2] || 60, st = { f: parts[1] === 'old' || FILTERS.some(x => x[0] === parts[1]) ? parts[1] : lastFilter, q: '' };
   const draw = () => {
-    const q = st.q.toLowerCase(), show = vs.filter(v => pass(v, st.f) && (!q || `${fullName(v)} ${v.stockNo} ${v.year || ''} ${v.extColor}`.toLowerCase().includes(q)));
+    const q = st.q.toLowerCase(), show = vs.filter(v => pass(v, st.f, od) && (!q || `${fullName(v)} ${v.stockNo} ${v.year || ''} ${v.extColor}`.toLowerCase().includes(q)));
     set($('#res', box), show.length ? html`<ul class="cars">${show.map(v => html`<li><a class="car" href="#/car/${v.id}">
         <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
         <span class="car__m"><span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}</span>
@@ -53,7 +55,7 @@ async function list(box) {
   };
   set(box, html`${bar('매물조회', { right: html`<a class="bar__btn" href="#/new" aria-label="차량 등록">${ic('plus')}</a>` })}<section class="pad">
     <input class="search" type="search" placeholder="모델, 재고번호, 색상 검색" aria-label="검색" id="q">
-    <div class="filters">${FILTERS.map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k)).length}</small></button>`)}</div>
+    <div class="filters">${[...(parts[1] === 'old' ? [['old', `장기 재고 ${od}일+`]] : []), ...FILTERS].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k, od)).length}</small></button>`)}</div>
     <div id="res"></div></section>`);
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.f = lastFilter = b.dataset.f; box.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   $('#q', box).oninput = e => { st.q = e.target.value.trim(); draw(); };
@@ -62,6 +64,12 @@ async function list(box) {
 
 /* ---------- 빠른 수정 ---------- */
 const publicUrl = id => new URL(`../car/?id=${encodeURIComponent(id)}`, location.href).href;
+// 고객에게 차량 링크 보내기(차량 화면·HOME 차량 추천이 함께 쓴다)
+export async function shareCar(v) {
+  const url = publicUrl(v.id), text = `${fullName(v)} ${man(v.price)}${v.ev?.soh != null ? ` · 배터리 SOH ${v.ev.soh}%` : ''}`;
+  if (navigator.share) { try { await navigator.share({ title: fullName(v), text, url }); } catch {} }
+  else { await copyText(`${text}\n${url}`); toast('링크를 복사했습니다'); }
+}
 
 async function detail(box, { alive }, id) {
   let r = await api.loadVehicle(id); if (!alive()) return;
@@ -116,9 +124,7 @@ async function detail(box, { alive }, id) {
     };
     const sh = $('#share', box);
     if (sh) sh.onclick = async () => {
-      const url = publicUrl(id), text = `${fullName(v)} ${man(v.price)}${e.soh != null ? ` · 배터리 SOH ${e.soh}%` : ''}`;
-      if (navigator.share) { try { await navigator.share({ title: fullName(v), text, url }); } catch {} }
-      else { await copyText(`${text}\n${url}`); toast('링크를 복사했습니다'); }
+      await shareCar(v);
     };
   };
   draw();
