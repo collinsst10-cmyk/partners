@@ -35,7 +35,7 @@ const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean
 export default async function (root, { home }) {
   document.documentElement.classList.add('club-on');
   let st = { state: 'guest' }, mode = 'login';
-  const show = h => { set(root, html`<section class="club is-in">${h}</section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in')); };
+  const show = h => { set(root, html`<section class="club is-in">${h}<button type="button" class="infolink" data-info>사업자 정보 · 앱 설치 방법</button></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in')); };
   const load = async () => { try { st = await M.current(); } catch (e) { console.error(e); st = { state: 'guest', fail: true }; } redrawMember(); draw(); };
 
   function draw() {
