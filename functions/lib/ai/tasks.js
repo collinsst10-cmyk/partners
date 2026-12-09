@@ -14,7 +14,7 @@ export const TASKS = {
   // 연결 확인. 비용이 가장 적게 들도록 짧게
   ping: { budget: 'admin', maxIn: 50, maxOut: 16, cacheSec: 0, build: () => ({ instructions: '"OK"라고만 답한다.', data: { q: 'ping' } }) },
   copy: {
-    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0,
+    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0, best: d => d?.kind === 'detail',
     build(d) {
       if (!Object.hasOwn(COPY, d?.kind)) throw new AiError('bad-request', '문구 용도를 확인해 주세요.');
       return { instructions: `${COPY[d.kind]} 문구를 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. ${d.kind === 'detail' ? SALES : ''}${GUARD}`,
