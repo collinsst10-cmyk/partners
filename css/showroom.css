@@ -324,6 +324,20 @@
   .pick__new b{margin-top:6px;font:600 15px/1.2 Montserrat,Pretendard,sans-serif}
   .pick__new span:last-child{font-size:13px;color:#aeb4bf}
   .pick__new .pick__img{border-radius:12px}
-  @media(max-height:720px){.pick__new,.pick__sec{display:none}}
   html.feed .show:has(.pick) #purposes,html.feed .show:has(.pick) .show__find{display:none} /* 첫 화면은 추천만 깔끔하게. 모델을 고르면 다시 보인다 */
+}
+/* 2026-12-09 첫 화면이 하단 메뉴에 가리지 않게: 화면 높이에 맞추고 큰 사진이 남은 높이를 채움. 차 이름은 사진 위에 */
+@media(max-width:980px){
+  html.feed .pick{display:flex;flex-direction:column;height:calc(100svh - var(--pick-top,200px) - 100px - env(safe-area-inset-bottom));min-height:300px;padding-bottom:12px}
+  .pick__top{position:relative;flex:1 1 0;min-height:150px;display:flex}
+  .pick__top .pick__img{flex:1;aspect-ratio:auto}
+  .pick__top .pick__img::after{content:"";position:absolute;inset:45% 0 0;border-radius:0 0 16px 16px;background:linear-gradient(transparent,rgba(5,7,13,.85));pointer-events:none}
+  .pick__row{position:absolute;left:16px;right:12px;bottom:12px;margin:0;align-items:flex-end}
+  .pick__row span{color:#d5d9e0}
+  .pick__wish{margin:0}
+  .pick__more{flex:none}
+  .pick__new .pick__img{aspect-ratio:16/9}
+  .pick__nm{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:6px}
+  .pick__nm b{margin:0!important}
+  @media(max-height:720px){.pick__more{display:none}}
 }

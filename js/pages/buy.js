@@ -120,10 +120,14 @@ export default async function (root) {
     const news = byNew.filter(c => c !== top).slice(0, 2), img = (c, big) => { const u = api.urls(c.id, c.cover.mid); return html`<img src="${big ? u.m : u.s}" alt="" ${big ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">`; };
     const go = c => to('car/?id=' + c.id), nm = c => `${c.model}${c.trim ? ' ' + c.trim : ''}`;
     set($('#pick'), html`<section class="pick" aria-label="${h}"><p class="pick__k">${k}</p><h2 class="pick__h">${h}</h2>
-      <article class="pick__top"><a href="${go(top)}" class="pick__img">${img(top, 1)}</a><div class="pick__row"><a href="${go(top)}"><b>${nm(top)}</b><span>${sub} · ${man(top.price)}</span></a><button class="pick__wish" type="button" data-wish="${top.id}" aria-pressed="${wish.has(top.id)}" aria-label="${fullName(top)} 관심 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.5 3 5 6.4 5c2 0 3.2 1.1 3.9 2.2h3.4C14.4 6.1 15.6 5 17.6 5 21 5 22.7 8.5 21.2 11.4 19 15.6 12 20 12 20z" transform="translate(0 -.5)"/></svg></button></div></article>
-      ${news.length ? html`<div class="pick__sec"><h2 class="pick__h">새롭게 만나는 테슬라</h2><button type="button" data-more>더 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-      <ul class="pick__new">${news.map(c => html`<li><a href="${go(c)}"><span class="pick__img">${img(c)}</span><b>${c.model}</b><span>${man(c.price)}</span></a></li>`)}</ul>` : ''}</section>`);
+      <article class="pick__top"><a href="${go(top)}" class="pick__img" tabindex="-1" aria-hidden="true">${img(top, 1)}</a><div class="pick__row"><a href="${go(top)}"><b>${nm(top)}</b><span>${sub} · ${man(top.price)}</span></a><button class="pick__wish" type="button" data-wish="${top.id}" aria-pressed="${wish.has(top.id)}" aria-label="${fullName(top)} 관심 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.5 3 5 6.4 5c2 0 3.2 1.1 3.9 2.2h3.4C14.4 6.1 15.6 5 17.6 5 21 5 22.7 8.5 21.2 11.4 19 15.6 12 20 12 20z" transform="translate(0 -.5)"/></svg></button></div></article>
+      ${news.length ? html`<div class="pick__more"><div class="pick__sec"><h2 class="pick__h">새롭게 만나는 테슬라</h2><button type="button" data-more>더 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <ul class="pick__new">${news.map(c => html`<li><a href="${go(c)}"><span class="pick__img">${img(c)}</span><span class="pick__nm"><b>${c.model}</b><span>${man(c.price)}</span></span></a></li>`)}</ul></div>` : ''}</section>`);
+    fitPick();
   }
+  // 첫 화면은 하단 메뉴 위 남은 높이에 딱 맞춘다(아무것도 메뉴에 가리지 않게). 큰 사진이 남는 높이를 채운다
+  const fitPick = () => { const p = $('.pick'); if (p) p.style.setProperty('--pick-top', `${Math.round(p.getBoundingClientRect().top + scrollY)}px`); };
+  addEventListener('resize', () => fitPick(), { passive: true });
   let T;
   function logSearch(n) {
     clearTimeout(T);
