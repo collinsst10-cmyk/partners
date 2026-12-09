@@ -8,11 +8,28 @@ import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask } from './ui.js';
 
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
+  if (name === 'reg') return regHome(box, ctx);
   if (name === 'new') return editor(box, ctx, null);
   if (name === 'car' && id && sub === 'edit') return editor(box, ctx, id);
   if (name === 'car' && id && sub === 'photos') return (await import('./shoot.js')).photos(box, ctx, id);
   if (name === 'car' && id) return detail(box, ctx, id);
   return list(box, ctx);
+}
+
+/* ---------- 매물등록: 새 차량 등록 + 등록 중인 차량(공개 전) ---------- */
+async function regHome(box, { alive }) {
+  const [all, dealer] = await Promise.all([api.listVehicles(), api.dealerWithUrl().catch(() => null)]); if (!alive()) return;
+  const vs = all.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold' && !v.published).sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+  const left = v => publishProblems({ ...v, status: 'available' }, dealer, null, null).filter(p => p.key !== 'pub' && p.key !== 'status' && p.key !== 'plate');
+  set(box, html`${bar('매물등록')}<section class="pad">
+    <a class="bulk" href="#/new">${ic('plus')}<span><b>새 차량 등록</b><small>차량 정보 → 사진 순서로 휴대폰에서 끝까지</small></span></a>
+    <h2 class="h">등록 중인 차량 <small class="muted">${vs.length}대 · 아직 홈페이지 비공개</small></h2>
+    ${vs.length ? html`<ul class="cars">${vs.map(v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
+      <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
+      <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
+        <small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small></span></a></li>`; })}</ul>` : empty('등록 중인 차량이 없습니다', '새 차량 등록으로 시작하세요.')}
+  </section>`);
+  fillCovers(box, vs);
 }
 
 /* ---------- 목록 ---------- */
@@ -34,7 +51,7 @@ async function list(box) {
           ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span></span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
     fillCovers(box, show);
   };
-  set(box, html`${bar('매물', { right: html`<a class="bar__btn" href="#/new" aria-label="차량 등록">${ic('plus')}</a>` })}<section class="pad">
+  set(box, html`${bar('매물조회', { right: html`<a class="bar__btn" href="#/new" aria-label="차량 등록">${ic('plus')}</a>` })}<section class="pad">
     <input class="search" type="search" placeholder="모델, 재고번호, 색상 검색" aria-label="검색" id="q">
     <div class="filters">${FILTERS.map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k)).length}</small></button>`)}</div>
     <div id="res"></div></section>`);

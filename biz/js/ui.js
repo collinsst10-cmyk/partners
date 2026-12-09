@@ -8,6 +8,7 @@ const P = {
   talk: '<path d="M4 5h16v11H9l-5 4z"/>',
   cars: '<path d="M3 15.5V12l2.2-5h13.6l2.2 5v3.5"/><path d="M3 15.5h18v2H3z"/><circle cx="7" cy="15.5" r="1.4"/><circle cx="17" cy="15.5" r="1.4"/>',
   shoot: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
+  reg: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M12 10.5v6M9 13.5h6"/>',
   stats: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
   call: '<path d="M6.5 3.5 9.5 3l1.5 4.5-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L21 14.5l-.5 3A2.5 2.5 0 0 1 18 20 15 15 0 0 1 4 6a2.5 2.5 0 0 1 2.5-2.5z"/>',
@@ -56,9 +57,10 @@ export const ask = (title, text, ok = '확인', danger = false) => new Promise(r
 // 대표 사진은 관리자 주소로 나중에 채운다(비공개 차량도 보이게)
 export function fillCovers(box, vehicles) {
   const M = new Map(vehicles.map(v => [v.id, v]));
-  $$('img[data-cover]', box).forEach(img => { const v = M.get(img.dataset.cover), p = v && api.coverUrl(v); if (p) p.then(u => { img.src = u; }).catch(() => {}); });
+  $$('img[data-cover]', box).forEach(img => { const v = M.get(img.dataset.cover), p = v && api.coverUrl(v); if (p) p.then(u => { img.src = u; }).catch(e => { console.error(e); img.dispatchEvent(new Event('error')); }); });
 }
-export const coverImg = v => v.cover ? html`<img data-cover="${v.id}" alt="" loading="lazy">` : html`<span class="noimg">사진 없음</span>`;
+// 대표 사진. 주소를 받은 뒤 넣고, 못 불러오면 '사진 없음' 대신 다시 시도 안내를 보인다
+export const coverImg = v => v.cover ? html`<img data-cover="${v.id}" alt="" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'사진을 불러오지 못함'}))">` : html`<span class="noimg">사진 없음</span>`;
 
 // 진행 중 버튼 잠금
 export async function busy(btn, label, fn) { const t = btn.innerHTML; btn.disabled = true; btn.textContent = label; try { return await fn(); } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } } }
