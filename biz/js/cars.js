@@ -134,7 +134,7 @@ async function editor(box, { alive }, id) {
       <form id="ef" class="pager" autocomplete="off">
       <section class="page" data-p="car">
         ${aiOk ? html`<button class="btn btn--block btn--sm" type="button" id="doc">${ic('shoot')} 서류·계기판 사진으로 채우기(AI)</button>` : ''}
-        <fieldset class="f"><legend>모델 ${req}</legend>${pick('model', Object.keys(TESLA).map(m => [m, m.replace('Model ', '')]), F.model, 'segs--4 segs--big')}</fieldset>
+        <fieldset class="f"><legend>모델 ${req}</legend><div class="segs segs--4 mpick">${['Model S', 'Model 3', 'Model X', 'Model Y'].map(m => html`<label><input type="radio" name="model" value="${m}" ${F.model === m ? 'checked' : ''}><span><img src="../assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"><b>${m.toUpperCase()}</b></span></label>`)}</div></fieldset>
         <fieldset class="f"><legend>세부 등급 ${req}</legend>${F.model ? pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(x => [x, x]), F.trim) : html`<p class="muted small">모델을 먼저 고르세요</p>`}</fieldset>
         <fieldset class="f"><legend>연식 ${req}</legend><div class="segs segs--row">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
       </section>
