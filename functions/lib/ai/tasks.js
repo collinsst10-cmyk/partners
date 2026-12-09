@@ -8,14 +8,16 @@ const list = (v, n, m) => Array.isArray(v) ? v.slice(0, n).map(x => str(x, m)).f
 const car = c => ({ name: str(c?.name, 80), price: str(c?.price, 30), facts: list(c?.facts, 12, 80) });
 export const COPY = { detail: '차량 상세 소개', reason: '차량별 추천 이유', kakao: '카카오톡 상담 문구', youtube: '유튜브 영상 설명', sns: 'SNS 게시물', share: '차량 공유 메시지' };
 
+// 차량 상세 소개(고객이 읽는 글): 사고 싶게, 그러나 사실만. 고객이 가장 먼저 묻는 배터리·주행가능거리를 앞에 둔다(2026-12-09 사용자 요청)
+const SALES = '고객이 읽고 실차 확인·상담을 하고 싶어지게 쓴다. 구성: ① 첫 문장은 이 차의 가장 큰 장점을 사실 하나로 짧게(예: 배터리 건강도 97%의 2023년식 Model Y). ② 고객이 가장 먼저 묻는 배터리 건강도와 완충 시 주행가능거리가 data.facts에 있으면 바로 다음에 숫자 그대로 쓴다. ③ 주행거리·연식·옵션·색상 중 장점 2~3가지를 짧은 문장으로. ④ data.flaws가 있으면 숨기지 않고 한 문장으로 솔직하게 쓴다(신뢰). ⑤ 마지막 문장은 실차 확인이나 상담을 권한다. 전체 250~350자, 문단 3~4개, 이모지·느낌표·과장 표현(최고, 완벽, 최상, 유일, 강력 추천) 금지. 추천이라는 단어는 쓰지 않는다. 사실이 적으면 짧게 쓴다. ';
 export const TASKS = {
   // 연결 확인. 비용이 가장 적게 들도록 짧게
   ping: { budget: 'admin', maxIn: 50, maxOut: 16, cacheSec: 0, build: () => ({ instructions: '"OK"라고만 답한다.', data: { q: 'ping' } }) },
   copy: {
-    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0,
+    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0, best: d => d?.kind === 'detail',
     build(d) {
       if (!Object.hasOwn(COPY, d?.kind)) throw new AiError('bad-request', '문구 용도를 확인해 주세요.');
-      return { instructions: `${COPY[d.kind]} 문구를 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. ${GUARD}`,
+      return { instructions: `${COPY[d.kind]} 문구를 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. ${d.kind === 'detail' ? SALES : ''}${GUARD}`,
         data: { ...car(d), options: str(d.options, 400), flaws: str(d.flaws, 400), emphasis: str(d.emphasis, 120) } };
     },
   },
