@@ -97,15 +97,17 @@ export function withStyle(ed, s, by = '', k = 100) {
 
 /* ---------- 사진 ---------- */
 const groupOf = m => SHOTS[m.shot]?.g || '';
-// 새로 올린 사진: 분석 → 스타일과 자동 보정 → 결과 3종. 원본 파일(file)은 그대로 저장소에 보관된다
-export async function freshPhoto(file, style, shot = '') {
+// 새로 올린 사진: 분석 → 스타일과 자동 보정 → (prep: 글자 넣기 등) → 결과 3종. 원본 파일(file)은 그대로 저장소에 보관된다
+export async function freshPhoto(file, style, shot = '', prep = null, vars = {}) {
   const img = await decode(file);
   try {
     const { st, w, h } = analyze(img), scene = sceneOf(SHOTS[shot]?.g || '', st), ed = newEd({ scene, q: quality(st, w, h), sm: brief(st) });
     // 실내로 확실할 때만(실내 구도를 골랐거나 아주 어두운 사진) 실내 스타일로 바꾼다
     const s = SHOTS[shot]?.g === 'int' || (!SHOTS[shot]?.g && scene === 'int' && st.mean < .25) ? fitStyle(style, 'int') : style;
     ed.au = autoTone(st, scene); withStyle(ed, s, s !== style ? `자동, 실내 사진이라 ${style.name} 대신` : '자동');
-    const r = await sizesFrom(render(img, ed));
+    prep?.(ed);
+    const tx = ed.tx?.length > 0, r = await sizesFrom(render(img, ed, tx ? { vars } : {}));
+    if (tx) ed.txv = txSig(ed, vars);
     return { ...r, ed };
   } finally { img.close?.(); }
 }

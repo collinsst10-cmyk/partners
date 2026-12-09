@@ -230,6 +230,8 @@ a.row:active{background:var(--card)}
 .sheet__list{margin-top:8px}
 .sheet__grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .sheet__img{width:100%;max-height:42dvh;object-fit:contain;border-radius:12px;background:#000}
+.sheet .f{margin-top:14px}
+.caprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.caprow .btn{min-height:40px;padding:0 14px;font-size:14px}.caprow span{flex-basis:100%}
 
 /* 로그인 */
 .login{padding:12vh 20px 40px;text-align:center}

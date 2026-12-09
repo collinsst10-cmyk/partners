@@ -1,5 +1,6 @@
 // PHOTO STUDIO 보정 엔진 단위 테스트(에뮬레이터·브라우저 불필요). 실행: node tests/studio.test.mjs
 import { TONE, addTone, toneOf, applyTone, curve, stats, autoTone, sceneOf, quality, frameSuggest, subjectBox, newEd, coverScale, scaleTone } from '../admin/js/develop.js';
+import { autoCaption, setCaption, capOf } from '../admin/js/caption.js';
 import { resolve, varsOf, TEMPLATES, fresh, slim, full, LAYER, usesVars } from '../admin/js/studio-text.js';
 let pass = 0, fail = 0; const ck = (n, ok, x = '') => { ok ? pass++ : fail++; console.log(ok ? '  통과' : '  실패', n, ok ? '' : JSON.stringify(x)); };
 // 시험 사진: 회색 바탕 가운데 윤곽이 많은 '차량' 상자
@@ -82,4 +83,15 @@ const tf = fresh(TEMPLATES.find(t => t.id === 'campaign').layers);
 ck('템플릿을 넣으면 새 번호·새 그룹, 기본값 채움', tf.every(L => L.id && L.size > 0 && 'lock' in L) && tf[0].g && tf[0].g === tf[1].g && tf[0].g !== 'a');
 ck('저장용으로 줄였다가 되살리면 같음', JSON.stringify(full(slim(tf))) === JSON.stringify(tf) && Object.keys(slim(tf)[0]).length < Object.keys(LAYER).length);
 ck('템플릿 위치는 사진 안(0~1)', TEMPLATES.every(t => t.layers.every(L => (L.x ?? .5) >= 0 && (L.x ?? .5) <= 1 && (L.y ?? .5) >= 0 && (L.y ?? .5) <= 1)));
+
+// 사진 문구(하단 캡션): 등록한 정보만, 기타 사진은 없음, 저장·복원 후에도 문구로 읽힘
+const cpv = { model: 'Model Y', trim: 'Long Range', year: 2023, km: 41200, tesla: { ap: 'fsd', applied: 'unknown', hw: 'unknown' }, ev: { soh: null } };
+ck('외관 문구는 차량명·연식·주행', autoCaption({ shot: 'f45' }, cpv) === 'Model Y Long Range\n2023년식 · 41,200km');
+ck('FSD는 적용 확인 전에는 쓰지 않음', autoCaption({ shot: 'display' }, cpv) === '센터 디스플레이', autoCaption({ shot: 'display' }, cpv));
+ck('FSD 적용 확인이면 씀', autoCaption({ shot: 'display' }, { ...cpv, tesla: { ap: 'fsd', applied: 'yes', hw: 'HW4' } }) === 'FSD 적용 차량\n하드웨어 HW4');
+ck('기타 사진은 자동 문구 없음', autoCaption({ shot: '' }, cpv) === '' && autoCaption({ shot: 'misc' }, cpv) === '');
+ck('흠집 사진은 입력한 설명', autoCaption({ shot: 'scratch', category: '차량 상태 및 흠집', note: '뒤 범퍼 스크래치' }, cpv) === '뒤 범퍼 스크래치');
+const cpe = { tx: [{ ...LAYER, id: 'x', text: '다른 글자' }] }; setCaption(cpe, 'V14 Lite 자동운전\n둘째 줄\n셋째 줄', false);
+ck('문구는 두 줄까지, 다른 글자 레이어는 그대로', cpe.tx.length === 4 && cpe.tx[0].text === '다른 글자' && capOf({ tx: full(slim(cpe.tx)) }).text === 'V14 Lite 자동운전\n둘째 줄');
+setCaption(cpe, '  ', false); ck('비우면 문구 레이어만 빠짐', cpe.tx.length === 1 && !capOf(cpe).has);
 console.log(`\n통과 ${pass}, 실패 ${fail}`); process.exit(fail ? 1 : 0);
