@@ -32,7 +32,7 @@ export default async function (box, { alive }) {
   const ai = ins.filter(x => x.section === 'strategy').sort((a, b) => toMs(b.createdAt || b.updatedAt) - toMs(a.createdAt || a.updatedAt)).slice(0, 3);
   const HOT = { rising: '관심 증가', steady: '꾸준한 관심' };
 
-  set(box, html`${bar('분석')}<section class="pad">
+  set(box, html`${bar('시장분석')}<section class="pad">
     <p class="muted small">최근 30일 기준 · 보기 전용</p>
     <div class="kpis">
       <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div>

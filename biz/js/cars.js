@@ -17,11 +17,13 @@ export default async function (box, ctx) {
 }
 
 /* ---------- 매물등록: 새 차량 등록 + 등록 중인 차량(공개 전) ---------- */
+// 매물관리 안의 두 화면: 매물 등록 / 매물조회
+const seg = cur => html`<nav class="steps" aria-label="매물관리">${[['reg', '매물 등록'], ['cars', '매물조회']].map(([k, n]) => html`<a href="#/${k}" aria-current="${k === cur}">${n}</a>`)}</nav>`;
 async function regHome(box, { alive }) {
   const [all, dealer] = await Promise.all([api.listVehicles(), api.dealerWithUrl().catch(() => null)]); if (!alive()) return;
   const vs = all.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold' && !v.published).sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const left = v => publishProblems({ ...v, status: 'available' }, dealer, null, null).filter(p => p.key !== 'pub' && p.key !== 'status' && p.key !== 'plate');
-  set(box, html`${bar('매물등록')}<section class="pad">
+  set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
     <a class="bulk" href="#/new">${ic('plus')}<span><b>새 차량 등록</b><small>차량 정보 → 사진 순서로 휴대폰에서 끝까지</small></span></a>
     <h2 class="h">등록 중인 차량 <small class="muted">${vs.length}대 · 아직 홈페이지 비공개</small></h2>
     ${vs.length ? html`<ul class="cars">${vs.map(v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
@@ -53,7 +55,7 @@ async function list(box, { parts = [] } = {}) {
           ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span></span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
     fillCovers(box, show);
   };
-  set(box, html`${bar('매물조회', { right: html`<a class="bar__btn" href="#/new" aria-label="차량 등록">${ic('plus')}</a>` })}<section class="pad">
+  set(box, html`${bar('매물관리', { right: html`<a class="bar__btn" href="#/new" aria-label="차량 등록">${ic('plus')}</a>` })}${seg('cars')}<section class="pad">
     <input class="search" type="search" placeholder="모델, 재고번호, 색상 검색" aria-label="검색" id="q">
     <div class="filters">${[...(parts[1] === 'old' ? [['old', `장기 재고 ${od}일+`]] : []), ...FILTERS].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k, od)).length}</small></button>`)}</div>
     <div id="res"></div></section>`);
