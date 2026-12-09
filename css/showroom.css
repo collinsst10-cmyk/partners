@@ -340,4 +340,5 @@
   .pick__nm{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:6px}
   .pick__nm b{margin:0!important}
   @media(max-height:720px){.pick__more{display:none}}
+  @media(max-height:620px){.cars--feed .car__img{min-height:84px}} /* 작은 폰: 사진을 더 줄여 글이 하단 메뉴에 가리지 않게 */
 }
