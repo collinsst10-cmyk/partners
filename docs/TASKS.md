@@ -9,9 +9,11 @@
 | 상담문의 화면 개편(목적 2×2·선택창·문자 자동 작성·관심 차량) | main 배포 | 실제 휴대폰(iOS Safari·카카오톡 인앱)에서 문자 자동 입력 확인 필요. 대표 사진은 관리자 딜러 정보에서 등록 |
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |
+| Business 앱 매물등록 모바일 전체 입력(화면 단위 넘기기)·사진 일괄 올리기 AI 분류 | 브랜치 `claude/project-thread-trbgus` | 2026-12-09 사용자 승인으로 서버 함수 `ai` 배포 + main 병합(규칙 변경 없음). 다음: 실기기 사용 후 피드백, 화이트 테마 여부 |
 | 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
 | 매물조회 첫 화면(첫 차 빈 공간 수정, 화살표만) | 브랜치 `claude/project-thread-cd9jgx` | 첫 차 빈 공간 수정 + 추천 첫 화면(MOST WANTED·새 입고) 구현, 배포 승인 대기 |
 | 할부 안내·계산 세분화(관리자 기간별 금리, 상세 할부 예상 창, 할부 상담 연결) | 브랜치 `claude/project-thread-0d313b` | PR 검토·배포 승인 대기. 실제 기간별 금리는 대표 확인 후 관리자에서 입력, 리스·렌트 취급 여부 확인 |
+| 사진 문구 자동 넣기 + AI 장면 문구(`/biz/` 촬영, `admin/js/caption.js`, 서버 작업 `caption`) | 브랜치 `claude/project-thread-ay8oig` | 단위·AI 모의 테스트 통과, 글꼴 렌더 확인. 배포 승인 대기(서버 함수 → 사이트, 규칙 변경 없음). 실제 휴대폰 촬영·실제 키로 문구 품질 확인 필요 |
 
 | PARTNERS CLUB(v2) + 하단 탭 내 차 판매 | 브랜치 `claude/project-thread-ikx0d1` | 보안 규칙(members) → 사이트 순서로 배포. Firebase 가입 허용 확인 필요. 회원 세부 서비스는 추후 확정. 내 차 판매 세 화면·직거래 강화는 2026-12-09 배포, 약속 문구·예상금액은 대표와 결정 대기 |
 | AI 통합 P0~P2 | 브랜치 `partners-ai-v2`(worktree `.claude/worktrees/ai`) | P0 공통 엔진·P2-A 비회원 수집·P1-A 고객 추천 설명·P1-B 서류 AI 초안·P2-B 수요 분석 확장 배포 완료(2026-12-09, 규칙·함수 ai·사이트, AI는 꺼진 상태). 검증(2026-12-09): 서버 로직 46건, 서버 함수 10건, 보안 규칙 376건, 화면·업무 흐름(e2e-suite) 112건 통과. 남은 것: 관리자 화면에서 Claude 키·모델·환율 입력 후 실제 키로 추천·서류 검증, 사용자 확인 후 배포 |

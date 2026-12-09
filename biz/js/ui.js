@@ -24,7 +24,7 @@ export const ic = n => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="tru
 // 상단 막대: 제목, 뒤로, 오른쪽 버튼
 // 첫 화면(탭)은 고객 사이트처럼 PARTNERS 글자 로고 + 큰 제목, 하위 화면은 뒤로 + 제목
 export const bar = (title, { back, right } = {}) => back
-  ? html`<header class="bar"><a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a><h1 class="bar__t">${title}</h1>${right || ''}</header>`
+  ? html`<header class="bar"><a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a><h1 class="bar__t">${title}</h1>${right || html`<span class="bar__sp"></span>`}</header>`
   : html`<header class="bar bar--top"><span class="wordmark">PARTNERS<small>BUSINESS</small></span>${right || ''}</header><h1 class="title">${title}</h1>`;
 export const chip = s => html`<span class="chip chip--${s}">${STATUS[s] || s}</span>`;
 export const empty = (t, sub = '') => html`<div class="empty"><b>${t}</b>${sub ? html`<p>${sub}</p>` : ''}</div>`;

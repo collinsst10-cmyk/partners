@@ -6,6 +6,7 @@ import { num, uid } from '../../js/core/util.js';
 /* ---------- 글꼴 ---------- */
 export const FONTS = {
   sans: ['기본 고딕', '"Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
+  tesla: ['영문 Montserrat + 한글 고딕', '"Montserrat","Pretendard Variable",Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
   gothic: ['맑은 고딕', '"Malgun Gothic","Apple SD Gothic Neo",sans-serif'],
   serif: ['명조', '"Noto Serif KR","Nanum Myeongjo",Batang,"AppleMyungjo",serif'],
   en: ['영문 산세리프', '"Segoe UI","Helvetica Neue",Arial,sans-serif'],
