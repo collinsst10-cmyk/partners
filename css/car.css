@@ -255,9 +255,6 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 @media(max-width:520px){.adminbar__x{display:none}}
 
 /* 상세 개편: 첫 화면·상태·상담 세 화면 넘김, 핵심 숫자, 가격 안내 접기, 추천 이유 두 줄, 상담하기 하나 */
-.stats--ev dd{font-size:30px}
-.stats--ev em{font-style:normal;font-size:16px;font-weight:500;line-height:2.3;color:var(--muted)}
-.stats__sub{margin-top:8px;text-align:center;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .buy__mo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer}
 .buy__i{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:50%;font-size:11px;font-style:italic;font-weight:600;color:var(--muted)}
 .why__q{max-height:3.2em;overflow:hidden;font-size:17px;line-height:1.6;font-weight:400;letter-spacing:0}
@@ -270,14 +267,37 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .scr__next{display:none}
 @media(max-width:899px){
   html:has(.scr1){scroll-snap-type:y mandatory;scroll-padding-top:calc(52px + env(safe-area-inset-top))}
-  .scr1{display:flex;flex-direction:column;min-height:calc(100svh - 52px - env(safe-area-inset-top) - 66px - env(safe-area-inset-bottom));scroll-snap-align:start}
-  .detail .body,.detail .sec--dealer{scroll-snap-align:start}
-  /* 첫 화면 안에 사진·핵심 숫자·가격이 모두 들어오게 조금씩 줄인다 */
-  .scr1 .name{padding:2px 20px 8px}.scr1 .name h1{font-size:34px}
-  .scr1 .gal__track{aspect-ratio:16/10}
-  .scr1 .info{padding-top:10px}.scr1 .buy{margin-top:10px}.scr1 .price b{font-size:38px}
-  .scr__next{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto auto 0;padding:4px 24px 2px;color:var(--muted);font-size:12px}
-  .scr__next i{width:9px;height:9px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
+  .scr1{display:flex;flex-direction:column;min-height:calc(100svh - 52px - env(safe-area-inset-top) - 76px - env(safe-area-inset-bottom));scroll-snap-align:start}
+  /* 화면 단위로 넘긴다: 상태 → 상세 정보 → 안심 구매·도구 → 함께 볼 차량. 하단 상담 바에 가리지 않게 아래 여백을 둔다 */
+  html:has(.scr1){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  /* 넘김은 첫 화면 ↔ 두 번째 화면 시작만. 그 아래는 자유 스크롤 */
+  .detail .body{scroll-snap-align:start}
+  .detail .rels{scroll-snap-align:end}
+  /* 첫 화면: 모델명 → 사진(남는 높이를 사진이 차지) → 가격 줄 → 강점 → 제원 3열 → 이중 화살표 */
+  .scr1 .gal{flex:1 0 auto;display:flex;flex-direction:column}
+  .scr1 .gal__view{flex:1 0 auto;display:flex}
+  .scr1 .gal__track{flex:1;aspect-ratio:auto;min-height:75vw}
+  .scr1 .gal__item img{object-fit:contain}
+  .scr1 .gal__cats{gap:18px}.scr1 .gal__cats button{min-height:40px;font-size:14px}
+  .scr1 .name{order:-1;padding:4px 20px 12px;text-align:center}
+  .scr1 .name__st{font-size:12px}
+  .scr1 .name h1{font-size:32px;line-height:1.1}
+  .scr1 .name h1 span{margin-top:4px;font-size:15px;color:#c9ccd2}
+  .scr1 .info{padding:12px 18px 0}
+  .scr1 .buy{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0;text-align:left}
+  .scr1 .price{font-size:15px;line-height:1.15;white-space:nowrap}
+  .scr1 .price b{font-size:32px;margin-right:2px}
+  .scr1 .price s{font-size:13px}
+  .scr1 .buy__mo{order:2;min-height:32px;margin:0;font-size:14px}
+  .scr1 .pdrop{order:3;flex-basis:100%;font-size:12px}
+  .scr1 .perks{padding-top:12px}
+  .scr1 .stats{margin-top:12px;padding:12px 0 0;border-top:1px solid var(--line)}
+  .scr1 .stats dd{font-size:22px}
+  .scr1 .info__more:empty{display:none}
+  .scr1 .fees{margin-top:8px;font-size:13px;color:var(--muted)}
+  .scr__next{display:flex;justify-content:center;align-items:center;width:64px;height:44px;margin:0 auto;color:#f2f3f5}
+  .scr__next svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:nudge 1.8s ease-in-out infinite}
+  @keyframes nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
 }
 @media(min-width:900px){.scr1{display:contents}}
 
@@ -308,3 +328,23 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .trust__b:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .trust__p{margin-top:10px;padding:16px 18px;border-radius:14px;background:var(--panel);font-size:15px;line-height:1.65}
 .trust__p ol{margin:0;padding-left:22px;list-style:decimal}.trust__p li::marker{color:var(--muted)}.trust__p li+li{margin-top:4px}
+
+/* 차량 강점 버튼(확인된 것만). 색은 의미별: 무사고·보증 에메랄드, FSD·EAP 샴페인 골드, HW 티타늄 블루, 가격 인하 레드 */
+.stats dt{margin-top:2px}
+.perks__row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.perks__row::-webkit-scrollbar{display:none}
+.perk{--c:#e6e9ee;position:relative;display:inline-flex;flex:none;align-items:center;gap:7px;height:34px;padding:0 14px 0 11px;border:1px solid rgba(255,255,255,.1);border-radius:99px;background:rgba(255,255,255,.035);color:#eceef1;font:500 13.5px var(--sans);letter-spacing:-.005em;cursor:pointer;transition:background .2s,border-color .2s}
+.perk::after{content:"";position:absolute;inset:-5px 0}
+.perk svg{width:15px;height:15px;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.perk--ok{--c:#34d39a}
+.perk--gold{--c:#cbb58a}
+.perk--blue{--c:#8fb2d6}
+.perk--red{--c:#f0566a}
+.perk[aria-expanded=true]{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:rgba(255,255,255,.07)}
+.perk:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.perks__p{margin-top:8px;padding:0 2px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.gal__count{display:flex;align-items:center;gap:6px}
+.gal__count svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+@media(min-width:900px){.perks{margin:16px 0 4px}}
+.sec--state .cks{margin-top:4px}
+@media(max-width:374px){.scr1 .name h1{font-size:28px}.scr1 .price b{font-size:28px}.scr1 .stats dd{font-size:20px}.perk{font-size:13px;padding:0 12px 0 10px}}

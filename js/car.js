@@ -3,7 +3,7 @@ import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
 import { renderDetail, renderMissing, shareLink, carShareUrl } from './core/detail.js';
 import { fullName, relatedCars } from './core/model.js';
-import { adminBar, wish } from './core/site.js';
+import { adminBar, wish, setWish } from './core/site.js';
 import { miniCard } from './core/showcard.js';
 import { goBack, morphFrom, startAtTop } from './core/move.js';
 import { startTracking, track, trackView, trackWish } from './core/track.js';
@@ -80,7 +80,7 @@ async function main() {
     enhance(root, { vehicle: v, dealer, home: home || {} }); toTop();
       startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
-    w.onclick = () => { const on = !wish.has(id); wish.set(id, on); w.setAttribute('aria-pressed', on); trackWish(id, on, 'car'); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
+    w.onclick = () => { const on = !wish.has(id); setWish(id, on, v); w.setAttribute('aria-pressed', on); trackWish(id, on, 'car'); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
     $('#share').onclick = () => shareLink(document.title, carShareUrl(id, location.href.split('#')[0]));
     if (sold) related(v, true); else (window.requestIdleCallback || setTimeout)(() => related(v), { timeout: 1500 });
   } catch (e) { console.error(e); renderMissing(root, '차량 정보를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', true); }
