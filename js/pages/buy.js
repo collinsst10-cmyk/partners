@@ -85,7 +85,13 @@ export default async function (root) {
   const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
   // 크게 보기(스마트폰): 모든 차가 같은 높이(한 화면). 처음 들어오거나 모델을 바꾸면 첫 차가 화면에 딱 맞게 선다
   const feedMode = () => view === 'big' && matchMedia('(max-width:980px)').matches;
-  const toFirst = () => { const c = $('#cards .car'); if (c) { c.scrollIntoView({ block: 'start', behavior: 'instant' }); return true; } };
+  // scrollIntoView의 scroll-margin 처리가 브라우저마다 달라 위치를 직접 계산한다
+  const toFirst = () => { const c = $('#cards .car'); if (c) { scrollTo({ top: Math.max(0, Math.round(c.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(c).scrollMarginTop) || 0))), behavior: 'instant' }); return true; } };
+  /* 처음 들어올 때(홈에서 모델을 골라 온 경우 포함) 첫 차에 맞춰 선다. 화면 전환·사진 로딩 중에 iOS가 위치를 맨 위로 되돌리는 경우가 있어
+     손대기 전까지 몇 번 더 맞춘다 */
+  const landFirst = () => { let touched = false; const stop = () => { touched = true; }; for (const ev of ['touchstart', 'wheel', 'keydown']) addEventListener(ev, stop, { once: true, passive: true });
+    const go = () => { if (!touched && scrollY < 8 && feedMode() && !st.wish && !pickOn) toFirst(); };
+    go(); requestAnimationFrame(() => requestAnimationFrame(go)); addEventListener('pagereveal', go, { once: true }); addEventListener('load', go, { once: true }); [150, 400, 900].forEach(t => setTimeout(go, t)); };
   const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
@@ -245,5 +251,5 @@ export default async function (root) {
     if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); }
     tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'smooth' });
   });
-  drawView(); draw(); restore(); if (!scrollY && feedMode() && !st.wish && !pickOn) toFirst();
+  drawView(); draw(); restore(); if (!scrollY) landFirst();
 }
