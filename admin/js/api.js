@@ -297,3 +297,10 @@ export function errText(e) {
   return `처리하지 못했습니다. ${c || e?.message || ''}`;
 }
 export async function loadPlate(id) { return (await one('vehicles', id, 'private', 'data'))?.plate || ''; }
+// 회원 서류(계약서·성능점검기록부 등): 본인 회원과 관리자만 여는 곳에 올린다(storage.rules memberDocs)
+export async function uploadMemberDoc(mid, blob) {
+  const ext = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/webp': 'webp' }[blob.type] || 'jpg', p = `memberDocs/${mid}/${uid()}.${ext}`, s = await storage();
+  await s.uploadBytes(s.ref(s.st, p), blob, { contentType: blob.type || 'image/jpeg', cacheControl: 'private,max-age=0' }); return p;
+}
+export const removeMemberDoc = p => removeFile(p);
+export const siteFileUrl = p => fileUrl(p);

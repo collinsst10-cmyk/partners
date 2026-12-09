@@ -15,6 +15,11 @@
 | `consults`(+`messages`) | 익명 로그인한 본인 대화만 읽기·이어 쓰기(접수가 켜진 동안 시작) | 대표와 상담하기. 이름·연락처(선택)·주제·문의 차량, 마지막 글, 새 글 표시. 읽기·답변·종료·삭제는 대표(`users.owner == true`)만, 일반 관리자도 차단. 글 수정 불가 |
 | `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`), 대표 표시(`owner: true`). 지정은 Firebase 콘솔에서만 |
 | `members` | 본인 문서만 읽기(이메일 로그인), 인증 요청(이름·연락처·메모, status pending)만 쓰기. 목록·승인·차량 연결은 관리자만 | PARTNERS CLUB 회원. 관리자가 판매 기록 확인 후 `status: verified`, 구매 차량 요약 `cars`(이름·연식·관리번호·사진 주소), `customerId`(연락처가 같은 고객) |
+| `members/{uid}/care` | 본인(인증 회원)만 읽기, 쓰기는 관리자 | 관리·정비·배터리 진단 기록. 회원 문서의 `cars[]`에 구매일·가격·km·타이어 규격·배터리·다음 일정(`next`)·예상 매입가(`tradeEst`)·시세(`value`, 출처 있을 때만), `docs[]`(서류 경로), 본인이 바꾸는 `notify`·`odo` |
+| `memberInvites` | 무작위 24자 ID로만 읽기(이메일 로그인), 사용은 1회·기한 안·회원 문서와 함께 | 구매 인증 초대 |
+| `memberCatalog` | 인증 회원만 읽기, 쓰기는 관리자 | 타이어·서비스·혜택(`on`만 공개), `config`(지인 추천) |
+| `memberRequests` | 인증 회원이 본인 것만 작성·읽기 | 견적·예약·상담. 처리 상태·답변·견적(예상)·금액(확정)은 관리자 |
+| Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |

@@ -12,6 +12,9 @@ export const sid = (() => { let s = ss.get('sid'); if (!s) ss.set('sid', s = uid
 // 처음 들어온 경로를 세션 동안 유지한다
 export const src = (() => {
   const q = new URLSearchParams(location.search), g = (k, n) => (q.get(k) || '').slice(0, n), o = {};
+  // 회원 지인 추천 링크(?ref=회원 추천 코드): 이번 방문의 상담·계약에 추천 회원을 남긴다(관리자 '지인 추천'에서 확인)
+  const rc = (q.get('ref') || '').toUpperCase();
+  if (/^[A-Z0-9]{6,10}$/.test(rc)) { const o2 = { source: 'referral', medium: 'member', content: rc }; ss.set('src', o2); return o2; }
   if (q.get('utm_source')) {
     for (const [k, n] of [['source', 60], ['medium', 60], ['campaign', 80], ['content', 80]]) { const v = g('utm_' + k, n); if (v) o[k] = v; }
     ss.set('src', o); return o;

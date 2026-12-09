@@ -274,18 +274,73 @@ service cloud.firestore {
     /* ---------- 고객 관리·매입·AI: 관리자만 ---------- */
     match /customers/{id} { allow read, write: if isAdmin(); }
     // PARTNERS CLUB 회원: 본인 문서만 읽고, 인증 요청(이름·연락처·메모)만 쓴다. 구매 인증(status verified)·구매 차량(cars)·고객 연결은 관리자만
+    // 예외 1) 관리자가 만든 일회용 초대(memberInvites)를 같은 일괄 쓰기에서 '사용함'으로 바꾸면, 초대에 적힌 그대로 인증 회원이 된다
+    // 예외 2) 인증 회원은 알림 동의(notify)와 직접 입력한 주행거리(odo)만 바꾼다
     function memberUser(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password'; }
     function memberAsk(d) {
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 40 && d.phone is string && d.phone.matches('^[0-9]{9,12}$')
         && d.note is string && d.note.size() <= 200 && d.status == 'pending' && d.requestedAt == request.time;
     }
+    function invite(t) { return get(/databases/$(database)/documents/memberInvites/$(t)).data; }
+    function inviteClaim(uid, d) {
+      return memberUser(uid) && d.get('invite', '') is string && d.get('invite', '').size() >= 20
+        && invite(d.invite).used == false && request.time < invite(d.invite).exp
+        && getAfter(/databases/$(database)/documents/memberInvites/$(d.invite)).data.usedBy == uid
+        && d.status == 'verified' && d.cars == invite(d.invite).cars && d.memberNo == invite(d.invite).memberNo && d.refCode == invite(d.invite).refCode
+        && d.name == invite(d.invite).name && d.phone == invite(d.invite).phone && d.get('customerId', '') == invite(d.invite).get('customerId', '')
+        && d.email == request.auth.token.email && d.verifiedAt == request.time;
+    }
+    // 내 인증 상태(본인 계정, 이메일 로그인)
+    function verifiedMember() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('status', '') == 'verified';
+    }
     match /members/{uid} {
       allow get: if memberUser(uid) || isAdmin();
       allow list, delete: if isAdmin();
       allow create: if (memberUser(uid) && request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt', 'email', 'createdAt'])
-          && memberAsk(request.resource.data) && request.resource.data.email == request.auth.token.email && request.resource.data.createdAt == request.time) || isAdmin();
+          && memberAsk(request.resource.data) && request.resource.data.email == request.auth.token.email && request.resource.data.createdAt == request.time) || isAdmin()
+        || (request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'email', 'createdAt', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId'])
+          && request.resource.data.createdAt == request.time && inviteClaim(uid, request.resource.data));
       allow update: if isAdmin() || (memberUser(uid) && resource.data.status != 'verified'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt']) && memberAsk(request.resource.data));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt']) && memberAsk(request.resource.data))
+        || (resource.data.status != 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'status', 'email', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId'])
+          && inviteClaim(uid, request.resource.data))
+        || (memberUser(uid) && resource.data.status == 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notify', 'odo'])
+          && request.resource.data.get('notify', false) is bool && request.resource.data.get('odo', {}) is map && request.resource.data.get('odo', {}).size() <= 10);
+      // 관리·정비·배터리 진단 기록: 본인(인증 회원)은 읽기만, 쓰기는 관리자
+      match /care/{rid} {
+        allow read: if isAdmin() || (memberUser(uid) && verifiedMember());
+        allow write: if isAdmin();
+      }
+    }
+    // 구매 인증 초대: 주소를 받은 사람만 문서 번호(무작위 24자)로 읽는다. 목록은 관리자만. 사용은 한 번, 기한 안에, 본인 회원 문서를 같이 만들 때만
+    match /memberInvites/{t} {
+      allow get: if isAdmin() || (request.auth != null && request.auth.token.firebase.sign_in_provider == 'password');
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || (request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'
+          && resource.data.used == false && request.time < resource.data.exp
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+          && request.resource.data.used == true && request.resource.data.usedBy == request.auth.uid && request.resource.data.usedAt == request.time
+          && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('invite', '') == t);
+    }
+    // 회원 전용 상품·서비스·혜택(타이어·관리·제휴·혜택 설정): 인증 회원만 읽고, 관리자가 등록한다. 공개 여부(on)는 화면에서 거른다
+    match /memberCatalog/{id} {
+      allow read: if isAdmin() || verifiedMember();
+      allow write: if isAdmin();
+    }
+    // 회원 요청(견적·예약·상담): 인증 회원이 본인 이름으로만 만들고 본인 것만 본다. 처리·금액은 관리자
+    function memberReqOk(d) {
+      return d.keys().hasOnly(['uid', 'kind', 'carId', 'carName', 'itemId', 'itemName', 'note', 'status', 'at', 'name', 'phone'])
+        && d.uid == request.auth.uid && d.kind in ['tire', 'care', 'battery', 'talk', 'value', 'sell', 'switch', 'service', 'benefit']
+        && d.status == 'new' && d.at == request.time
+        && str(d, 'carId', 40) && str(d, 'carName', 80) && str(d, 'itemId', 40) && str(d, 'itemName', 80) && str(d, 'note', 300)
+        && str(d, 'name', 40) && str(d, 'phone', 12);
+    }
+    match /memberRequests/{id} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if verifiedMember() && memberReqOk(request.resource.data);
+      allow update, delete: if isAdmin();
     }
     match /auctionListings/{id} { allow read, write: if isAdmin(); }
     match /collectionLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
