@@ -152,8 +152,8 @@ async function editor(box, { alive }, id) {
         <p class="pg__h">테슬라</p>
         ${row('ap', 'AP', ent(AP).map(([k, n]) => [k, { unknown: '미확인', basic: '기본', eap: 'EAP', fsd: 'FSD' }[k] || n]), t.ap)}
         ${row('hw', '하드웨어', ent(HW), t.hw)}
-        <p class="pg__h">차량 이력</p>
-        ${ent(HISTORY).map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
+        <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
+        ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
       </section>
       <section class="page" data-p="legal">
         <label class="f"><span>차량번호 ${req}</span><input name="plate" value="${P.plate}" placeholder="12가 3456"></label>
