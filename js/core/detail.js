@@ -1,6 +1,6 @@
 // 고객용 차량 상세. 공유 링크, 추천 링크, 관리자 미리보기가 모두 이 컴포넌트를 쓴다.
 import { html, raw, set, $, $$, num, man, km, safeUrl, telHref, dateText, copyText, toast } from './util.js';
-import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, keyFacts, trustItems } from './model.js';
+import { STATUS, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, fullName, lines, photoGroup, photoGroups, priceDrop, isArrival, trustItems } from './model.js';
 import { ytId } from './public-api.js';
 import { demo } from './demo-flag.js';
 import { emulator } from './firebase.js';
@@ -43,18 +43,41 @@ export function sellerRows(d) {
   return html`${row('매매상사', d.company)}${row('상사 주소', d.companyAddress)}${row('상사 전화', d.companyPhone)}${row('종사원', [d.name, d.employeeNo && `사원증 ${d.employeeNo}`].filter(Boolean).join(', '))}${row('사업자 정보', d.bizInfo)}${row('광고 정보', d.adInfo)}`;
 }
 
-/* 핵심 수치 3개. 확인된 값으로만 채운다 */
+/* 첫 화면 핵심 제원 3열: 주행거리·연식 + 배터리 SOH(없으면 확인된 주행가능거리·구동 방식). 확인된 값으로만 채운다 */
 const driveShort = d => (String(d).match(/\(([A-Z]+)\)/) || [])[1] || d;
 function stats(v) {
-  const s = [[v.year ? `${v.year}` : null, '연식'], [v.km == null ? null : html`${num(v.km)}<i>km</i>`, '주행거리'],
-    [v.fuel === '전기' && v.ev.soh != null ? html`${v.ev.soh}<i>%</i>` : null, '배터리 SOH'], [v.drive ? driveShort(v.drive) : null, '구동 방식'],
-    [!unk(v.condition.accident.v) ? (v.condition.accident.v === 'none' ? '없음' : '있음') : null, '사고 이력']].filter(x => x[0]).slice(0, 3);
-  if (v.fuel !== '전기') return html`<dl class="stats">${s.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>`;
-  // 전기차는 고객이 가장 먼저 묻는 주행가능거리·배터리 SOH·주행거리를 크게. 확인되지 않은 값은 칸을 만들지 않는다
-  const big = [[v.ev.range > 0 && html`${num(v.ev.range)}<i>km</i>`, '완충 주행거리'], [v.ev.soh != null && html`${v.ev.soh}<i>%</i>`, '배터리 SOH'],
-    [v.km != null && html`${num(v.km)}<i>km</i>`, '주행거리'], [v.year && `${v.year}`, '연식']].filter(x => x[0]).slice(0, 3);
-  const sub = [big.length < 3 && v.km != null && !big.some(x => x[1] === '주행거리') ? `${num(v.km)}km` : '', v.drive ? driveShort(v.drive) : ''].filter(Boolean).join(' · ');
-  return html`<dl class="stats stats--ev stats--${big.length}">${big.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>${sub ? html`<p class="stats__sub">${sub}</p>` : ''}`;
+  const ev = v.fuel === '전기' ? v.ev : {};
+  const third = [[ev.soh != null && html`${ev.soh}<i>%</i>`, '배터리 SOH'], [ev.range > 0 && html`${num(ev.range)}<i>km</i>`, '완충 주행거리'], [v.drive && driveShort(v.drive), '구동 방식']].find(x => x[0]);
+  const s = [[v.km != null && html`${num(v.km)}<i>km</i>`, '주행거리'], [v.year && `${v.year}`, '연식'], third || [null]].filter(x => x[0]);
+  return s.length ? html`<dl class="stats stats--${s.length}">${s.map(([x, l]) => html`<div><dd>${x}</dd><dt>${l}</dt></div>`)}</dl>` : '';
+}
+/* 차량 강점: 확인된 것만, 누르면 근거가 아래에 열린다 */
+const PERK_ICON = {
+  ok: '<path d="M12 3l7 3v5c0 4.500-3 8.200-7 10-4-1.800-7-5.500-7-10V6z"/><path d="M8.500 12l2.500 2.500 4.500-4.500"/>',
+  fsd: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2"/><path d="M3.700 10.500L10 12M20.300 10.500L14 12M12 14v6.500"/>',
+  hw: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+  wty: '<circle cx="12" cy="9" r="5.500"/><path d="M8.500 13.500L7 21l5-2.500 5 2.500-1.500-7.500"/>',
+  drop: '<path d="M12 4v15M6 13l6 6 6-6"/>' };
+function perks(v, was) {
+  const c = v.condition, t = v.tesla || {}, yn = (n, x) => unk(x) || !x ? '' : `${n} ${x === 'yes' ? '확인' : '해당 없음'}`;
+  const p = [
+    c.accident.v === 'none' && ['ok', 'ok', '무사고', ['사고 이력 없음', c.frame.v === 'none' && '주요 골격 사고 없음', c.flood.v === 'none' && '침수 없음'].filter(Boolean).join(' · ')],
+    ['fsd', 'eap'].includes(t.ap) && ['fsd', 'gold', t.ap === 'fsd' ? 'FSD 포함' : 'EAP 포함', [AP[t.ap], yn('차량 적용', t.applied), yn('이전 가능', t.transfer)].filter(Boolean).join(' · ')],
+    was && ['drop', 'red', '가격 인하', `${num(was)}만원 → ${num(v.price)}만원 (${num(was - v.price)}만원 인하)`],
+    ['HW3', 'HW4'].includes(t.hw) && ['hw', 'blue', t.hw, [`하드웨어 ${t.hw}`, t.hwNote].filter(Boolean).join(' · ')],
+    v.fuel === '전기' && v.ev.warranty && ['wty', 'ok', '보증 잔존', `배터리 보증: ${v.ev.warranty}`]].filter(Boolean).slice(0, 3);
+  if (!p.length) return '';
+  return html`<div class="perks"><div class="perks__row" role="group" aria-label="차량 강점">${p.map(([k, tone, label], i) => html`<button type="button" class="perk perk--${tone}" data-perk="${i}" aria-expanded="false" aria-controls="perkp"><svg viewBox="0 0 24 24" aria-hidden="true">${raw(PERK_ICON[k])}</svg>${label}</button>`)}</div>
+    <p class="perks__p" id="perkp" aria-live="polite" hidden></p><template>${p.map(x => html`<span>${x[3]}</span>`)}</template></div>`;
+}
+function bindPerks(root) {
+  const p = $('#perkp', root); if (!p) return;
+  const tx = [...$('.perks template', root).content.children].map(x => x.textContent);
+  $$('[data-perk]', root).forEach(b => { b.onclick = () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    $$('[data-perk]', root).forEach(x => x.setAttribute('aria-expanded', x === b && open));
+    p.textContent = tx[b.dataset.perk]; p.hidden = !open;
+  }; });
 }
 /* 구매 판단에 직접 영향을 주는 상태는 접지 않고 항상 보여준다 */
 function checks(v) {
@@ -118,40 +141,39 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
   const t = v.tesla, cond = v.condition, l = v.legal, ev = v.ev, groups = photoGroups(media), samples = media.some(m => !m.actual), was = priceDrop(v);
   const texts = [['정비 이력', cond.maintenance], ['외관 상태', cond.exterior], ['실내 상태', cond.interior]].filter(x => x[1]);
   const opts = lines(cond.options), U = (m, x) => unk(x) ? UNK : m[x], insp = safeUrl(l.inspectionUrl), ways = [c.tel, c.kakao, form].filter(Boolean).length;
-  const tag = [wait ? STATUS.contract : v.status !== 'available' ? STATUS[v.status] : '', was && '가격 인하', !wait && hot === 'rising' && '관심 증가', isArrival(v) && 'NEW', !wait && hot === 'steady' && '꾸준한 관심'].filter(Boolean).slice(0, 3);
+  const tag = [wait ? STATUS.contract : v.status !== 'available' ? STATUS[v.status] : '', !wait && hot === 'rising' && '관심 증가', isArrival(v) && 'NEW', !wait && hot === 'steady' && '꾸준한 관심'].filter(Boolean).slice(0, 3);
 
-  // 배터리 수치는 핵심 숫자 줄에 있으므로 이름 아래에서는 뺀다
-  const facts = keyFacts(v).filter(f => !(v.fuel === '전기' && /^배터리/.test(f[0])));
   set(root, html`
   <article class="detail">
     <div class="scr1">
-    <div class="name">
-      ${tag.length ? html`<p class="name__st ${wait ? 'is-wait' : ''}">${tag.join(', ')}</p>` : ''}
-      <h1>${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<span>${v.trim}</span></h1>
-      <p class="name__y">${[v.year && `${v.year}년식`, v.extColor].filter(Boolean).join(' · ')}</p>
-      ${facts.length ? html`<ul class="car__facts name__facts" aria-label="확인된 정보">${facts.map(([t, k]) => html`<li class="${k ? 'is-' + k : ''}">${t}</li>`)}</ul>` : ''}
-    </div>
     <section class="gal" aria-label="차량 사진">
       ${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}">
         <picture><source media="(min-width:900px)" srcset="${m.m} 1080w, ${m.l} 2048w" sizes="62vw"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="100vw" alt="${name} ${photoLabel(m)}" draggable="false"></picture>
         ${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
-        <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}</p>
+        <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.500 6.500M4 20l6.500-6.500"/></svg></p>
         <button class="gal__nav gal__nav--p" type="button" aria-label="이전 사진">‹</button><button class="gal__nav gal__nav--n" type="button" aria-label="다음 사진">›</button></div>
         ${groups.length > 1 ? html`<div class="gal__cats" role="group" aria-label="사진 분류">${groups.map(g => html`<button type="button" data-g="${g.name}" aria-pressed="false">${g.name}</button>`)}</div>` : ''}
         ${samples ? html`<p class="gal__note">‘예시 이미지’로 표시된 사진은 실제 차량 사진이 아닙니다.</p>` : ''}`
       : html`<p class="gal__empty">등록된 사진이 없습니다</p>`}
     </section>
+    <div class="name">
+      ${tag.length ? html`<p class="name__st ${wait ? 'is-wait' : ''}">${tag.join(', ')}</p>` : ''}
+      <h1>${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<span>${v.trim}</span></h1>
+      ${v.extColor ? html`<p class="name__y">${v.extColor}</p>` : ''}
+    </div>
 
     <div class="info">
-      ${stats(v)}
       <div class="buy"><p class="price">${was ? html`<s><span class="sr">이전 판매 가격 </span>${num(was)}만원</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 미정'}</p>
       ${v.price && monthlyGuess(v.price, LT) ? html`<button type="button" class="buy__mo" data-loan aria-haspopup="dialog">월 약 <b>${num(monthlyGuess(v.price, LT))}만원</b><span class="buy__i" aria-hidden="true">i</span><span class="sr">할부 조건 바꿔 보기</span></button>` : ''}
-      ${v.fees?.length ? html`<p class="fees">차량가 외 별도: ${v.fees.map(f => `${f.name} ${man(f.amount)}`).join(', ')}</p>` : ''}
-      ${was ? html`<p class="fees">${dateText(v.priceDropAt)}에 가격을 내렸습니다.</p>` : ''}
 </div>
+      ${perks(v, was)}
+      ${stats(v)}
+      <div class="info__more">
+      ${v.fees?.length ? html`<p class="fees">차량가 외 별도: ${v.fees.map(f => `${f.name} ${man(f.amount)}`).join(', ')}</p>` : ''}
       ${wait ? html`<p class="notice notice--warn">다른 고객과 계약을 협의 중인 차량입니다. 바로 구매할 수 없으며, 협의가 끝나지 않을 경우를 위한 대기 문의만 가능합니다.</p>` : ''}
+      </div>
     </div>
-    <a class="scr__next" href="#body" aria-label="차량 상태 보기">차량 상태<i aria-hidden="true"></i></a>
+    <a class="scr__next" href="#body" aria-label="아래 내용 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></a>
     </div>
 
     <div class="body" id="body">
@@ -180,10 +202,11 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
   ${ways ? html`<div class="bar"><div class="bar__in"><a class="btn btn--main bar__go" data-cta href="../contact/?car=${v.id}">${ask}</a></div></div>` : ''}
   ${v.price && LT ? loanSheet(v, LT) : ''}`);
 
-  bindGallery(root, media, groups);
+  bindGallery(root, media, groups); bindPerks(root);
   // 첫 화면이 넘치면 '차량 상태' 안내를 숨겨 하단 상담 바 뒤에 걸치지 않게 한다
   const s1 = $('.scr1', root), nx = $('.scr__next', root);
   if (s1 && nx && innerWidth < 900) requestAnimationFrame(() => { if (s1.scrollHeight - nx.offsetHeight > parseFloat(getComputedStyle(s1).minHeight) + 1) nx.hidden = true; });
+  nx?.addEventListener('click', e => { e.preventDefault(); $('#body', root)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
   bindLoan(root, v, LT);
   bindVideo(root, opt); bindTrust(root);
   const q = $('.why__q', root), more = $('.why__more', root);
