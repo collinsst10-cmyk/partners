@@ -270,13 +270,16 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .scr__next{display:none}
 @media(max-width:899px){
   html:has(.scr1){scroll-snap-type:y mandatory;scroll-padding-top:calc(52px + env(safe-area-inset-top))}
-  .scr1{display:flex;flex-direction:column;min-height:calc(100svh - 52px - env(safe-area-inset-top) - 66px - env(safe-area-inset-bottom));scroll-snap-align:start}
-  .detail .body,.detail .sec--dealer{scroll-snap-align:start}
+  .scr1{display:flex;flex-direction:column;min-height:calc(100svh - 52px - env(safe-area-inset-top) - 76px - env(safe-area-inset-bottom));scroll-snap-align:start}
+  /* 화면 단위로 넘긴다: 상태 → 상세 정보 → 안심 구매·도구 → 함께 볼 차량. 하단 상담 바에 가리지 않게 아래 여백을 둔다 */
+  html:has(.scr1){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .detail .body>.sec,.detail .body>section,.detail .body>.bfsec>.sec,.detail .rels{scroll-snap-align:start;scroll-margin-top:8px}
+  .detail .body>.sec{padding-top:22px}
   /* 첫 화면 안에 사진·핵심 숫자·가격이 모두 들어오게 조금씩 줄인다 */
   .scr1 .name{padding:2px 20px 8px}.scr1 .name h1{font-size:34px}
   .scr1 .gal__track{aspect-ratio:16/10}
   .scr1 .info{padding-top:10px}.scr1 .buy{margin-top:10px}.scr1 .price b{font-size:38px}
-  .scr__next{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto auto 0;padding:4px 24px 2px;color:var(--muted);font-size:12px}
+  .scr__next{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto auto 6px;padding:6px 24px 2px;color:var(--muted);font-size:12px}
   .scr__next i{width:9px;height:9px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
 }
 @media(min-width:900px){.scr1{display:contents}}
@@ -308,3 +311,12 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .trust__b:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .trust__p{margin-top:10px;padding:16px 18px;border-radius:14px;background:var(--panel);font-size:15px;line-height:1.65}
 .trust__p ol{margin:0;padding-left:22px;list-style:decimal}.trust__p li::marker{color:var(--muted)}.trust__p li+li{margin-top:4px}
+
+/* 핵심 정보 강조: 무사고 등 확인된 배지는 이름 아래 가운데, 숫자 3칸은 한 줄에 들어가게 */
+.name__facts{justify-content:center}
+.stats--3 dd{font-size:24px}
+@media(max-width:374px){.stats--3 dd{font-size:21px}.stats--ev:not(.stats--3) dd{font-size:26px}}
+.stats dt{margin-top:2px}
+.sec--state .cks{margin-top:4px}
+@media(min-width:900px){.name__facts{justify-content:flex-start}}
+@media(max-width:899px){.scr1 .fees{font-size:13px;margin-top:2px}}
