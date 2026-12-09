@@ -158,8 +158,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
     </section>
     <div class="name">
       ${tag.length ? html`<p class="name__st ${wait ? 'is-wait' : ''}">${tag.join(', ')}</p>` : ''}
-      <h1>${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<span>${v.trim}</span></h1>
-      ${v.extColor ? html`<p class="name__y">${v.extColor}</p>` : ''}
+      <h1>${v.make === 'Tesla' ? '' : v.make + ' '}${v.model}<span>${[v.trim, v.extColor].filter(Boolean).join(' · ')}</span></h1>
     </div>
 
     <div class="info">

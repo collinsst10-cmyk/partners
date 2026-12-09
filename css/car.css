@@ -270,31 +270,32 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
   .scr1{display:flex;flex-direction:column;min-height:calc(100svh - 52px - env(safe-area-inset-top) - 76px - env(safe-area-inset-bottom));scroll-snap-align:start}
   /* 화면 단위로 넘긴다: 상태 → 상세 정보 → 안심 구매·도구 → 함께 볼 차량. 하단 상담 바에 가리지 않게 아래 여백을 둔다 */
   html:has(.scr1){scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  .detail .body>.sec,.detail .body>section,.detail .body>.bfsec>.sec,.detail .rels{scroll-snap-align:start;scroll-margin-top:8px}
-  .detail .body>.sec{padding-top:22px}
-  /* 첫 화면(C안): 사진 → 모델명 좌·가격 우 → 강점 버튼 → 제원 3열 → 이중 화살표 */
-  .scr1{display:grid;grid-template:"gal gal" auto "name buy" auto "perks perks" auto "stats stats" auto "more more" auto ". ." 1fr "next next" auto/minmax(0,1fr) auto;column-gap:12px}
-  .scr1 .gal{grid-area:gal}.scr1 .name{grid-area:name}.scr1 .buy{grid-area:buy}.scr1 .perks{grid-area:perks}.scr1 .stats{grid-area:stats}.scr1 .info__more{grid-area:more}.scr1 .scr__next{grid-area:next}
-  .scr1 .info{display:contents}
+  /* 넘김은 첫 화면 ↔ 두 번째 화면 시작만. 그 아래는 자유 스크롤 */
+  .detail .body{scroll-snap-align:start}
+  .detail .rels{scroll-snap-align:end}
+  /* 첫 화면: 모델명 → 사진(남는 높이를 사진이 차지) → 가격 줄 → 강점 → 제원 3열 → 이중 화살표 */
+  .scr1 .gal{flex:1 0 auto;display:flex;flex-direction:column}
+  .scr1 .gal__view{flex:1 0 auto;display:flex}
+  .scr1 .gal__track{flex:1;aspect-ratio:auto;min-height:75vw}
   .scr1 .gal__item img{object-fit:contain}
   .scr1 .gal__cats{gap:18px}.scr1 .gal__cats button{min-height:40px;font-size:14px}
-  .scr1 .name{padding:14px 0 0 18px;text-align:left;align-self:start}
+  .scr1 .name{order:-1;padding:4px 20px 12px;text-align:center}
   .scr1 .name__st{font-size:12px}
-  .scr1 .name h1{font-size:30px;line-height:1.1}
-  .scr1 .name h1 span{margin-top:3px;font-size:15px;color:#dcdfe4}
-  .scr1 .name__y{margin-top:1px;font-size:13px}
-  .scr1 .buy{margin:0;padding:14px 18px 0 0;text-align:right;align-self:start}
-  .scr1 .price{font-size:14px;line-height:1.1;white-space:nowrap}
-  .scr1 .price b{font-size:31px;margin-right:2px}
+  .scr1 .name h1{font-size:32px;line-height:1.1}
+  .scr1 .name h1 span{margin-top:4px;font-size:15px;color:#c9ccd2}
+  .scr1 .info{padding:12px 18px 0}
+  .scr1 .buy{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;margin:0;text-align:left}
+  .scr1 .price{font-size:15px;line-height:1.15;white-space:nowrap}
+  .scr1 .price b{font-size:32px;margin-right:2px}
   .scr1 .price s{font-size:13px}
-  .scr1 .buy__mo{min-height:32px;margin:2px 0 0;font-size:14px}
-  .scr1 .pdrop{font-size:12px}
-  .scr1 .perks{padding:14px 18px 0}
-  .scr1 .stats{margin:14px 18px 0;padding:12px 0;border-top:1px solid var(--line)}
+  .scr1 .buy__mo{order:2;min-height:32px;margin:0;font-size:14px}
+  .scr1 .pdrop{order:3;flex-basis:100%;font-size:12px}
+  .scr1 .perks{padding-top:12px}
+  .scr1 .stats{margin-top:12px;padding:12px 0 0;border-top:1px solid var(--line)}
   .scr1 .stats dd{font-size:22px}
-  .scr1 .info__more{padding:0 18px}.scr1 .info__more:empty{display:none}
+  .scr1 .info__more:empty{display:none}
   .scr1 .fees{margin-top:8px;font-size:13px;color:var(--muted)}
-  .scr__next{display:flex;justify-content:center;align-items:center;width:64px;height:44px;margin:2px auto 0;color:#f2f3f5}
+  .scr__next{display:flex;justify-content:center;align-items:center;width:64px;height:44px;margin:0 auto;color:#f2f3f5}
   .scr__next svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:nudge 1.8s ease-in-out infinite}
   @keyframes nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
 }
@@ -346,4 +347,4 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .gal__count svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 @media(min-width:900px){.perks{margin:16px 0 4px}}
 .sec--state .cks{margin-top:4px}
-@media(max-width:374px){.scr1 .name h1{font-size:27px}.scr1 .price b{font-size:27px}.scr1 .stats dd{font-size:20px}.perk{font-size:13px;padding:0 12px 0 10px}}
+@media(max-width:374px){.scr1 .name h1{font-size:28px}.scr1 .price b{font-size:28px}.scr1 .stats dd{font-size:20px}.perk{font-size:13px;padding:0 12px 0 10px}}
