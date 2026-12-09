@@ -273,6 +273,20 @@ service cloud.firestore {
 
     /* ---------- 고객 관리·매입·AI: 관리자만 ---------- */
     match /customers/{id} { allow read, write: if isAdmin(); }
+    // PARTNERS CLUB 회원: 본인 문서만 읽고, 인증 요청(이름·연락처·메모)만 쓴다. 구매 인증(status verified)·구매 차량(cars)·고객 연결은 관리자만
+    function memberUser(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password'; }
+    function memberAsk(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 40 && d.phone is string && d.phone.matches('^[0-9]{9,12}$')
+        && d.note is string && d.note.size() <= 200 && d.status == 'pending' && d.requestedAt == request.time;
+    }
+    match /members/{uid} {
+      allow get: if memberUser(uid) || isAdmin();
+      allow list, delete: if isAdmin();
+      allow create: if (memberUser(uid) && request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt', 'email', 'createdAt'])
+          && memberAsk(request.resource.data) && request.resource.data.email == request.auth.token.email && request.resource.data.createdAt == request.time) || isAdmin();
+      allow update: if isAdmin() || (memberUser(uid) && resource.data.status != 'verified'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt']) && memberAsk(request.resource.data));
+    }
     match /auctionListings/{id} { allow read, write: if isAdmin(); }
     match /collectionLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if false; }
     // AI 사용 기록은 서버 함수(ai)만 쓴다. 관리자는 읽기만
