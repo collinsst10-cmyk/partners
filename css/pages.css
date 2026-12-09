@@ -11,6 +11,13 @@
   ::view-transition-new(root){animation:.32s cubic-bezier(.2,.7,.2,1) both vt-in}
 }
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+/* 메뉴 이동 시(site.js): 떠날 때 내용이 살짝 내려가며 사라지고, 새 화면은 내용이 은은하게 나타난다. 머리·하단 메뉴는 그대로 */
+@media(prefers-reduced-motion:no-preference){
+  body>main{animation:page-in .38s ease-out both}
+  html.is-leaving body>main{animation:page-out .15s ease-in both}
+}
+@keyframes page-in{from{opacity:0}}
+@keyframes page-out{to{opacity:0;transform:translateY(6px)}}
 @keyframes vt-out{0%,40%{opacity:1}to{opacity:0}}
 @keyframes vt-in{from{opacity:0;transform:translateY(4px)}}
 .tabbar{position:fixed;z-index:19;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 112px 1fr 1fr;height:calc(66px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);isolation:isolate}
