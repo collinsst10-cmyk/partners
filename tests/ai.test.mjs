@@ -146,6 +146,10 @@ await t('불일치 묶음·미확인 목록, 주민번호·전화번호 섞인 �
   const m = await make({ handler: () => docJson([{ field: 'km', value: '45,210', doc: 0, evidence: '주행거리 45,210km' }, { field: 'km', value: '45210', doc: 1, evidence: '45210' }, { field: 'year', value: '2022', doc: 0, evidence: '2022' }, { field: 'year', value: '2021', doc: 1, evidence: '2021' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '900101-1234567' }, { field: 'trim', value: 'LR', doc: 5, evidence: 'LR' }, { field: 'owner', value: '홍길동', doc: 0, evidence: '' }]) });
   const r = (await m.run('run', docs())).text; assert.equal(r.items.length, 4); assert.deepEqual(r.conflicts, ['year']); assert.ok(r.missing.includes('plate') && r.missing.includes('trim') && !r.missing.includes('km'));
 });
+console.log('[관리자 사진 자동 분류]');
+const pho = (n, o = {}) => ({ task: 'photos', data: { count: n }, images: Array(n).fill(IMG), ...o }), phoJson = items => res(200, body(JSON.stringify({ items })));
+await t('고객 불가, 0장·9장·큰 사진은 호출 없이 거절', async () => { const m = await make(); await code(m.run('run', pho(2), CUST()), 'denied'); for (const images of [[], Array(9).fill(IMG), ['data:image/jpeg;base64,' + 'A'.repeat(400_001)]]) await code(m.run('run', pho(1, { images })), 'bad-request'); assert.equal(m.calls.length, 0); });
+await t('정해진 구도 코드만, 사진 번호 범위·중복 확인', async () => { const m = await make({ handler: () => phoJson([{ i: 0, shot: 'f45' }, { i: 0, shot: 'rear' }, { i: 1, shot: 'zzz' }, { i: 5, shot: 'dash' }, { i: 2, shot: 'battery' }]) }); const r = await m.run('run', pho(3)); assert.deepEqual(r.text.items, [{ i: 0, shot: 'f45' }, { i: 2, shot: 'battery' }]); assert.equal(m.calls[0].b.input[0].content.filter(c => c.type === 'input_image').length, 3); });
 const { toField } = await import('../admin/js/docmap.js');
 await t('서류 값 → 저장 형식(모델·주행거리·날짜·번호판·이력·배터리), 이상한 값은 적용 안 함', async () => {
   assert.deepEqual(toField('model', 'Model Y Long Range'), ['model', 'Model Y']); assert.deepEqual(toField('model', '모델S'), ['model', 'Model S']); assert.deepEqual(toField('km', '45,210 km'), ['km', 45210]); assert.deepEqual(toField('firstReg', '2022년 3월 5일'), ['firstReg', '2022-03-05']);

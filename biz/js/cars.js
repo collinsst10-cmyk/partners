@@ -129,7 +129,7 @@ async function editor(box, { alive }, id) {
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
     const years = F.year && !YEARS.includes(F.year) ? [...YEARS, F.year] : YEARS;
     const e = F.ev, t = F.tesla, c = F.condition, l = F.legal, left = leftNow();
-    set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back })}
+    set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back, right: id ? html`<a class="bar__btn bar__txt" href="#/car/${id}/photos">${ic('shoot')} 사진</a>` : '' })}
       <nav class="steps" aria-label="입력 화면">${PAGES.map(([k, n], i) => html`<a href="#" data-go="${i}" aria-current="${i === cur}">${n}<em ${left.some(p => PAGE_OF[p.key] === k) ? '' : 'hidden'}>${left.filter(p => PAGE_OF[p.key] === k).length}</em></a>`)}</nav>
       <form id="ef" class="pager" autocomplete="off">
       <section class="page" data-p="car">

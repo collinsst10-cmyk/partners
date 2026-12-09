@@ -107,6 +107,26 @@ TASKS.docs = {
   },
 };
 
+// 관리자 사진 자동 분류. 이미 찍어 둔 차량 사진을 한 번에 올릴 때 작은 사진(최대 8장)마다 촬영 구도 하나를 고른다
+// 결과는 분류 초안이며 관리자가 화면에서 고칠 수 있다. 구도 코드는 js/core/shots.js 의 SHOTS 키와 같다
+export const PHOTO_SHOTS = { f45: '전면 45도(앞과 옆이 함께)', front: '정면', left: '좌측면', right: '우측면', r45: '후면 45도', rear: '후면', wheel: '휠·타이어 근접', dash: '운전석·대시보드', steer: '스티어링 휠', display: '센터 디스플레이(일반 화면)', battery: '배터리·주행가능거리 화면', seatf: '앞좌석', seatr: '뒷좌석', roof: '글래스 루프(실내에서 위)', trunk: '트렁크', frunk: '프렁크(앞 트렁크)', charge: '충전 포트', option: '기타 옵션·기능', scratch: '스크래치 근접', dent: '찍힘 근접', intdmg: '실내 오염·손상', misc: '판단 어려움' };
+const THUMB_MAX = 400_000;
+TASKS.photos = {
+  budget: 'admin', maxIn: 300, maxOut: 400, cacheSec: 0,
+  images(v) {
+    const a = Array.isArray(v) ? v : [];
+    if (!a.length || a.length > 8 || a.some(s => typeof s !== 'string' || s.length > THUMB_MAX)) throw new AiError('bad-request', '사진은 한 번에 1~8장, 작은 크기로 보내 주세요.');
+    return a;
+  },
+  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라 판매용 사진이다. 사진마다 data.shots 중 가장 맞는 구도 코드 하나를 고른다. 좌·우는 차량 기준(운전석이 왼쪽)이다. 애매하면 misc. 모든 사진에 대해 하나씩 답한다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), shots: PHOTO_SHOTS } }),
+  json: { name: 'photos', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'shot'], properties: { i: { type: 'integer' }, shot: { type: 'string', enum: Object.keys(PHOTO_SHOTS) } } } } } } },
+  check(o, d) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const n = Math.min(8, Math.max(1, d?.count | 0)), seen = new Set();
+    return { items: o.items.flatMap(x => Number.isInteger(x?.i) && x.i >= 0 && x.i < n && !seen.has(x.i) && Object.hasOwn(PHOTO_SHOTS, x.shot) ? (seen.add(x.i), [{ i: x.i, shot: x.shot }]) : []) };
+  },
+};
+
 // 관리자 수요 전략 분석(P2-B). 관리자가 버튼을 누를 때만 호출. 집계 숫자만 보내고 개인 단위 기록은 보내지 않는다
 const row = r => ({ label: str(r?.label, 40), req: +r?.req || 0, ppl: +r?.ppl || 0, ...(r?.stock != null ? { stock: +r.stock || 0, none: +r.none || 0, hot: +r.hot || 0 } : {}) });
 TASKS.demand = {
