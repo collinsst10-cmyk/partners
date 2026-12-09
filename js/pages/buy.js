@@ -59,6 +59,7 @@ export default async function (root) {
     <div id="purposes"></div>
     <a class="show__find" href="${to('find/')}"><b>나에게 맞는 차 찾기</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
     <div class="act" id="act"></div>
+    <div id="pick"></div>
     <div class="cars" id="cards" aria-busy="true">${[1, 2].map(() => html`<div class="carskel"><i></i><b></b><b></b></div>`)}</div>
     <p class="show__fine" id="mofine" hidden></p>
     <aside class="want"><div><h2>원하는 차가 없나요</h2><p>모델과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.</p></div><span class="ctas"><a class="btn btn--light" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('contact/?type=want')}">희망 매물 신청</a></span></aside></section>
@@ -82,10 +83,10 @@ export default async function (root) {
   const models = uniq(['Model S', 'Model 3', 'Model X', 'Model Y', ...Object.keys(TESLA), ...cars.map(c => c.model)]);
   /* 보기 방식: 크게(사진 중심) / 목록(한 화면에 여러 대). 이 기기에 기억한다 */
   const VK = 'partners-view'; let view = 'big'; try { if (localStorage.getItem(VK) === 'list') view = 'list'; } catch {}
-  // 크게 보기: 첫 차가 위쪽 영역 아래 남은 화면에 딱 맞게 높이를 잰다
-  const fitFirst = () => { const c = $('#cards'); if (c) c.style.setProperty('--first-h', `calc(100svh - ${Math.round(c.getBoundingClientRect().top + scrollY)}px)`); };
-  addEventListener('resize', fitFirst, { passive: true });
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); fitFirst(); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  // 크게 보기(스마트폰): 모든 차가 같은 높이(한 화면). 처음 들어오거나 모델을 바꾸면 첫 차가 화면에 딱 맞게 선다
+  const feedMode = () => view === 'big' && matchMedia('(max-width:980px)').matches;
+  const toFirst = () => { const c = $('#cards .car'); if (c) { c.scrollIntoView({ block: 'start', behavior: 'instant' }); return true; } };
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -104,8 +105,24 @@ export default async function (root) {
   // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래 가운데에 '다음 차량'과 화살표(마지막 차는 없음)
   function nexts(list) {
     list.forEach((v, i) => { const el = nodes.get(v.id), body = $('.car__body', el); let h = $('.car__next', el); if (!h) { h = document.createElement('div'); h.className = 'car__next'; body.append(h); }
-      set(h, i < list.length - 1 ? html`<button type="button" data-down>다음 차량<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '');
+      set(h, i < list.length - 1 ? html`<button type="button" data-down aria-label="다음 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : '');
       const b = $('[data-down]', h); if (b) b.onclick = () => el.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); });
+  }
+  /* 첫 화면(스마트폰 크게 보기, 전체·조건 없음): 가장 인기 많은 매물(최근 7일 조회 많은 순, 관리자 관심도 집계) 한 대 크게 + 새로 들어온 차 2대.
+     조회 자료가 없으면 '추천'이라 하지 않고 최신 입고 차를 그대로 보여 준다 */
+  let pickOn = false;
+  function drawPick(list) {
+    const ok = list.filter(c => c.status === 'available');
+    pickOn = !st.wish && !st.model && !st.purpose && !active(st).length && ok.length >= 3;
+    if (!pickOn) return set($('#pick'), '');
+    const byNew = [...ok].sort((a, b) => t(b) - t(a)), most = (hot['#top'] || []).map(id => ok.find(c => c.id === id)).find(Boolean);
+    const top = most || byNew[0], [k, h, sub] = most ? ['MOST WANTED', '가장 인기 많은 매물', '최근 7일 조회가 가장 많은 차량'] : ['NEW ARRIVAL', '지금 만나는 테슬라', '가장 최근 들어온 차량'];
+    const news = byNew.filter(c => c !== top).slice(0, 2), img = (c, big) => { const u = api.urls(c.id, c.cover.mid); return html`<img src="${big ? u.m : u.s}" alt="" ${big ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">`; };
+    const go = c => to('car/?id=' + c.id), nm = c => `${c.model}${c.trim ? ' ' + c.trim : ''}`;
+    set($('#pick'), html`<section class="pick" aria-label="${h}"><p class="pick__k">${k}</p><h2 class="pick__h">${h}</h2>
+      <article class="pick__top"><a href="${go(top)}" class="pick__img">${img(top, 1)}</a><div class="pick__row"><a href="${go(top)}"><b>${nm(top)}</b><span>${sub} · ${man(top.price)}</span></a><button class="pick__wish" type="button" data-wish="${top.id}" aria-pressed="${wish.has(top.id)}" aria-label="${fullName(top)} 관심 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.5 3 5 6.4 5c2 0 3.2 1.1 3.9 2.2h3.4C14.4 6.1 15.6 5 17.6 5 21 5 22.7 8.5 21.2 11.4 19 15.6 12 20 12 20z" transform="translate(0 -.5)"/></svg></button></div></article>
+      ${news.length ? html`<div class="pick__sec"><h2 class="pick__h">새롭게 만나는 테슬라</h2><button type="button" data-more>더 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <ul class="pick__new">${news.map(c => html`<li><a href="${go(c)}"><span class="pick__img">${img(c)}</span><b>${c.model}</b><span>${man(c.price)}</span></a></li>`)}</ul>` : ''}</section>`);
   }
   let T;
   function logSearch(n) {
@@ -131,17 +148,17 @@ export default async function (root) {
     const act = st.wish ? [] : active(st); $('.show').classList.toggle('is-wish', st.wish);
     set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
     $('#sort').value = st.sort;
-    if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); nexts(list); }
+    drawPick(failed ? [] : list); if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); nexts(list); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
       : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '아직 담아 둔 차가 없습니다' : '조건에 맞는 차가 없습니다'}</b>${st.wish && any ? html`<span class="empty__p">마음에 드는 차의 ♡를 누르면 이곳에 모입니다.</span>` : ''}${any ? html`<button type="button" data-reset>${st.wish ? '매물 보러 가기' : '전체 차량 보기'}</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
     const fine = $('#mofine'); fine.hidden = !list.length || failed || st.wish; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
     const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
     if (user) history.replaceState(history.state, '', String(p) ? '?' + p : location.pathname);
-    drawCmp(); fitFirst(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
+    drawCmp(); tabCurrent(st.wish ? 'wish' : 'buy'); if (!failed && any && !st.wish) logSearch(list.length);
   }
   // 조건을 바꾸면 목록의 시작이 보이게 한다. 이미 위에 있으면 움직이지 않는다
-  const toTop = () => { const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };
+  const toTop = () => { if (feedMode() && !st.wish && !pickOn && toFirst()) return; const y = $('.show').offsetTop; if (scrollY > y) scrollTo({ top: y, behavior: 'instant' }); };
 
   /* 상세 필터: 아래에서 올라오는 창. 적용을 눌러야 목록이 바뀐다 */
   function openFilter() {
@@ -209,8 +226,9 @@ export default async function (root) {
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     else if ('reload' in d) location.reload();
     // 관심과 비교는 목록을 다시 그리지 않고 누른 버튼만 바꾼다
-    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); trackWish(d.wish, on, 'buy'); drawWishCount(); if (st.wish) draw(); else b.setAttribute('aria-pressed', on); }
+    else if (d.wish) { const on = !wish.has(d.wish); wish.set(d.wish, on); trackWish(d.wish, on, 'buy'); drawWishCount(); if (st.wish) draw(); else root.querySelectorAll(`[data-wish="${CSS.escape(d.wish)}"]`).forEach(x => x.setAttribute('aria-pressed', on)); }
     else if (d.cmp) { const on = !compare.has(d.cmp); if (on && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다'); compare.set(d.cmp, on); marks(); drawCmp(); }
+    else if ('more' in d) toFirst();
     else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); marks(); drawCmp(); }
     else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));
   });
@@ -223,5 +241,5 @@ export default async function (root) {
     if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); }
     tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'smooth' });
   });
-  drawView(); draw(); restore();
+  drawView(); draw(); restore(); if (!scrollY && feedMode() && !st.wish && !pickOn) toFirst();
 }

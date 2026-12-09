@@ -46,6 +46,7 @@ export const getInterest = memo('interest', async () => {
     const f = await fs(), d = val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'interest'))), o = {};
     if (!d || !(Date.now() - (+d.at || 0) < 8 * 864e5)) return o;
     for (const k of ['steady', 'rising']) for (const id of Array.isArray(d[k]) ? d[k] : []) o[id] = k;
+    o['#top'] = (Array.isArray(d.top) ? d.top : []).filter(x => typeof x === 'string').slice(0, 3); // 최근 7일 조회 많은 순(차량 번호만)
     return o;
   } catch { return {}; }
 });
