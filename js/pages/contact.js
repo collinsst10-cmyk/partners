@@ -6,7 +6,7 @@ import { configured } from '../core/firebase.js';
 import { fullName, menuOn } from '../core/model.js';
 import { contactLinks } from '../core/detail.js';
 import { leadForm } from '../core/leadform.js';
-import { to, wish } from '../core/site.js';
+import { to, wish, life } from '../core/site.js';
 import * as S from '../core/suite-api.js';
 import * as C from '../core/chat.js';
 import { monthlyGuess, guessNote, loanTerms, LOAN_MONTHS } from '../core/calc.js';
@@ -110,7 +110,7 @@ export default async function (root, ctx) {
     if (cp) { try { await navigator.clipboard.writeText(msgFor()); $('span', cp).textContent = '복사했습니다'; } catch { $('span', cp).textContent = '복사하지 못했습니다'; } return; }
     const t = e.target.closest('[data-t]'); if (t) { type = t.dataset.t; draw(); }
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); }, { signal: life.signal });
   // 손잡이를 아래로 끌어 닫기
   let y0 = null;
   sheet.addEventListener('touchstart', e => { if (e.target.closest('.cx__grip, .cx__st')) y0 = e.touches[0].clientY; }, { passive: true });
@@ -127,7 +127,8 @@ export default async function (root, ctx) {
       set(r, html`${I.sms}<b>${m.custNew ? '대표 답장 도착' : '진행 중인 상담'}</b>${I.next}`);
     }).catch(() => {});
   }
-  addEventListener('pagehide', () => stop?.(), { once: true });
+  addEventListener('pagehide', () => stop?.(), { once: true, signal: life.signal });
+  life.onLeave(() => { stop?.(); document.documentElement.style.overflow = ''; });
 
   /* ---------- 기존 신청 양식: 다른 화면에서 상담 종류를 담아 들어왔거나 연락처가 하나도 없을 때 ---------- */
   if (!(legacy || (form && !(c.tel || c.kakao)))) return;

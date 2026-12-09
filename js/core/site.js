@@ -21,7 +21,7 @@ document.documentElement.style.touchAction = 'manipulation';
   document.addEventListener('click', e => {
     const a = e.target.closest?.('.tabbar a, #navLinks a'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target || calm()) return;
     const u = new URL(a.href, location.href); if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
-    e.preventDefault(); leaving = true; document.documentElement.classList.add('is-leaving'); setTimeout(() => { location.href = u.href; }, 150);
+    leaving = true; document.documentElement.classList.add('is-leaving'); // 기다리지 않고 바로 이동한다. 사라지는 효과는 새 화면을 받는 동안 보인다
   });
   addEventListener('pageswap', e => { if (leaving) e.viewTransition?.skipTransition(); });
   addEventListener('pageshow', () => { leaving = false; document.documentElement.classList.remove('is-leaving'); });
@@ -152,6 +152,16 @@ function registerApp() {
   const go = () => navigator.serviceWorker.register(to('sw.js'), { scope: to('') || './' }).then(warm, e => console.error(e));
   if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
 }
+/* 화면 수명. 하단 메뉴끼리는 화면을 통째로 다시 받지 않고 내용만 갈아끼운다(js/site.js). 그때 이전 화면이 window·document·html에
+   걸어 둔 것(이벤트, 클래스, 실시간 구독)을 걷어낼 수 있게, 화면은 { signal: life.signal }이나 life.onLeave(fn)으로 건다 */
+export const life = {
+  ac: new AbortController(), soft: false,
+  get signal() { return this.ac.signal; },
+  onLeave(fn) { this.ac.signal.addEventListener('abort', fn, { once: true }); },
+  next() { this.ac.abort(); this.ac = new AbortController(); this.soft = true; },
+};
+// 내용만 갈아끼운 뒤 공통 틀(상단 메뉴·하단 메뉴 표시, 관심 수, 이용 기록의 화면 이름)을 새 화면에 맞춘다
+export function enter(page, ctx) { drawTabbar(page); drawNav(page, ctx.home); drawWishCount(); startTracking(ctx.home, page); }
 export async function boot(page) {
   registerApp();
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });

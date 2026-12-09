@@ -3,7 +3,7 @@ import { $, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { TESLA, STATUS, HISTORY, HV, HW, AP, PURPOSES, fullName, confirmedOptions } from '../core/model.js';
-import { wish, compare, drawWishCount, to, tabCurrent } from '../core/site.js';
+import { wish, compare, drawWishCount, to, tabCurrent, life } from '../core/site.js';
 import { showCard } from '../core/showcard.js';
 import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
@@ -52,7 +52,8 @@ const t = v => toMs(v.createdAt);
 export const alone = true;
 
 export default async function (root) {
-  const restore = keepScroll(); morphFrom(root);
+  const restore = life.soft ? () => {} : keepScroll(); morphFrom(root); // 메뉴에서 내용만 바꿔 들어온 경우는 맨 위에서 시작
+  const { signal } = life; life.onLeave(() => { document.documentElement.classList.remove('feed'); document.body.classList.remove('has-cmp'); document.documentElement.style.overflow = ''; });
   let cars = [], feats = [], hot = {}, cost = null, failed = false;
   set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">매물조회</h1><p id="cnt" aria-live="polite">차량을 불러오는 중입니다</p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
     <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
@@ -133,7 +134,7 @@ export default async function (root) {
   }
   // 첫 화면은 하단 메뉴 위 남은 높이에 딱 맞춘다(아무것도 메뉴에 가리지 않게). 큰 사진이 남는 높이를 채운다
   const fitPick = () => { const p = $('.pick'); if (p) p.style.setProperty('--pick-top', `${Math.round(p.getBoundingClientRect().top + scrollY)}px`); };
-  addEventListener('resize', () => fitPick(), { passive: true });
+  addEventListener('resize', () => fitPick(), { passive: true, signal });
   let T;
   function logSearch(n) {
     clearTimeout(T);
@@ -243,7 +244,7 @@ export default async function (root) {
     else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));
   });
   // 상세에서 관심을 바꾸고 돌아온 경우
-  addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } }, { signal });
   // 이 화면 안에서 매물조회와 관심차량을 오갈 때는 화면을 새로 열지 않고 바로 바꾼다
   $('.tabbar')?.addEventListener('click', e => {
     const a = e.target.closest('.tabbar__buy,.tabbar__wish'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -251,6 +252,6 @@ export default async function (root) {
     // 같은 화면 안에서 매물조회 ↔ 관심차량을 바꿀 때도 다른 메뉴처럼 은은하게 전환
     const swap = () => { if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); } tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'instant' }); };
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap).ready.catch(() => {}); else swap();
-  });
+  }, { signal });
   drawView(); draw(); restore(); if (!scrollY) landFirst();
 }

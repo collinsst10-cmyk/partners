@@ -64,13 +64,17 @@ export function recDone(c, n, page) { const k = JSON.stringify(cond(c) || {}); t
 // 추천 결과에서 상담·희망 매물로 넘어간 기록(같은 세션·같은 종류는 한 번)
 export const recNext = (kind, page) => trackOnce('rnext', kind, { page, v: kind });
 
+let now = {}, wired = false;
 // 관리자와 미리보기 화면은 집계하지 않는다
 export function startTracking(home, page, vehicleId) {
   on = configured && home?.analytics === true && !framed && !demo && !adminHint();
   if (!on) return;
   trackOnce('visit', 's', { page });
   if (page === 'home') trackOnce('home', 's', { page });
+  // 내용만 갈아끼우는 이동에서는 다시 불려도 클릭 기록을 한 번만 건다(지금 화면 이름만 바꾼다)
+  now = { page, vehicleId }; if (wired) return; wired = true;
   document.addEventListener('click', e => {
+    const { page, vehicleId } = now;
     const a = e.target.closest?.('a[href]'); if (!a) return;
     // 버튼 클릭은 관심의 표시일 뿐이며 상담이나 계약으로 세지 않는다
     if (a.dataset.hm) track('model', { page, q: { model: a.dataset.hm } });

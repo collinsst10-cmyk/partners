@@ -13,9 +13,14 @@
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 /* 메뉴 이동 시(site.js): 떠날 때 내용이 살짝 내려가며 사라지고, 새 화면은 내용이 은은하게 나타난다. 머리·하단 메뉴는 그대로 */
 @media(prefers-reduced-motion:no-preference){
-  body>main{animation:page-in .38s ease-out both}
+  body.home>main{animation:page-in .3s ease-out both}
+  body.sub>main.is-ready{animation:page-in .26s ease-out both}
+  body.sub>main.is-out{animation:page-out .11s ease-in both}
   html.is-leaving body>main{animation:page-out .15s ease-in both}
 }
+/* 하위 화면은 내용이 다 그려진 뒤(site.js가 is-ready를 붙임) 한 번에 나타난다. 빈 틀이 먼저 보였다가 내용이 툭 들어오지 않게. 1.5초가 지나면 그냥 보인다 */
+body.sub>main:not(.is-ready){opacity:0;animation:page-late 0s 1.5s forwards}
+@keyframes page-late{to{opacity:1}}
 @keyframes page-in{from{opacity:0}}
 @keyframes page-out{to{opacity:0;transform:translateY(6px)}}
 @keyframes vt-out{0%,40%{opacity:1}to{opacity:0}}
