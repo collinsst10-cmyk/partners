@@ -23,11 +23,11 @@ export const wish = store('wish'), compare = store('compare');
 export const drawWishCount = () => $$('[data-wishcount]').forEach(e => { e.textContent = wish.size(); e.hidden = !wish.size(); });
 
 const I = {
-  // 하단 메뉴 아이콘: 홈=집, 매물조회=돋보기, 관심차량=하트, 사후관리=방패(보증·관리), 문의=테슬라 T 로고
+  // 하단 메뉴 아이콘: 홈=집, 매물조회=돋보기, 관심차량=하트, 내 차 팔기=맞바꿈 화살표, 문의=테슬라 T 로고 (사후관리는 구매 고객용이라 상단 메뉴에만)
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   buy: 'M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM15.300 15.300L20 20',
   wish: 'M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z',
-  care: 'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6zM8.500 12l2.500 2.500 4.500-5',
+  sell: 'M4 8h15l-4-4M20 16H5l4 4',
   contact: 'M2.6 4.6C8.200 2.300 15.800 2.300 21.400 4.600L20.900 5.600C15.500 3.600 8.500 3.600 3.100 5.600ZM3.300 6.500C5.600 5.700 8.200 5.300 10.400 5.300L12 8.100 13.600 5.300C15.800 5.300 18.400 5.700 20.700 6.500 19.600 6.900 18.600 7.700 18 8.700 16.800 8.100 15.400 7.900 14.200 8L12 21.600 9.800 8C8.600 7.900 7.200 8.100 6 8.700 5.400 7.700 4.400 6.900 3.300 6.500Z',
 };
 const icon = k => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
@@ -51,9 +51,9 @@ function drawNav(page, h) {
   navScroll = () => nav.classList.toggle('is-solid', page !== 'home' || scrollY > 40);
   addEventListener('scroll', navScroll, { passive: true }); navScroll();
 }
-/* 하단 메뉴: 홈·매물조회·관심차량·사후관리·문의. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
+/* 하단 메뉴: 홈·매물조회·문의·관심차량·내 차 팔기. 화면 HTML에 미리 넣어 두어 화면을 옮길 때 사라졌다 나타나지 않게 한다 */
 // 가운데(3번째)는 상담문의: 가장 눈에 띄는 큰 원 버튼
-const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['contact', '상담문의', 'contact/'], ['wish', '관심차량', 'cars/?wish=1'], ['care', '사후관리', 'care/']];
+const TABS = [['home', '홈', ''], ['buy', '매물조회', 'cars/'], ['contact', '상담문의', 'contact/'], ['wish', '관심차량', 'cars/?wish=1'], ['sell', '내 차 팔기', 'sell/']];
 export function tabCurrent(k) { $$('.tabbar a').forEach(a => a.classList.contains('tabbar__' + k) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
 function drawTabbar(page) {
   const cur = page === 'buy' && new URLSearchParams(location.search).get('wish') === '1' ? 'wish' : page === 'chat' ? 'contact' : page;
