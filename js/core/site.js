@@ -14,6 +14,18 @@ export const to = p => ROOT + p;
 /* 고객 화면은 두 번 탭·두 손가락으로 확대되지 않게 한다(사진 크게 보기 창은 자체 확대 기능이 있어 그대로).
    touch-action은 두 번 탭 확대를, gesture 막기는 iOS 사파리의 두 손가락 확대를 막는다(iOS는 viewport의 user-scalable을 무시) */
 document.documentElement.style.touchAction = 'manipulation';
+/* 메뉴 전환 효과(아이폰 홈 화면 앱 등 화면 전환 기능이 없는 브라우저에서도 보이게): 메뉴를 누르면 내용이 살짝 사라진 뒤 이동하고,
+   새 화면은 내용이 은은하게 나타난다(pages.css). 이때는 브라우저 자체 전환은 건너뛰어 효과가 겹치지 않게 한다 */
+{
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let leaving = false;
+  document.addEventListener('click', e => {
+    const a = e.target.closest?.('.tabbar a, #navLinks a'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target || calm()) return;
+    const u = new URL(a.href, location.href); if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+    e.preventDefault(); leaving = true; document.documentElement.classList.add('is-leaving'); setTimeout(() => { location.href = u.href; }, 150);
+  });
+  addEventListener('pageswap', e => { if (leaving) e.viewTransition?.skipTransition(); });
+  addEventListener('pageshow', () => { leaving = false; document.documentElement.classList.remove('is-leaving'); });
+}
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => { if (!e.target.closest?.('.viewer')) e.preventDefault(); }, { passive: false });
 
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
