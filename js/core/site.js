@@ -37,10 +37,11 @@ export const menuLabel = (m, h) => m.id === 'story' ? `${h.brandName} 이야기`
 let navScroll = null;
 function drawNav(page, h) {
   const nav = $('#nav'); if (!nav) return;
-  const items = SITE_MENU.filter(m => menuOn(h, m.id));
+  // 사후관리는 회원(구매 고객) 전용이라 목록 대신 오른쪽 위 MEMBERS 버튼으로 연다
+  const items = SITE_MENU.filter(m => menuOn(h, m.id) && m.id !== 'care');
   set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
     <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}<button type="button" class="nav__info nav__ins" data-ins-open hidden>앱 설치 방법</button><button type="button" class="nav__info" data-info>사업자 정보</button></nav>
-    <div class="nav__end"><a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
+    <div class="nav__end">${menuOn(h, 'care') ? html`<a class="nav__member" href="${to('care/')}" aria-label="회원 전용 사후관리" ${page === 'care' ? html`aria-current="page"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6zM8.500 12l2.500 2.500 4.500-5"/></svg><span>MEMBERS</span></a>` : ''}<a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks">메뉴</button></div>`);
   const btn = $('#menuBtn');
   const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
   btn.onclick = () => open(!nav.classList.contains('is-open'));
