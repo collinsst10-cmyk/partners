@@ -19,6 +19,7 @@
 
 STEP 02, 04~09는 `node calc.test.mjs`(계산)와 `node e2e-suite.mjs`(화면과 업무 흐름)로 확인합니다. e2e-suite는 `SITE` `OUT` `FS` `AU` `ST` 로 사이트 주소, 화면 저장 폴더, 에뮬레이터 포트를 지정합니다.
 
+차량 링크 미리보기 HTML은 `node tests/share.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 차량별 관심도 집계와 배지 판정은 `node tests/interest.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 PHOTO STUDIO 보정 엔진은 `node tests/studio.test.mjs`(에뮬레이터 불필요), 화면과 업무 흐름은 에뮬레이터를 켜고 `SITE=사이트폴더 FS AU ST 포트 node e2e-studio.mjs`(사이트를 직접 띄움, 기본 Chrome)로 확인합니다.
 

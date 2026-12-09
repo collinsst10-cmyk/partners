@@ -2,7 +2,7 @@
 // 상세 컴포넌트(detail.js)가 그린 뒤 필요한 부분만 바꾼다. 요소가 없으면 건너뛴다.
 import { $, $$, html, raw, set, num, man, copyText, toast, dateText } from './util.js';
 import { fullName } from './model.js';
-import { contactLinks, shareLink } from './detail.js';
+import { contactLinks, shareLink, carShareUrl } from './detail.js';
 import { compare, to } from './site.js';
 import { track } from './track.js';
 import * as S from './suite-api.js';
@@ -42,7 +42,7 @@ async function sections(root, v) {
       compare.set(v.id, on); drawTools(); $('[data-cmp]', tools).focus();
       if (on && compare.size() > 1) toast('비교할 차량이 2대 이상입니다. 차량 목록에서 비교할 수 있습니다'); else toast(on ? '비교에 담았습니다' : '비교에서 뺐습니다');
     }
-    if (e.target.closest('[data-share]')) { track('share', { page: 'car', v: v.id }); shareLink(fullName(v), pageUrl()); }
+    if (e.target.closest('[data-share]')) { track('share', { page: 'car', v: v.id }); shareLink(fullName(v), carShareUrl(v.id, pageUrl())); }
   });
   const [rep, val, docs, hist] = await Promise.all([S.getReport(v.id), S.getValue(v.id), S.getDocs(v.id), S.getPriceHistory(v.id)]);
   const last = hist[0];

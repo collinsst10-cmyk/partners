@@ -298,3 +298,13 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .loan__note{text-align:center;color:var(--muted);font-size:12px}
 .loan__a{display:grid;grid-template-columns:1fr auto;gap:8px}
 .loan__a .btn{min-height:50px}
+/* 안심 구매(관리자 문구). 아이콘 줄 → 누르면 안내가 아래에 열린다 */
+.trust{margin:0 0 30px}
+.trust__h{font-size:13px!important;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-bottom:12px!important}
+.trust__row{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:8px}
+.trust__b{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s}
+.trust__b svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.trust__b[aria-expanded=true]{border-color:var(--text);background:var(--active)}
+.trust__b:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.trust__p{margin-top:10px;padding:16px 18px;border-radius:14px;background:var(--panel);font-size:15px;line-height:1.65}
+.trust__p ol{margin:0;padding-left:22px;list-style:decimal}.trust__p li::marker{color:var(--muted)}.trust__p li+li{margin-top:4px}
