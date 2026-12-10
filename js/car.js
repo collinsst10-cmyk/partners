@@ -1,7 +1,7 @@
 import { $, $$, set, html, toast } from './core/util.js';
 import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
-import { renderDetail, renderMissing, shareLink, carShareUrl } from './core/detail.js';
+import { renderDetail, renderMissing, shareLink, carShareUrl, faqBlock } from './core/detail.js';
 import { fullName, relatedCars } from './core/model.js';
 import { adminBar, wish, setWish } from './core/site.js';
 import { miniCard } from './core/showcard.js';
@@ -76,12 +76,13 @@ async function main() {
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
-    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost) }, { onVideo: n => track('video', { page: 'car', v: n }) });
+    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost }, { onVideo: n => track('video', { page: 'car', v: n }) });
     enhance(root, { vehicle: v, dealer, home: home || {} }); toTop();
       startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
     w.onclick = () => { const on = !wish.has(id); setWish(id, on, v); w.setAttribute('aria-pressed', on); trackWish(id, on, 'car'); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
     $('#share').onclick = () => shareLink(document.title, carShareUrl(id, location.href.split('#')[0]));
+    if (!sold) api.getContents('faq').then(f => { const b = faqBlock(f); if (b) $('.body', root)?.insertAdjacentHTML('beforeend', String(b)); }).catch(e => console.error(e));
     if (sold) related(v, true); else (window.requestIdleCallback || setTimeout)(() => related(v), { timeout: 1500 });
   } catch (e) { console.error(e); renderMissing(root, '차량 정보를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', true); }
 }
