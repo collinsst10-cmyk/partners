@@ -462,3 +462,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .ops .dh-list a,.ops .dh-list button,.ops-sw{min-height:48px;padding-top:7px;padding-bottom:7px}
 .ops-link{color:var(--text);font-weight:600;text-decoration:underline}
 .view--reg .filters{margin:18px 0 14px;padding:0}.view--reg .filters button{flex:1;padding:0 8px;white-space:nowrap}
+/* 사진으로 채우기 결과: 읽은 값을 고르고 넣는다 */
+.snap{list-style:none;margin:14px 0 0;padding:0;max-height:38dvh;overflow:auto}
+.snap label{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line,rgba(128,128,128,.2))}
+.snap input{width:22px;height:22px;flex:none}
+.snap span{display:grid;gap:2px;min-width:0}.snap small{font-size:12px;opacity:.6}.snap b{font-size:16px}.snap em{font-style:normal;font-size:12px;opacity:.6}
