@@ -75,8 +75,13 @@ TASKS.recommend = {
 
 // 관리자 서류 분석(P1-B). 자동차등록증·성능점검기록부·계기판 사진(최대 3장)에서 차량 필드 초안만 뽑는다
 // 사진은 관리자가 화면에서 개인정보(소유자 이름·주민번호·주소)를 가린 뒤 보낸다. 결과는 초안이며 저장·공개는 관리자가 한다
-export const DOC_KIND = { reg: '자동차등록증', insp: '성능·상태점검기록부', dash: '계기판' };
-export const DOC_FIELDS = { model: '모델명', trim: '세부 등급', year: '연식', firstReg: '최초 등록일(YYYY-MM-DD)', km: '주행거리(km, 숫자)', plate: '차량번호', extColor: '외장 색상', inspectionNo: '성능·상태점검기록부 번호', accident: '사고 이력(none 없음, yes 있음, unknown)', flood: '침수 이력(none, yes, unknown)', soh: '배터리 건강도(%, 숫자)' };
+// 휴대폰 등록(soft·charge·car): 서류가 없을 때 차량 터치스크린 화면과 외관 사진에서 읽는다(개인정보 없음). 종류마다 읽을 항목이 다르다
+export const DOC_KIND = { reg: '자동차등록증', insp: '성능·상태점검기록부', dash: '계기판', soft: "테슬라 터치스크린 '소프트웨어' 화면", charge: "테슬라 터치스크린 '충전' 화면(또는 테슬라 앱 배터리 화면)", car: '차량 외관(번호판이 보이는 사진)' };
+export const DOC_FIELDS = { model: '모델명', trim: '세부 등급', year: '연식', firstReg: '최초 등록일(YYYY-MM-DD)', km: '주행거리(km, 숫자)', plate: '차량번호', extColor: '외장 색상', inspectionNo: '성능·상태점검기록부 번호', accident: '사고 이력(none 없음, yes 있음, unknown)', flood: '침수 이력(none, yes, unknown)', soh: '배터리 건강도(%, 숫자)',
+  vin: '차대번호(VIN, 17자)', hw: '오토파일럿 컴퓨터(화면 글자 그대로. 예: 완전 자율 주행 컴퓨터, HW3, HW4)', ap: '포함된 주행 보조 패키지(화면 글자 그대로. 예: 완전 자율 주행 구현 기능, 향상된 오토파일럿)', rangeNow: '지금 표시된 주행가능거리(km, 숫자)', battPct: '지금 배터리 잔량(%, 숫자)' };
+const PAPER = ['model', 'trim', 'year', 'firstReg', 'km', 'plate', 'extColor', 'inspectionNo', 'accident', 'flood', 'soh'];
+const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor'] };
+const docFields = d => { const ks = Array.isArray(d?.kinds) && d.kinds.length ? d.kinds.slice(0, 3) : ['reg']; return [...new Set(ks.flatMap(k => Object.hasOwn(KIND_FIELDS, k) ? KIND_FIELDS[k] : PAPER))]; };
 const PERSONAL = /\d{6}\s*-?\s*[1-4]\d{6}|01[016789]-?\d{3,4}-?\d{4}/;
 const IMG_MAX = 2_000_000;
 const fieldItem = { type: 'object', additionalProperties: false, required: ['field', 'value', 'doc', 'evidence'], properties: { field: { type: 'string', enum: Object.keys(DOC_FIELDS) }, value: { type: 'string' }, doc: { type: 'integer' }, evidence: { type: 'string' } } };
@@ -89,22 +94,23 @@ TASKS.docs = {
   },
   build(d) {
     const kinds = Array.isArray(d?.kinds) ? d.kinds.slice(0, 3).map(k => Object.hasOwn(DOC_KIND, k) ? DOC_KIND[k] : '기타 서류') : [];
-    return { instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라의 서류다. data.fields에 있는 항목만 사진에 실제로 적힌 글자에서 읽는다. 읽을 수 없거나 없는 항목은 결과에 넣지 않고 missing에 넣는다. 추측·계산·일반 지식으로 채우지 않는다. evidence에는 근거가 된 원문 글자를 그대로(40자 이내) 쓰고 doc에는 사진 번호를 쓴다. 같은 항목이 서류마다 다르면 각각 따로 넣는다. 사람 이름·주민등록번호·주소·전화번호는 어디에도 쓰지 않는다. ${GUARD}`,
-      data: { docs: kinds, fields: DOC_FIELDS } };
+    return { instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라의 서류 또는 차량 화면·외관 사진이다(종류는 data.docs). data.fields에 있는 항목만 사진에 실제로 적힌 글자에서 읽는다. 외장 색상만은 차체가 분명히 보이면 보이는 색으로 답해도 된다. 읽을 수 없거나 없는 항목은 결과에 넣지 않고 missing에 넣는다. 추측·계산·일반 지식으로 채우지 않는다. evidence에는 근거가 된 원문 글자를 그대로(40자 이내) 쓰고 doc에는 사진 번호를 쓴다. 같은 항목이 서류마다 다르면 각각 따로 넣는다. 사람 이름·주민등록번호·주소·전화번호는 어디에도 쓰지 않는다. ${GUARD}`,
+      data: { docs: kinds, fields: Object.fromEntries(docFields(d).map(k => [k, DOC_FIELDS[k]])) } };
   },
   json: { name: 'docs', schema: { type: 'object', additionalProperties: false, required: ['items', 'missing'], properties: { items: { type: 'array', items: fieldItem }, missing: { type: 'array', items: { type: 'string' } } } } },
   check(o, d) {
     if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
     const n = Array.isArray(d?.kinds) ? Math.min(d.kinds.length || 3, 3) : 3;
+    const want = docFields(d);
     const items = o.items.flatMap(x => {
       const value = str(x?.value, 60).trim(), evidence = str(x?.evidence, 60).trim();
-      if (!Object.hasOwn(DOC_FIELDS, x?.field) || !value || PERSONAL.test(value + evidence) || !(x.doc >= 0 && x.doc < n)) return [];
+      if (!want.includes(x?.field) || !value || PERSONAL.test(value + evidence) || !(x.doc >= 0 && x.doc < n)) return [];
       return [{ field: x.field, value, doc: x.doc, evidence }];
     });
     // 같은 항목인데 값이 다르면 불일치로 묶는다
     const by = {}; for (const x of items) (by[x.field] ||= []).push(x);
     const conflicts = Object.keys(by).filter(k => new Set(by[k].map(x => x.value.replace(/[\s,]/g, '').toLowerCase())).size > 1);
-    const missing = Object.keys(DOC_FIELDS).filter(k => !by[k]);
+    const missing = want.filter(k => !by[k]);
     return { items, conflicts, missing };
   },
 };
