@@ -52,9 +52,10 @@ export function adminUrl(path) { // 비공개 사진도 볼 수 있는 관리자
   return urlCache.get(path);
 }
 export const coverUrl = v => v.cover ? adminUrl(mediaPath(v.id, v.cover.mid, 's')) : null;
-async function upload(path, blob) {
+// 차량 사진은 고칠 때마다 새 번호로 올라가 같은 주소의 내용이 바뀌지 않는다 → 고객 기기에 30일 보관(다시 받지 않아 다운로드 요금 절약)
+async function upload(path, blob, cache = 'public,max-age=3600') {
   const s = await storage();
-  await s.uploadBytes(s.ref(s.st, path), blob, { contentType: blob.type, cacheControl: 'public,max-age=3600' });
+  await s.uploadBytes(s.ref(s.st, path), blob, { contentType: blob.type, cacheControl: cache });
 }
 async function removeFile(path) { try { const s = await storage(); await s.deleteObject(s.ref(s.st, path)); } catch (e) { if (e.code !== 'storage/object-not-found') console.warn('파일 삭제 실패', path, e); } }
 export const removeLeadPhotos = (id, n) => Promise.all(Array.from({ length: n }, (_, i) => removeFile(`leads/${id}/${i}.jpg`)));
@@ -146,7 +147,7 @@ export class UploadError extends Error { constructor(list) { super(`사진 ${lis
 export const originalPath = (vid, oid) => `originals/${vid}/${oid}`;
 async function uploadPhoto(id, m, onStep) {
   m.sent ??= {};
-  const put = async (k, path, blob) => { if (!m.sent[k]) { await upload(path, blob); m.sent[k] = true; } onStep(); };
+  const put = async (k, path, blob) => { if (!m.sent[k]) { await upload(path, blob, k === 'o' ? undefined : 'private,max-age=2592000,immutable'); m.sent[k] = true; } onStep(); };
   await Promise.all(['s', 'm', 'l'].map(z => put(z, mediaPath(id, m.id, z), m.blobs[z])));
   // 원본 보관은 판매에 필수가 아니므로, 실패해도 저장을 막지 않고 원본 없음으로 남긴다
   if (m.file && m.orig) try { await put('o', originalPath(id, m.orig), m.file); } catch (e) { console.warn('원본 보관 실패', e); m.orig = ''; m.origFail = true; }

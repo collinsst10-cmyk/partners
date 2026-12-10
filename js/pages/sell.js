@@ -41,7 +41,7 @@ export default async function (root, ctx) {
   // 차량 상세의 '대차'로 들어오면 보던 차량을 함께 접수한다
   const q = new URLSearchParams(location.search), vid = /^[a-z0-9]{6,40}$/i.test(q.get('car') || '') ? q.get('car') : '';
   let car = null;
-  if (vid) try { const x = await api.getVehicle(vid); if (x && x.vehicle.status !== 'sold') car = { id: vid, name: `${fullName(x.vehicle)} (${x.vehicle.stockNo})` }; } catch (e) { console.error(e); }
+  if (vid) try { const x = await api.getCarInfo(vid); if (x && x.status !== 'sold') car = { id: vid, name: `${fullName(x)} (${x.stockNo})` }; } catch (e) { console.error(e); }
 
   const pics = Array(6).fill(null);
   set(root, html`<form class="sl" novalidate>

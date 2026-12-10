@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| Firebase 사용량 절약(v2.7) | 브랜치 `claude/project-thread-rx4d7y` | 사이트 배포(PR 병합). 규칙·함수 변경 없음. 남은 것: 함수 이미지 자동 삭제 정책, 기존 사진 보관 기간 일괄 변경(PC에서 실행) |
 | MEMBERS 구매 고객 전용 플랫폼(v2.5) | 브랜치 `claude/project-thread-muid6k` | 보안 규칙(Firestore·Storage) → 사이트 순서 배포. 보류: 실제 시세 API, 테슬라 차량 API, 자동 알림(푸시·문자), 결제·제휴 연동, Business 앱 화면 |
 | 관심차량 구매 결정 공간(v2.3) | 브랜치 `claude/project-thread-iksxv2` | 사이트 배포(PR 병합). 보안 규칙 변경 없음 |
 | 링크 미리보기(OG·차량별 share 함수)·상세 안심 구매 | main 배포(2026-12-09) | 관리자 상담 설정에서 안심 구매 문구 입력 필요 |
