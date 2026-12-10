@@ -146,6 +146,15 @@ await t('불일치 묶음·미확인 목록, 주민번호·전화번호 섞인 �
   const m = await make({ handler: () => docJson([{ field: 'km', value: '45,210', doc: 0, evidence: '주행거리 45,210km' }, { field: 'km', value: '45210', doc: 1, evidence: '45210' }, { field: 'year', value: '2022', doc: 0, evidence: '2022' }, { field: 'year', value: '2021', doc: 1, evidence: '2021' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '900101-1234567' }, { field: 'trim', value: 'LR', doc: 5, evidence: 'LR' }, { field: 'owner', value: '홍길동', doc: 0, evidence: '' }]) });
   const r = (await m.run('run', docs())).text; assert.equal(r.items.length, 4); assert.deepEqual(r.conflicts, ['year']); assert.ok(r.missing.includes('plate') && r.missing.includes('trim') && !r.missing.includes('km'));
 });
+await t('대표의 생각 소개글(story): 공통 글쓰기 지침 적용, 이유·고객 없으면 거절, 빈 선택은 보내지 않음, 추천·느낌표 제거, 포인트 3개까지', async () => {
+  const { TASKS } = await import('../functions/lib/ai/tasks.js'); const { COPYWRITING } = await import('../functions/lib/ai/copywriting.js'); const T = TASKS.story;
+  assert.throws(() => T.build({ name: 'x', facts: [], insight: { reason: '연식 대비 짧은 주행거리' } }));
+  const b = T.build({ name: 'Model Y', facts: ['2023년식'], insight: { category: '주행거리', reason: '연식 대비 짧은 주행거리', customer: '첫 테슬라 구매', value: '', message: '' } });
+  assert.ok(b.instructions.startsWith(COPYWRITING) && !('value' in b.data.insight) && !('message' in b.data.insight) && T.best());
+  const r = T.check({ card: '강력 추천! 주행거리를 다시 본 차', main: '추천드립니다', points: ['a', 'b', 'c', 'd'], story: '첫 문단\n\n둘째 문단!' });
+  assert.ok(!/추천|!/.test(JSON.stringify(r)) && r.points.length === 3 && r.story === '첫 문단\n둘째 문단.');
+  assert.throws(() => T.check({ card: '', main: '', points: [], story: '' }));
+});
 await t('차량 화면 사진(soft·charge·car): 종류에 맞는 항목만 묻고 받음, 미확인도 그 항목 안에서', async () => {
   const { TASKS } = await import('../functions/lib/ai/tasks.js'); const f = TASKS.docs.build({ kinds: ['charge'] }).data.fields; assert.deepEqual(Object.keys(f), ['rangeNow', 'battPct']);
   const r = TASKS.docs.check({ items: [{ field: 'vin', value: 'LRWYGCEK5PC000001', doc: 0, evidence: '' }, { field: 'km', value: '42,310', doc: 0, evidence: '' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '' }] }, { kinds: ['soft'] });
