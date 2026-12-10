@@ -67,6 +67,15 @@ export default async function (box, { me, alive }) {
   const selling = live.filter(v => v.status === 'available');
   const bell = newChat.length + newSell.length + fresh.length;
 
+  // 판매 대수·매출·이익은 대표 계정만 본다. 개발자 계정은 같은 자리에 매물 현황을 보여 준다(금액 없음)
+  const newM = live.filter(v => toMs(v.createdAt) && dayKey(v.createdAt) >= `${mon}-01`).length, pub = selling.filter(v => v.published).length;
+  const stockCard = html`<section class="dh-sales" aria-label="이번 달 매물 현황">
+        <div class="dh-sales__top"><span>${new Date().getMonth() + 1}월 매물 현황</span></div>
+        <p class="dh-rev">${selling.length}<small>대 판매 중</small></p>
+        <dl class="dh-sales__kv"><div><dt>이번 달 등록</dt><dd>${newM}<small>대</small></dd></div>
+          <div><dt>홈페이지 공개</dt><dd>${pub}<small>대</small></dd></div>
+          <div><dt>계약 진행</dt><dd>${contractCars.length}<small>대</small></dd></div></dl>
+      </section>`;
   const d = new Date(), dateText = d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
   const K = [['msg', '새 문의', bell, newChat.length ? '#/talk' : '#/talk/leads/new'], ['cal', '오늘 방문', visits.length, '#/talk/leads/visit'], ['phone', '후속 연락', follow.length, '#/talk/leads'], ['carf', '판매 중', selling.length, '#/cars/live', 1]];
   const Q = [['shoot', '사진 촬영', '#/shoot'], ['plus', '차량 등록', '#/new'], ['userplus', '고객 등록', '', 'cust'], ['send', '차량 추천', '', 'rec']];
@@ -77,7 +86,7 @@ export default async function (box, { me, alive }) {
     <section class="pad dh">
       <p class="dh-date">${dateText} <b>오늘의 영업</b></p>
       <div class="dh-main">
-      <section class="dh-sales" aria-label="이번 달 판매 실적">
+      ${me.owner ? html`<section class="dh-sales" aria-label="이번 달 판매 실적">
         <div class="dh-sales__top"><span>${d.getMonth() + 1}월 누적 매출</span>${noSale ? html`<em>판매가 미입력 ${noSale}대</em>` : ''}</div>
         <p class="dh-rev">${biz ? html`${eok(rev)}<small>만원</small>` : NA}</p>
         <dl class="dh-sales__kv"><div><dt>판매</dt><dd>${biz ? html`${done}<small>대</small>` : NA}</dd></div>
@@ -88,7 +97,7 @@ export default async function (box, { me, alive }) {
             <span class="dh-prog"><i style="width:${rate}%"></i></span><small>목표 ${goal}대 중 ${done}대${done < goal ? ` · ${goal - done}대 남음` : ' · 달성'}</small></button>`
           : html`<button class="dh-goal dh-goal--set" type="button" data-goal>${ic('plus')} 월 판매 목표 설정</button>`}
         ${contractCars.length ? html`<p class="dh-expect">예상 · 계약 진행 ${contractCars.length}대 ${eok(expect)}만원 <small>(표시가 기준, 매출 미포함)</small></p>` : ''}
-      </section>
+      </section>` : stockCard}
       <nav class="dh-kpis" aria-label="핵심 업무">${K.map(([i, l, n, h, calm]) => html`<a class="dh-kpi ${n && !calm ? 'is-hot' : ''}" href="${h}">${ic(i)}<b>${n}</b><span>${l}</span></a>`)}</nav>
       <nav class="dh-quick" aria-label="빠른 업무">${Q.map(([i, l, h, a]) => h ? html`<a href="${h}"><span>${ic(i)}</span>${l}</a>` : html`<button type="button" data-q="${a}"><span>${ic(i)}</span>${l}</button>`)}</nav>
       </div>
@@ -99,7 +108,7 @@ export default async function (box, { me, alive }) {
         <section class="dh-sec"><h2 class="dh-h">영업 기회 <button class="dh-h__r" type="button" data-opt aria-label="분석 기준">${ic('tune')}</button></h2><div id="opp"><p class="dh-wait">분석 중…</p></div></section>
       </div><div class="dh-col">
         <section class="dh-sec"><h2 class="dh-h">고객 반응 <span class="dh-per" role="group" aria-label="기간" id="per">${[['today', '오늘'], ['7', '7일'], ['30', '30일']].map(([k, l]) => html`<button type="button" data-per="${k}" aria-pressed="${k === '7'}">${l}</button>`)}</span></h2><div id="react"><p class="dh-wait">불러오는 중…</p></div></section>
-        <section class="dh-sec"><h2 class="dh-h">판매 차량 현황 <span class="dh-per" role="group" aria-label="판매 완료 기간" id="sper">${[['month', '이번 달'], ['7', '7일'], ['30', '30일']].map(([k, l]) => html`<button type="button" data-sper="${k}" aria-pressed="${k === 'month'}">${l}</button>`)}</span></h2><div id="stock"></div></section>
+        <section class="dh-sec"><h2 class="dh-h">판매 차량 현황 ${me.owner ? html`<span class="dh-per" role="group" aria-label="판매 완료 기간" id="sper">${[['month', '이번 달'], ['7', '7일'], ['30', '30일']].map(([k, l]) => html`<button type="button" data-sper="${k}" aria-pressed="${k === 'month'}">${l}</button>`)}</span>` : ''}</h2><div id="stock"></div></section>
         <section class="dh-sec"><h2 class="dh-h">운영 점검 <button class="dh-h__r dh-rate" type="button" id="rate">금리 ${guessRate(cost || {})}%</button></h2><div id="ops"></div></section>
       </div></div>
     </section>`);
@@ -113,11 +122,11 @@ export default async function (box, { me, alive }) {
     const sold = biz ? rows.filter(r => r.sold && soldDay(r) >= cut).length : live.filter(v => v.status === 'sold' && dayKey(v.statusAt) >= cut).length;
     const open = rows.filter(r => !r.sold), withBuy = open.filter(r => r.buy != null), inv = sum(withBuy, r => r.buy + r.cost);
     set($('#stock', box), html`<div class="dh-ratio" aria-hidden="true"><i class="a" style="flex:${av / all}"></i><i class="c" style="flex:${ct / all}"></i><i class="p" style="flex:${pr / all}"></i></div>
-      <div class="dh-stats">
+      <div class="dh-stats ${me.owner ? '' : 'dh-stats--2'}">
         <a href="#/cars/live"><i class="a"></i><span>판매 가능</span><b>${av}</b></a><a href="#/cars/contract"><i class="c"></i><span>계약 진행</span><b>${ct}</b></a>
-        <a href="#/cars/preparing"><i class="p"></i><span>준비 중</span><b>${pr}</b></a><a href="#/cars/sold"><span>판매 완료</span><b>${sold}</b></a>
+        <a href="#/cars/preparing"><i class="p"></i><span>준비 중</span><b>${pr}</b></a>${me.owner ? html`<a href="#/cars/sold"><span>판매 완료</span><b>${sold}</b></a>` : ''}
         <a href="#/cars/old/${staleDays}" class="${T.old.length ? 'is-warn' : ''}"><span>장기 재고 <small>${staleDays}일+</small></span><b>${T.old.length}</b></a>
-        <a href="../admin/#/vehicles/purchase"><span>총 재고 투입금</span><b>${!biz || (open.length && !withBuy.length) ? NA : html`${eok(inv)}<small>만원</small>`}</b>${biz && withBuy.length < open.length && withBuy.length ? html`<small class="dh-na">매입가 미입력 ${open.length - withBuy.length}대 제외</small>` : ''}</a>
+        ${me.owner ? html`<a href="../admin/#/vehicles/purchase"><span>총 재고 투입금</span><b>${!biz || (open.length && !withBuy.length) ? NA : html`${eok(inv)}<small>만원</small>`}</b>${biz && withBuy.length < open.length && withBuy.length ? html`<small class="dh-na">매입가 미입력 ${open.length - withBuy.length}대 제외</small>` : ''}</a>` : ''}
       </div>`);
   };
   stock('month');

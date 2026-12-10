@@ -29,7 +29,7 @@
 | `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
 | `marketData/{업체}`(+`parts/{n}`), `marketDaily/{업체}_{YYYY-MM}` | 브라우저 전부 차단 | 외부 API 매물 누적·가격 이력, 날짜별 시세 통계. 서버 함수 전용, 관리자는 `market` 함수로만 읽음 |
 
-대표 전용 쓰기: `homepageSettings/live`(지금 상담 가능), `homepageSettings/cost`(할부 기본값), `appSettings/ai`의 예산(`admin`, `customer.enabled·day·monthWon·sessionDay`). 개발자는 그 밖의 관리자 자료를 모두 읽고 쓴다(사업주 결정 2026-12-09).
+대표 전용 쓰기: `homepageSettings/live`(지금 상담 가능), `homepageSettings/cost`(할부 기본값), `appSettings/ai`의 예산(`admin`, `customer.enabled·day·monthWon·sessionDay`). 개발자는 그 밖의 관리자 자료를 모두 읽고 쓴다(사업주 결정 2026-12-09). 단 판매 대수·매출·이익 합계 화면은 대표에게만 보인다(화면 숨김, 규칙 제한 아님, 2026-12-10).
 
 ## Storage
 | 경로 | 접근 |

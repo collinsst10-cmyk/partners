@@ -88,7 +88,8 @@ export default async function (box, { alive = () => true } = {}) {
     ['판매 중인 차량', selling.length, '#/vehicles?f=available&real=1', `홈페이지 공개 ${selling.filter(v => v.published).length}대`],
     ['신규 고객 문의', newAll.length, leadHref, newAll.length ? `오늘 접수 ${newAll.filter(l => toMs(l.createdAt) && dayOf(toMs(l.createdAt)) === td0).length}건` : '응답할 문의 없음'],
     ['오늘의 상담 예약', bookedToday.length, '#/booking', `앞으로 예정 ${booked.length - bookedToday.length}건`],
-    ['이번 달 판매 차량', soldNow, '#/finance', hasRev ? `매출 ${won(rev.at(-1)[1])}` : '판매가 입력 전'],
+    api.isBoss() ? ['이번 달 판매 차량', soldNow, '#/finance', hasRev ? `매출 ${won(rev.at(-1)[1])}` : '판매가 입력 전']
+      : ['계약 진행 차량', real.filter(v => v.status === 'contract').length, '#/vehicles?f=contract&real=1', `준비 중 ${real.filter(v => v.status === 'preparing').length}대`],
   ];
   /* 오늘 처리할 업무: 실제 접수와 기록에서 뽑고, 완료 표시는 날짜별로 저장한다 */
   const tm = a => new Date(a.endAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
@@ -144,7 +145,7 @@ export default async function (box, { alive = () => true } = {}) {
     <details class="hm__more" data-more="work" ${open('work') ? html`open` : ''}><summary>업무 상세</summary>${T ? detailBlocks(T) : ''}</details>
     <details class="hm__more" data-more="biz" ${open('biz') ? html`open` : ''}><summary>사업 현황</summary>
     <nav class="kpi" aria-label="차량 현황">${K.map(([l, k, c]) => html`<a href="#/vehicles?f=${k}&real=1"><span>${l}</span><b>${c}</b></a>`)}</nav>
-    ${kpis([['신규 구매 상담', isNew('buy'), '#/customers/buy'], ['신규 매입 상담', isNew('sell'), '#/customers/sell'], ['예정된 방문', visits.length, '#/customers/visit'], ['신규 입고 표시', n(isArrival), '#/featured'], ['이번 달 판매', cnt.at(-1)[1], '#/finance'], ['이번 달 매출', hasRev ? won(rev.at(-1)[1]) : '-', '#/finance', hasRev ? '' : '판매가 입력 전']])}
+    ${kpis([['신규 구매 상담', isNew('buy'), '#/customers/buy'], ['신규 매입 상담', isNew('sell'), '#/customers/sell'], ['예정된 방문', visits.length, '#/customers/visit'], ['신규 입고 표시', n(isArrival), '#/featured'], ...(api.isBoss() ? [['이번 달 판매', cnt.at(-1)[1], '#/finance'], ['이번 달 매출', hasRev ? won(rev.at(-1)[1]) : '-', '#/finance', hasRev ? '' : '판매가 입력 전']] : [])])}
     ${tests ? html`<p class="muted">테스트 차량 ${tests}대는 집계에서 제외했습니다.</p>` : ''}
     <h3 class="area">확인이 필요한 업무</h3>
     <div class="dashes dashes--3">
@@ -161,9 +162,9 @@ export default async function (box, { alive = () => true } = {}) {
     <h3 class="area">업무와 실적</h3>
     <div class="cols">
       ${sec('오늘 확인할 업무', todo.length ? html`<ul class="todo">${todo.slice(0, 9).map(([a, b, h]) => html`<li><a href="#/${h}"><b>${a}</b><span>${b}</span></a></li>`)}</ul>${todo.length > 9 ? html`<p class="muted">외 ${todo.length - 9}건</p>` : ''}` : empty('확인할 업무가 없습니다'))}
-      ${sec('월별 판매량', soldRows.length ? columns(cnt, { fmt: v => `${v}대`, label: '월별 판매량' }) : none('판매 완료 차량이 생기면 표시합니다.'), html`<a class="link muted" href="#/finance">매출 현황</a>`)}
+      ${api.isBoss() ? html`${sec('월별 판매량', soldRows.length ? columns(cnt, { fmt: v => `${v}대`, label: '월별 판매량' }) : none('판매 완료 차량이 생기면 표시합니다.'), html`<a class="link muted" href="#/finance">매출 현황</a>`)}
       ${sec('월별 매출 (만원)', hasRev ? columns(rev, { fmt: won, label: '월별 매출' }) : none('판매 관리에서 최종 판매가를 입력하면 표시합니다.', html`<a class="btn" href="#/vehicles/sales">판매 관리</a>`))}
-      ${sec('월별 확정 수익 (만원)', hasProf ? html`${columns(prof, { fmt: won, label: '월별 확정 수익' })}<p class="muted">판매가에서 매입가, 차량 비용, 공통 비용을 뺀 세전 금액</p>` : none('매입가와 판매가를 모두 입력하면 표시합니다.', html`<a class="btn" href="#/vehicles/purchase">매입 관리</a>`))}
+      ${sec('월별 확정 수익 (만원)', hasProf ? html`${columns(prof, { fmt: won, label: '월별 확정 수익' })}<p class="muted">판매가에서 매입가, 차량 비용, 공통 비용을 뺀 세전 금액</p>` : none('매입가와 판매가를 모두 입력하면 표시합니다.', html`<a class="btn" href="#/vehicles/purchase">매입 관리</a>`))}` : ''}
       ${sec('주요 고객 수요', wants.length || searches.length ? html`${wants.length ? html`<p class="muted">희망 매물 등록</p>${hbars(wants.slice(0, 5), { fmt: v => `${v}건` })}` : ''}${searches.length ? html`<p class="muted" style="margin-top:10px">최근 30일 모델 검색</p>${hbars(searches.slice(0, 5), { fmt: v => `${v}회` })}` : ''}` : none(home.analytics ? '고객이 검색하거나 희망 매물을 등록하면 표시합니다.' : '이용 통계 수집이 꺼져 있습니다.', home.analytics ? '' : html`<a class="btn" href="#/settings/data">데이터 연동 설정</a>`), html`<a class="link muted" href="#/demand/models">모델별 수요</a>`)}
       ${sec('주요 시장 변화', moves.length ? html`<ul class="todo">${moves.slice(0, 6).map(([a, b]) => html`<li><a href="#/market/trend"><b>${a}</b><span>${b}</span></a></li>`)}</ul><p class="muted">지난달 대비, 직접 입력한 시장 자료 기준</p>` : none('두 달 연속 모델별 자료가 3건 이상 쌓이면 변화를 표시합니다.', html`<a class="btn" href="#/market">시장 매물 입력</a>`))}
     </div></details></div>`);

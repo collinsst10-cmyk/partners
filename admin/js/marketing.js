@@ -20,8 +20,8 @@ export default async function (box, { p, label, alive }) {
     const ks = [...new Set([...visits.map(e => key(e.src)), ...L.map(l => key(l.src))].filter(Boolean))];
     return ks.map(k => { const S = ev.filter(e => key(e.src) === k), ld = L.filter(l => key(l.src) === k), sold = ld.flatMap(l => soldBy(l.id)); return { k, visit: uniq(S.filter(e => e.t === 'visit')), view: uniq(S.filter(e => e.t === 'view')), click: uniq(S.filter(e => ['tel', 'kakao'].includes(e.t))), lead: ld.length, leadS: new Set(ld.filter(l => l.origin === 'web').map(l => l.sid)).size, con: ld.filter(l => ['contract', 'done'].includes(l.status)).length, rev: sold.reduce((a, r) => a + (r.sale || 0), 0), n: sold.length }; }).sort((a, b) => b.rev - a.rev || b.lead - a.lead || b.visit - a.visit);
   };
-  const C = ['구분', { t: '방문', n: 1 }, { t: '차량 조회', n: 1 }, { t: '상담 클릭', n: 1 }, { t: '상담', n: 1 }, { t: '상담 전환', n: 1 }, { t: '계약', n: 1 }, { t: '매출 기여', n: 1 }];
-  const ptbl = (rows, name = k => k) => table(C, rows.map(r => [name(r.k), r.visit, r.view, r.click, r.lead, pct(r.leadS, r.visit), r.con, r.n ? html`${won(r.rev)}<small>${r.n}대</small>` : '-']));
+  const C = ['구분', { t: '방문', n: 1 }, { t: '차량 조회', n: 1 }, { t: '상담 클릭', n: 1 }, { t: '상담', n: 1 }, { t: '상담 전환', n: 1 }, { t: '계약', n: 1 }, ...(api.isBoss() ? [{ t: '매출 기여', n: 1 }] : [])];
+  const ptbl = (rows, name = k => k) => table(C, rows.map(r => [name(r.k), r.visit, r.view, r.click, r.lead, pct(r.leadS, r.visit), r.con, ...(api.isBoss() ? [r.n ? html`${won(r.rev)}<small>${r.n}대</small>` : '-'] : [])]));
   const title = id => vids.find(v => ytId(v.url) === id)?.title || id;
   const maker = html`<form class="grid grid--2" id="utm"><label class="f"><span>연결할 화면</span><select name="path">${opts({ '': 'HOME', 'cars/': '차량 구매', 'sell/': '내 차 판매', 'contact/': '상담', ...Object.fromEntries(biz.rows.filter(r => r.v.published && !r.sold).map(r => [`car/?id=${r.v.id}`, `차량: ${fullName(r.v)} (${r.v.stockNo})`])) })}</select></label>
     <label class="f"><span>유입 구분</span><select name="source">${opts({ youtube: '유튜브', instagram: '인스타그램', blog: '블로그', kakao: '카카오톡', naver: '네이버', ad: '광고' })}</select></label>

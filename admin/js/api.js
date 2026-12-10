@@ -17,6 +17,8 @@ let me = null;
 // 고객 화면에서 전환 바를 확인할지 정하는 표시일 뿐이며 권한이 아니다
 const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localStorage.removeItem(ADMIN_HINT); } catch {} };
 export const currentUser = () => me;
+// 판매 대수·매출·수익 같은 사업 실적 숫자는 대표 계정만 본다(개발자 계정은 화면에서 숨김)
+export const isBoss = () => me?.owner === true;
 export async function watchUser(cb) {
   // 예시 미리보기: 로그인도 서버도 쓰지 않는다. 실제 자료에 접근하지 않으므로 권한이 필요 없다
   if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자', owner: true }; return cb(me); }

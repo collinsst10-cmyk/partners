@@ -3,6 +3,7 @@
 // 고객 화면에는 여기서 넣은 확인된 값만 보인다. 시세·추천 보상·회원가도 여기서 넣은 것만.
 import { html, set, toast, uid, toMs, copyText, num } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
+import { isBoss } from './api.js';
 import { list, save, remove, listLeads, updateLead, dayOf, today } from './data.js';
 import * as api from './api.js';
 import { head, empty, table, formBox, act, sec, confirmBox, kpis } from './kit.js';
@@ -126,10 +127,10 @@ export default async function (box, { label, alive, p = {} }) {
     const svc = done.filter(r => ['tire', 'care', 'battery', 'service', 'benefit'].includes(r.kind) && !isP(r)), part = done.filter(isP);
     const est = R.filter(r => !['done', 'cancel'].includes(r.status)).reduce((s, r) => s + (+r.quote || 0), 0);
     const refs = L.filter(l => l.src?.source === 'referral');
-    set(box, html`${head(label, '실제 처리 기록만 셉니다. 확정 매출 = 완료 요청에 입력한 금액, 예상 = 진행 중 요청의 견적 금액.')}
-      ${kpis([['구매 인증 회원', ok.length], ['활성 회원 (90일 요청)', act90.size], ['서비스 매출 (확정)', `${num(sum(svc))}만원`], ['서비스 매출 (예상)', `${num(est)}만원`], ['제휴 수익 (확정)', `${num(sum(part))}만원`],
+    set(box, html`${head(label, isBoss() ? '실제 처리 기록만 셉니다. 확정 매출 = 완료 요청에 입력한 금액, 예상 = 진행 중 요청의 견적 금액.' : '실제 처리 기록만 셉니다.')}
+      ${kpis([['구매 인증 회원', ok.length], ['활성 회원 (90일 요청)', act90.size], ...(isBoss() ? [['서비스 매출 (확정)', `${num(sum(svc))}만원`], ['서비스 매출 (예상)', `${num(est)}만원`], ['제휴 수익 (확정)', `${num(sum(part))}만원`]] : []),
         ['재매입·가치 상담', R.filter(r => ['value', 'sell'].includes(r.kind)).length], ['교체·재구매 상담', R.filter(r => r.kind === 'switch').length], ['재구매 회원 (차량 2대 이상)', ok.filter(m => (m.cars || []).length > 1).length], ['지인 추천 계약', refs.filter(l => l.refState).length]])}
-      ${sec('요청 종류별', table(['종류', '전체', '완료', '확정 금액'], Object.entries(KIND).map(([k, t]) => { const a = R.filter(r => r.kind === k); return { id: k, cells: [t, a.length, a.filter(r => r.status === 'done').length, `${num(sum(a.filter(r => r.status === 'done')))}만원`] }; })))}`);
+      ${sec('요청 종류별', table(['종류', '전체', '완료', ...(isBoss() ? ['확정 금액'] : [])], Object.entries(KIND).map(([k, t]) => { const a = R.filter(r => r.kind === k); return { id: k, cells: [t, a.length, a.filter(r => r.status === 'done').length, ...(isBoss() ? [`${num(sum(a.filter(r => r.status === 'done')))}만원`] : [])] }; })))}`);
   }
 
   /* ---------- 클릭 ---------- */
