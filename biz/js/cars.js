@@ -19,7 +19,10 @@ export default async function (box, ctx) {
 /* ---------- 매물등록: 새 차량 등록 + 등록 중인 차량(공개 전) ---------- */
 // 매물관리 안의 두 화면: 매물 등록 / 매물조회
 const seg = cur => html`<nav class="steps" aria-label="매물관리">${[['reg', '매물 등록'], ['cars', '매물조회']].map(([k, n]) => html`<a href="#/${k}" aria-current="${k === cur}">${n}</a>`)}</nav>`;
+// 차량 화면의 뒤로: 들어온 목록(매물 등록·매물조회)으로 돌아간다(사용자 요청 2026-12-10)
+let from = '#/reg';
 async function regHome(box, { alive }) {
+  from = '#/reg';
   const [all, dealer] = await Promise.all([api.listVehicles(), api.dealerWithUrl().catch(() => null)]); if (!alive()) return;
   const live = all.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold').sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const vs = live.filter(v => !v.published);
@@ -57,6 +60,7 @@ const pass = (v, f, d) => f === 'all' || (f === 'old' ? v.status === 'available'
 let lastFilter = 'live';
 
 async function list(box, { parts = [] } = {}) {
+  from = location.hash || '#/cars';
   const vs = (await api.listVehicles()).filter(v => !v.isTest && !v.deletedAt)
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const od = +parts[2] || 60, st = { f: parts[1] === 'old' || FILTERS.some(x => x[0] === parts[1]) ? parts[1] : lastFilter, q: '' };
@@ -89,11 +93,11 @@ export async function shareCar(v) {
 
 async function detail(box, { alive }, id) {
   let r = await api.loadVehicle(id); if (!alive()) return;
-  if (!r) return set(box, html`${bar('매물', { back: '#/cars' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
+  if (!r) return set(box, html`${bar('매물', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
   let dealer = null; try { dealer = await api.dealerWithUrl(); } catch {} if (!alive()) return;
   const draw = () => {
     const v = r.vehicle, e = v.ev || {}, todo = v.status === 'sold' ? [] : publishProblems(v, dealer, null, r.priv).filter(p => p.key !== 'pub' && p.key !== 'status');
-    set(box, html`${bar(fullName(v), { back: '#/cars', right: html`<a class="bar__btn bar__txt" href="#/car/${id}/edit">${ic('edit')} 수정</a>` })}
+    set(box, html`${bar(fullName(v), { back: from, right: html`<a class="bar__btn bar__txt" href="#/car/${id}/edit">${ic('edit')} 수정</a>` })}
       <a class="hero" href="#/car/${id}/photos">${coverImg(v)}<span class="hero__cta">${ic('shoot')} 사진 ${v.photoCount || 0}장 · 촬영·정리</span></a>
       <section class="pad">
         <p class="sub">${chip(v.status)} <span class="muted">${v.stockNo} · ${v.year || '연식 미입력'} · ${v.trim || '등급 미입력'}</span></p>
@@ -158,11 +162,11 @@ const req = html`<i class="req">필수</i>`;
 const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${pick(name, list, cur, `segs--${list.length} segs--sm`)}</div>`;
 async function editor(box, { alive }, id) {
   let F = newVehicle(), P = newPrivate(), r = null, aiOk = false, dealer = null, cur = 0;
-  if (id) { r = await api.loadVehicle(id); if (!r) return alive() && set(box, html`${bar('정보 채우기', { back: '#/cars' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`); F = structuredClone(r.vehicle); P = { ...newPrivate(), ...r.priv }; }
+  if (id) { r = await api.loadVehicle(id); if (!r) return alive() && set(box, html`${bar('정보 채우기', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`); F = structuredClone(r.vehicle); P = { ...newPrivate(), ...r.priv }; }
   if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
   try { dealer = await api.dealerWithUrl(); } catch {}
   if (!alive()) return;
-  const back = id ? `#/car/${id}` : '#/cars', last = PAGES.length - 1;
+  const back = id ? `#/car/${id}` : from, last = PAGES.length - 1;
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);
   const draw = () => {
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
