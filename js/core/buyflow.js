@@ -30,7 +30,7 @@ function bar(root) {
 /* ---------- 신뢰와 가격 근거 ---------- */
 async function sections(root, v) {
   const body = $('.body', root); if (!body) return;
-  const box = document.createElement('div'); box.className = 'bfsec'; body.prepend(box);
+  const box = document.createElement('div'); box.className = 'bfsec'; const tc = $('.tc', body); tc ? tc.after(box) : body.prepend(box); // 총 예상 구매비용은 가격 바로 다음
   const inCmp = () => compare.has(v.id);
   const tools = document.createElement('div'); tools.className = 'bftools';
   const ic = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);

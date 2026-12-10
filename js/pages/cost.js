@@ -16,7 +16,7 @@ export default async function (root, { home, dealer }) {
   const LT = loanTerms(D);
   const car = v && v.status !== 'sold' ? v : null, c = contactLinks(dealer, home);
   // 관리자가 기본값을 등록하지 않은 항목은 비워 두고 이용자가 입력한다
-  const s = { price: car?.price ?? 4000, taxRate: D.taxRate ?? '', reg: D.reg ?? '', fee: D.fee ?? '', deliver: '', etc: '', trade: '',
+  const s = { price: car?.price ?? 4000, taxRate: D.taxRate ?? '', reg: car?.fees?.length ? 0 : D.reg ?? '', fee: car?.fees?.length ? 0 : D.fee ?? '', // 차량별 안내 비용이 있으면 기본값을 더하지 않는다 deliver: '', etc: '', trade: '',
     down: LT.down, rate: LT.rate, months: LT.months, inc: false,
     kmYear: 15000, kmpl: 12, fuel: D.fuel ?? 1700, eff: 5.5, homeP: D.homePrice ?? 250, pubP: D.publicPrice ?? 350, homeR: 60, loss: 10,
     ins: '', tax: '', maint: '', resid: '', years: 3 };

@@ -69,7 +69,7 @@ function site(D) {
   D['dealerProfiles/main'] = { name: '예시 딜러', title: '대표', specialty: '테슬라 중고차', intro: '이곳에 대표 소개가 나옵니다.\n직접 확인한 차만 소개한다는 내용을 적을 수 있습니다.', phone: '010-0000-0000', kakao: 'https://pf.kakao.com/_demo', address: '예시시 예시구 예시로 1', hours: '평일 10:00~19:00, 토요일 예약', youtube: 'https://www.youtube.com/@demo', instagram: '', otherSns: '', company: '예시매매상사', companyAddress: '예시시 예시구 예시로 1', companyPhone: '000-000-0000', employeeNo: '예시-0000', bizInfo: '사업자등록번호 000-00-00000', adInfo: '', photoPath: 'site/dealer_demo.jpg' };
   D['homepageSettings/main'] = { formsOpen: true, analytics: true, menus: { reviews: true }, trust: Object.fromEntries(['warranty', 'refund', 'delivery'].map(k => [k, { on: true, text: '예시 문구입니다. 관리자 상담 설정에서 실제 조건으로 바꿔 주세요.' }]).concat([['steps', { on: true, text: '상담\n실차 확인\n계약\n이전 등록\n인도' }]])) };
   D['homepageSettings/booking'] = { on: true, days: [1, 2, 3, 4, 5, 6], from: '10:00', to: '19:00', step: 60, lead: 1, horizon: 21, closed: [], testDrive: true };
-  D['homepageSettings/cost'] = { reg: 10, fee: 44 };
+  D['homepageSettings/cost'] = { reg: 10, fee: 44, taxRate: 7 };
   const C = (n, type, x) => { D[`contents/demo0con${p2(n)}`] = { type, published: true, order: n, createdAt: ago(20), updatedAt: ago(5), ...x }; };
   C(1, 'youtube', { title: '예시 영상: Model 3 롱레인지 둘러보기', url: 'https://youtu.be/demo0000001', body: '이 차의 장점과 아쉬운 점', vehicleId: id(0), vehicleModel: 'Model 3' });
   C(2, 'youtube', { title: '예시 영상: Model Y, 가족용으로 어떨까', url: 'https://youtu.be/demo0000002', body: '', vehicleId: id(1), vehicleModel: 'Model Y' });

@@ -115,7 +115,7 @@ const pos = s => D.$eval(s, e => e.getBoundingClientRect().top + scrollY); const
 ck('핵심 수치: 연식, 주행거리, 배터리', await D.$$eval('.stats div', e => e.map(x => x.innerText.replace(/\s+/g, ' ')).join('|')) === '2023 연식|32,400km 주행거리|95% 배터리 SOH', await D.$$eval('.stats div', e => e.map(x => x.innerText)));
 ck('첫 화면에 사진과 가격', await D.evaluate(() => document.querySelector('.price').getBoundingClientRect().bottom < document.querySelector('.bar').getBoundingClientRect().top));
 let t = await body(D); ck('사고·보험·흠집은 접지 않고 노출', /보험 이력\s*있음\s*앞 범퍼 교환/.test(t) && /작은 흠집/.test(t) && /매도비 44만원/.test(t) && /용도 이력\s*미확인/.test(t));
-ck('추천 이유와 딜러', /이 차량을 추천하는 이유/.test(t) && /넉넉한 실내/.test(t) && /테스트 딜러/.test(t) && !/비밀메모/.test(await D.content()));
+ck('고른 이유와 딜러', /대표가 고른 이유/.test(t) && /넉넉한 실내/.test(t) && /테스트 딜러/.test(t) && !/비밀메모/.test(await D.content()));
 ck('세부 정보는 접힘', await D.$$eval('.fold', e => e.length === 5 && e.every(x => !x.open))); await D.$$eval('.fold summary', e => e.forEach(x => x.click())); await wait(400); ck('펼치면 표시', /진단기 측정/.test(await body(D)) && /HW3/.test(await body(D)) && /12가3456/.test(await body(D)));
 
 console.log('\n[갤러리]');
