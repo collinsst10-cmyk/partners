@@ -13,7 +13,7 @@ export default async function render(box, ctx) {
     ${sec('등록된 계정', table(['계정 UID', '이름', '권한', '상태', ''], us.map(u => [html`${u.id}${u.id === me.uid ? html` <span class="tag">나</span>` : ''}`, u.name || '-', roleName(u.id === me.uid ? { ...u, owner: me.owner } : u), u.active === true ? html`<span class="good">사용 중</span>` : html`<span class="muted">중지</span>`, btn(u)])))}
     ${boss ? sec('개발자 추가', html`<form id="add" class="grid" autocomplete="off"><label class="f"><span>계정 UID</span><input name="uid" required pattern="[A-Za-z0-9]{10,40}" spellcheck="false"></label><label class="f"><span>이름</span><input name="name" maxlength="20"></label><div class="f--w"><button class="btn btn--main">개발자로 추가</button></div></form>
       <p class="muted">추가할 사람이 관리자 화면에 먼저 로그인하면 '관리자 권한이 없습니다' 화면에 UID가 보입니다. 그 UID를 여기에 넣습니다. 로그인 계정 자체는 Firebase 콘솔 Authentication에서 만듭니다.</p>`) : ''}
-    ${sec('역할별 권한', table(['구분', '대표', '개발자'], [['차량·고객·매출·분석 등 업무 화면', '읽기·쓰기', '읽기·쓰기'], ['대표와 상담하기(채팅), 지금 상담 가능 스위치', '읽기·쓰기', '차단'], ['AI 예산(관리자·고객 한도와 월 비용), 할부 금리 기본값', '변경', '보기만'], ['AI 공급자·모델·API 키, 데이터 연동, 시스템 설정', '변경', '변경'], ['계정 추가·중지', '가능(대표 지정은 콘솔)', '차단']]))}
+    ${sec('역할별 권한', table(['구분', '대표', '개발자'], [['차량·고객·분석 등 업무 화면', '읽기·쓰기', '읽기·쓰기'], ['판매 실적·매출·손익 합계(매출 및 손익 메뉴, HOME 실적)', '보기', '숨김'], ['대표와 상담하기(채팅), 지금 상담 가능 스위치', '읽기·쓰기', '차단'], ['AI 예산(관리자·고객 한도와 월 비용), 할부 금리 기본값', '변경', '보기만'], ['AI 공급자·모델·API 키, 데이터 연동, 시스템 설정', '변경', '변경'], ['계정 추가·중지', '가능(대표 지정은 콘솔)', '차단']]))}
     <p class="muted">이 권한은 화면이 아니라 서버의 보안 규칙에서 검사합니다. 고객은 공개 차량·콘텐츠만 읽고, 접수·상담은 정해진 항목만 작성할 수 있습니다.</p>`);
   box.querySelectorAll('[data-uid]').forEach(b => b.onclick = async () => {
     const on = b.dataset.on === '1';

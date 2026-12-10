@@ -1,6 +1,7 @@
 // 관리용 사이드바: 메뉴 정의(menu.js)만 읽어 그린다. 메뉴를 늘려도 이 파일은 고치지 않는다.
 import { $, $$, html, set } from '../../js/core/util.js';
 import { MENU } from './menu.js';
+import { isBoss } from './api.js';
 
 const FOLD_KEY = 'partners-side-fold';
 const wide = matchMedia('(min-width:861px)');
@@ -10,7 +11,7 @@ const ico = d => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"
 export const sideHtml = end => html`<aside class="side" id="side">
   <div class="side__top"><a class="side__brand" href="#/" aria-label="관리자 HOME" title="관리자 HOME"><span class="wordmark">PARTNERS</span><small>BUSINESS</small><span class="side__mono wordmark" aria-hidden="true">P</span></a>
     <button class="side__fold" type="button" id="fold" aria-label="메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg></button></div>
-  <nav aria-label="관리자 메뉴">${MENU.map((m, i) => html`${m.section && m.section !== MENU[i - 1]?.section ? html`<p class="side__sec">${m.section}</p>` : ''}${m.items.length === 1
+  <nav aria-label="관리자 메뉴">${MENU.map((m, i) => m.boss && !isBoss() ? '' : html`${m.section && m.section !== MENU[i - 1]?.section ? html`<p class="side__sec">${m.section}</p>` : ''}${m.items.length === 1
     ? html`<a class="side__g" href="#/${m.items[0][1]}" data-g="${i}" data-name="${m.label}">${ico(m.icon)}<span>${m.label}</span></a>`
     : html`<button class="side__g" type="button" data-g="${i}" data-name="${m.label}" aria-expanded="false" aria-controls="sg${i}">${ico(m.icon)}<span>${m.label}</span></button><div class="side__sub" id="sg${i}"><div>${m.items.map(s => html`<a href="#/${s[1]}">${s[0]}</a>`)}</div></div>`}`)}</nav>
   <div class="side__end"><a class="side__g side__ext" href="../?view=customer" target="_blank" rel="noopener" data-name="고객용 홈페이지 (새 탭)">${ico(EXT)}<span>고객용 홈페이지</span></a>${end}</div>

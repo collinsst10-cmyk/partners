@@ -1,10 +1,10 @@
 // 오늘(Business HOME): 매일 무엇을 해야 매출이 오르는지 보여 주는 영업 대시보드.
 // 모든 숫자는 기존 원본(차량·상담·고객·손익·이용 기록)에서 계산한다. 자료가 없으면 '미집계', 실제 0건은 0으로 구분한다.
-// 집계는 PC 관리자와 같은 함수(tasks·loadBiz·aggregate·gaps·radarData)를 쓴다. 상단 지표 먼저, 이용 기록·매입 분석은 나중에 읽는다.
+// 집계는 PC 관리자와 같은 함수(tasks·aggregate·gaps·radarData)를 쓴다. 상단 지표 먼저, 이용 기록·매입 분석은 나중에 읽는다.
 import { html, raw, set, $, toMs, man, num, toast } from '../../js/core/util.js';
 import { fullName, LEAD_TYPES, STAGES } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
-import { list, listLeads, listEvents, loadBiz, addLead, today as todayKey } from '../../admin/js/data.js';
+import { list, listLeads, listEvents, addLead, today as todayKey } from '../../admin/js/data.js';
 import { tasks } from '../../admin/js/today.js';
 import { aggregate, hotOf } from '../../admin/js/interest-calc.js';
 import { gaps } from '../../admin/js/demandcalc.js';
@@ -19,7 +19,6 @@ const visitTime = l => l.detail?.slotTime || l.detail?.visitTime || '';
 // 분석 기준 기본값(관리자가 HOME에서 바꿀 수 있다)
 const OPP = { followDays: 3, wantPeople: 2, minEvents: 30 };
 const CLICK = ['tel', 'kakao', 'consult', 'chat'];
-const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
 // 만원 단위 금액을 억 단위로 줄여 보인다
 const eok = n => { n = Math.round(n); const e = Math.floor(Math.abs(n) / 1e4), r = Math.abs(n) % 1e4, s = n < 0 ? '-' : ''; return e ? `${s}${e}억${r ? ` ${num(r)}` : ''}` : `${s}${num(r)}`; };
 const NA = html`<span class="dh-na">미집계</span>`;
@@ -33,9 +32,9 @@ async function chatsOnce() {
 export default async function (box, { me, alive }) {
   const errs = [], soft = (p, name, d = null) => p.catch(e => { console.error(e); errs.push(name); return d; });
   const vsP = api.listVehicles();
-  const [vs, L, C, A, cost, cfg, homeTasks, strat, home, chats, biz] = await Promise.all([vsP, listLeads(), soft(list('customers'), '고객 관리'), soft(list('auctionListings'), '매입 후보'),
+  const [vs, L, C, A, cost, cfg, homeTasks, strat, home, chats] = await Promise.all([vsP, listLeads(), soft(list('customers'), '고객 관리'), soft(list('auctionListings'), '매입 후보'),
     read('homepageSettings', 'cost').catch(() => null), read('appSettings', 'bizHome').catch(() => null), read('appSettings', 'homeTasks').catch(() => null), read('appSettings', 'purchaseStrategy').catch(() => null),
-    soft(api.getHome(), '홈페이지 설정'), me.owner ? chatsOnce() : [], soft(vsP.then(loadBiz), '손익 자료')]);
+    soft(api.getHome(), '홈페이지 설정'), me.owner ? chatsOnce() : []]);
   if (!alive()) return;
   const G = cfg || {}, O = { ...OPP, ...G.opp }, staleDays = O.staleDays || homeTasks?.staleDays || strat?.targetDays || 60;
   const T = await tasks({ staleDays, data: [vs, L, C || [], A || []] });
@@ -59,14 +58,18 @@ export default async function (box, { me, alive }) {
     ...contractCars.map(v => ({ ic: 'doc', t: `${fullName(v)} 계약 진행`, r: `${Math.floor((Date.now() - (toMs(v.statusAt) || toMs(v.createdAt))) / DAY)}일째`, href: `#/car/${v.id}` })),
   ];
 
-  /* ---------- 이번 달 판매 실적: 확정 매출(판매 완료·최종 판매가)과 예상(계약 진행)을 나눈다 ---------- */
-  const rows = biz?.rows || [], soldM = rows.filter(r => r.sold && r.month === mon);
-  const rev = sum(soldM, r => r.sale), noSale = soldM.filter(r => r.sale == null).length;
-  const profR = soldM.filter(r => r.profit != null), prof = sum(profR, r => r.profit), profMiss = soldM.length - profR.length;
-  const expect = sum(contractCars, v => v.price), goal = +G.goals?.[mon] || 0, done = soldM.length, rate = goal ? Math.min(100, Math.round(done / goal * 100)) : 0;
   const selling = live.filter(v => v.status === 'available');
   const bell = newChat.length + newSell.length + fresh.length;
 
+  // HOME은 매출을 올리기 위한 할 일만 둔다. 판매 대수·매출·이익 같은 성과는 HOME에 두지 않는다(성과 메뉴는 나중에)
+  const newM = live.filter(v => toMs(v.createdAt) && dayKey(v.createdAt) >= `${mon}-01`).length, pub = selling.filter(v => v.published).length;
+  const stockCard = html`<section class="dh-sales" aria-label="이번 달 매물 현황">
+        <div class="dh-sales__top"><span>${new Date().getMonth() + 1}월 매물 현황</span></div>
+        <p class="dh-rev">${selling.length}<small>대 판매 중</small></p>
+        <dl class="dh-sales__kv"><div><dt>이번 달 등록</dt><dd>${newM}<small>대</small></dd></div>
+          <div><dt>홈페이지 공개</dt><dd>${pub}<small>대</small></dd></div>
+          <div><dt>계약 진행</dt><dd>${contractCars.length}<small>대</small></dd></div></dl>
+      </section>`;
   const d = new Date(), dateText = d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
   const K = [['msg', '새 문의', bell, newChat.length ? '#/talk' : '#/talk/leads/new'], ['cal', '오늘 방문', visits.length, '#/talk/leads/visit'], ['phone', '후속 연락', follow.length, '#/talk/leads'], ['carf', '판매 중', selling.length, '#/cars/live', 1]];
   const Q = [['shoot', '사진 촬영', '#/shoot'], ['plus', '차량 등록', '#/new'], ['userplus', '고객 등록', '', 'cust'], ['send', '차량 추천', '', 'rec']];
@@ -77,18 +80,7 @@ export default async function (box, { me, alive }) {
     <section class="pad dh">
       <p class="dh-date">${dateText} <b>오늘의 영업</b></p>
       <div class="dh-main">
-      <section class="dh-sales" aria-label="이번 달 판매 실적">
-        <div class="dh-sales__top"><span>${d.getMonth() + 1}월 누적 매출</span>${noSale ? html`<em>판매가 미입력 ${noSale}대</em>` : ''}</div>
-        <p class="dh-rev">${biz ? html`${eok(rev)}<small>만원</small>` : NA}</p>
-        <dl class="dh-sales__kv"><div><dt>판매</dt><dd>${biz ? html`${done}<small>대</small>` : NA}</dd></div>
-          <div><dt>차량 거래 이익</dt><dd>${!biz || (done && !profR.length) ? NA : html`${eok(prof)}<small>만원</small>`}${profMiss && profR.length ? html`<i>${profMiss}대 미집계</i>` : ''}</dd></div>
-          <div><dt>달성률</dt><dd>${goal ? html`${rate}<small>%</small>` : html`<span class="dh-na">목표 없음</span>`}</dd></div></dl>
-        ${goal ? html`<button class="dh-goal" type="button" data-goal aria-label="월 판매 목표 ${goal}대 중 ${done}대, 목표 수정">
-            ${goal <= 12 ? html`<span class="dh-goal__cars">${Array.from({ length: goal }, (_, i) => html`<i class="${i < done ? 'on' : ''}">${ic('carf')}</i>`)}</span>` : ''}
-            <span class="dh-prog"><i style="width:${rate}%"></i></span><small>목표 ${goal}대 중 ${done}대${done < goal ? ` · ${goal - done}대 남음` : ' · 달성'}</small></button>`
-          : html`<button class="dh-goal dh-goal--set" type="button" data-goal>${ic('plus')} 월 판매 목표 설정</button>`}
-        ${contractCars.length ? html`<p class="dh-expect">예상 · 계약 진행 ${contractCars.length}대 ${eok(expect)}만원 <small>(표시가 기준, 매출 미포함)</small></p>` : ''}
-      </section>
+      ${stockCard}
       <nav class="dh-kpis" aria-label="핵심 업무">${K.map(([i, l, n, h, calm]) => html`<a class="dh-kpi ${n && !calm ? 'is-hot' : ''}" href="${h}">${ic(i)}<b>${n}</b><span>${l}</span></a>`)}</nav>
       <nav class="dh-quick" aria-label="빠른 업무">${Q.map(([i, l, h, a]) => h ? html`<a href="${h}"><span>${ic(i)}</span>${l}</a>` : html`<button type="button" data-q="${a}"><span>${ic(i)}</span>${l}</button>`)}</nav>
       </div>
@@ -99,28 +91,23 @@ export default async function (box, { me, alive }) {
         <section class="dh-sec"><h2 class="dh-h">영업 기회 <button class="dh-h__r" type="button" data-opt aria-label="분석 기준">${ic('tune')}</button></h2><div id="opp"><p class="dh-wait">분석 중…</p></div></section>
       </div><div class="dh-col">
         <section class="dh-sec"><h2 class="dh-h">고객 반응 <span class="dh-per" role="group" aria-label="기간" id="per">${[['today', '오늘'], ['7', '7일'], ['30', '30일']].map(([k, l]) => html`<button type="button" data-per="${k}" aria-pressed="${k === '7'}">${l}</button>`)}</span></h2><div id="react"><p class="dh-wait">불러오는 중…</p></div></section>
-        <section class="dh-sec"><h2 class="dh-h">판매 차량 현황 <span class="dh-per" role="group" aria-label="판매 완료 기간" id="sper">${[['month', '이번 달'], ['7', '7일'], ['30', '30일']].map(([k, l]) => html`<button type="button" data-sper="${k}" aria-pressed="${k === 'month'}">${l}</button>`)}</span></h2><div id="stock"></div></section>
+        <section class="dh-sec"><h2 class="dh-h">판매 차량 현황</h2><div id="stock"></div></section>
         <section class="dh-sec"><h2 class="dh-h">운영 점검 <button class="dh-h__r dh-rate" type="button" id="rate">금리 ${guessRate(cost || {})}%</button></h2><div id="ops"></div></section>
       </div></div>
     </section>`);
   state.unread = newChat.length;
 
   /* ---------- 판매 차량 현황 ---------- */
-  const soldDay = r => r.f?.saleDate || (toMs(r.v.statusAt) ? dayKey(r.v.statusAt) : '');
-  const stock = per => {
+  const stock = () => {
     const n = s => live.filter(v => v.status === s).length, [av, ct, pr] = ['available', 'contract', 'preparing'].map(n), all = av + ct + pr || 1;
-    const cut = per === 'month' ? `${mon}-01` : dayKey(Date.now() - (+per - 1) * DAY);
-    const sold = biz ? rows.filter(r => r.sold && soldDay(r) >= cut).length : live.filter(v => v.status === 'sold' && dayKey(v.statusAt) >= cut).length;
-    const open = rows.filter(r => !r.sold), withBuy = open.filter(r => r.buy != null), inv = sum(withBuy, r => r.buy + r.cost);
     set($('#stock', box), html`<div class="dh-ratio" aria-hidden="true"><i class="a" style="flex:${av / all}"></i><i class="c" style="flex:${ct / all}"></i><i class="p" style="flex:${pr / all}"></i></div>
-      <div class="dh-stats">
+      <div class="dh-stats dh-stats--2">
         <a href="#/cars/live"><i class="a"></i><span>판매 가능</span><b>${av}</b></a><a href="#/cars/contract"><i class="c"></i><span>계약 진행</span><b>${ct}</b></a>
-        <a href="#/cars/preparing"><i class="p"></i><span>준비 중</span><b>${pr}</b></a><a href="#/cars/sold"><span>판매 완료</span><b>${sold}</b></a>
+        <a href="#/cars/preparing"><i class="p"></i><span>준비 중</span><b>${pr}</b></a>
         <a href="#/cars/old/${staleDays}" class="${T.old.length ? 'is-warn' : ''}"><span>장기 재고 <small>${staleDays}일+</small></span><b>${T.old.length}</b></a>
-        <a href="../admin/#/vehicles/purchase"><span>총 재고 투입금</span><b>${!biz || (open.length && !withBuy.length) ? NA : html`${eok(inv)}<small>만원</small>`}</b>${biz && withBuy.length < open.length && withBuy.length ? html`<small class="dh-na">매입가 미입력 ${open.length - withBuy.length}대 제외</small>` : ''}</a>
       </div>`);
   };
-  stock('month');
+  stock();
 
   /* ---------- 운영 점검: 확인이 필요한 것만 ---------- */
   const info = live.filter(v => v.status !== 'sold').map(v => ({ v, w: [!(v.price > 0) && '가격', v.condition?.accident?.v === 'unknown' && '사고 이력', v.status === 'available' && !v.published && '비공개'].filter(Boolean) })).filter(x => x.w.length);
@@ -148,11 +135,9 @@ export default async function (box, { me, alive }) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'me') return account(me);
     if (b.id === 'rate') return rateSheet(cost || {}, reload);
-    if ('goal' in b.dataset) return goalSheet(goal, mon, async n => { await saveCfg({ goals: { ...G.goals, [mon]: n } }); reload(); });
     if ('opt' in b.dataset) return optSheet(O, staleDays, async o => { await saveCfg({ opp: o }); reload(); });
     if (b.dataset.q === 'cust') return customerSheet();
     if (b.dataset.q === 'rec') return recSheet(selling.filter(v => v.published));
-    if (b.dataset.sper) { $$p(box, '[data-sper]').forEach(x => x.setAttribute('aria-pressed', x === b)); return stock(b.dataset.sper); }
     if (b.dataset.per) { $$p(box, '[data-per]').forEach(x => x.setAttribute('aria-pressed', x === b)); return react(b.dataset.per); }
   });
 
@@ -224,16 +209,6 @@ function account(me) {
   $('#out', s).onclick = () => { s.close(); logout(); };
 }
 // 월 판매 목표: 관리자가 직접 정한다. 비우면 목표 없음(임의 목표를 쓰지 않는다)
-function goalSheet(cur, mon, done) {
-  const s = sheet(html`<h2>${+mon.slice(5)}월 판매 목표</h2><p class="muted">판매 완료 대수 기준. 비우면 목표 없이 실적만 보입니다.</p>
-    <label class="f"><span>목표 대수</span><input id="gv" type="number" inputmode="numeric" min="1" max="99" value="${cur || ''}"></label>
-    <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" data-save>저장</button></div>`);
-  $('[data-save]', s).onclick = e => busy(e.target, '저장 중…', async () => {
-    const x = $('#gv', s).value.trim(), n = x === '' ? 0 : Math.round(+x);
-    if (!(n >= 0 && n <= 99)) return toast('0~99대 사이로 입력해 주세요', 'bad');
-    try { await done(n || null); toast('저장했습니다'); s.close(); } catch (err) { toast(api.errText(err), 'bad'); }
-  });
-}
 // 영업 기회 분석 기준
 function optSheet(O, staleDays, done) {
   const F = [['followDays', '후속 상담: 연락 없이 지난 일수', O.followDays, '일'], ['staleDays', '장기 재고: 판매 가능 상태로 지난 일수', staleDays, '일'], ['wantPeople', '미충족 희망: 같은 조건 최소 인원(익명 집계)', O.wantPeople, '명'], ['minEvents', '관심도 분석 최소 이용 기록(30일)', O.minEvents, '건']];

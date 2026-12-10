@@ -2,6 +2,7 @@
 import { html, set, man } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import { loadBiz, save, remove, months, today, median, count, pct } from './data.js';
+import { isBoss } from './api.js';
 import { head, empty, table, formBox, act, won, signed, sec, kpis, columns, hbars } from './kit.js';
 
 export const COST_CATS = ['상품화(외관)', '상품화(내부·세차)', '정비·소모품', '타이어·휠', '성능점검·진단', '이전·등록', '탁송', '주차·보관', '광고', '판매 수수료', '기타'];
@@ -14,6 +15,7 @@ export async function costBox(init, biz, reload) {
 const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
 
 export default async function (box, { p, label, alive }) {
+  if (!isBoss()) return set(box, html`${head(label)}${empty('대표 계정만 볼 수 있습니다', '매출과 손익은 대표 계정에만 보입니다.')}`);
   let biz = await loadBiz(), year = String(new Date().getFullYear());
   const reload = async () => { biz = await loadBiz(); if (alive()) draw(); };
   const car = r => html`<a href="#/vehicles/${r.v.id}"><b>${fullName(r.v)}</b><small>${r.v.stockNo}</small></a>`;

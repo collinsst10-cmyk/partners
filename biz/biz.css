@@ -389,7 +389,7 @@ button.row{width:100%;border:0;background:none;color:inherit;font:inherit;text-a
 /* 판매 차량 현황 */
 .dh-ratio{display:flex;gap:2px;height:8px;margin-bottom:8px;border-radius:4px;overflow:hidden;background:var(--line)}
 .dh-ratio i,.dh-stats i{display:block}.dh-ratio .a,.dh-stats .a{background:#0F1B3D}.dh-ratio .c,.dh-stats .c{background:#6E86C4}.dh-ratio .p,.dh-stats .p{background:#C9D1E3}
-.dh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dh-stats--2{grid-template-columns:repeat(2,1fr)}
 .dh-stats a{display:flex;flex-direction:column;min-width:0;padding:10px;border-radius:16px;background:#fff;border:1px solid var(--glass-line);position:relative}
 .dh-stats a>i{position:absolute;top:13px;right:10px;width:8px;height:8px;border-radius:50%}
 .dh-stats span{font-size:12px;color:var(--muted);white-space:nowrap}.dh-stats span small{font-size:11px}
