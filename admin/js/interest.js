@@ -4,6 +4,7 @@ import { STATUS, fullName } from '../../js/core/model.js';
 import * as api from './api.js';
 import { listLeads, save, pct } from './data.js';
 import { fs } from '../../js/core/firebase.js';
+import { allEvents } from './evcache.js';
 import { head, empty, table, sec, kpis } from './kit.js';
 
 import { aggregate, hotOf, RULE, DAY } from './interest-calc.js';
@@ -58,7 +59,7 @@ export default async function (box, { label }) {
   draw();
 }
 
-const listOf = async types => { const f = await fs(); return (await f.getDocs(f.query(f.collection(f.db, 'events'), f.where('t', 'in', types)))).docs.map(d => ({ ...d.data(), id: d.id })); };
+const listOf = async types => (await allEvents()).filter(e => types.includes(e.t));
 
 // 공개 배지 문서에는 차량 번호 목록만 적는다(숫자 없음). 수집이 꺼져 있으면 비운다
 // top: 판매 중인 차 중 최근 7일 조회가 많은 순(3회 이상, 최대 3대) → 고객 매물조회 첫 화면 '가장 인기 많은 매물'

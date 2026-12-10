@@ -62,11 +62,18 @@ export const getHome = memo('home', async () => {
   h.heroM = h.heroImgM ? fileUrl(h.heroImgM) : ''; h.heroPc = h.heroImgPc ? fileUrl(h.heroImgPc) : '';
   return h;
 }, true);
-export async function getBanners() {
+export const getBanners = memo('banners', async () => {
   const f = await fs();
   const s = await f.getDocs(f.query(f.collection(f.db, 'homepageSettings', 'main', 'banners'), f.where('visible', '==', true)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order).map(b => ({ m: fileUrl(`site/banner_${b.id}_m.jpg`), l: fileUrl(`site/banner_${b.id}_l.jpg`) }));
+}, true);
+// 이름·대표 사진만 필요한 화면(상담·내 차 판매·채팅): 사진 목록은 읽지 않는다. 방금 받은 판매 목록 저장본에 있으면 서버에 묻지 않는다
+export async function getCarInfo(id) {
+  try { const c = JSON.parse(sessionStorage.getItem('partners-c:listed') || 'null'), hit = c && Date.now() - c.at < MEMO_MS && !adminHint() && c.v.find(v => v.id === id); if (hit) return hit; } catch {}
+  const f = await fs(), d = await f.getDoc(f.doc(f.db, 'vehicles', id)).catch(e => { if (e.code === 'permission-denied') return null; throw e; }), v = d && val(d);
+  return v && v.published === true ? { ...withDefaults(v), id } : null;
 }
+export const coverOf = v => v?.cover?.mid ? fileUrl(mediaPath(v.id, v.cover.mid, 's')) : '';
 export const getContents = memo('contents', async (type, max = 100) => {
   if (!configured) return [];
   const f = await fs();
