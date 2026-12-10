@@ -146,6 +146,18 @@ await t('불일치 묶음·미확인 목록, 주민번호·전화번호 섞인 �
   const m = await make({ handler: () => docJson([{ field: 'km', value: '45,210', doc: 0, evidence: '주행거리 45,210km' }, { field: 'km', value: '45210', doc: 1, evidence: '45210' }, { field: 'year', value: '2022', doc: 0, evidence: '2022' }, { field: 'year', value: '2021', doc: 1, evidence: '2021' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '900101-1234567' }, { field: 'trim', value: 'LR', doc: 5, evidence: 'LR' }, { field: 'owner', value: '홍길동', doc: 0, evidence: '' }]) });
   const r = (await m.run('run', docs())).text; assert.equal(r.items.length, 4); assert.deepEqual(r.conflicts, ['year']); assert.ok(r.missing.includes('plate') && r.missing.includes('trim') && !r.missing.includes('km'));
 });
+await t('차량 화면 사진(soft·charge·car): 종류에 맞는 항목만 묻고 받음, 미확인도 그 항목 안에서', async () => {
+  const { TASKS } = await import('../functions/lib/ai/tasks.js'); const f = TASKS.docs.build({ kinds: ['charge'] }).data.fields; assert.deepEqual(Object.keys(f), ['rangeNow', 'battPct']);
+  const r = TASKS.docs.check({ items: [{ field: 'vin', value: 'LRWYGCEK5PC000001', doc: 0, evidence: '' }, { field: 'km', value: '42,310', doc: 0, evidence: '' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '' }] }, { kinds: ['soft'] });
+  assert.deepEqual(r.items.map(x => x.field), ['vin', 'km']); assert.ok(r.missing.includes('hw') && !r.missing.includes('plate'));
+});
+await t('차대번호·완충 주행거리 계산과 등급 맞추기', async () => {
+  const m = await import('../admin/js/docmap.js');
+  assert.deepEqual(m.vinInfo('LRWYGCEK5PC000001'), { model: 'Model Y', year: 2023 }); assert.equal(m.vinInfo('KMHXX00XXXX000000'), null);
+  assert.equal(m.fullRange(410, 90), 456); assert.equal(m.fullRange(200, 50), null);
+  assert.equal(m.matchTrim('Model Y 롱 레인지 듀얼 모터', ['RWD', 'Long Range RWD', 'Long Range AWD']), 'Long Range AWD'); assert.equal(m.matchTrim('Plaid+', ['RWD']), null);
+  assert.deepEqual(m.toField('hw', '완전 자율 주행 컴퓨터'), ['tesla.hw', 'HW3']); assert.deepEqual(m.toField('ap', '향상된 오토파일럿'), ['tesla.ap', 'eap']); assert.equal(m.toField('vin', 'ABC'), null);
+});
 await t('차량 상세 소개 지시문은 판매용 구성(배터리 먼저·아쉬운 점 솔직·추천 단어 금지), 다른 문구에는 없음', async () => { const { TASKS } = await import('../functions/lib/ai/tasks.js'); const a = TASKS.copy.build({ kind: 'detail', name: 'x', facts: [] }).instructions, b = TASKS.copy.build({ kind: 'sns', name: 'x', facts: [] }).instructions; assert.ok(a.includes('배터리 건강도') && a.includes('추천이라는 단어는 쓰지 않는다')); assert.ok(!b.includes('실차 확인이나 상담')); });
 await t('Claude 사용 시 차량 상세 소개만 Opus로, 다른 문구는 설정 모델', async () => { const S = { ...SET, provider: 'claude', model: 'claude-sonnet-5-5', priceIn: null, priceOut: null }; const m = await make({ settings: S, handler: () => res(200, { content: [{ type: 'text', text: '소개' }], usage: { input_tokens: 10, output_tokens: 10 }, stop_reason: 'end_turn' }) }); await m.run('run', copy()); await m.run('run', copy({ kind: 'sns' })); assert.equal(m.calls[0].b.model, 'claude-opus-5-5'); assert.equal(m.calls[1].b.model, 'claude-sonnet-5-5'); });
 console.log('[관리자 사진 자동 분류]');
