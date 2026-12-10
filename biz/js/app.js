@@ -9,6 +9,7 @@ const app = $('#app');
 const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js'), ops: () => import('./ops.js') };
 // 고객 사이트와 같은 하단 메뉴 모양. 업무 앱에는 가운데 빨간 버튼 없이 다섯 칸이 같은 크기(사용자 요청)
 // 하단 메뉴 넷(사용자 요청 2026-12-09): HOME·매물관리(안에서 매물 등록·매물조회를 고른다)·상담문의·시장분석
+// 매물관리 탭은 매물 등록 화면부터 연다(사용자 요청 2026-12-10)
 // 다섯째 운영관리(사용자 요청 2026-12-09): 홈페이지 기반 설정·데이터·AI 사용량
 const TABS = [['today', 'HOME'], ['cars', '매물관리'], ['talk', '상담문의'], ['stats', '시장분석'], ['ops', '운영관리']];
 const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars' };
@@ -22,7 +23,7 @@ setTimeout(splashDone, 10000);
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
 }
 function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.textContent = state.unread > 9 ? '9+' : state.unread || ''; } }
 
