@@ -152,6 +152,7 @@ async function detail(box, { alive }, id) {
 
 /* ---------- 매물 등록·정보 편집 ---------- */
 // 공개에 필요한 정보를 휴대폰에서 모두 채운다. 영역(기본·배터리·테슬라·이력·법정 게재·소개)별로 한 화면씩.
+// 이력 화면에는 '미확인' 버튼을 두지 않는다(확인한 값만 누른다. 안 누르면 저장값은 unknown 그대로)
 // 고르는 항목은 버튼, 숫자는 숫자 자판. 새 차량은 판매 준비 중·비공개로 만들고 바로 사진을 찍는다
 const YEARS = (() => { const y = new Date().getFullYear(); return Array.from({ length: y - 2016 }, (_, i) => y - i); })();
 const pick = (name, list, cur, cls = '') => html`<div class="segs ${cls}">${list.map(([val, label, sw]) => html`<label><input type="radio" name="${name}" value="${val}" ${String(cur ?? '') === String(val) ? 'checked' : ''}><span>${sw ? html`<i class="sw8" style="background:${sw}"></i>` : ''}${label}</span></label>`)}</div>`;
@@ -200,11 +201,10 @@ async function editor(box, { alive }, id) {
           <label class="f"><span>SOH 측정일</span><input name="sohDate" type="date" value="${e.sohDate || ''}"></label></div>
       </section>
       <section class="page" data-p="hist">
-        <p class="pg__h">테슬라</p>
-        ${row('ap', 'AP', ent(AP).map(([k, n]) => [k, { unknown: '미확인', basic: '기본', eap: 'EAP', fsd: 'FSD' }[k] || n]), t.ap)}
-        ${row('hw', '하드웨어', ent(HW), t.hw)}
+        <fieldset class="f"><legend>AP</legend>${pick('ap', [['basic', '기본'], ['eap', 'EAP'], ['fsd', 'FSD']], t.ap, 'segs--3 segs--lg')}</fieldset>
+        <fieldset class="f"><legend>하드웨어</legend>${pick('hw', ent(HW).filter(([k]) => k !== 'unknown' && (k !== 'other' || t.hw === 'other')), t.hw, `segs--${t.hw === 'other' ? 4 : 3} segs--lg`)}</fieldset>
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
-        ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
+        ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).filter(([v]) => v !== 'unknown').map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
           <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
       </section>

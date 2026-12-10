@@ -476,3 +476,5 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes aisweep{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.btn--ai::after{animation:none}}
 .btn--ai{padding:0 12px;white-space:nowrap;letter-spacing:-.02em;font-size:clamp(13.5px,4vw,15px)}
+.segs--lg span{padding-top:12px;padding-bottom:12px;font-size:16px;font-weight:700}
+.page[data-p="hist"] .hrow:first-of-type{margin-top:8px}.page[data-p="hist"] .hrow:first-of-type .segs--sm span{padding:12px 1px;font-size:15px}
