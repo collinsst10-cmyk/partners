@@ -475,3 +475,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .btn--ai::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(139,92,246,.18) 50%,transparent 60%);transform:translateX(-100%);animation:aisweep 3.2s ease-in-out infinite;pointer-events:none}
 @keyframes aisweep{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.btn--ai::after{animation:none}}
+.btn--ai{padding:0 12px;white-space:nowrap;letter-spacing:-.02em;font-size:clamp(13.5px,4vw,15px)}

@@ -7,9 +7,9 @@ import { sheet, ic } from './ui.js';
 import { toField, vinInfo, fullRange, matchTrim } from '../../admin/js/docmap.js';
 
 export const KINDS = {
-  soft: { btn: '소프트웨어 화면으로 채우기', title: '소프트웨어 화면', guide: '터치스크린에서 차량 아이콘 → 소프트웨어. 차량 이름·주행거리·차대번호가 보이게, "추가 차량 정보"를 눌러 함께 찍으면 더 많이 채워집니다.' },
-  charge: { btn: '충전 화면으로 채우기', title: '충전 화면', guide: '터치스크린 충전 화면이나 테슬라 앱 첫 화면. 배터리 %와 주행가능거리(km)가 보이게. 80% 이상 충전된 상태에서 정확합니다.' },
-  car: { btn: '번호판 사진으로 채우기', title: '번호판 사진', guide: '번호판이 또렷하게 보이는 차량 앞이나 뒤 사진.' },
+  soft: { title: '소프트웨어 화면', guide: '터치스크린에서 차량 아이콘 → 소프트웨어. 차량 이름·주행거리·차대번호가 보이게, "추가 차량 정보"를 눌러 함께 찍으면 더 많이 채워집니다.' },
+  charge: { title: '충전 화면', guide: '터치스크린 충전 화면이나 테슬라 앱 첫 화면. 배터리 %와 주행가능거리(km)가 보이게. 80% 이상 충전된 상태에서 정확합니다.' },
+  car: { title: '번호판 사진', guide: '번호판이 또렷하게 보이는 차량 앞이나 뒤 사진.' },
 };
 const LABEL = { model: '모델', trim: '세부 등급', year: '연식', km: '주행거리', 'P.plate': '차량번호', extColor: '외장 색상', 'tesla.hw': '하드웨어', 'tesla.ap': 'AP', 'ev.range': '완충 주행거리' };
 const MAX = 1600, LIMIT = 1_900_000;

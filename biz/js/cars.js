@@ -159,7 +159,7 @@ const ent = o => Object.entries(o);
 const PAGES = [['car', '차량'], ['bat', '가격·배터리'], ['hist', '이력'], ['legal', '법정 게재'], ['intro', '소개']];
 const PAGE_OF = { model: 'car', trim: 'car', year: 'car', km: 'bat', price: 'bat', plate: 'legal', 'legal.showPlate': 'legal', 'legal.lien': 'legal', 'legal.presentationNo': 'legal', 'legal.inspectionNo': 'legal', 'legal.saleType': 'legal' };
 const req = html`<i class="req">필수</i>`;
-const SNAP = { soft: '소프트웨어 화면으로 채우기', charge: '충전 화면으로 채우기', car: '번호판 사진으로 채우기' }, LAST = 'biz.regLast';
+const SNAP = { soft: '차량 소프트웨어 화면으로 자동생성', charge: '차량 충전화면으로 자동생성', car: '차량 번호판 사진으로 자동생성' }, LAST = 'biz.regLast';
 const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${pick(name, list, cur, `segs--${list.length} segs--sm`)}</div>`;
 async function editor(box, { alive }, id) {
   let F = newVehicle(), P = newPrivate(), r = null, aiOk = false, dealer = null, cur = 0;
