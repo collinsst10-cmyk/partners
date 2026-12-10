@@ -251,6 +251,35 @@ await t('판매 사례: 동의 없이 공개 차단', no(setDoc(doc(D, 'contents
 await t('판매 사례: 동의 후 공개', ok(setDoc(doc(D, 'contents/c1'), { type: 'case', published: true, permit: true })));
 await t('FAQ: 초안 저장', ok(setDoc(doc(D, 'contents/f1'), { type: 'faq', published: false })));
 await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
+/* ---------- 대표·개발자 권한 (owner 없는 관리자 = 개발자) ---------- */
+{
+  const B = env.authenticatedContext('boss').firestore();
+  const AI0 = { enabled: true, model: 'm', admin: { day: 30, monthWon: 10000, userDay: 30 }, customer: { enabled: false, model: '', day: 100, monthWon: 10000, sessionDay: 3, appCheck: false } };
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'appSettings/ai'), AI0); await setDoc(doc(c.firestore(), 'users/dev2'), { role: 'admin', active: true }); });
+  await t('개발자: AI 모델·고객 모델 변경', ok(setDoc(doc(D, 'appSettings/ai'), { ...AI0, model: 'm2', customer: { ...AI0.customer, model: 'h', appCheck: true } })));
+  await t('개발자: 관리자 AI 예산 변경 차단', no(setDoc(doc(D, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 99999 } })));
+  for (const k of ['enabled', 'day', 'monthWon', 'sessionDay']) await t(`개발자: 고객 AI ${k} 변경 차단`, no(setDoc(doc(D, 'appSettings/ai'), { ...AI0, customer: { ...AI0.customer, [k]: k === 'enabled' ? true : 1 } })));
+  await t('개발자: AI 설정 삭제 차단', no(deleteDoc(doc(D, 'appSettings/ai'))));
+  await t('개발자: 다른 앱 설정 저장', ok(setDoc(doc(D, 'appSettings/homeTasks'), { staleDays: 3 })));
+  await t('대표: AI 예산 변경', ok(setDoc(doc(B, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 20000 } })));
+  await t('개발자: 상담 가능 스위치 차단', no(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
+  await t('개발자: 금리 기본값 차단', no(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));
+  await t('개발자: 예약 설정 저장', ok(setDoc(doc(D, 'homepageSettings/booking'), { on: true })));
+  await t('대표: 상담 가능 스위치', ok(setDoc(doc(B, 'homepageSettings/live'), { on: true })));
+  await t('대표: 금리 기본값', ok(setDoc(doc(B, 'homepageSettings/cost'), { rate: 5 })));
+  await t('개발자: 계정 중지 차단', no(updateDoc(doc(D, 'users/dev2'), { active: false })));
+  await t('개발자: 자기 대표 지정 차단', no(updateDoc(doc(D, 'users/adm'), { owner: true })));
+  await t('개발자: 계정 추가 차단', no(setDoc(doc(D, 'users/new1'), { role: 'admin', active: true })));
+  await t('대표: 개발자 추가', ok(setDoc(doc(B, 'users/new1'), { role: 'admin', active: true, name: '개발자' })));
+  await t('대표: 대표 권한 부여 차단', no(setDoc(doc(B, 'users/new2'), { role: 'admin', active: true, owner: true })));
+  await t('대표: 개발자 중지', ok(updateDoc(doc(B, 'users/dev2'), { active: false })));
+  await t('중지된 개발자: 관리자 자료 차단', no(getDocs(collection(env.authenticatedContext('dev2').firestore(), 'customers'))));
+  await t('대표: 개발자 다시 사용', ok(updateDoc(doc(B, 'users/dev2'), { active: true })));
+  await t('대표: 개발자를 대표로 승격 차단', no(updateDoc(doc(B, 'users/dev2'), { owner: true })));
+  await t('대표: 역할 변경 차단', no(updateDoc(doc(B, 'users/dev2'), { role: 'customer' })));
+  await t('대표: 자기 계정 변경 차단', no(updateDoc(doc(B, 'users/boss'), { active: false })));
+  await t('대표: 계정 삭제 차단', no(deleteDoc(doc(B, 'users/dev2'))));
+}
 
 /* ---------- MEMBERS: 초대·기록·서류·요청·상품 ---------- */
 {

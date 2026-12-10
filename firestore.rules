@@ -9,9 +9,21 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && userDoc().role == 'admin' && userDoc().active == true;
     }
-    // 대표: 관리자 중 users 문서에 owner == true 가 있는 계정(Firebase 콘솔에서만 지정)
+    // 대표: 관리자 중 users 문서에 owner == true 가 있는 계정(Firebase 콘솔에서만 지정). owner가 없는 관리자 = 개발자
     function isOwner() {
       return isAdmin() && userDoc().get('owner', false) == true;
+    }
+    // AI 예산(사업 결정)은 대표만 바꾼다. 개발자는 공급자·모델·단가 등 기술 설정만
+    function aiBudgetSame() {
+      return resource != null && budgetSame(request.resource.data, resource.data);
+    }
+    function budgetSame(n, o) {
+      return n.get('admin', null) == o.get('admin', null)
+        && n.get('dailyLimit', null) == o.get('dailyLimit', null) && n.get('monthlyWon', null) == o.get('monthlyWon', null)
+        && n.get(['customer', 'enabled'], null) == o.get(['customer', 'enabled'], null)
+        && n.get(['customer', 'day'], null) == o.get(['customer', 'day'], null)
+        && n.get(['customer', 'monthWon'], null) == o.get(['customer', 'monthWon'], null)
+        && n.get(['customer', 'sessionDay'], null) == o.get(['customer', 'sessionDay'], null);
     }
     function filled(v) { return v is string && v.size() > 0; }
 
@@ -55,7 +67,12 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
-      allow write: if false; // 관리자 지정은 Firebase 콘솔에서만
+      // 대표만: 개발자 추가(먼저 로그인해 본 UID), 중지·재사용. 대표 지정(owner)과 대표 계정 변경은 Firebase 콘솔에서만
+      allow create: if isOwner() && uid != request.auth.uid && request.resource.data.keys().hasOnly(['role', 'active', 'name'])
+        && request.resource.data.role == 'admin' && request.resource.data.active is bool;
+      allow update: if isOwner() && uid != request.auth.uid && resource.data.get('owner', false) != true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'name']) && request.resource.data.active is bool;
+      allow delete: if false;
     }
 
     match /vehicles/{vid} {
@@ -124,7 +141,9 @@ service cloud.firestore {
     }
     match /homepageSettings/{id} {
       allow get: if true;
-      allow list, write: if isAdmin();
+      allow list: if isAdmin();
+      // live(지금 상담 가능), cost(할부 금리 등)는 대표만
+      allow write: if isOwner() || (isAdmin() && !(id in ['live', 'cost']));
       match /banners/{bid} {
         allow read: if resource.data.visible == true || isAdmin();
         allow write: if isAdmin();
@@ -137,7 +156,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /appSettings/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()));
     }
 
     /* ---------- 홈페이지 콘텐츠: 공개한 것만 누구나 ---------- */

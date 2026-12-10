@@ -271,7 +271,7 @@ function rateSheet(D, done) {
     <label class="f"><span>연 금리(%)</span><input id="rv" inputmode="decimal" value="${guessRate(D)}"></label>
     <div class="sheet__btns"><button class="btn" type="button" data-same>그대로 맞음</button><button class="btn btn--main" type="button" data-save>저장</button></div>`);
   const { updatedAt, ...keep } = D, day = todayKey();
-  const save = async rate => { if (!(rate >= 0 && rate <= 30)) return toast('0~30% 사이로 입력해 주세요', 'bad'); try { await write(['homepageSettings', 'cost'], bumpRate(keep, rate, day)); toast('저장했습니다'); s.close(); done(); } catch (e) { toast(api.errText(e), 'bad'); } };
+  const save = async rate => { if (!api.currentUser()?.owner) return toast('대표 계정만 바꿀 수 있습니다', 'bad'); if (!(rate >= 0 && rate <= 30)) return toast('0~30% 사이로 입력해 주세요', 'bad'); try { await write(['homepageSettings', 'cost'], bumpRate(keep, rate, day)); toast('저장했습니다'); s.close(); done(); } catch (e) { toast(api.errText(e), 'bad'); } };
   $('[data-same]', s).onclick = () => save(guessRate(D));
   $('[data-save]', s).onclick = () => { const x = $('#rv', s).value.trim(); save(x === '' ? NaN : +x); };
 }

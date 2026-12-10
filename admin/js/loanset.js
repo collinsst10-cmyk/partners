@@ -4,6 +4,7 @@ import { loanTerms, monthlyGuess, rateAge, LOAN_MONTHS, LOAN_GUESS } from '../..
 import { read, write } from './suite.js';
 import { head, sec, act } from './kit.js';
 import { today } from './data.js';
+import { currentUser } from './api.js';
 
 const SAMPLE = 5000; // 미리보기용 차량 가격(만원)
 export default async function (box, { label }) {
@@ -27,6 +28,7 @@ export default async function (box, { label }) {
   const preview = () => { const T = loanTerms(collect()); $('#pv', box).textContent = `예: ${num(SAMPLE)}만원 차량 → 선수금 ${T.down}%, ${T.months}개월, 연 ${T.rate}% 가정 시 월 약 ${num(monthlyGuess(SAMPLE, T))}만원`; };
   $$('[data-k]', box).forEach(i => i.addEventListener('input', preview)); preview();
   $('#save', box).onclick = async () => {
+    if (!currentUser()?.owner) return toast('대표 계정만 바꿀 수 있습니다', 'bad'); // 할부 기본값은 대표만(규칙도 막는다)
     const o = collect(); if (bad(o)) return toast('금리 0~30%, 선수금 0~100%, 취득세율 0~20% 사이로 입력해 주세요.', 'bad');
     await act(() => write(['homepageSettings', 'cost'], o), '저장했습니다');
   };

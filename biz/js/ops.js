@@ -102,7 +102,7 @@ function limitSheet(s) {
     <form id="lf"><div class="grid2">${f('aMonth', '관리자 월 비용', s.admin.monthWon, '원')}${f('aDay', '관리자 하루', s.admin.day, '회')}${f('cMonth', '고객 월 비용', s.customer.monthWon, '원')}${f('cDay', '고객 하루', s.customer.day, '회')}</div>
     <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">저장</button></div></form>`);
   $('#lf', d).onsubmit = async e => {
-    e.preventDefault(); const F = e.target, v = k => +String(F[k].value).replace(/,/g, '').trim();
+    e.preventDefault(); if (!api.currentUser()?.owner) return toast('대표 계정만 바꿀 수 있습니다', 'bad'); const F = e.target, v = k => +String(F[k].value).replace(/,/g, '').trim();
     const x = { aMonth: v('aMonth'), aDay: v('aDay'), cMonth: v('cMonth'), cDay: v('cDay') };
     if (Object.keys(x).some(k => F[k].value.trim() === '' || !Number.isFinite(x[k]) || x[k] < 0)) return toast('숫자를 확인해 주세요', 'bad');
     // 저장 직전에 다시 읽어 PC에서 바꾼 다른 설정을 덮지 않는다
@@ -175,7 +175,7 @@ async function loanView(box, alive) {
   const pv = () => { const T = loanTerms(collect()); $('#pv', box).textContent = `예: 5,000만원 차량 · 선수금 ${T.down}% · ${T.months}개월 · 연 ${T.rate}% → 월 약 ${num(monthlyGuess(5000, T))}만원`; };
   F.addEventListener('input', pv); pv();
   F.onsubmit = e => {
-    e.preventDefault(); const o = collect();
+    e.preventDefault(); if (!api.currentUser()?.owner) return toast('대표 계정만 바꿀 수 있습니다', 'bad'); const o = collect();
     if ([o.rate, ...Object.values(o.rates)].some(x => x != null && (x < 0 || x > 30)) || (o.down != null && (o.down < 0 || o.down > 100))) return toast('금리 0~30%, 선수금 0~100% 사이로 입력해 주세요', 'bad');
     busy($('.ops-save', F), '저장 중…', async () => { try { await write(['homepageSettings', 'cost'], o); toast('저장했습니다'); location.hash = back; } catch (err) { toast(api.errText(err), 'bad'); } });
   };

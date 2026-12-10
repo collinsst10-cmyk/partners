@@ -34,7 +34,7 @@ function shell(u) {
       <p class="hd__crumb"><span id="mgroup"></span><b id="mtitle"></b></p>${demo ? html`<span class="demobar"><b>예시 미리보기</b><a href="#" data-demo-reset>처음 상태로</a><a href="?demo=0#/" data-demo-end>끝내기</a></span>` : html`${emulator ? html`<span class="warnline">테스트 서버</span>` : ''}${canDemo ? html`<a class="demolink" data-demolink href="?demo=1#/" title="등록한 자료가 없어도 이 화면이 어떻게 보이는지 예시로 확인합니다">예시로 보기</a>` : ''}`}
       <a class="hd__new" id="newleads" href="#/customers/buy" hidden></a>${modeSwitch()}
       <a class="icon" href="#/vehicles/new" aria-label="신규 차량 등록" title="신규 차량 등록"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a></header>
-    ${sideHtml(html`${!demo && canDemo ? html`<a class="side__lnk" data-demolink href="?demo=1#/">이 화면 예시로 보기</a>` : ''}<p>${u.email}</p><button class="btn btn--text" type="button" id="out">로그아웃</button>`)}
+    ${sideHtml(html`${!demo && canDemo ? html`<a class="side__lnk" data-demolink href="?demo=1#/">이 화면 예시로 보기</a>` : ''}<p>${u.email} · ${u.owner ? '대표' : '개발자'}</p><button class="btn btn--text" type="button" id="out">로그아웃</button>`)}
     <div class="scrim" id="scrim"></div><main class="page" id="page" tabindex="-1"></main>`);
   bindSide();
   if (demo) demoStore().then(m => m.bindEnd($('.hd')));
@@ -87,6 +87,6 @@ if (!configured) set(app, html`<main class="login"><p class="wordmark">PARTNERS<
 else api.watchUser(u => {
   if (!u) { guard.dirty = null; shown = ''; return loginView(); }
   if (u.error) return set(app, html`<main class="login"><h1>연결하지 못했습니다</h1><p class="muted">인터넷 연결을 확인해 주세요.</p><button class="btn btn--main" onclick="location.reload()">다시 시도</button></main>`);
-  if (u.denied) { set(app, html`<main class="login"><p class="wordmark">PARTNERS</p><h1>관리자 권한이 없습니다</h1><p class="muted">${u.email} 계정은 관리자로 등록되어 있지 않습니다.</p><p class="muted">사용자 UID: ${u.uid}</p><button class="btn btn--main" id="o">다른 계정으로 로그인</button></main>`); $('#o').onclick = () => api.logout(); return; }
+  if (u.denied) { set(app, html`<main class="login"><p class="wordmark">PARTNERS</p><h1>관리자 권한이 없습니다</h1><p class="muted">${u.email} 계정은 관리자로 등록되어 있지 않습니다.</p><p class="muted">사용자 UID: ${u.uid}</p><p class="muted">대표에게 이 UID를 알려 주면 계정 및 권한 화면에서 추가할 수 있습니다.</p><button class="btn btn--main" id="o">다른 계정으로 로그인</button></main>`); $('#o').onclick = () => api.logout(); return; }
   shell(u); route();
 }).catch(e => { console.error(e); set(app, html`<main class="login"><h1>연결하지 못했습니다</h1><p class="muted">${api.errText(e)}</p><button class="btn btn--main" onclick="location.reload()">다시 시도</button></main>`); });
