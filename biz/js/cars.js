@@ -29,12 +29,12 @@ async function regHome(box, { alive }) {
   // 공개 대기(다 채움)·수정 필요(하다 멈춤)·공개 완료로 나눠 보여 준다(사용자 요청 2026-12-10)
   const done = vs.filter(v => !left(v).length), fix = vs.filter(v => left(v).length);
   set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
-    <a class="bulk" href="#/new">${ic('plus')}<span><b>새 차량 등록</b><small>차량 정보 → 사진 순서로 휴대폰에서 끝까지</small></span></a>
+    <a class="bulk" href="#/new">${ic('plus')}<span><b>차량 등록</b></span></a>
     ${vs.length + pub.length ? [[done, 'ok', '공개 대기', '눌러서 홈페이지 공개'], [fix, 'bad', '수정 필요', '공개 전 채울 항목 있음'], [pub, 'pub', '공개 완료', '최근 7일 · 전체는 매물조회']].filter(([g]) => g.length).map(([g, c, t, d]) => html`<h2 class="h"><i class="dot dot--${c}"></i>${t} <small class="muted">${g.length}대 · ${d}</small></h2>
     <ul class="cars">${g.map(v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
       <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
       <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
-        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small>`}</span></a></li>`; })}</ul>`) : empty('등록 중인 차량이 없습니다', '새 차량 등록으로 시작하세요.')}
+        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small>`}</span></a></li>`; })}</ul>`) : empty('등록 중인 차량이 없습니다', '차량 등록으로 시작하세요.')}
   </section>`);
   fillCovers(box, [...vs, ...pub]);
 }
