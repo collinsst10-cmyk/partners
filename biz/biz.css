@@ -467,3 +467,11 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .snap label{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line,rgba(128,128,128,.2))}
 .snap input{width:22px;height:22px;flex:none}
 .snap span{display:grid;gap:2px;min-width:0}.snap small{font-size:12px;opacity:.6}.snap b{font-size:16px}.snap em{font-style:normal;font-size:12px;opacity:.6}
+/* AI 인식 버튼: 그라데이션 테두리 + 반짝임 아이콘 + AI 표시, 빛이 한 번씩 지나간다 */
+.btn--ai{position:relative;overflow:hidden;min-height:48px;margin-top:0;margin-bottom:6px;gap:8px;font-size:15px;font-weight:700;color:#0F1B3D;border:1.5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(100deg,#2F5BD3,#8B5CF6 55%,#22B8E6) border-box;box-shadow:0 6px 18px rgba(79,70,229,.16)}
+.btn--ai:active{background:linear-gradient(#F3F4FF,#F3F4FF) padding-box,linear-gradient(100deg,#2F5BD3,#8B5CF6 55%,#22B8E6) border-box}
+.ai__ic{width:22px;height:22px;flex:none}
+.ai__tag{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1;padding:4px 7px;border-radius:999px;color:#fff;background:linear-gradient(100deg,#2F5BD3,#8B5CF6)}
+.btn--ai::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(139,92,246,.18) 50%,transparent 60%);transform:translateX(-100%);animation:aisweep 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes aisweep{0%,55%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.btn--ai::after{animation:none}}

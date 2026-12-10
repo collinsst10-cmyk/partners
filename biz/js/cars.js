@@ -170,7 +170,7 @@ async function editor(box, { alive }, id) {
   const back = id ? `#/car/${id}` : from, last = PAGES.length - 1;
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);
   // 사진으로 채우기는 선택 기능: 읽을 수 있는 화면마다 버튼만 두고, 누르면 찍기·올리기를 고른다
-  const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--sm" type="button" data-snap="${k}">${ic('shoot')} ${SNAP[k]}</button>` : '';
+  const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}</button>` : '';
   // 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
   if (!id) try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {}
   let introTried = false;
