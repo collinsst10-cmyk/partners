@@ -3,6 +3,7 @@ import { fs } from '../../js/core/firebase.js';
 import { uid, toMs } from '../../js/core/util.js';
 import { withDefaults } from '../../js/core/model.js';
 import * as api from './api.js';
+import { allEvents } from './evcache.js';
 
 export async function list(col, opt = {}) {
   const f = await fs(); let q = f.collection(f.db, col);
@@ -35,7 +36,8 @@ export async function removeLead(id, photos) {
 }
 
 /* ---------- 이용 기록 ---------- */
-export const listEvents = days => list('events', { field: 'at', since: Date.now() - days * 864e5 });
+// 이용 기록은 기기 보관본에 새 기록만 더해 쓴다(evcache.js)
+export const listEvents = async days => { const since = Date.now() - days * 864e5; return (await allEvents()).filter(e => e.at >= since); };
 
 /* ---------- 손익: 차량·매입 판매·비용 원본을 한곳에서 합친다 ---------- */
 const DAY = 864e5, ms = d => d ? +new Date(d + 'T00:00:00') : 0;

@@ -30,7 +30,7 @@ export default async function (root, ctx) {
 
   // 문의 차량(?v=)이 있으면 함께 보낸다
   let vehicle = null; const vid = q.get('v') || '';
-  if (/^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getVehicle(vid); if (x) vehicle = { id: vid, name: `${fullName(x.vehicle)} (${x.vehicle.stockNo})`.slice(0, 80) }; } catch (e) { console.error(e); }
+  if (/^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getCarInfo(vid); if (x) vehicle = { id: vid, name: `${fullName(x)} (${x.stockNo})`.slice(0, 80) }; } catch (e) { console.error(e); }
   const topic0 = ['buy', 'sell', 'other'].includes(q.get('topic')) ? q.get('topic') : q.get('q') === 'sell' ? 'sell' : vehicle ? 'buy' : '';
   shell(html`<form class="chat__start" novalidate>
     <p class="lead-p">${cb ? `전화 받기 편한 시간과 연락처를 남겨 주시면 ${boss}가 직접 전화드립니다.` : `궁금한 점을 남기면 ${boss}가 이 화면으로 답장합니다. 연락처를 남기면 답장 소식을 문자로도 받을 수 있습니다.`}</p>
