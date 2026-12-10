@@ -8,14 +8,16 @@ const list = (v, n, m) => Array.isArray(v) ? v.slice(0, n).map(x => str(x, m)).f
 const car = c => ({ name: str(c?.name, 80), price: str(c?.price, 30), facts: list(c?.facts, 12, 80) });
 export const COPY = { detail: '차량 상세 소개', reason: '차량별 추천 이유', kakao: '카카오톡 상담 문구', youtube: '유튜브 영상 설명', sns: 'SNS 게시물', share: '차량 공유 메시지' };
 
+// 차량 상세 소개(고객이 읽는 글): 사고 싶게, 그러나 사실만. 고객이 가장 먼저 묻는 배터리·주행가능거리를 앞에 둔다(2026-12-09 사용자 요청)
+const SALES = '고객이 읽고 실차 확인·상담을 하고 싶어지게 쓴다. 구성: ① 첫 문장은 이 차의 가장 큰 장점을 사실 하나로 짧게(예: 배터리 건강도 97%의 2023년식 Model Y). ② 고객이 가장 먼저 묻는 배터리 건강도와 완충 시 주행가능거리가 data.facts에 있으면 바로 다음에 숫자 그대로 쓴다. ③ 주행거리·연식·옵션·색상 중 장점 2~3가지를 짧은 문장으로. ④ data.flaws가 있으면 숨기지 않고 한 문장으로 솔직하게 쓴다(신뢰). ⑤ 마지막 문장은 실차 확인이나 상담을 권한다. 가독성: 휴대폰에서 훑어 읽히게 한 문장은 40자 안팎으로 짧게, 한 문단은 1~2문장, 문단 사이는 빈 줄. 어려운 말 대신 고객이 쓰는 쉬운 말. 전체 250~350자, 문단 3~4개, 이모지·느낌표·과장 표현(최고, 완벽, 최상, 유일, 강력 추천) 금지. 추천이라는 단어는 쓰지 않는다. 숫자 사실은 고객이 얻는 이점과 함께 쓴다(예: 배터리 건강도 97%라 출고 때에 가까운 주행거리를 기대할 수 있음). data.facts와 data.price에 없는 항목은 아예 꺼내지 않는다: 미정, 미확인, 상담 시 확인, 문의 바람처럼 빈 정보를 나열하거나 알리는 문장을 쓰지 않는다. 사실이 적으면 있는 사실만으로 짧고 매력적으로 쓴다. ';
 export const TASKS = {
   // 연결 확인. 비용이 가장 적게 들도록 짧게
   ping: { budget: 'admin', maxIn: 50, maxOut: 16, cacheSec: 0, build: () => ({ instructions: '"OK"라고만 답한다.', data: { q: 'ping' } }) },
   copy: {
-    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0,
+    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0, best: d => d?.kind === 'detail',
     build(d) {
       if (!Object.hasOwn(COPY, d?.kind)) throw new AiError('bad-request', '문구 용도를 확인해 주세요.');
-      return { instructions: `${COPY[d.kind]} 문구를 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. ${GUARD}`,
+      return { instructions: `${COPY[d.kind]} 문구를 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. ${d.kind === 'detail' ? SALES : ''}${GUARD}`,
         data: { ...car(d), options: str(d.options, 400), flaws: str(d.flaws, 400), emphasis: str(d.emphasis, 120) } };
     },
   },
@@ -107,6 +109,26 @@ TASKS.docs = {
   },
 };
 
+// 관리자 사진 자동 분류. 이미 찍어 둔 차량 사진을 한 번에 올릴 때 작은 사진(최대 8장)마다 촬영 구도 하나를 고른다
+// 결과는 분류 초안이며 관리자가 화면에서 고칠 수 있다. 구도 코드는 js/core/shots.js 의 SHOTS 키와 같다
+export const PHOTO_SHOTS = { f45: '전면 45도(앞과 옆이 함께)', front: '정면', left: '좌측면', right: '우측면', r45: '후면 45도', rear: '후면', wheel: '휠·타이어 근접', dash: '운전석·대시보드', steer: '스티어링 휠', display: '센터 디스플레이(일반 화면)', battery: '배터리·주행가능거리 화면', seatf: '앞좌석', seatr: '뒷좌석', roof: '글래스 루프(실내에서 위)', trunk: '트렁크', frunk: '프렁크(앞 트렁크)', charge: '충전 포트', option: '기타 옵션·기능', scratch: '스크래치 근접', dent: '찍힘 근접', intdmg: '실내 오염·손상', misc: '판단 어려움' };
+const THUMB_MAX = 400_000;
+TASKS.photos = {
+  budget: 'admin', maxIn: 300, maxOut: 400, cacheSec: 0,
+  images(v) {
+    const a = Array.isArray(v) ? v : [];
+    if (!a.length || a.length > 8 || a.some(s => typeof s !== 'string' || s.length > THUMB_MAX)) throw new AiError('bad-request', '사진은 한 번에 1~8장, 작은 크기로 보내 주세요.');
+    return a;
+  },
+  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라 판매용 사진이다. 사진마다 data.shots 중 가장 맞는 구도 코드 하나를 고른다. 좌·우는 차량 기준(운전석이 왼쪽)이다. 애매하면 misc. 모든 사진에 대해 하나씩 답한다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), shots: PHOTO_SHOTS } }),
+  json: { name: 'photos', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'shot'], properties: { i: { type: 'integer' }, shot: { type: 'string', enum: Object.keys(PHOTO_SHOTS) } } } } } } },
+  check(o, d) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const n = Math.min(8, Math.max(1, d?.count | 0)), seen = new Set();
+    return { items: o.items.flatMap(x => Number.isInteger(x?.i) && x.i >= 0 && x.i < n && !seen.has(x.i) && Object.hasOwn(PHOTO_SHOTS, x.shot) ? (seen.add(x.i), [{ i: x.i, shot: x.shot }]) : []) };
+  },
+};
+
 // 관리자 수요 전략 분석(P2-B). 관리자가 버튼을 누를 때만 호출. 집계 숫자만 보내고 개인 단위 기록은 보내지 않는다
 const row = r => ({ label: str(r?.label, 40), req: +r?.req || 0, ppl: +r?.ppl || 0, ...(r?.stock != null ? { stock: +r.stock || 0, none: +r.none || 0, hot: +r.hot || 0 } : {}) });
 TASKS.demand = {
@@ -114,4 +136,36 @@ TASKS.demand = {
   build: d => ({ instructions: `중고 테슬라 판매점 관리자에게 최근 90일 찾기(추천) 집계로 매입·재고·마케팅 제안을 5개 이내 항목으로 쓴다. 각 항목은 근거가 된 숫자를 함께 적는다. req는 요청 건수, ppl은 실제 고객 수이며 판단은 ppl 기준으로 한다. 표본이 적으면(고객 10명 미만) 그 한계를 먼저 밝힌다. 자료에 없는 시장 시세·경쟁사 정보는 쓰지 않는다. ${GUARD}`,
     data: { total: { req: +d?.total?.req || 0, ppl: +d?.total?.ppl || 0, none: +d?.total?.none || 0, intent: +d?.total?.intent || 0 }, funnel: Object.fromEntries(['visit', 'start', 'done', 'talk', 'deal'].map(k => [k, +d?.funnel?.[k] || 0])),
       by: Object.fromEntries(['model', 'budget', 'purpose', 'timing', 'prio'].map(k => [k, (Array.isArray(d?.by?.[k]) ? d.by[k] : []).slice(0, 6).map(row)])), gaps: (Array.isArray(d?.gaps) ? d.gaps : []).slice(0, 10).map(row) } }),
+};
+
+// 사진 문구(관리자 촬영). 사진 1장에서 고객에게 알릴 핵심 장면을 짧은 문구로 쓴다. 예: 자동 주차 화면 → '자동 주차 가능'
+// 차량 사실은 서버가 DB에서 읽는다. FSD·자율주행 표현은 적용 확인일 때만, 배터리 숫자는 등록값과 같을 때만. 맞지 않으면 빈 문구(규칙 문구가 남는다)
+const SHOT_ID = /^[a-z0-9]{0,12}$/;
+const NO_CAP = /사고|무사고|보증|할인|침수|수리|교체|가격|만원|최저|특가|\d{2,3}[가-힣]\s?\d{4}/;
+const DRIVE = /FSD|완전\s*자율|자율\s*주행|자동\s*운전|오토\s*파일럿|autopilot|EAP|향상된/i;
+export const capFacts = v => { const t = v?.tesla || {}; return { name: [v?.year ? `${v.year}년식` : '', v?.model, v?.trim].filter(Boolean).join(' ').slice(0, 80), drive: t.ap === 'basic' ? '기본 오토파일럿' : ['fsd', 'eap'].includes(t.ap) && t.applied === 'yes' ? (t.ap === 'fsd' ? 'FSD 적용 확인' : '향상된 오토파일럿(EAP) 적용 확인') : '', hw: ['HW2.5', 'HW3', 'HW4'].includes(t.hw) ? t.hw : '', ...bat(v || {}) }; };
+TASKS.caption = {
+  budget: 'admin', maxIn: 800, maxOut: 300, cacheSec: 0,
+  images(v) {
+    const a = Array.isArray(v) ? v : [];
+    if (a.length !== 1 || typeof a[0] !== 'string' || a[0].length > IMG_MAX) throw new AiError('bad-request', '사진 1장(1.5MB 이하)을 보내 주세요.');
+    return a;
+  },
+  async load(d, store) {
+    const id = typeof d?.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : '', [v] = id ? await store.vehicles([id]) : [];
+    if (!v) throw new AiError('bad-request', '차량을 찾을 수 없습니다.');
+    return { shot: SHOT_ID.test(d?.shot || '') ? str(d.shot, 12) : '', label: str(d?.label, 30), car: capFacts(v) };
+  },
+  build: d => ({ instructions: `첨부 사진은 판매 중인 중고 테슬라를 찍은 것이다. 사진에서 분명히 보이는 핵심 기능이나 장면을 고객에게 알리는 문구를 쓴다. 핵심만 쓴다: 고객이 한눈에 읽고 갖고 싶어지는 짧은 표현으로, title 하나(12자 이내)를 우선하고 sub는 거의 비운다. title은 한 줄(예: 자동 주차 화면 → "자동 주차 가능", 통풍 시트 버튼 → "앞좌석 통풍 시트"), sub는 필요할 때만 22자 이내 보조 설명(없으면 빈 문자열). 화면 글자나 사진 속 사물로 확인되는 것만 쓰고, 특별한 기능이 보이지 않거나 확실하지 않으면 title을 빈 문자열로 둔다. FSD·오토파일럿·자율주행은 data.car.drive에 있을 때만 그 표현 그대로 쓰고, 배터리 숫자는 data.car의 soh·range 값 그대로만 쓴다. 가격·사고·보증·할인·차량번호·사람에 대한 내용은 쓰지 않는다. 과장 없이 담백하게 쓴다. data.label은 촬영할 때 고른 구도다. ${GUARD}`, data: d }),
+  json: { name: 'cap', schema: { type: 'object', additionalProperties: false, required: ['title', 'sub'], properties: { title: { type: 'string' }, sub: { type: 'string' } } } },
+  check(o, d) {
+    if (typeof o?.title !== 'string' || typeof o?.sub !== 'string') throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const c = d.car || {}, F = { soh: c.soh ? Number(c.soh.match(/([\d.]+)%/)[1]) : null, range: c.range ? Number(c.range.match(/(\d+)km/)[1]) : null, kmN: null };
+    const ok = t => !!t && !NO_CAP.test(t) && !PERSONAL.test(t) && (!DRIVE.test(t) || !!c.drive) && battOk(t, F);
+    const title = str(o.title, 24).replace(/\s+/g, ' ').trim(), sub = str(o.sub, 36).replace(/\s+/g, ' ').trim();
+    if (!ok(title)) return { title: '', sub: '' };
+    // sub가 title을 되풀이하면 버린다(핵심 한 줄만)
+    const same = x => x.replace(/[\s·,.]/g, ''), dup = !!sub && (same(title).includes(same(sub)) || same(sub).includes(same(title)));
+    return { title, sub: ok(sub) && !dup ? sub : '' };
+  },
 };

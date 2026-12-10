@@ -5,7 +5,7 @@
 // 연결이 끊겼을 때는 저장해 둔 화면을, 그것도 없으면 오프라인 안내를 보인다.
 // 관리용(/admin/)·업무 앱(/biz/), 다른 사이트(Firebase·글꼴 등), GET 이 아닌 요청은 건드리지 않는다.
 // 화면 파일을 크게 바꾸면 VER 를 올린다. 이전 저장분은 새 워커가 켜질 때 지운다.
-const VER = 'partners-v6';
+const VER = 'partners-v9';
 const OFFLINE = new URL('offline.html', self.registration.scope).href;
 const PRE = ['offline.html', 'assets/icons/icon-192.png', 'manifest.webmanifest'].map(p => new URL(p, self.registration.scope).href);
 const STAMP = new URL('__deploy', self.registration.scope).href; // 마지막으로 본 배포 표시(화면 응답의 Last-Modified·ETag)

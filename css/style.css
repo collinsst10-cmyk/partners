@@ -210,3 +210,30 @@ input[type=range]{width:100%;height:24px;margin:0;accent-color:var(--red);cursor
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* 회원 버튼(PARTNERS CLUB): 프리미엄 캡슐. 비회원 MEMBERS, 구매 인증 회원 MY TESLA(골드). 보이는 높이 34px, 터치 영역 44px */
+.nav__end{align-items:center}
+.nav__member{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 11px;margin:0 2px;border:1px solid #71654D;border-radius:17px;background:#24221E;color:#CBB58A;font:600 11.5px/1 var(--en);letter-spacing:.1em;white-space:nowrap;transition:background .3s,color .3s,border-color .3s}
+.nav__member::before{content:"";position:absolute;inset:-5px -2px}
+.nav__member svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav__member.is-verified{border-color:#CBB58A;background:#CBB58A;color:#1a1814}
+.nav__member:hover{border-color:#CBB58A}
+.nav__menu{white-space:nowrap}
+.nav__menu svg{display:none}
+@media(max-width:980px){
+  .nav__menu{display:grid!important;place-items:center;width:44px;height:44px;padding:0;margin-right:-6px}
+  .nav__menu svg{display:block;width:22px;height:22px;fill:none;stroke:var(--text);stroke-width:1.8;stroke-linecap:round}
+  .nav__menu svg path{transition:transform .25s,opacity .2s;transform-origin:center}
+  .nav__menu[aria-expanded=true] .mb1{transform:translateY(3.5px) rotate(45deg)}
+  .nav__menu[aria-expanded=true] .mb2{transform:translate(-3px,-3.5px) rotate(-45deg) scaleX(1.6)}
+  .nav__menu span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .nav__end{margin-right:-8px}
+}
+/* 모바일 오른쪽 위에는 MEMBERS만 둔다(메뉴 아이콘 없음, 사용자 결정 2026-12-09). 사업자 정보는 MEMBERS·상담문의 화면 아래 링크로 */
+@media(max-width:980px){.nav__menu{display:none!important}.nav__end{margin-right:-2px}}
+.infolink{display:block;margin:24px auto 0;min-height:44px;padding:0 10px;border:0;background:none;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+/* MEMBERS 버튼 A안(사용자 결정 2026-12-09): 샴페인 골드 그라데이션 테두리 + 6초마다 빛이 한 번 스침. 움직임 줄이기 설정에서는 멈춤 */
+.nav__member:not(.is-verified){border-color:transparent;background:linear-gradient(#24221E,#24221E) padding-box,linear-gradient(120deg,#f3e3bd,#8a7650 35%,#e9d6a8 60%,#71654D) border-box}
+.nav__member:not(.is-verified)::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,240,200,.32) 50%,transparent 60%) no-repeat;background-size:300% 100%;background-position:100% 0;animation:memberSweep 6s ease-in-out 1.2s infinite;pointer-events:none}
+@keyframes memberSweep{0%{background-position:100% 0}22%,100%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.nav__member::after{animation:none!important;opacity:0}}

@@ -9,6 +9,7 @@ import * as B from './budget.js';
 
 const KEY = /^[\x21-\x7e]{20,300}$/, OUT_MAX = 6000;
 
+const BEST = 'claude-opus-5-5';
 export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl = null, test = false, timeout = 45000, tasks = TASKS, newId = randomUUID }) {
   const running = new Map();
   const admin = me => { if (me?.role !== 'admin') throw new AiError('denied', '관리자만 사용할 수 있습니다.'); };
@@ -34,7 +35,9 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     if (!s.enabled) throw new AiError('off', 'AI 서비스가 꺼져 있습니다.');
     if (t.budget === 'customer' && !s.customer.enabled) throw new AiError('off', 'AI 추천이 꺼져 있습니다.');
     if (t.budget === 'customer' && me?.role !== 'admin') { if (!/^c:[\w-]{6,24}$/.test(me?.who || '')) throw new AiError('bad-request', '세션 정보가 없습니다.'); if (s.customer.appCheck && !me.app) throw new AiError('denied', '확인되지 않은 요청입니다.'); }
-    const model = t.budget === 'customer' && s.customer.model ? s.customer.model : s.model, sm = B.forModel(s, model); // 고객 작업은 고객용 모델(비우면 기본 모델)
+    // 고객이 읽는 중요한 글(차량 상세 소개)은 Claude 사용 시 가장 좋은 모델로(사용자 요청 2026-12-09)
+    const best = s.provider === 'claude' && t.best?.(data) ? BEST : '';
+    const model = best || (t.budget === 'customer' && s.customer.model ? s.customer.model : s.model), sm = B.forModel(s, model); // 고객 작업은 고객용 모델(비우면 기본 모델)
     const p = providerOf(s.provider); if (!p || !model || !B.priced(sm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
     const d = t.load ? await t.load(data, store) : data, b = t.build(d), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
     if (text.length > t.maxIn + 200) throw new AiError('bad-request', '보낼 자료가 너무 깁니다.');

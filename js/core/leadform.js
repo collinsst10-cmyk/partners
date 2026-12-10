@@ -28,7 +28,7 @@ const DONE = { intent: '구매 의사를 전달했습니다', buy: '상담을 �
 const NEXT = { intent: '아직 계약이 체결된 것은 아닙니다. 담당 딜러가 조건과 절차를 확인해 연락드리겠습니다.', buy: '남겨주신 번호로 연락드리겠습니다.', sell: '차량 정보를 확인한 뒤 연락드리겠습니다. 최종 매입 가격은 실차 확인 후 정해집니다.', visit: '아직 확정된 예약이 아닙니다. 일정을 확인한 뒤 연락드려 확정합니다.', want: '조건에 맞는 차량이 들어오면 남겨주신 번호로 연락드리겠습니다.' };
 const DETAIL = ['model', 'trim', 'year', 'km', 'budget', 'price', 'accident', 'visitDate', 'visitTime', 'topic', 'kind', 'timing', 'color', 'options', 'purpose'];
 
-async function shrink(file) {
+export async function shrink(file) {
   const i = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(i.width, i.height)), c = document.createElement('canvas');
   c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
   return new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error()), 'image/jpeg', .82));

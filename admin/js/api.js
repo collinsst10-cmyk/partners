@@ -188,8 +188,8 @@ export async function saveVehicle({ id, isNew, data, priv, media, look, removed,
   return r;
 }
 // 목록에서 바로 바꾸는 값(가격, 상태, 공개, 추천)
-export function quick(id, patch, featuredWish, reason) {
-  return commit({ id, change: v => Object.assign(v, patch), featuredWish, reason });
+export function quick(id, patch, featuredWish, reason, privChange) {
+  return commit({ id, change: v => Object.assign(v, patch), featuredWish, reason, privChange });
 }
 export const trash = id => fs().then(f => quick(id, { deletedAt: f.serverTimestamp(), published: false }));
 export const restore = id => quick(id, { deletedAt: null, published: false });
@@ -297,3 +297,10 @@ export function errText(e) {
   return `처리하지 못했습니다. ${c || e?.message || ''}`;
 }
 export async function loadPlate(id) { return (await one('vehicles', id, 'private', 'data'))?.plate || ''; }
+// 회원 서류(계약서·성능점검기록부 등): 본인 회원과 관리자만 여는 곳에 올린다(storage.rules memberDocs)
+export async function uploadMemberDoc(mid, blob) {
+  const ext = { 'application/pdf': 'pdf', 'image/png': 'png', 'image/webp': 'webp' }[blob.type] || 'jpg', p = `memberDocs/${mid}/${uid()}.${ext}`, s = await storage();
+  await s.uploadBytes(s.ref(s.st, p), blob, { contentType: blob.type || 'image/jpeg', cacheControl: 'private,max-age=0' }); return p;
+}
+export const removeMemberDoc = p => removeFile(p);
+export const siteFileUrl = p => fileUrl(p);

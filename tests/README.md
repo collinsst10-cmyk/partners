@@ -19,6 +19,7 @@
 
 STEP 02, 04~09는 `node calc.test.mjs`(계산)와 `node e2e-suite.mjs`(화면과 업무 흐름)로 확인합니다. e2e-suite는 `SITE` `OUT` `FS` `AU` `ST` 로 사이트 주소, 화면 저장 폴더, 에뮬레이터 포트를 지정합니다.
 
+차량 링크 미리보기 HTML은 `node tests/share.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 차량별 관심도 집계와 배지 판정은 `node tests/interest.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 PHOTO STUDIO 보정 엔진은 `node tests/studio.test.mjs`(에뮬레이터 불필요), 화면과 업무 흐름은 에뮬레이터를 켜고 `SITE=사이트폴더 FS AU ST 포트 node e2e-studio.mjs`(사이트를 직접 띄움, 기본 Chrome)로 확인합니다.
 
@@ -29,3 +30,4 @@ PHOTO STUDIO 보정 엔진은 `node tests/studio.test.mjs`(에뮬레이터 불�
 AI 서버 로직은 `node tests/ai.test.mjs`(에뮬레이터 불필요, 모의 공급자). 서버 함수 권한·기록은 `functions` 에서 `npm ci` 한 뒤 에뮬레이터(firestore) 안에서 `FS_PORT=<포트> node tests/ai-server.test.mjs`(포트를 꼭 맞출 것, 모의 공급자 5598). 실제 AI 호출 없음.
 
 에뮬레이터가 `failed to open a new selector`로 바로 꺼지면 Windows 사용자 폴더 이름(한글)이 들어간 임시 경로 때문입니다. 영문 폴더를 만들고 `JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:/Projects/jtmp -Djava.io.tmpdir=C:/Projects/jtmp"`를 지정한 뒤 실행하세요. `e2e.mjs`는 main에서도 같은 두 곳(차량 없을 때 안내, 사진 가리기 화면)에서 멈추는 예전 검사이며, 현재 기준 검증은 `e2e-suite.mjs`입니다.
+PARTNERS CLUB 회원 권한과 화면 분기는 에뮬레이터(auth·firestore)와 `node tests/serve.cjs`를 켜고 `FB_DIR=firebase를 설치한 폴더 node tests/e2e-club.cjs` 로 확인합니다(Playwright).

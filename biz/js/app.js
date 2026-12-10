@@ -6,23 +6,30 @@ import * as api from '../../admin/js/api.js';
 import { ic, loading, fail } from './ui.js';
 
 const app = $('#app');
-const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js') };
+const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js'), ops: () => import('./ops.js') };
 // 고객 사이트와 같은 하단 메뉴 모양. 업무 앱에는 가운데 빨간 버튼 없이 다섯 칸이 같은 크기(사용자 요청)
-const TABS = [['today', '오늘'], ['cars', '매물'], ['talk', '상담'], ['shoot', '촬영'], ['stats', '분석']];
-const TAB_OF = { car: 'cars', new: 'cars' };
+// 하단 메뉴 넷(사용자 요청 2026-12-09): HOME·매물관리(안에서 매물 등록·매물조회를 고른다)·상담문의·시장분석
+// 매물관리 탭은 매물 등록 화면부터 연다(사용자 요청 2026-12-10)
+// 다섯째 운영관리(사용자 요청 2026-12-09): 홈페이지 기반 설정·데이터·AI 사용량
+const TABS = [['today', 'HOME'], ['cars', '매물관리'], ['talk', '상담문의'], ['stats', '시장분석'], ['ops', '운영관리']];
+const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars' };
 export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null;
 
+// 시작 화면: 로그인 화면이나 첫 화면 자료가 준비되면 바로 걷는다(인위적 대기 없음). 서버가 늦어도 10초 뒤엔 걷는다
+function splashDone() { const s = $('#splash'); if (!s || s.dataset.out) return; s.dataset.out = 1; s.classList.add('splash--out'); setTimeout(() => s.remove(), 400); }
+setTimeout(splashDone, 10000);
+
 function shell() {
   set(app, html`<main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
 }
 function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.textContent = state.unread > 9 ? '9+' : state.unread || ''; } }
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
-  const name = VIEWS[parts[0]] ? parts[0] : 'today', tab = parts[2] === 'photos' ? 'shoot' : TAB_OF[name] || name;
+  const name = VIEWS[parts[0]] ? parts[0] : 'today', tab = TAB_OF[name] || name;
   document.querySelectorAll('.tabbar a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   try { cleanup?.(); } catch {} cleanup = null;
   // 화면마다 새 상자를 써서 이전 화면의 이벤트가 남지 않게 한다
@@ -33,6 +40,7 @@ async function route() {
     const r = await m.default(box, { parts, name, me: state.me, alive: () => my === token });
     if (my === token) cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r();
   } catch (e) { console.error(e); if (my === token) set(box, fail(e)); }
+  if (my === token) splashDone();
 }
 
 // 새 상담 채팅 수(대표 계정만 읽을 수 있다)
@@ -62,6 +70,7 @@ function login(msg = '') {
       <button class="btn btn--main btn--block" type="submit">로그인</button>
       <button class="btn btn--text" type="button" id="reset">비밀번호를 잊었어요</button></form>` : html`<p class="note note--bad">서버 설정 전입니다.</p>`}
   </section>`);
+  splashDone();
   const f = $('#lf'); if (!f) return;
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('button[type=submit]', f); b.disabled = true; b.textContent = '확인 중…';

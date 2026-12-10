@@ -66,7 +66,7 @@ await t('관리자·고객 예산 분리: 한쪽이 바닥나도 다른 쪽은 �
 await t('하루 횟수·사람당 횟수·월 비용(예약 포함) 한도', async () => {
   const m = await make({ settings: { ...SET, customer: { ...SET.customer, sessionDay: 2 } } });
   await m.run('run', { task: 'fit', data: { cond: '1' } }, CUST()); await m.run('run', { task: 'fit', data: { cond: '2' } }, CUST()); await code(m.run('run', { task: 'fit', data: { cond: '3' } }, CUST()), 'quota'); await m.run('run', { task: 'fit', data: { cond: '3' } }, CUST('sess02'));
-  const w = await make({ settings: { ...SET, admin: { day: 50, monthWon: 5, userDay: 50 } } }); await w.run('run', copy()); const before = w.calls.length; await code(w.run('run', copy({ name: 'z' })), 'quota'); assert.equal(w.calls.length, before);
+  const w = await make({ settings: { ...SET, admin: { day: 50, monthWon: 5, userDay: 50 } } }); await w.run('run', copy({ kind: 'sns' })); const before = w.calls.length; await code(w.run('run', copy({ kind: 'sns', name: 'z' })), 'quota'); assert.equal(w.calls.length, before);
 });
 await t('공급자 거절(401·429·400)은 비용 0, 5xx는 1회 재시도', async () => {
   for (const s of [401, 429, 400]) { const m = await make({ handler: () => res(s) }); await code(m.run('run', copy()), s === 401 ? 'bad-key' : s === 429 ? 'rate-limited' : 'upstream'); const q = await m.q('admin'); assert.equal(q.monthWon, 0); assert.deepEqual(q.held, {}); assert.equal(m.store.logs[0].won, 0); }
@@ -111,11 +111,11 @@ await t('Claude 어댑터: 요청 형식과 응답 읽기', async () => {
 const CL = { ...SET, provider: 'claude', model: 'claude-sonnet-5-5', priceIn: null, priceOut: null, customer: { ...SET.customer, model: 'claude-haiku-5-5' } }, clBody = (text, i = 1000, o = 100, stop = 'end_turn') => res(200, { content: [{ type: 'text', text }], usage: { input_tokens: i, output_tokens: o }, stop_reason: stop });
 await t('Claude: 단가 표 모델은 단가 입력 없이 사용, 고객 작업은 고객용 모델(Haiku)·관리자는 기본 모델(Sonnet) 단가로 정산, 거절은 오류', async () => {
   const m = await make({ settings: CL, cars: { a: { published: true, status: 'available', model: 'Model Y', price: 4200 } }, handler: (_, b) => b.output_config?.format ? clBody(JSON.stringify({ items: [{ id: 'a', text: '알맞습니다.' }] })) : clBody('초안') });
-  const a = await m.run('run', copy()); assert.equal(a.text, '초안'); assert.equal(m.calls[0].b.model, 'claude-sonnet-5-5'); assert.equal(m.calls[0].u, 'http://mock/v1/messages'); assert.equal(a.cost, B.costOf({ priceIn: 2, priceOut: 10, usdKrw: 1400 }, 1000, 100));
+  const a = await m.run('run', copy({ kind: 'sns' })); assert.equal(a.text, '초안'); assert.equal(m.calls[0].b.model, 'claude-sonnet-5-5'); assert.equal(m.calls[0].u, 'http://mock/v1/messages'); assert.equal(a.cost, B.costOf({ priceIn: 2, priceOut: 10, usdKrw: 1400 }, 1000, 100));
   const c = await m.run('run', { task: 'recommend', data: { cond: { budget: '4500' }, ids: ['a'] } }, CUST()); assert.equal(m.calls[1].b.model, 'claude-haiku-5-5'); assert.deepEqual(c.text.items, [{ id: 'a', text: '알맞습니다.' }]);
   assert.equal((await m.q('customer')).monthWon, B.costOf({ priceIn: 0.1, priceOut: 0.5, usdKrw: 1400 }, 1000, 100));
-  const r = await make({ settings: CL, handler: () => clBody('', 50, 0, 'refusal') }); await code(r.run('run', copy()), 'format'); assert.equal(r.store.logs[0].err, 'refusal');
-  const u = await make({ settings: { ...CL, model: 'claude-unknown' } }); await code(u.run('run', copy()), 'setup'); assert.equal(u.calls.length, 0);
+  const r = await make({ settings: CL, handler: () => clBody('', 50, 0, 'refusal') }); await code(r.run('run', copy({ kind: 'sns' })), 'format'); assert.equal(r.store.logs[0].err, 'refusal');
+  const u = await make({ settings: { ...CL, model: 'claude-unknown' } }); await code(u.run('run', copy({ kind: 'sns' })), 'setup'); assert.equal(u.calls.length, 0);
 });
 await t('예전 설정(하루 30회·월 1만원)을 관리자 예산으로 읽음, 이상한 값은 기본값', async () => { const s = B.normalize({ dailyLimit: 7, monthlyWon: 500, priceIn: -1, model: 5 }); assert.equal(s.admin.day, 7); assert.equal(s.admin.monthWon, 500); assert.equal(s.priceIn, null); assert.equal(s.model, ''); assert.equal(s.customer.enabled, false); });
 
@@ -146,6 +146,13 @@ await t('불일치 묶음·미확인 목록, 주민번호·전화번호 섞인 �
   const m = await make({ handler: () => docJson([{ field: 'km', value: '45,210', doc: 0, evidence: '주행거리 45,210km' }, { field: 'km', value: '45210', doc: 1, evidence: '45210' }, { field: 'year', value: '2022', doc: 0, evidence: '2022' }, { field: 'year', value: '2021', doc: 1, evidence: '2021' }, { field: 'plate', value: '12가3456', doc: 0, evidence: '900101-1234567' }, { field: 'trim', value: 'LR', doc: 5, evidence: 'LR' }, { field: 'owner', value: '홍길동', doc: 0, evidence: '' }]) });
   const r = (await m.run('run', docs())).text; assert.equal(r.items.length, 4); assert.deepEqual(r.conflicts, ['year']); assert.ok(r.missing.includes('plate') && r.missing.includes('trim') && !r.missing.includes('km'));
 });
+await t('차량 상세 소개 지시문은 판매용 구성(배터리 먼저·아쉬운 점 솔직·추천 단어 금지), 다른 문구에는 없음', async () => { const { TASKS } = await import('../functions/lib/ai/tasks.js'); const a = TASKS.copy.build({ kind: 'detail', name: 'x', facts: [] }).instructions, b = TASKS.copy.build({ kind: 'sns', name: 'x', facts: [] }).instructions; assert.ok(a.includes('배터리 건강도') && a.includes('추천이라는 단어는 쓰지 않는다')); assert.ok(!b.includes('실차 확인이나 상담')); });
+await t('Claude 사용 시 차량 상세 소개만 Opus로, 다른 문구는 설정 모델', async () => { const S = { ...SET, provider: 'claude', model: 'claude-sonnet-5-5', priceIn: null, priceOut: null }; const m = await make({ settings: S, handler: () => res(200, { content: [{ type: 'text', text: '소개' }], usage: { input_tokens: 10, output_tokens: 10 }, stop_reason: 'end_turn' }) }); await m.run('run', copy()); await m.run('run', copy({ kind: 'sns' })); assert.equal(m.calls[0].b.model, 'claude-opus-5-5'); assert.equal(m.calls[1].b.model, 'claude-sonnet-5-5'); });
+console.log('[관리자 사진 자동 분류]');
+const pho = (n, o = {}) => ({ task: 'photos', data: { count: n }, images: Array(n).fill(IMG), ...o }), phoJson = items => res(200, body(JSON.stringify({ items })));
+await t('고객 불가, 0장·9장·큰 사진은 호출 없이 거절', async () => { const m = await make(); await code(m.run('run', pho(2), CUST()), 'denied'); for (const images of [[], Array(9).fill(IMG), ['data:image/jpeg;base64,' + 'A'.repeat(400_001)]]) await code(m.run('run', pho(1, { images })), 'bad-request'); assert.equal(m.calls.length, 0); });
+await t('정해진 구도 코드만, 사진 번호 범위·중복 확인', async () => { const m = await make({ handler: () => phoJson([{ i: 0, shot: 'f45' }, { i: 0, shot: 'rear' }, { i: 1, shot: 'zzz' }, { i: 5, shot: 'dash' }, { i: 2, shot: 'battery' }]) }); const r = await m.run('run', pho(3)); assert.deepEqual(r.text.items, [{ i: 0, shot: 'f45' }, { i: 2, shot: 'battery' }]); assert.equal(m.calls[0].b.input[0].content.filter(c => c.type === 'input_image').length, 3); });
+await t('사진 문구: sub가 title을 되풀이하면 버림', async () => { const CARS2 = { a: { id: 'a', model: 'Model 3', trim: 'RWD', year: 2022, km: 1000, price: 3000, status: 'available', published: true } }; const m = await make({ cars: CARS2, handler: () => res(200, body(JSON.stringify({ title: '자동 주차 가능', sub: '자동 주차 가능 차량' }))) }); const r = await m.run('run', { task: 'caption', data: { id: 'a', shot: 'display', label: 'x' }, images: [IMG] }); assert.equal(r.text.title, '자동 주차 가능'); assert.equal(r.text.sub, ''); });
 const { toField } = await import('../admin/js/docmap.js');
 await t('서류 값 → 저장 형식(모델·주행거리·날짜·번호판·이력·배터리), 이상한 값은 적용 안 함', async () => {
   assert.deepEqual(toField('model', 'Model Y Long Range'), ['model', 'Model Y']); assert.deepEqual(toField('model', '모델S'), ['model', 'Model S']); assert.deepEqual(toField('km', '45,210 km'), ['km', 45210]); assert.deepEqual(toField('firstReg', '2022년 3월 5일'), ['firstReg', '2022-03-05']);
@@ -175,10 +182,17 @@ await t('자동 환율: 받아 온 값으로 비용 계산, 12시간 재사용, 
   let T = Date.UTC(2026, 11, 8, 3), ok = true, fx = 0; const store = memoryAiStore({ ...SET, provider: 'claude', model: 'claude-haiku-5-5', usdKrw: 1000, fxAuto: true }), secrets = memorySecrets(); await secrets.set('claude', KEY);
   const fetch = async u => { if (String(u).includes('er-api')) { fx++; if (!ok) throw new Error('down'); return res(200, { result: 'success', time_last_update_unix: T / 1000, rates: { KRW: 1500 } }); } return res(200, { content: [{ type: 'text', text: '초안' }], usage: { input_tokens: 1000, output_tokens: 100 }, stop_reason: 'end_turn' }); };
   const svc = createAiService({ store, secrets, fetch, now: () => T, tasks, baseUrl: 'http://mock' });
-  const a = await svc.run('run', copy(), ADMIN); assert.equal(a.cost, B.costOf({ priceIn: 0.1, priceOut: 0.5, usdKrw: 1500 }, 1000, 100));
+  const a = await svc.run('run', copy({ kind: 'sns' }), ADMIN); assert.equal(a.cost, B.costOf({ priceIn: 0.1, priceOut: 0.5, usdKrw: 1500 }, 1000, 100));
   let st = await svc.run('status', {}, ADMIN); assert.equal(st.fx.rate, 1500); assert.equal(st.fx.old, false); assert.equal(fx, 1);
   ok = false; T += 4 * 864e5; st = await svc.run('status', {}, ADMIN); assert.equal(st.fx.rate, 1500); assert.equal(st.fx.old, true); assert.equal(fx, 2);
   const m = createAiService({ store: memoryAiStore({ ...SET, fxAuto: true }), secrets, fetch, now: () => T, tasks, baseUrl: 'http://mock' }), s2 = await m.run('status', {}, ADMIN); assert.equal(s2.fx, null); assert.equal(s2.settings.usdKrw, 1400);
 });
 
+console.log('[사진 문구]');
+const CAPCARS = { c1: { year: 2023, model: 'Model Y', trim: 'Long Range', tesla: { ap: 'fsd', applied: 'unknown', hw: 'HW4' }, ev: { soh: 95 } }, c2: { model: 'Model 3', tesla: { ap: 'fsd', applied: 'yes' } } };
+const cap = (o = {}) => ({ task: 'caption', data: { id: 'c1', shot: 'display', label: '센터 디스플레이' }, images: [IMG], ...o }), capJson = (title, sub = '') => res(200, body(JSON.stringify({ title, sub })));
+await t('사진 문구: 고객 불가, 사진 1장만, 없는 차량은 호출 없이 거절', async () => { const m = await make({ cars: CAPCARS }); await code(m.run('run', cap(), CUST()), 'denied'); for (const images of [[], [IMG, IMG]]) await code(m.run('run', cap({ images })), 'bad-request'); await code(m.run('run', cap({ data: { id: 'zz' } })), 'bad-request'); assert.equal(m.calls.length, 0); });
+await t('사진 문구: 차량 사실은 서버가 넣고 사진은 이미지로 보냄', async () => { const m = await make({ cars: CAPCARS, handler: () => capJson('자동 주차 가능') }); const r = (await m.run('run', cap())).text; assert.deepEqual(r, { title: '자동 주차 가능', sub: '' }); const c = m.calls[0].b.input[0].content; assert.equal(c.filter(x => x.type === 'input_image').length, 1); assert.ok(c[0].text.includes('Model Y') && c[0].text.includes('95%')); });
+await t('사진 문구: FSD 미확인 차량의 FSD 문구·다른 배터리 숫자·가격은 버림', async () => { for (const [tt, s, want] of [['FSD 자율주행 가능', '', ''], ['배터리 SOH 90%', '', ''], ['배터리 SOH 95%', '4,200만원', '배터리 SOH 95%']]) { const m = await make({ cars: CAPCARS, handler: () => capJson(tt, s) }); const r = (await m.run('run', cap())).text; assert.equal(r.title, want); assert.equal(r.sub, ''); } });
+await t('사진 문구: FSD 적용 확인 차량은 FSD 문구 허용', async () => { const m = await make({ cars: CAPCARS, handler: () => capJson('FSD 적용 차량', 'V14 주행 화면') }); assert.deepEqual((await m.run('run', cap({ data: { id: 'c2', shot: 'display' } }))).text, { title: 'FSD 적용 차량', sub: 'V14 주행 화면' }); });
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);

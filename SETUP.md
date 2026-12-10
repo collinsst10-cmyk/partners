@@ -8,7 +8,7 @@
 3. Firestore Database 만들기: Standard, 데이터베이스 ID `(default)`, 프로덕션 모드, 위치 `asia-northeast3 (서울)`
 4. Storage 시작하기: 프로덕션 모드, 위치 `us-west1` (무료 한도 적용 리전, 나중에 변경 불가)
 5. Authentication > 이메일/비밀번호 사용 설정
-   - 설정 > 사용자 작업에서 '만들기(가입)' 끄기 권장
+   - 설정 > 사용자 작업에서 '만들기(가입)' 켜기: PARTNERS CLUB 회원 가입에 필요(v2). 관리자 권한은 `users` 문서(콘솔에서만 지정)가 따로 지키므로 가입이 열려도 관리자가 될 수 없다
    - 설정 > 승인된 도메인에 `collinsst10-cmyk.github.io` 추가
 6. Authentication > 익명(Anonymous) 사용 설정: '대표와 상담하기'에서 고객이 이 기기의 자기 대화만 다시 볼 수 있게 한다(이름·연락처와 무관)
 
@@ -137,6 +137,15 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 ### 3. 설정
 관리용 > 사업 설정 > AI 설정: 모델 이름, 단가(공급자 가격표에서 확인한 USD/100만 토큰, 목록 모델은 자동), 환율(기본 자동, 직접 입력은 예비값), 예산(사업주가 정한 금액) 입력 → API 키 등록 → 연결 확인(짧은 요청 1회) → AI 사용 켜기. 고객 화면 AI는 고객 예산을 확인한 뒤 따로 켭니다. App Check를 설정했다면 'App Check 확인된 요청만 받기'를 켭니다.
 키 교체: 같은 화면에서 새 키를 등록하면 이전 키는 폐기됩니다. 키는 대화·메일·문서에 남기지 않습니다.
+
+## 차량 링크 미리보기 함수 share (2026-12-09, 승인 후 배포)
+카카오톡 등에서 차량 링크를 공유하면 차명·가격·대표 사진이 보이게 합니다. 공개 판매 차량의 공개 정보만 읽습니다.
+
+    gcloud iam service-accounts create share-fn --display-name="링크 미리보기 함수" --project partners-8333e
+    gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:share-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/datastore.viewer" --condition=None
+    $env:FUNCTIONS_DISCOVERY_TIMEOUT=90; npx firebase-tools deploy --only functions:share --project partners-8333e
+
+함수를 먼저 배포한 뒤 사이트를 올립니다(사이트의 공유 버튼이 이 주소를 씁니다). 확인: `https://asia-northeast3-partners-8333e.cloudfunctions.net/share?id=차량ID`. 카카오톡은 미리보기를 저장해 두므로 가격·사진을 바꾼 뒤에는 카카오 공유 디버거(https://developers.kakao.com/tool/debugger/sharing)에서 해당 주소의 캐시를 지웁니다.
 
 ## 개발·운영 분리와 사업주 인수인계
 - 운영: 사업주 명의의 Firebase·Google Cloud 프로젝트와 결제 계정, AI 공급자 결제 계정, 도메인. 운영비는 사업주가 부담합니다.

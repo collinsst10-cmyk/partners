@@ -87,21 +87,15 @@ await fire(A, '#st', 'visit'); await wait(100); ck('상태를 바꾸면 순서�
 console.log('\n[고객 상담 양식]');
 for (const w of [360, 390, 1280]) {
   const p = await (await br.createBrowserContext()).newPage(); watch(p, `고객 ${w}`); await p.setViewport({ width: w, height: 844, isMobile: w < 800, hasTouch: w < 800, deviceScaleFactor: w < 800 ? 2 : 1 });
-  await p.goto(`${BASE}/sell/`); await p.waitForSelector('form.lead'); await wait(700);
-  const S = () => p.$$eval('.ls', e => e.map(x => x.className.replace('ls is-', '')));
-  ck(`${w} 1단계만 켜짐`, (await S()).join() === 'now,todo,todo,todo', await S());
-  ck(`${w} 다음 단계는 희미하고 입력 잠금`, await p.$$eval('.ls', e => e.slice(1).every(x => x.querySelector('.ls__b').inert && +getComputedStyle(x.querySelector('.ls__b')).opacity < .5)));
+  // 내 차 판매: 세 화면(차량·사진·연락처), 버튼 입력
+  await p.goto(`${BASE}/sell/`); await p.waitForSelector('form.sl'); await wait(700);
+  ck(`${w} 세 화면`, (await p.$$('.sl__pg')).length === 3);
   ck(`${w} 가로 스크롤 없음`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await p.$eval('.lead', e => e.scrollIntoView()); await wait(300); await shot(p, `sell-${w}-1`);
-  await p.$eval('.ls:nth-of-type(3)', e => e.scrollIntoView({ block: 'center' })); await p.click('.ls:nth-of-type(3) .ls__h'); await wait(800); ck(`${w} 잠긴 단계를 누르면 먼저 채울 칸으로`, await active(p) === 'model', await active(p));
-  await p.select('[name=model]', 'Model Y'); await p.select('[name=year]', '2023'); await wait(100); ck(`${w} 남은 항목이 줄어듦`, (await all(p, '.ls__left button')).join() === '주행거리,이름,연락처,개인정보 동의', await all(p, '.ls__left button'));
-  await p.type('[name=km]', '42000'); await wait(150); ck(`${w} 1단계를 채우면 다음 단계가 켜짐`, (await S()).join() === 'done,now,now,todo' && !(await p.$eval('[name=name]', e => e.closest('.ls__b').inert)), await S()); await shot(p, `sell-${w}-2`);
-  await wait(1200); await p.$eval('form.lead', f => f.requestSubmit()); await wait(900); ck(`${w} 보내기를 누르면 빠진 칸마다 이유`, (await all(p, '.fld__m')).length === 3 && /필수 항목/.test(await txt(p, '.lead__err')) && await active(p) === 'name', [await all(p, '.fld__m'), await active(p)]); await shot(p, `sell-${w}-miss`);
-  await p.type('[name=name]', '김판매'); await p.type('[name=phone]', '123'); await p.focus('[name=name]'); await wait(150); ck(`${w} 연락처 형식 안내, 동의는 아직`, (await all(p, '.fld__m')).some(t => /연락처를 확인/.test(t)) && (await S())[3] === 'todo');
-  await p.$eval('[name=phone]', e => { e.value = ''; }); await p.type('[name=phone]', '01012345678'); await wait(150); ck(`${w} 동의 단계가 켜짐`, (await S())[3] === 'now', await S());
-  await p.$eval('[name=km]', e => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); }); await wait(150); ck(`${w} 앞 단계를 지워도 켜진 단계는 유지`, (await S()).join() === 'now,now,done,now', await S()); await p.type('[name=km]', '42000');
-  await p.click('[name=consent]'); await wait(150); ck(`${w} 모두 채우면 보내기 안내`, /모두 입력/.test(await txt(p, '.ls__left')) && !/is-wait/.test(await cls(p, '.lead__go'))); await shot(p, `sell-${w}-ready`);
-  await p.$eval('.lead__go', e => e.scrollIntoView({ block: 'center' })); await wait(400); await p.click('.lead__go'); ck(`${w} 접수 완료`, !!(await p.waitForSelector('.done', { timeout: 10000 }).catch(() => null)));
+  await wait(1200); await p.$eval('form.sl', f => f.requestSubmit()); await wait(300); ck(`${w} 빠진 필수 항목 표시`, (await p.$$('.sl__g.is-miss')).length === 3 && /모델, 연식, 주행거리/.test(await txt(p, '.sl__err')));
+  await p.click('.sl__m:nth-child(4)'); await wait(100); ck(`${w} 모델을 고르면 트림`, (await p.$$('[name=trim]')).length > 0); await shot(p, `sell-${w}-1`);
+  for (const s of ['.sl__ch:has(input[value="2023"])', '.sl__ch:has(input[value="3~6만"])']) await p.click(s);
+  await p.type('[name=name]', '김판매'); await p.type('[name=phone]', '01012345678'); await p.click('[name=consent]'); await p.$eval('.sl__go', e => e.scrollIntoView({ block: 'center' })); await wait(300); await p.click('.sl__go');
+  ck(`${w} 접수 완료`, !!(await p.waitForSelector('.sl--done', { timeout: 10000 }).catch(() => null)));
   for (const [t, n] of [['visit', '방문 일정,연락처,동의'], ['want', '원하는 차량,연락처,동의']]) { await p.goto(`${BASE}/contact/?type=${t}`); await p.waitForSelector('form.lead'); await wait(500); ck(`${w} ${t} 단계`, (await all(p, '.lsbar span')).join() === n, await all(p, '.lsbar span')); if (t === 'visit') await shot(p, `visit-${w}`); }
   await p.browserContext().close();
 }

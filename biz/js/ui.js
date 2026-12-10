@@ -8,7 +8,9 @@ const P = {
   talk: '<path d="M4 5h16v11H9l-5 4z"/>',
   cars: '<path d="M3 15.5V12l2.2-5h13.6l2.2 5v3.5"/><path d="M3 15.5h18v2H3z"/><circle cx="7" cy="15.5" r="1.4"/><circle cx="17" cy="15.5" r="1.4"/>',
   shoot: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
+  reg: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M12 10.5v6M9 13.5h6"/>',
   stats: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
+  ops: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
   call: '<path d="M6.5 3.5 9.5 3l1.5 4.5-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L21 14.5l-.5 3A2.5 2.5 0 0 1 18 20 15 15 0 0 1 4 6a2.5 2.5 0 0 1 2.5-2.5z"/>',
   sms: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
@@ -17,6 +19,25 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
   chev: '<path d="m9 5 7 7-7 7"/>',
+  // HOME 대시보드(같은 선 아이콘 굵기·모양)
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/><path d="M14 2a9 9 0 0 1 8 8M14 6a5 5 0 0 1 4 4"/>',
+  carf: '<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.6 5H8.4a2 2 0 0 0-1.9 1.3L5 10 3 8"/><path d="M7 14h.01M17 14h.01"/><rect x="3" y="10" width="18" height="8" rx="2"/><path d="M5 18v2M19 18v2"/>',
+  userplus: '<path d="M2 21a8 8 0 0 1 13.3-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6M22 19h-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  trend: '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M8 9l2 6 2-5 2 5 2-6M7 12h10"/>',
+  doc: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 13h6M9 17h4"/>',
+  pct: '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  plug: '<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/>',
+  alert: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  tune: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   tesla: '<path d="M2.6 4.6C8.2 2.3 15.8 2.3 21.4 4.6L20.9 5.6C15.5 3.6 8.5 3.6 3.1 5.6ZM3.3 6.5C5.6 5.7 8.2 5.3 10.4 5.3L12 8.1 13.6 5.3C15.8 5.3 18.4 5.7 20.7 6.5 19.6 6.9 18.6 7.7 18 8.7 16.8 8.1 15.4 7.9 14.2 8L12 21.6 9.8 8C8.6 7.9 7.2 8.1 6 8.7 5.4 7.7 4.4 6.9 3.3 6.5Z"/>',
 };
 export const ic = n => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`);
@@ -24,7 +45,7 @@ export const ic = n => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="tru
 // 상단 막대: 제목, 뒤로, 오른쪽 버튼
 // 첫 화면(탭)은 고객 사이트처럼 PARTNERS 글자 로고 + 큰 제목, 하위 화면은 뒤로 + 제목
 export const bar = (title, { back, right } = {}) => back
-  ? html`<header class="bar"><a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a><h1 class="bar__t">${title}</h1>${right || ''}</header>`
+  ? html`<header class="bar"><a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a><h1 class="bar__t">${title}</h1>${right || html`<span class="bar__sp"></span>`}</header>`
   : html`<header class="bar bar--top"><span class="wordmark">PARTNERS<small>BUSINESS</small></span>${right || ''}</header><h1 class="title">${title}</h1>`;
 export const chip = s => html`<span class="chip chip--${s}">${STATUS[s] || s}</span>`;
 export const empty = (t, sub = '') => html`<div class="empty"><b>${t}</b>${sub ? html`<p>${sub}</p>` : ''}</div>`;
@@ -56,9 +77,10 @@ export const ask = (title, text, ok = '확인', danger = false) => new Promise(r
 // 대표 사진은 관리자 주소로 나중에 채운다(비공개 차량도 보이게)
 export function fillCovers(box, vehicles) {
   const M = new Map(vehicles.map(v => [v.id, v]));
-  $$('img[data-cover]', box).forEach(img => { const v = M.get(img.dataset.cover), p = v && api.coverUrl(v); if (p) p.then(u => { img.src = u; }).catch(() => {}); });
+  $$('img[data-cover]', box).forEach(img => { const v = M.get(img.dataset.cover), p = v && api.coverUrl(v); if (p) p.then(u => { img.src = u; }).catch(e => { console.error(e); img.dispatchEvent(new Event('error')); }); });
 }
-export const coverImg = v => v.cover ? html`<img data-cover="${v.id}" alt="" loading="lazy">` : html`<span class="noimg">사진 없음</span>`;
+// 대표 사진. 주소를 받은 뒤 넣고, 못 불러오면 '사진 없음' 대신 다시 시도 안내를 보인다
+export const coverImg = v => v.cover ? html`<img data-cover="${v.id}" alt="" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'사진을 불러오지 못함'}))">` : html`<span class="noimg">사진 없음</span>`;
 
 // 진행 중 버튼 잠금
 export async function busy(btn, label, fn) { const t = btn.innerHTML; btn.disabled = true; btn.textContent = label; try { return await fn(); } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } } }

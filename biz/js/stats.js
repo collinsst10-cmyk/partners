@@ -31,8 +31,11 @@ export default async function (box, { alive }) {
   }).filter(x => x.n || x.k);
   const ai = ins.filter(x => x.section === 'strategy').sort((a, b) => toMs(b.createdAt || b.updatedAt) - toMs(a.createdAt || a.updatedAt)).slice(0, 3);
   const HOT = { rising: '관심 증가', steady: '꾸준한 관심' };
+  // 관심차량 화면의 반응(익명 집계). '상담 클릭'은 버튼을 누른 것, '문구 보내기'는 문자 앱 열기·문구 복사이며 실제 문의는 위 '문의' 수다
+  const W = ['wish', 'compare'], wf = [['관심 해제', e => e.t === 'unwish'], ['비교', e => e.t === 'compare'], ['공유', e => e.t === 'share' && W.includes(e.page)],
+    ['상담 클릭', e => e.t === 'cta' && e.page === 'wish' && ['ask', 'wish-car'].includes(e.v) || e.t === 'cta' && e.page === 'compare' && e.v === 'ask'], ['문구 보내기', e => e.t === 'consult' && W.includes(e.page)], ['알림 신청', e => e.t === 'cta' && e.v === 'alert']].map(([l, f]) => [l, ev.filter(f).length]);
 
-  set(box, html`${bar('분석')}<section class="pad">
+  set(box, html`${bar('시장분석')}<section class="pad">
     <p class="muted small">최근 30일 기준 · 보기 전용</p>
     <div class="kpis">
       <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div>
@@ -40,6 +43,8 @@ export default async function (box, { alive }) {
       <div class="kpi"><b>${num(views)}</b><span>차량 조회</span></div>
       <div class="kpi"><b>${num(wishes)}</b><span>관심 추가</span></div>
     </div>
+    <h2 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h2>
+    <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>
     <h2 class="h">관심 많은 차량</h2>
     ${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다', 'PC 관리자 › 사업 설정 › 데이터 연동에서 통계를 켜면 쌓입니다.')}
     <h2 class="h">문의 많은 모델</h2>

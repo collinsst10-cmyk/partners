@@ -15,6 +15,17 @@ export function keepScroll() {
   return () => { const y = +ss.get(key()); if (t !== 'navigate' && y > 0) scrollTo({ top: y, behavior: 'instant' }); };
 }
 
+/* 새로 들어온 화면은 맨 위에서 시작한다. 아이폰에서 화면 전환·사진 로딩 뒤 한 칸씩 넘김(스냅) 위치가 아래 칸으로 잡히는 경우가 있어
+   사용자가 손대기 전까지 몇 번 더 맨 위로 맞춘다. 뒤로 가기로 돌아온 경우는 그대로 둔다 */
+export function startAtTop() {
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') return () => {};
+  try { history.scrollRestoration = 'manual'; } catch {}
+  let touched = false; for (const ev of ['touchstart', 'wheel', 'keydown']) addEventListener(ev, () => { touched = true; }, { once: true, passive: true });
+  const go = () => { if (!touched && scrollY > 0) scrollTo({ top: 0, behavior: 'instant' }); };
+  addEventListener('pagereveal', go, { once: true }); addEventListener('load', go, { once: true });
+  return () => { go(); requestAnimationFrame(() => requestAnimationFrame(go)); [150, 400, 900].forEach(t => setTimeout(go, t)); };
+}
+
 /* 사진이 목록에서 상세로 이어지는 전환. 지원하지 않는 브라우저에서는 그냥 이동한다 */
 const NAME = 'partners-car', img = id => $(`[data-car="${CSS.escape(id)}"] img`);
 export function morphFrom(root = document) {

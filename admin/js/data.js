@@ -42,8 +42,9 @@ const DAY = 864e5, ms = d => d ? +new Date(d + 'T00:00:00') : 0;
 // 날짜는 항상 이 기기의 시간대로 만든다
 export const dayOf = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const today = () => dayOf(Date.now());
-export async function loadBiz() {
-  const [vs, fin, exp] = await Promise.all([api.listVehicles(), list('vehicleFinance'), list('expenses')]);
+// vehicles: 이미 읽은 차량 목록이 있으면 넘겨 다시 읽지 않는다
+export async function loadBiz(vehicles) {
+  const [vs, fin, exp] = await Promise.all([vehicles || api.listVehicles(), list('vehicleFinance'), list('expenses')]);
   const F = new Map(fin.map(x => [x.id, x]));
   const rows = vs.filter(v => !v.isTest && !(v.deletedAt && !F.has(v.id))).map(v => row(v, F.get(v.id), exp));
   return { rows, expenses: exp.sort((a, b) => (b.date || '').localeCompare(a.date || '')), vehicles: vs };

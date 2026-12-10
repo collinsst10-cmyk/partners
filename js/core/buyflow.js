@@ -2,7 +2,7 @@
 // 상세 컴포넌트(detail.js)가 그린 뒤 필요한 부분만 바꾼다. 요소가 없으면 건너뛴다.
 import { $, $$, html, raw, set, num, man, copyText, toast, dateText } from './util.js';
 import { fullName } from './model.js';
-import { contactLinks, shareLink } from './detail.js';
+import { contactLinks, shareLink, carShareUrl } from './detail.js';
 import { compare, to } from './site.js';
 import { track } from './track.js';
 import * as S from './suite-api.js';
@@ -34,7 +34,7 @@ async function sections(root, v) {
   const inCmp = () => compare.has(v.id);
   const tools = document.createElement('div'); tools.className = 'bftools';
   const ic = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);
-  const drawTools = () => set(tools, html`<button type="button" data-cmp aria-pressed="${inCmp()}" aria-label="${inCmp() ? '비교에 담김' : '비교 담기'}">${ic('M4 20V10M10 20V4M16 20v-8M22 20H2')}<span>${inCmp() ? '담김' : '비교'}</span></button><a href="${to('cost/?id=' + v.id)}" aria-label="총 구매 비용">${ic('M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2')}<span>총비용</span></a><button type="button" data-share aria-label="가족에게 공유">${ic('M12 3v12M7 8l5-5 5 5M5 13v8h14v-8')}<span>공유</span></button>`);
+  const drawTools = () => set(tools, html`<button type="button" data-cmp aria-pressed="${inCmp()}" aria-label="${inCmp() ? '비교에 담김' : '비교 담기'}">${ic('M4 20V10M10 20V4M16 20v-8M22 20H2')}<span>${inCmp() ? '담김' : '비교'}</span></button><a href="${to('cost/?id=' + v.id)}" aria-label="총 구매 비용">${ic('M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M16 11v6M8 15h2M12 15h2')}<span>총비용</span></a><button type="button" data-share aria-label="가족에게 공유">${ic('M12 3v12M7 8l5-5 5 5M5 13v8h14v-8')}<span>공유</span></button><a href="${to('sell/?car=' + v.id)}" aria-label="내 차 대차">${ic('M7 7h12l-3-3M17 17H5l3 3')}<span>대차</span></a>`);
   drawTools(); ($('.sec--dealer', root) || box).append(tools);
   tools.addEventListener('click', e => {
     if (e.target.closest('[data-cmp]')) {
@@ -42,7 +42,7 @@ async function sections(root, v) {
       compare.set(v.id, on); drawTools(); $('[data-cmp]', tools).focus();
       if (on && compare.size() > 1) toast('비교할 차량이 2대 이상입니다. 차량 목록에서 비교할 수 있습니다'); else toast(on ? '비교에 담았습니다' : '비교에서 뺐습니다');
     }
-    if (e.target.closest('[data-share]')) { track('share', { page: 'car', v: v.id }); shareLink(fullName(v), pageUrl()); }
+    if (e.target.closest('[data-share]')) { track('share', { page: 'car', v: v.id }); shareLink(fullName(v), carShareUrl(v.id, pageUrl())); }
   });
   const [rep, val, docs, hist] = await Promise.all([S.getReport(v.id), S.getValue(v.id), S.getDocs(v.id), S.getPriceHistory(v.id)]);
   const last = hist[0];

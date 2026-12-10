@@ -40,4 +40,9 @@ t('희망 차량: 예산 문구 해석', () => { const v = { model: 'Model 3', t
 t('맞춤 찾기: 예산 초과 차량 제외, 없으면 빈 목록', () => { const c = [{ model: 'Model Y', trim: 'Long Range AWD', price: 6000 }]; assert.equal(C.findFit({ budget: 4000, people: 'many' }, c).length, 0); assert.equal(C.findFit({ people: 'many', distance: 'long' }, c).length, 1); });
 t('월 납입 예상: 선수금 30%·48개월·연 6.5%', () => { assert.equal(C.monthlyGuess(4680), 78); assert.equal(C.monthlyGuess(0), null); assert.equal(C.monthlyGuess(null), null); assert.ok(C.monthlyGuess(4680, 0) === Math.round(3276 / 48)); });
 t('월 납입 예상: 등록한 금리를 쓰고 없으면 기본값', () => { assert.equal(C.guessRate({ rate: 5.2 }), 5.2); assert.equal(C.guessRate({}), 6.5); assert.equal(C.guessRate(null), 6.5); assert.equal(C.guessRate({ rate: '' }), 6.5); assert.equal(C.guessRate({ rate: 0 }), 0); });
+t('금리 갱신: 기간별 금리 같은 폭 이동, 확인 경과일', () => { const D = C.bumpRate({ rate: 6.5, rates: { 36: 6.2, 60: 6.9 }, down: 20 }, 7, '2026-12-09'); assert.deepEqual(D, { rate: 7, rates: { 36: 6.7, 60: 7.4 }, down: 20, rateAt: '2026-12-09' });
+  assert.equal(C.rateAge({ rateAt: '2026-12-01' }, Date.parse('2026-12-09T12:00:00+09:00')), 8); assert.equal(C.rateAge({}), null); });
+t('할부 기준: 기간별 금리·기본 선수금·기간', () => { const T = C.loanTerms({ rate: 6, rates: { 36: 5.5, 60: '' }, down: 20, months: 36 }); assert.deepEqual(T.rates, { 24: 6, 36: 5.5, 48: 6, 60: 6 }); assert.equal(T.rate, 5.5); assert.equal(T.down, 20);
+  assert.deepEqual(C.loanTerms(null), { down: 30, months: 48, rates: { 24: 6.5, 36: 6.5, 48: 6.5, 60: 6.5 }, rate: 6.5 }); assert.equal(C.loanTerms({ months: 30, down: 150 }).months, 48); assert.equal(C.loanTerms({ down: 150 }).down, 100);
+  assert.equal(C.monthlyGuess(4680, C.loanTerms(null)), C.monthlyGuess(4680)); assert.equal(C.monthlyGuess(5000, T, { down: 0, months: 60 }), Math.round(C.loan(5000, 6, 60).pay)); assert.equal(C.guessNote(T, { months: 60 }), '선수금 20%, 60개월, 연 6% 가정'); });
 console.log(`\n통과 ${n}건`);

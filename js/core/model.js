@@ -128,6 +128,10 @@ export function priceWarning(n) {
 export const DEFAULT_HOME = { brandName: 'PARTNERS', logoPath: '', heroTitle: '테슬라, 두 번째 오너에게', heroSub: '', heroEn: 'YOUR NEXT TESLA', heroModels: ['Model 3', 'Model Y', 'Model S', 'Model X'], heroImgM: '', heroImgPc: '', heroIntro: true, whyPoints: '테슬라 중고차만 다룹니다\n확인한 것은 수치로 공개합니다\n확인하지 못한 것은 미확인으로 표시합니다', bannerEnabled: true, showFeatured: true, showDealer: true, ctaMode: 'both', ctaLabel: '구매 상담',
   sections: null, menus: {}, formsOpen: false, analytics: false };
 
+// 차량 상세 '안심 구매' 안내. 문구는 관리자(상담 설정)가 정하며, 켜고 내용을 적은 항목만 고객에게 보인다. 기본값으로 약속을 만들지 않는다
+export const TRUST_ITEMS = [['warranty', '보증', '예: 보증 범위와 기간'], ['refund', '환불', '예: 환불 가능한 경우와 조건'], ['delivery', '전국 탁송', '예: 탁송 지역, 비용, 소요 기간'], ['steps', '계약 절차', '한 줄에 한 단계씩. 예: 상담, 실차 확인, 계약, 이전 등록, 인도']];
+export const trustItems = h => TRUST_ITEMS.map(([k, label]) => ({ k, label, text: String(h?.trust?.[k]?.text || '').trim(), on: h?.trust?.[k]?.on === true })).filter(x => x.on && x.text);
+
 /* 고객용 HOME 영역. 순서와 공개 여부를 관리자가 정한다 */
 // 기본 순서는 구매 심리 흐름: 매물 → 판매자 신뢰 → 점검 → 영상 → 후기 → 조건 찾기
 export const HOME_SECTIONS = { inventory: '판매 중인 차량 (추천 차량 우선)', dealer: '대표 소개', battery: '차량 점검', youtube: '유튜브', reviews: '고객 후기', find: '조건으로 찾기', finance: '할부 계산', sell: '내 차 판매', select: '대표 매물 크게 보기', arrival: '신규 입고', lineup: '모델별 매물', poster: '브랜드 포스터' };

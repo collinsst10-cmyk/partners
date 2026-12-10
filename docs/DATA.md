@@ -6,16 +6,21 @@
 | 컬렉션 | 고객(비로그인) | 내용 |
 |---|---|---|
 | `vehicles` | 공개한 것만 읽기 | 차량. 하위 `vehicleMedia`(사진), `report`(리포트·시세), `documents`(`pub==true`만), `priceHistory`, `private`(관리자 전용: `data`, `photos` 사진별 보정 기록(스타일 사본·강도·글자 레이어)·차량 스타일·차량 TEXT 템플릿) |
-| `featuredVehicles`, `dealerProfiles`, `homepageSettings`(+`banners`), `contents` | 공개분 읽기 | 추천, 업체·딜러, 홈페이지 설정(`homepageSettings/live` 지금 상담 가능 `{on, until}`: 관리자 상담 화면·업무 앱 스위치, 밤 9시 자동 꺼짐, `homepageSettings/cost` 비용 기본값, `homepageSettings/interest` 관심 배지 차량 목록·숫자 없음), 가이드·후기·FAQ 등 |
+| `featuredVehicles`, `dealerProfiles`, `homepageSettings`(+`banners`), `contents` | 공개분 읽기 | 추천, 업체·딜러, 홈페이지 설정(`homepageSettings/main.trust` 안심 구매 문구 `{warranty|refund|delivery|steps: {on, `homepageSettings/cost` 할부·구매 비용 기준 `{rate, rates{24,36,48,60}, down, months, taxRate, reg, fee, taxNote, rateAt}`, `homepageSettings/live` 지금 상담 가능 `{on, until}`: 관리자 상담 화면·업무 앱 스위치, 밤 9시 자동 꺼짐, `homepageSettings/cost` 비용 기본값, `homepageSettings/interest` 관심 배지 차량 목록 `rising`·`steady`와 최근 7일 조회 많은 판매 중 차량 `top`(최대 3, 7일 3회 이상)·숫자 없음, 관리자 '차량별 관심도'를 열 때 갱신·8일 지나면 미표시), 가이드·후기·FAQ 등 |
 | `proposals` | 활성·미만료 문서를 ID로 읽기 | 맞춤 추천 페이지. 고객 이름·연락처는 저장 불가(허용 항목만). 메모는 `proposalNotes`(관리자) |
 | `bookingSlots` | 날짜별 읽기(찬 시각 `taken`만) | 예약자는 `bookingOwners`(관리자) |
 | `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담 |
 | `events` | 수집이 켜진 동안 작성만 | 방문, 조회(같은 기기·차량 24시간 1회), 관심 등록·해제, 검색, 클릭, 접수. 세션 번호 `sid`와 기기 임시 번호 `vid`(localStorage, 이름·연락처 없음). 차량 삭제 후에도 남아 분석에 쓴다. 차량 추천은 `rs`(시작, 세션당 1회)·`find`(완료, 같은 조건 세션당 1회, `n` 추천 수, `c` 선택 조건: 예산·인원·용도·주행·충전·취향·모델·시기·중요 조건의 선택지 값만)·`rnext`(결과 후 비교·희망 매물 이동) |
+| 기기 저장(관심차량) | 고객 기기 localStorage만 | `wish`(차량 번호 목록, 기존 그대로), `wish-meta`(차량별 담을 때 가격 `p`·시각 `t`·이름 `n`·희망 가격 `want`), `wish-alert`(가격 알림 동의 `on`·`at`). 연락처 없음. 집계는 `events`의 wish·unwish·compare·share·cta(`ask`·`wish-car`·`alert`)·consult(`wish-*`·`compare-*`)로 익명 |
 | `consults`(+`messages`) | 익명 로그인한 본인 대화만 읽기·이어 쓰기(접수가 켜진 동안 시작) | 대표와 상담하기. 이름·연락처(선택)·주제·문의 차량, 마지막 글, 새 글 표시. 읽기·답변·종료·삭제는 대표(`users.owner == true`)만, 일반 관리자도 차단. 글 수정 불가 |
 | `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`). `owner: true` = 대표, 없으면 개발자. 대표 지정은 Firebase 콘솔에서만. 대표는 개발자 추가(`role`·`active`·`name`만)·중지·재사용 가능, 대표 계정·`owner`·`role` 변경과 삭제는 불가 |
-
-대표 전용 쓰기: `homepageSettings/live`(지금 상담 가능), `homepageSettings/cost`(할부 기본값), `appSettings/ai`의 예산(`admin`, `customer.enabled·day·monthWon·sessionDay`). 개발자는 그 밖의 관리자 자료를 모두 읽고 쓴다(사업주 결정 2026-12-09).
-| `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
+| `members` | 본인 문서만 읽기(이메일 로그인), 인증 요청(이름·연락처·메모, status pending)만 쓰기. 목록·승인·차량 연결은 관리자만 | PARTNERS CLUB 회원. 관리자가 판매 기록 확인 후 `status: verified`, 구매 차량 요약 `cars`(이름·연식·관리번호·사진 주소), `customerId`(연락처가 같은 고객) |
+| `members/{uid}/care` | 본인(인증 회원)만 읽기, 쓰기는 관리자 | 관리·정비·배터리 진단 기록. 회원 문서의 `cars[]`에 구매일·가격·km·타이어 규격·배터리·다음 일정(`next`)·예상 매입가(`tradeEst`)·시세(`value`, 출처 있을 때만), `docs[]`(서류 경로), 본인이 바꾸는 `notify`·`odo` |
+| `memberInvites` | 무작위 24자 ID로만 읽기(이메일 로그인), 사용은 1회·기한 안·회원 문서와 함께 | 구매 인증 초대 |
+| `memberCatalog` | 인증 회원만 읽기, 쓰기는 관리자 | 타이어·서비스·혜택(`on`만 공개), `config`(지인 추천) |
+| `memberRequests` | 인증 회원이 본인 것만 작성·읽기 | 견적·예약·상담. 처리 상태·답변·견적(예상)·금액(확정)은 관리자 |
+| Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
+| `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
@@ -23,6 +28,8 @@
 | `aiQuota`, `aiCache` | 브라우저 전부 차단 | 서버 함수 전용(AI 예산별 사용량·예약, 같은 자료 결과) |
 | `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
 | `marketData/{업체}`(+`parts/{n}`), `marketDaily/{업체}_{YYYY-MM}` | 브라우저 전부 차단 | 외부 API 매물 누적·가격 이력, 날짜별 시세 통계. 서버 함수 전용, 관리자는 `market` 함수로만 읽음 |
+
+대표 전용 쓰기: `homepageSettings/live`(지금 상담 가능), `homepageSettings/cost`(할부 기본값), `appSettings/ai`의 예산(`admin`, `customer.enabled·day·monthWon·sessionDay`). 개발자는 그 밖의 관리자 자료를 모두 읽고 쓴다(사업주 결정 2026-12-09).
 
 ## Storage
 | 경로 | 접근 |
