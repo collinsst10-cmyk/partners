@@ -23,13 +23,15 @@ async function regHome(box, { alive }) {
   const [all, dealer] = await Promise.all([api.listVehicles(), api.dealerWithUrl().catch(() => null)]); if (!alive()) return;
   const vs = all.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold' && !v.published).sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const left = v => publishProblems({ ...v, status: 'available' }, dealer, null, null).filter(p => p.key !== 'pub' && p.key !== 'status' && p.key !== 'plate');
+  // 등록 완료(공개만 남음)와 수정 필요(빠진 항목 있음)로 나눠 보여 준다(사용자 요청 2026-12-10)
+  const done = vs.filter(v => !left(v).length), fix = vs.filter(v => left(v).length);
   set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
     <a class="bulk" href="#/new">${ic('plus')}<span><b>새 차량 등록</b><small>차량 정보 → 사진 순서로 휴대폰에서 끝까지</small></span></a>
-    <h2 class="h">등록 중인 차량 <small class="muted">${vs.length}대 · 아직 홈페이지 비공개</small></h2>
-    ${vs.length ? html`<ul class="cars">${vs.map(v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
+    ${vs.length ? [[done, 'ok', '등록 완료', '눌러서 홈페이지 공개'], [fix, 'bad', '수정 필요', '공개 전 채울 항목 있음']].filter(([g]) => g.length).map(([g, c, t, d]) => html`<h2 class="h"><i class="dot dot--${c}"></i>${t} <small class="muted">${g.length}대 · ${d}</small></h2>
+    <ul class="cars">${g.map(v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
       <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
       <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
-        <small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small></span></a></li>`; })}</ul>` : empty('등록 중인 차량이 없습니다', '새 차량 등록으로 시작하세요.')}
+        <small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small></span></a></li>`; })}</ul>`) : empty('등록 중인 차량이 없습니다', '새 차량 등록으로 시작하세요.')}
   </section>`);
   fillCovers(box, vs);
 }
