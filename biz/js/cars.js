@@ -26,18 +26,27 @@ async function regHome(box, { alive }) {
   // 공개 완료: 최근 7일 안에 손본 공개 차량 5대까지(공개 시각 필드가 없어 수정 시각 기준). 전체는 매물조회
   const wk = Date.now() / 1000 - 7 * 86400, pub = live.filter(v => v.published && (v.updatedAt?.seconds || 0) > wk).slice(0, 5);
   const left = v => publishProblems({ ...v, status: 'available' }, dealer, null, null).filter(p => p.key !== 'pub' && p.key !== 'status' && p.key !== 'plate');
-  // 공개 대기(다 채움)·수정 필요(하다 멈춤)·공개 완료로 나눠 보여 준다(사용자 요청 2026-12-10)
-  const done = vs.filter(v => !left(v).length), fix = vs.filter(v => left(v).length);
-  set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
-    <a class="bulk" href="#/new">${ic('plus')}<span><b>차량 등록</b></span></a>
-    ${vs.length + pub.length ? [[done, 'ok', '공개 대기', '눌러서 홈페이지 공개'], [fix, 'bad', '수정 필요', '공개 전 채울 항목 있음'], [pub, 'pub', '공개 완료', '최근 7일 · 전체는 매물조회']].filter(([g]) => g.length).map(([g, c, t, d]) => html`<h2 class="h"><i class="dot dot--${c}"></i>${t} <small class="muted">${g.length}대 · ${d}</small></h2>
-    <ul class="cars">${g.map(v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
+  // 공개 대기(다 채움)·수정 필요(하다 멈춤)·공개 완료를 알약으로 골라 그 분류만 보여 준다(사용자 요청 2026-12-10)
+  const G = { wait: vs.filter(v => !left(v).length), fix: vs.filter(v => left(v).length), pub };
+  const P = [['wait', '공개 대기'], ['fix', '수정 필요'], ['pub', '공개 완료']];
+  if (!G[regTab]?.length) regTab = P.find(([k]) => G[k].length)?.[0] || 'wait';
+  const row = v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
       <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
       <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
-        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small>`}</span></a></li>`; })}</ul>`) : empty('등록 중인 차량이 없습니다', '차량 등록으로 시작하세요.')}
+        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small>`}</span></a></li>`; };
+  const EMPTY = { wait: '공개 대기 차량이 없습니다', fix: '수정 필요 차량이 없습니다', pub: '최근 7일 공개 차량이 없습니다' };
+  const draw = () => {
+    set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
+    <a class="bulk" href="#/new">${ic('plus')}<span><b>차량 등록</b></span></a>
+    <div class="filters">${P.map(([k, t]) => html`<button type="button" data-g="${k}" aria-pressed="${regTab === k}">${t} <small>${G[k].length}</small></button>`)}</div>
+    ${G[regTab].length ? html`<ul class="cars">${G[regTab].map(row)}</ul>` : empty(EMPTY[regTab], '')}
   </section>`);
-  fillCovers(box, [...vs, ...pub]);
+    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { regTab = b.dataset.g; draw(); });
+    fillCovers(box, G[regTab]);
+  };
+  draw();
 }
+let regTab = '';
 
 /* ---------- 목록 ---------- */
 const evText = v => [v.ev?.soh != null && `SOH ${v.ev.soh}%`, v.ev?.range != null && `완충 ${num(v.ev.range)}km`].filter(Boolean).join(' · ');
