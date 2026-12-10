@@ -47,7 +47,7 @@ export function newVehicle() {
       maintenance: '', exterior: '', interior: '', options: '', features: '', flaws: '' },
     ev: { soh: null, range: null, sohDate: '', sohMethod: '', warranty: '', charging: '' },
     tesla: { hw: 'unknown', hwNote: '', ap: 'unknown', applied: 'unknown', transfer: 'unknown', note: '' },
-    legal: { showPlate: true, plate: '', lien: 'unknown', lienNote: '', presentationNo: '', inspectionNo: '', inspectionUrl: '', saleType: '', saleTypeNote: '' },
+    legal: { showPlate: true, plate: '', lien: 'unknown', lienNote: '', presentationNo: '', inspectionNo: '', inspectionUrl: '', saleType: '', saleTypeNote: '', owners: null, region: '' },
     cover: null, photoCount: 0, photosChecked: false, rev: 0,
   };
 }

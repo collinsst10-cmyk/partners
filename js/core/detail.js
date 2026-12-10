@@ -85,11 +85,25 @@ function checks(v) {
   const soh = v.fuel === '전기' && v.ev.soh != null ? html`<div class="ck ck--val"><dt>배터리 건강도</dt><dd>${v.ev.soh}%${v.ev.sohDate ? html`<small>${v.ev.sohDate} 진단</small>` : ''}</dd></div>` : '';
   return h.length || soh ? html`<dl class="cks">${h}${soh}</dl>` : '';
 }
-// 확인한 이력이 모두 '없음'이면 한 줄로 먼저 알려 준다
-function stateHead(v) {
-  const c = v.condition, ks = Object.keys(HISTORY).filter(k => !unk(c[k].v));
-  if (ks.length < 2 || ks.some(k => c[k].v !== 'none')) return '';
-  return html`<p class="ck__head"><svg viewBox="0 0 24 24" aria-hidden="true">${raw(PERK_ICON.ok)}</svg><span><b>확인한 이력 ${ks.length}가지 모두 깨끗해요</b><small>${ks.map(k => HISTORY[k]).join(' · ')}</small></span></p>`;
+/* 구매 전 요약: 배터리(고객이 가장 많이 묻는 것) · 사고 · 소유 이력을 한 카드에. 확인된 값만 */
+const DIAG_ICON = {
+  bat: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.500v3M7 10v4M10.500 10v4"/>',
+  own: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c.800-3.500 3.600-5.500 7-5.500s6.200 2 7 5.500"/>' };
+function since(d) {
+  const m = /^(\d{4})-(\d{2})/.exec(d || ''); if (!m) return '';
+  const now = new Date(), n = (now.getFullYear() - m[1]) * 12 + now.getMonth() + 1 - m[2]; if (n < 1) return '';
+  return [n >= 12 && `${Math.floor(n / 12)}년`, n % 12 && `${n % 12}개월`].filter(Boolean).join(' ') + ' 운행';
+}
+function diag(v) {
+  const c = v.condition, ev = v.fuel === '전기' ? v.ev : {}, l = v.legal || {}, r = [];
+  if (ev.soh != null || ev.range > 0) r.push(['bat', '', ev.soh != null ? `배터리 ${ev.soh}%` : `완충 약 ${num(ev.range)}km`, [ev.soh != null && ev.range > 0 && `완충 시 약 ${num(ev.range)}km`, ev.soh != null && ev.sohDate && `${ev.sohDate} 진단`].filter(Boolean).join(' · ')]);
+  const ks = Object.keys(HISTORY).filter(k => !unk(c[k].v)), bad = ks.filter(k => c[k].v === 'yes');
+  if (ks.length) r.push(['ok', bad.length ? 'warn' : '', bad.length ? `${HISTORY[bad[0]]} 있음` : c.accident.v === 'none' ? '무사고' : '이력 깨끗', bad.length ? (c[bad[0]].note || (bad.length > 1 ? `외 ${bad.length - 1}건, 아래에서 확인` : '아래에서 확인')) : `${ks.map(k => HISTORY[k].replace(' 이력', '')).join(' · ')} 없음`]);
+  const own = Number.isInteger(l.owners) && l.owners > 0 ? (l.owners === 1 ? '1인 소유' : `${l.owners}명 소유`) : '', sub = [l.region && `${l.region} 등록`, since(v.firstReg)].filter(Boolean).join(' · ');
+  if (own || sub) r.push(['own', '', own || sub, own ? sub : '']);
+  if (!r.length) return '';
+  const icon = k => raw(DIAG_ICON[k] || PERK_ICON[k]);
+  return html`<ul class="dg">${r.map(([k, tone, t, s]) => html`<li class="${tone ? `is-${tone}` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon(k)}</svg><span><b>${t}</b>${s ? html`<small>${s}</small>` : ''}</span></li>`)}</ul>`;
 }
 // 안심 구매: 아이콘을 누르면 관리자가 적은 안내가 아래에 열린다
 const TRUST_ICON = {
@@ -200,7 +214,7 @@ export function renderDetail(root, { vehicle: v, media, dealer, home = {}, hot, 
       ${costCard(v, cost)}
       ${v.dealerNote ? html`<section class="why"><h2>대표가 고른 이유</h2><blockquote class="why__q">${para(v.dealerNote)}</blockquote><button type="button" class="why__more" aria-expanded="false" hidden>더 보기</button>${dealer?.name ? html`<p class="why__by">${dealer.photoUrl ? html`<img src="${dealer.photoUrl}" alt="" loading="lazy" width="40" height="40">` : ''}<span>${dealer.name}${dealer.title ? html` <small>${dealer.title}</small>` : ''}</span></p>` : ''}</section>` : ''}
       ${v.intro ? html`<section class="sec sec--lead">${para(v.intro)}</section>` : ''}
-      ${checks(v) || insp || flawShots(media) || cond.flaws || cond.features || v.publicNotes ? html`<section class="sec sec--state"><h2>차량 상태</h2>${stateHead(v)}${checks(v)}${insp ? html`<a class="btn btn--line btn--w ck__doc" href="${insp}" target="_blank" rel="noopener">성능·상태점검기록부 보기</a>` : ''}
+      ${diag(v) || checks(v) || insp || flawShots(media) || cond.flaws || cond.features || v.publicNotes ? html`<section class="sec sec--state"><h2>차량 상태</h2>${diag(v)}${Object.keys(HISTORY).some(k => cond[k].v === 'yes') || !diag(v) ? checks(v) : ''}${insp ? html`<a class="btn btn--line btn--w ck__doc" href="${insp}" target="_blank" rel="noopener">성능·상태점검기록부 보기</a>` : ''}
         ${flawShots(media)}${cond.flaws ? html`<h3>단점 및 사용 흔적</h3>${para(cond.flaws)}` : ''}${cond.features ? html`<h3>차량 특이사항</h3>${para(cond.features)}` : ''}${v.publicNotes ? html`<h3>확인해 주세요</h3>${para(v.publicNotes)}` : ''}</section>` : ''}
       ${opts.length ? html`<section class="sec"><h2>주요 옵션</h2><ul class="opts">${opts.map(o => html`<li>${o}</li>`)}</ul></section>` : ''}
       ${explore(media, groups)}

@@ -197,6 +197,8 @@ async function editor(box, { alive }, id) {
         ${row('hw', '하드웨어', ent(HW), t.hw)}
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
         ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
+        <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
+          <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
       </section>
       <section class="page" data-p="legal">
         <label class="f"><span>차량번호 ${req}</span><input name="plate" value="${P.plate}" placeholder="12가 3456"></label>
@@ -229,7 +231,7 @@ async function editor(box, { alive }, id) {
       Object.assign(F.tesla, { ap: on('ap') || 'unknown', hw: on('hw') || 'unknown' });
       for (const k in HISTORY) { F.condition[k].v = on(`h_${k}`) || 'unknown'; if (f.elements[`hn_${k}`]) F.condition[k].note = val(`hn_${k}`).trim(); }
       P.plate = val('plate').trim();
-      Object.assign(F.legal, { showPlate: f.showPlate.checked, lien: on('lien') || 'unknown', presentationNo: val('presentationNo').trim(), inspectionNo: val('inspectionNo').trim(), saleType: on('saleType') || '' });
+      Object.assign(F.legal, { showPlate: f.showPlate.checked, lien: on('lien') || 'unknown', presentationNo: val('presentationNo').trim(), inspectionNo: val('inspectionNo').trim(), saleType: on('saleType') || '', owners: /^\d+$/.test(val('owners').trim()) ? +val('owners').trim() : null, region: val('region').trim() });
       if (f.elements.lienNote) F.legal.lienNote = val('lienNote').trim();
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };

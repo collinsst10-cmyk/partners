@@ -356,9 +356,11 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .tc__sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:14px;border-top:1px solid var(--line)}
 .tc__sum span{font-weight:600}.tc__sum b{font-family:Montserrat,Pretendard,sans-serif;font-size:28px;font-weight:700;letter-spacing:-.02em}.tc__sum i{font-style:normal;font-size:15px;font-weight:500;margin-left:2px}
 .tc__note{margin:6px 0 14px;font-size:13px;color:var(--muted);text-align:right}
-.ck__head{display:flex;gap:12px;align-items:center;margin:4px 0 6px;padding:14px 16px;border-radius:14px;background:var(--panel)}
-.ck__head svg{flex:none;width:30px;height:30px;fill:none;stroke:var(--good);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.ck__head b{display:block;font-size:16px}.ck__head small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.dg{margin:4px 0 14px;padding:4px 16px;border-radius:16px;background:var(--panel)}
+.dg li{display:flex;gap:14px;align-items:center;padding:14px 0}.dg li+li{border-top:1px solid var(--line)}
+.dg svg{flex:none;width:28px;height:28px;fill:none;stroke:var(--good);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.dg .is-warn svg{stroke:var(--warn)}
+.dg b{display:block;font-size:17px;font-weight:600}.dg small{display:block;margin-top:2px;font-size:13.5px;color:var(--muted);line-height:1.45}
 .ck__doc{margin-top:6px}
 .visit{display:flex;align-items:center;justify-content:center;gap:8px;margin:-14px 0 28px}
 .visit svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
