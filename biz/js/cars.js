@@ -5,6 +5,7 @@ import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, S
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey } from './ui.js';
+import { mount as mountInsight, newInsight } from './insight.js';
 
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
@@ -165,7 +166,9 @@ const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${
 async function editor(box, { alive }, id) {
   let F = newVehicle(), P = newPrivate(), r = null, aiOk = false, dealer = null, cur = 0;
   if (id) { r = await api.loadVehicle(id); if (!r) return alive() && set(box, html`${bar('정보 채우기', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`); F = structuredClone(r.vehicle); P = { ...newPrivate(), ...r.priv }; }
+  let aiFacts = null;
   if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
+  if (aiOk) try { aiFacts = (await import('../../admin/js/ai.js')).facts; } catch {}
   try { dealer = await api.dealerWithUrl(); } catch {}
   if (!alive()) return;
   const back = id ? `#/car/${id}` : from, last = PAGES.length - 1;
@@ -174,7 +177,12 @@ async function editor(box, { alive }, id) {
   const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}</button>` : '';
   // 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
   if (!id) try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {}
-  let introTried = false;
+  // 대표의 생각: 차량 정보와 따로 비공개 문서에 둔다. 쓰는 도중 값은 기기에 자동 저장했다가 다시 열면 되살린다
+  const CKEY = `biz.ceo.${id || 'new'}`, CE = { I: { ...newInsight(), ...(P.ceoInsight || {}) }, C: P.ceoCopy || null };
+  try { const d = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (d?.I) Object.assign(CE, { I: { ...newInsight(), ...d.I }, C: d.C || CE.C, skip3: !!d.skip3, skip4: !!d.skip4 }); } catch {}
+  const keep = () => { try { localStorage.setItem(CKEY, JSON.stringify({ I: CE.I, C: CE.C, skip3: CE.skip3, skip4: CE.skip4 })); } catch {} };
+  const forget = () => { try { localStorage.setItem(CKEY, 'null'); } catch {} };
+  let iv = F.intro || F.dealerNote ? 'copy' : 'think';
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
@@ -218,11 +226,15 @@ async function editor(box, { alive }, id) {
         <fieldset class="f"><legend>매매 유형 ${req}</legend>${pick('saleType', ent(SALETYPE).filter(([k]) => k).map(([k, n]) => [k, n.replace('(자사 소유)', '')]), l.saleType)}</fieldset>
       </section>
       <section class="page page--intro" data-p="intro">
-        <div class="introhd"><b>차량 소개</b><small class="muted">고객이 상세 화면에서 읽는 글</small>${aiOk ? html`<button class="btn btn--main aibtn" type="button" id="aiIntro">${ic('spark')} AI로 쓰기</button>` : ''}</div>
+        ${aiOk ? html`<div class="ivt"><button type="button" data-iv="think" aria-pressed="${iv === 'think'}">대표의 생각</button><button type="button" data-iv="copy" aria-pressed="${iv === 'copy'}">소개글</button></div>` : ''}
+        <div class="iv" id="ivThink" ${aiOk && iv === 'think' ? '' : 'hidden'}></div>
+        <div class="iv" id="ivCopy" ${aiOk && iv === 'think' ? 'hidden' : ''}>
+        <div class="introhd"><b>차량 소개</b><small class="muted">고객이 상세 화면에서 읽는 글</small>${aiOk ? html`<button class="btn aibtn" type="button" id="aiIntro">${ic('spark')} 사실만으로 쓰기</button>` : ''}</div>
         <div id="aiNeed"></div>
         <textarea class="introtx" name="intro" maxlength="2000" aria-label="차량 소개" placeholder="예: 1인 신조, 실내 흡연 없음">${F.intro}</textarea>
-        <label class="f"><span>담당 딜러 한마디 <small class="muted">첫 줄은 목록에도 보임</small></span><textarea name="dealerNote" rows="3" maxlength="1000">${F.dealerNote}</textarea></label>
+        <label class="f"><span>대표 한마디 <small class="muted">첫 줄은 목록에도 보임</small></span><textarea name="dealerNote" rows="4" maxlength="1000">${F.dealerNote}</textarea></label>
         <div id="left">${left.length ? html`<p class="note note--bad small">공개까지 남은 항목: ${left.map(p => p.label).join(', ')}</p>` : html`<p class="note small">필수 정보를 모두 채웠습니다. 사진을 확인한 뒤 공개할 수 있습니다.</p>`}</div>
+        </div>
       </section>
       </form>
       <div class="savebar savebar--pg"><button class="btn btn--icon" type="button" id="prev" aria-label="이전 화면" ${cur ? '' : 'disabled'}>${ic('back')}</button>
@@ -246,9 +258,7 @@ async function editor(box, { alive }, id) {
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };
     // 화면 이동: 넘기기(스와이프)·위 탭·이전/다음. 화면 안에서는 위치를 찾으며 스크롤하지 않는다
-    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 1} / ${PAGES.length}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); autoIntro(); };
-    // 소개 화면에 처음 오면, 소개가 비어 있고 핵심 정보가 차 있을 때 한 번만 AI 초안을 써 둔다
-    const autoIntro = () => { if (cur !== last || introTried || !ai) return; read(); if (F.intro || !F.model || NEED.some(([k]) => (k === 'soh' || k === 'range' ? F.ev[k] : F[k]) == null)) return; introTried = true; ai.click(); };
+    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 1} / ${PAGES.length}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
     const go = i => { cur = Math.max(0, Math.min(last, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
     let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });
@@ -258,16 +268,22 @@ async function editor(box, { alive }, id) {
       $('#left', box).innerHTML = L.length ? `<p class="note note--bad small">공개까지 남은 항목: ${L.map(p => p.label).join(', ')}</p>` : '<p class="note small">필수 정보를 모두 채웠습니다. 사진을 확인한 뒤 공개할 수 있습니다.</p>'; };
     f.addEventListener('change', ev => { const x = ev.target; read(); if (x.name === 'model') F.trim = ''; if (x.type === 'radio') draw(); else counts(); });
     $$('[data-snap]', box).forEach(b => b.onclick = () => { read(); import('./snap.js').then(m => m.open(b.dataset.snap, F, P, () => { if (F.extColor && !F.extColorCode) F.extColorCode = OTHER_COLOR; draw(); })); });
+    // 소개 화면: 대표의 생각(4단계) ↔ 소개글(최종 문구) 전환
+    const showIv = v => { iv = v; $$('[data-iv]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.iv === v)); $('#ivThink', box).hidden = v !== 'think'; $('#ivCopy', box).hidden = v === 'think'; $('[data-p="intro"]', box).scrollTop = 0; };
+    $$('[data-iv]', box).forEach(b => b.onclick = () => showIv(b.dataset.iv));
+    if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
+      payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
+      onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
     const save = btn => {
-      read();
+      read(); if (CE.I.updatedAt) { P.ceoInsight = CE.I; if (CE.C) P.ceoCopy = CE.C; }
       if (!F.model) { go(0); return toast('모델을 골라 주세요', 'bad'); }
       if (F.ev.soh != null && (F.ev.soh <= 0 || F.ev.soh > 100)) { go(1); return toast('SOH는 0~100% 사이로 넣어 주세요', 'bad'); }
       try { localStorage.setItem(LAST, JSON.stringify({ saleType: F.legal.saleType, lien: F.legal.lien, showPlate: F.legal.showPlate })); } catch {}
       busy(btn, '저장 중…', async () => {
         try {
-          if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
+          if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
           const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote'];
-          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate });
+          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget();
           toast('저장했습니다'); location.hash = `#/car/${id}`;
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');
