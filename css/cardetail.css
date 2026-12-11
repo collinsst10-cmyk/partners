@@ -298,6 +298,10 @@
 .sx__ask{height:30px;padding:0 11px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:15px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);display:inline-flex;align-items:center;gap:5px;font:700 12px/1 Montserrat,Pretendard,sans-serif;letter-spacing:.1em;white-space:nowrap}
 .aiic{flex:none;width:16px;height:16px;filter:drop-shadow(0 0 4px rgba(212,184,122,.35))}
 .sx__ask .aiic{width:14px;height:14px}
+/* 첫 화면 ASK: 브랜드 줄(TESLA / 2024) 높이 안에 들어가게 낮추고 글자 줄 가운데에 맞춤. 누르는 영역은 보이지 않게 넓혀 둔다 */
+.sx__h--first .sx__ask{position:relative;height:22px;padding:0 9px;border-radius:11px;gap:4px;font-size:10.5px}
+.sx__h--first .sx__ask .aiic{width:11px;height:11px}
+.sx__h--first .sx__ask::after{content:'';position:absolute;inset:-11px -6px}
 .sx--ask .sx__l>span:first-child{display:inline-flex;align-items:center;gap:6px}.sx--ask .sx__l .aiic{width:15px;height:15px}
 .ak__l .aiic{width:18px;height:18px}
 .sx__tip{position:absolute;top:calc(100% + 10px);right:0;z-index:3;padding:10px 13px;border-radius:12px;background:var(--gold);color:#15130e;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:0;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:tipin .3s ease-out both;transition:opacity .3s}
