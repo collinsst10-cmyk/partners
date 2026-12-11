@@ -28,7 +28,7 @@ const KEY = ['f45', 'front', 'left', 'rear', 'dash', 'display', 'battery', 'seat
 export async function photos(box, { alive }, vid) {
   let r = await api.loadVehicle(vid); if (!alive()) return;
   if (!r) return set(box, html`${bar('사진', { back: '#/shoot' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
-  const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list' };
+  const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list', grp: '' };
   let aiOk = false;
   if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
   if (!alive()) return;
@@ -66,16 +66,22 @@ export async function photos(box, { alive }, vid) {
 
   const draw = () => {
     const v = r.vehicle, done = KEY.filter(has).length, newN = S.media.filter(m => m.blobs).length;
+    // 사진 정리: 구역(외관·실내·수납·기능·차량 상태·기타)별로 묶어 3열 작은 목록으로. 알약을 고르면 그 구역만 보인다
+    const GL = { ...SHOT_GROUPS, etc: '기타' }, grpOf = m => SHOTS[m.shot]?.g || 'etc';
+    const groups = Object.keys(GL).map(g => { const list = S.media.map((m, i) => [m, i]).filter(([m]) => grpOf(m) === g); return [g, GL[g], list.length, list]; }).filter(x => x[2]);
+    if (S.grp && !groups.some(([g]) => g === S.grp)) S.grp = '';
     const tab = S.tab, capTxt = m => (m.ed?.tx || []).filter(l => l.g === 'cap' && l.kind !== 'box').map(l => l.text).join(' · ');
     set(box, html`${bar('사진', { back: `#/car/${vid}`, right: html`<a class="bar__btn bar__txt" href="#/car/${vid}/edit">정보 채우기</a>` })}
     <nav class="steps" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
     <section class="pad">
       <p class="sub"><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</p>
       ${tab === 'list' ? html`
-      <label class="bulk"><input type="file" accept="image/*" multiple data-shot="" data-bulk="1" hidden>${ic('plus')}<span><b>찍어 둔 사진 한 번에 올리기</b><small>${aiOk ? 'AI가 구도를 나누고 순서·문구를 맞춥니다' : '올린 뒤 사진을 눌러 구도를 고릅니다'}</small></span></label>
+      <div class="phtop"><label class="btn btn--main"><input type="file" accept="image/*" multiple data-shot="" data-bulk="1" hidden>${ic('plus')} 한 번에 올리기</label><label class="phsw"><input type="checkbox" id="capon" ${capOn ? 'checked' : ''}><i></i>문구 넣기</label></div>
       ${S.sorting ? html`<p class="note small"><span class="spin spin--sm" aria-hidden="true"></span> ${S.sorting}</p>` : ''}
-      <label class="sw sw--sm"><input type="checkbox" id="capon" ${capOn ? 'checked' : ''}><span><b>사진에 핵심 문구 넣기</b><small class="muted">사진을 누르면 크게 보고 고칩니다</small></span></label>
-      ${S.media.length ? html`<ol class="grid grid--2">${S.media.map((m, i) => html`<li><button type="button" data-m="${i}"><span class="grid__img"><img src="${m.local?.m || m.m || m.local?.s || m.s || ''}" alt="${SHOTS[m.shot]?.label || m.category}" loading="lazy">${i === 0 ? html`<b class="badge">대표</b>` : ''}${m.blobs ? html`<b class="badge badge--new">새 사진</b>` : !m.checked ? html`<b class="badge badge--warn">확인 필요</b>` : ''}</span><span class="grid__t"><small>${SHOTS[m.shot]?.label || m.category || '기타'}</small>${capTxt(m) ? html`<b>${capTxt(m)}</b>` : ''}</span></button></li>`)}</ol>` : empty('아직 사진이 없습니다', '위 버튼으로 찍어 둔 사진을 올리거나, 구도별 촬영에서 찍어 주세요.')}`
+      ${S.media.length ? html`<nav class="phpills" aria-label="사진 구역">${[['', '전체', S.media.length], ...groups.map(([g, gl, n]) => [g, gl, n])].map(([g, gl, n]) => html`<button type="button" data-g="${g}" aria-pressed="${S.grp === g}">${gl} <em>${n}</em></button>`)}</nav>
+      ${groups.filter(([g]) => !S.grp || S.grp === g).map(([g, gl, n, list]) => html`${S.grp ? '' : html`<p class="gl">${gl} <span class="muted">${n}</span></p>`}<ol class="grid grid--3">${list.map(([m, i]) => html`<li><button type="button" data-m="${i}" aria-label="${SHOTS[m.shot]?.label || m.category || '기타'}"><img src="${m.local?.s || m.s || m.local?.m || m.m || ''}" alt="" loading="lazy">${i === 0 ? html`<b class="badge">대표</b>` : ''}${m.blobs ? html`<b class="dot dot--new" title="새 사진"></b>` : !m.checked ? html`<b class="dot dot--warn" title="확인 필요"></b>` : ''}<small>${capTxt(m) || SHOTS[m.shot]?.label || m.category || '기타'}</small></button></li>`)}</ol>`)}
+      ${S.media.some(m => !m.blobs && !m.checked) ? html`<p class="muted small phkey"><b class="dot dot--warn"></b> 개인정보 확인 필요</p>` : ''}`
+      : empty('아직 사진이 없습니다', '사진을 한 번에 올리거나, 구도별 촬영에서 찍어 주세요.')}`
       : html`
       <div class="meter"><span style="width:${Math.round(done / KEY.length * 100)}%"></span></div>
       <p class="muted small">점선은 꼭 필요한 구도입니다. 누르면 카메라가 열립니다.</p>
@@ -201,6 +207,7 @@ export async function photos(box, { alive }, vid) {
   box.addEventListener('change', async e => { if (e.target.id === 'capon') { capOn = e.target.checked; localStorage.setItem(CAPK, capOn ? '1' : '0'); return; } const f = e.target.closest('input[type=file]'); if (!f?.files?.length) return; const files = [...f.files], bulk = !!f.dataset.bulk; f.value = ''; const added = await add(files, f.dataset.shot || '', bulk); if (bulk) classify(added); });
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { e.preventDefault(); S.tab = t.dataset.tab; draw(); return scrollTo(0, 0); }
+    const g = e.target.closest('[data-g]'); if (g) { S.grp = g.dataset.g; return draw(); }
     const b = e.target.closest('[data-m]'); if (b) return edit(+b.dataset.m);
     if (e.target.closest('#save')) return save();
   });
