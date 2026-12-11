@@ -177,8 +177,7 @@ async function newStart(box, { alive }) {
     <section class="pad stu">
       <h2 class="stu__h">차량 사진${stepTag(1)}</h2><p class="stu__p">사진으로 차량 등록을 시작하세요.</p>
       <button class="stu__card" type="button" id="stuAdd">${art}<b>차량 사진 추가</b><span>여러 장을 한 번에 선택할 수 있어요</span></button>
-      
-      <a class="stu__skip" href="#/new/info">직접 정보 입력하기</a></section>`);
+      </section>`);
   const start = async list => {
     const files = [...list].filter(f => f.type.startsWith('image/')); if (!files.length) return;
     set($('.stu', box), html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>차량을 만드는 중…</p></div>`);
