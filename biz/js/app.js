@@ -87,7 +87,7 @@ api.watchUser(me => {
   if (me.denied) return login(`${me.email} 계정에는 관리자 권한이 없습니다. 대표에게 권한을 요청해 주세요.`);
   if (me.error) return login('계정 정보를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const first = !state.me; state.me = me;
-  if (first) { shell(); watchUnread(); addEventListener('hashchange', route); }
+  if (first) { shell(); watchUnread(); addEventListener('hashchange', route); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
   route();
 }).catch(e => { console.error(e); login('서버에 연결하지 못했습니다.'); });
 
