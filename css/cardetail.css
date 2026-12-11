@@ -9,9 +9,6 @@
 .sx{flex:0 0 100%;min-height:0;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;padding:10px 20px 0;overflow:hidden}
 .sx__h{flex:none;margin-bottom:12px}
 .sx__l{display:flex;align-items:center;justify-content:space-between;min-height:32px;font:600 11px/1 var(--en);letter-spacing:.16em;color:var(--muted)}
-.sx__toc{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-6px -10px -6px 0;padding:0 10px;border:0;background:none;color:var(--muted);font:500 12px/1 var(--en);letter-spacing:.06em;font-variant-numeric:tabular-nums}
-.sx__toc b{color:var(--text);font-weight:600}
-.sx__toc svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .sx__h h2{font-size:23px;line-height:1.3;font-weight:650;letter-spacing:-.03em}
 .sx__b{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .sx__nx{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:#8E939B;font-size:12px;letter-spacing:-.01em}
@@ -24,53 +21,53 @@
 .sx__fine{flex:none;font-size:12px;line-height:1.5;color:var(--muted)}
 .sx svg{flex:none}
 
-/* 01 첫인상(2026-12-12 규격): 텍스트 24px·사진 12px 좌우 여백, 남는 높이는 사진에 */
+/* 01 첫인상: 텍스트 24px 좌우 여백, 사진은 좌우 여백 없이 화면 너비 가득. 남는 높이는 사진에 */
 .sx--first{padding:6px 12px 0}
 .sx--first .sx__h,.sx--first .f1>:not(.f1__g),.sx--first .sx__nx{margin-left:12px;margin-right:12px}
 .sx--first .sx__nx{width:auto}
 .sx__h--first{margin-bottom:10px}
-.sx__h--first .sx__l{font-size:11.5px;letter-spacing:.18em;color:#A7ABB2}
+.sx__h--first .sx__l{font-size:10.5px;letter-spacing:.18em;color:#A7ABB2}
 .f1{gap:clamp(10px,1.6vh,16px)}
-.f1__m{font:700 34px/1.05 var(--en);letter-spacing:-.03em}
-.f1__t{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;font-size:15.5px;color:#E4E6EA}
-.f1__c{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:13px;color:#A7ABB2}
+.f1__m{font:700 28px/1.05 var(--en);letter-spacing:-.03em}
+.f1__t{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px;font-size:14px;color:#E4E6EA}
+.f1__c{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#A7ABB2}
 .f1__c i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
-.f1__st{margin-top:4px;font-size:13px;font-weight:600;color:#5BC5A2}.f1__st.is-wait{color:var(--warn)}
-/* 사진: 4:3을 기본으로, 남는 높이를 받아 커진다(최대 약 1.11:1, 좌우 최대 약 8% 채움). 4:3보다 높아질 때만 살짝 채움 */
-.f1__g{flex:1 1 auto;width:100%;min-height:150px;max-height:calc((min(100vw,560px) - 24px) * .9);position:relative}
-.f1__g .gal__view{position:absolute;inset:0;border-radius:16px;overflow:hidden;background:#0b0c0d}
+.f1__st{margin-top:4px;font-size:12px;font-weight:600;color:#5BC5A2}.f1__st.is-wait{color:var(--warn)}
+/* 사진: 좌우 끝까지(모서리 없음). 남는 높이를 받아 커지되 4:3까지만 → 옆은 잘리지 않고, 낮을 때만 위아래가 조금 잘림 */
+.f1__g{flex:1 1 auto;width:calc(100% + 24px);margin:0 -12px;min-height:150px;max-height:calc(min(100vw,560px) * .75);position:relative}
+.f1__g .gal__view{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#0b0c0d}
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
-.f1__g .gal__item img{object-fit:contain}.f1__g.is-fill .gal__item img{object-fit:cover}
+.f1__g .gal__item img{object-fit:cover}.f1__g .gal__item.is-tall img{object-fit:contain}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
-.f1__g .tag{top:auto;left:12px;bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(16,17,19,.72);color:#E4E6EA;font-weight:500}
-.f1__g .gal__count{right:12px;bottom:12px;gap:8px;padding:4px 10px;font-weight:600}
-.f1__g .gal__count svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.f1__g .tag{top:auto;left:24px;bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(16,17,19,.72);color:#E4E6EA;font-weight:500}
+.f1__g .gal__count{right:24px;bottom:10px;gap:6px;padding:3px 9px;font-size:12px;font-weight:600}
+.f1__g .gal__count svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* 가격·월 납입: 같은 세로 중심 */
 .f1__p{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
-.f1__price{font:500 15px/1 var(--sans)}
-.f1__price b{font:700 34px/1 var(--en);letter-spacing:-.03em;margin-right:2px}
-.f1__price s{display:block;margin-bottom:4px;font-size:13px;color:#A7ABB2}
+.f1__price{font:500 13px/1 var(--sans)}
+.f1__price b{font:700 28px/1 var(--en);letter-spacing:-.03em;margin-right:2px}
+.f1__price s{display:block;margin-bottom:4px;font-size:12px;color:#A7ABB2}
 .f1__mo{display:grid;justify-items:end;gap:3px;min-height:44px;padding:0 0 0 14px;border:0;border-left:1px solid #303236;background:none;text-align:right}
-.f1__mo small{font-size:11.5px;color:#A7ABB2}
-.f1__mo span{display:inline-flex;align-items:center;font-size:15px;color:#E4E6EA}
+.f1__mo small{font-size:11px;color:#A7ABB2}
+.f1__mo span{display:inline-flex;align-items:center;font-size:13.5px;color:#E4E6EA}
 .f1__mo b{margin:0 1px 0 4px;font-weight:700;color:#fff}
-.f1__mo svg{width:16px;fill:none;stroke:#A7ABB2;stroke-width:2}
+.f1__mo svg{width:14px;fill:none;stroke:#A7ABB2;stroke-width:2}
 .f1__tags{display:flex;gap:6px;flex:none;margin-top:-4px}
-.f1__acc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 8px;border-radius:99px;font:600 12.5px/1.2 var(--sans)}.f1__acc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.f1__acc.is-ok{color:#5BC5A2;background:rgba(91,197,162,.13)}.f1__acc.is-warn{color:var(--warn);background:rgba(255,176,32,.12)}
+.f1__acc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 8px;border-radius:99px;font:600 11.5px/1.2 var(--sans)}.f1__acc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.f1__acc.is-ok{color:#5BC5A2;background:rgba(91,197,162,.13)}.f1__acc.is-warn{color:var(--warn);background:rgba(255,176,32,.12)}
 /* 주요 제원: 균등 3열, 얇은 세로 구분선, 카드 없음 */
-.f1__s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:none;padding:12px 0;border-top:1px solid #303236;border-bottom:1px solid #303236}
+.f1__s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:none;padding:10px 0;border-top:1px solid #303236;border-bottom:1px solid #303236}
 .f1__s div{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;min-width:0}
 .f1__s div+div{border-left:1px solid #303236}
-.f1__s dd{font:600 23px/1.15 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.f1__s dd i{font:500 12px var(--sans);font-style:normal;margin-left:1px;color:#C9CDD3}
-.f1__s dt{font-size:11.5px;color:#A7ABB2}
-.f1__s .is-none dd{font:500 15px/1.55 var(--sans);color:#A7ABB2}
+.f1__s dd{font:600 19px/1.15 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.f1__s dd i{font:500 11px var(--sans);font-style:normal;margin-left:1px;color:#C9CDD3}
+.f1__s dt{font-size:11px;color:#A7ABB2}
+.f1__s .is-none dd{font:500 13.5px/1.55 var(--sans);color:#A7ABB2}
 .f1__s .is-ok dd{color:#5BC5A2}.f1__s .is-warn dd{color:var(--warn)}
 /* 금융 버튼: 균등 3열, 아이콘 위·글자 아래 */
 .f1__a{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
-.f1__a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:60px;padding:0 4px;border:0;border-radius:12px;background:#212327;color:#fff;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .2s}
-.f1__a svg{width:21px;height:21px;flex:none;fill:none;stroke:#E4E6EA;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.sx--first .sx__nx{height:44px;color:#A7ABB2;font-size:11.5px}
-@media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l{min-height:28px}.f1{gap:8px}.f1__m{font-size:28px}.f1__t{margin-top:2px;font-size:14.5px}.f1__price b{font-size:28px}.f1__mo{min-height:38px}.f1__mo span{font-size:14px}.f1__tags{margin-top:-2px}.f1__s{padding:7px 0}.f1__s dd{font-size:19px}.f1__s dt{font-size:11px}.f1__a button{height:50px;gap:3px}.f1__a svg{width:19px;height:19px}.sx--first .sx__nx{height:36px}}
+.f1__a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:54px;padding:0 4px;border:0;border-radius:12px;background:#212327;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;transition:background .2s}
+.f1__a svg{width:19px;height:19px;flex:none;fill:none;stroke:#E4E6EA;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sx--first .sx__nx{height:44px;color:#A7ABB2;font-size:11px}
+@media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l{min-height:28px}.f1{gap:8px}.f1__m{font-size:24px}.f1__t{margin-top:2px;font-size:13px}.f1__price b{font-size:24px}.f1__mo{min-height:38px}.f1__mo span{font-size:13px}.f1__tags{margin-top:-2px}.f1__s{padding:7px 0}.f1__s dd{font-size:17px}.f1__s dt{font-size:10.5px}.f1__a button{height:46px;gap:3px}.f1__a svg{width:17px;height:17px}.sx--first .sx__nx{height:36px}}
 .f1__wait{flex:none;font-size:13px;color:var(--warn)}
 
 /* 02 대표가 고른 이유: 골드는 대표 영역에만 */
@@ -249,10 +246,6 @@
 .wsh--cd .og--all{margin-top:4px}.wsh--cd .vd__l--all{grid-template-columns:1fr 1fr}
 .wsh--video .wsh__body{padding-top:0}
 .shx p{font-size:15px;line-height:1.65;margin-bottom:8px}.shx h3{margin:16px 0 6px;font-size:14px;color:var(--muted);font-weight:600}
-.toc{display:grid}
-.toc button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;border:0;background:none;font-size:16px;text-align:left;color:#C9CDD3}
-.toc i{font:500 12px/1 var(--en);font-style:normal;color:var(--muted);width:20px}
-.toc [aria-current=true]{color:var(--text);font-weight:650}.toc [aria-current=true] i{color:var(--gold)}
 .fin__p{font-size:15px;line-height:1.6;margin:4px 0 14px}
 .ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .ways a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;border-radius:14px;background:var(--card);font-size:14px}

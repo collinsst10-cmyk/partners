@@ -23,7 +23,7 @@ const AI_SVG = raw(`<svg class="aiic" viewBox="0 0 24 24" aria-hidden="true"><pa
 const I = {
   ai: AI_SVG,
   won: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/>'), cal: svg('<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>'), zoom: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), card: svg('<path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H5"/><path d="M16 13.500h.01"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
-  toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
+  down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
   chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
@@ -81,7 +81,7 @@ const DOWNS = [0, 10, 20, 30, 50];
 const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매 및 사후관리' };
 const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', after: 'AFTER CARE' };
 const TITLE = { price: '가격 경쟁력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button></span></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -90,7 +90,7 @@ function sFirst(c) {
   // 핵심 수치 세 칸: 주행거리·연식·배터리 SOH. SOH가 없으면 추정하지 않고 '점검 예정'
   const soh = v.ev?.soh, specs = [v.km != null && [html`${num(v.km)}<i>km</i>`, '주행거리'], v.year && [`${v.year}`, '연식'], v.fuel === '전기' && [soh != null ? html`${soh}<i>%</i>` : '점검 예정', '배터리 SOH', soh != null ? '' : 'none']].filter(Boolean);
   const mo = c.monthly();
-  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>01</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p>
+  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button></span></p>
       <h1 class="f1__m">${v.model}</h1><p class="f1__t"><span>${v.trim}</span>${v.extColor ? html`<span class="f1__c"><i style="background:${col ? (col.hex[1] ? `linear-gradient(90deg,${col.hex[0]} 50%,${col.hex[1]} 50%)` : col.hex[0]) : '#777'}"></i>${v.extColor}</span>` : ''}</p>
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
@@ -345,7 +345,6 @@ export function renderSnap(root, data, opt = {}) {
   root.onclick = e => {
     const t = e.target;
     if (t.closest('[data-next]')) return go(cur + 1);
-    if (t.closest('[data-toc]')) return tocSheet(keys, cur, go);
     if (t.closest('[data-askgo]')) { if (!opt.preview) track('ask', { page: 'ask:header', v: v.id }); return askSheet(ctx, c, form, opt, null, calc, go); }
     const g = t.closest('[data-go]'); if (g) return go(keys.indexOf(g.dataset.go));
     const sh = t.closest('[data-sh]'); if (sh) { const k = sh.dataset.sh; if (!opt.preview) trackOnce('report', `${v.id}:${k}`, { page: `car:${k}`, v: v.id }); return SH[k]?.(sh.dataset.tab); }
@@ -368,7 +367,6 @@ export function renderSnap(root, data, opt = {}) {
 /* ---------- 사진 ---------- */
 function bindGallery(root, media, v) {
   const tr = $('.gal__track', root); if (!tr) return;
-  const g = tr.closest('.f1__g'); if (g && 'ResizeObserver' in window) new ResizeObserver(() => g.classList.toggle('is-fill', g.clientHeight > g.clientWidth * .76)).observe(g);
   const count = $('.gal__count b', root), groups = photoGroups(media), idx = () => Math.max(0, Math.min(media.length - 1, Math.round(tr.scrollLeft / tr.clientWidth)));
   let cur = 0;
   tr.addEventListener('scroll', () => { const i = idx(); if (i === cur) return; cur = i; count.textContent = i + 1; const n = tr.children[i + 1]?.querySelector('img'); if (n) n.loading = 'eager'; }, { passive: true });
@@ -385,10 +383,6 @@ function open(title, paint, onClick) {
   const pop = () => s.close(); addEventListener('popstate', pop, { once: true });
   s.d.addEventListener('close', () => { removeEventListener('popstate', pop); if (history.state?.cdSheet) history.back(); }, { once: true });
   return s;
-}
-function tocSheet(keys, cur, go) {
-  open('전체 목차', b => set(b, html`<ol class="toc">${keys.map((k, i) => html`<li><button type="button" data-n="${i}" ${i === cur ? raw('aria-current="true"') : ''}><i>${String(i + 1).padStart(2, '0')}</i>${TOC[k]}</button></li>`)}</ol>`),
-    (e, s) => { const b = e.target.closest('[data-n]'); if (b) { s.close(); setTimeout(() => go(+b.dataset.n, 'jump'), 60); } });
 }
 let onSheet = null;
 const listSheet = (title, items, cls, note = '') => open(title, b => set(b, html`${note ? html`<p class="wsh__hint">${note}</p>` : ''}<ul class="${cls}">${items}</ul>`), e => onSheet?.(e));
