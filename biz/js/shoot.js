@@ -8,7 +8,7 @@ import { SHOTS, SHOT_GROUPS, recommended } from '../../js/core/shots.js';
 import * as api from '../../admin/js/api.js';
 import { capOld } from '../../admin/js/caption.js';
 import { videoSheet, videosOf } from './video.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask, regSteps, stepN } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask, regSteps, stepN, carHome } from './ui.js';
 
 /* ---------- 차량 고르기 ---------- */
 export default async function (box) {
@@ -77,7 +77,7 @@ export async function photos(box, { alive }, vid) {
     const shown = groups.filter(([g]) => !S.grp || S.grp === g);
     if (S.sel) for (const m of [...S.sel]) if (!S.media.includes(m)) S.sel.delete(m);
     const tab = S.tab, capTxt = m => (m.ed?.tx || []).filter(l => l.g === 'cap' && l.kind !== 'box').map(l => l.text).join(' · ');
-    set(box, html`${bar('사진', { back: `#/car/${vid}`, right: stepN(1) })}${regSteps(vid)}
+    set(box, html`${bar('사진', { back: carHome(vid), right: stepN(1) })}${regSteps(vid)}
     <nav class="subtabs" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
     <section class="pad">
       <p class="sub phsub"><span><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</span><button type="button" class="phvid" data-video><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>영상 ${videosOf(v).length}</button></p>
