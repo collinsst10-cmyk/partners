@@ -4,7 +4,7 @@ import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, sheet } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
 
 export default async function (box, ctx) {
@@ -187,7 +187,7 @@ async function newStart(box, { alive }) {
       sh.stash(vid, files); location.hash = `#/car/${vid}/photos`;
     } catch (err) { toast(api.errText(err), 'bad'); newStart(box, { alive }); }
   };
-  aiP.then(ok => { const k = $('.stu__skip', box); if (ok && alive() && k && !$('.stu__ai', box)) k.insertAdjacentHTML('beforebegin', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>`)); });
+  aiP.then(ok => { const k = $('#stuAdd', box); if (ok && alive() && k && !$('.stu__ai', box)) k.insertAdjacentHTML('afterend', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>`)); });
   // 큰 카드: 앨범·촬영 가운데 고르는 창(카메라가 바로 열리지 않는다)
   $('#stuAdd', box).onclick = () => { const d = sheet(html`<h2>차량 사진 추가</h2><div class="stu__chips stu__chips--sheet">${inputs}</div>`); d.addEventListener('change', e => { if (e.target.type !== 'file') return; const f = [...e.target.files]; d.close(); start(f); }); };
 }
@@ -286,7 +286,7 @@ async function editor(box, { alive, parts }, id) {
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };
     // 화면 이동: 넘기기(스와이프)·위 탭·이전/다음. 화면 안에서는 위치를 찾으며 스크롤하지 않는다
-    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = $('#barN', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#toPh', box).setAttribute('aria-current', false); $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
+    const mark = () => { stepSeen(cur + 1); $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = $('#barN', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#toPh', box).setAttribute('aria-current', false); $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
     const go = i => { cur = Math.max(0, Math.min(last, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
     let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });

@@ -97,7 +97,15 @@ const SI = [
 const sic = i => raw(`<svg class="cap__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[i]}</svg>`);
 const STEPS = ['사진', ...REG];
 // cur: 0 = 사진, 1~5 = 정보 화면. item(i)로 칸마다 주소·속성·배지를 바꿀 수 있다(정보 채우기 화면)
-export const regCap = (cur, item) => html`<nav class="cap" aria-label="등록 단계">${STEPS.map((n, i) => { const x = item(i); return html`<a href="${x.href}" ${raw(x.attr || '')} aria-label="${n}" aria-current="${i === cur}">${sic(i)}<b>${n}</b>${x.badge != null ? html`<em ${x.badge ? '' : 'hidden'}>${x.badge}</em>` : ''}</a>`; })}</nav>`;
+// 단계 전환 효과: 직전 단계를 기억했다가, 화면이 바뀌면 캡슐은 이전 칸에서 새 칸으로 넓어지고 내용은 가는 방향으로 밀려 들어온다
+let prevStep = -1;
+addEventListener('hashchange', () => { if (!/^#\/(new|car\/[^/]+\/(photos|edit))/.test(location.hash)) prevStep = -1; });
+export const stepSeen = i => { prevStep = i; };
+export const regCap = (cur, item) => {
+  const from = prevStep, move = from >= 0 && from !== cur; prevStep = cur;
+  if (move) requestAnimationFrame(() => requestAnimationFrame(() => { const nav = document.querySelector('.cap[data-to]'); if (!nav) return; [...nav.children].forEach((a, i) => a.setAttribute('aria-current', i === +nav.dataset.to)); nav.removeAttribute('data-to'); }));
+  return html`<nav class="cap" aria-label="등록 단계" ${raw(move ? `data-to="${cur}" data-dir="${cur > from ? 'fwd' : 'back'}"` : '')}>${STEPS.map((n, i) => { const x = item(i); return html`<a href="${x.href}" ${raw(x.attr || '')} aria-label="${n}" aria-current="${i === (move ? from : cur)}">${sic(i)}<b>${n}</b>${x.badge != null ? html`<em ${x.badge ? '' : 'hidden'}>${x.badge}</em>` : ''}</a>`; })}</nav>`;
+};
 export const regSteps = (vid, cur = -1) => regCap(cur + 1, i => ({ href: !i ? (vid ? `#/car/${vid}/photos` : '#/new') : vid ? `#/car/${vid}/edit/${i - 1}` : `#/new/info/${i - 1}` }));
 export const stepN = n => html`<span class="bar__n" id="barN">${n} / ${STEPS.length}</span>`;
 export const stepTag = n => html`<i class="steptag">STEP 0${n}</i>`;
