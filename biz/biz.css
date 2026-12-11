@@ -518,8 +518,19 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .phpills{display:flex;gap:6px;margin:12px -20px 0;padding:0 20px 2px;overflow-x:auto;scrollbar-width:none}.phpills::-webkit-scrollbar{display:none}
 .phpills button{flex:none;min-height:38px;padding:0 13px;border:0;border-radius:19px;background:var(--card);font:inherit;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
 .phpills button em{font-style:normal;font-weight:700;opacity:.7}.phpills button[aria-pressed=true]{background:#0F1B3D;color:#fff}
-.grid--3{grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.grid--3 button{aspect-ratio:1;border-radius:9px}
-.grid--3 small{color:#fff;font-size:11px;font-weight:600;padding:14px 5px 4px}
+.grid--3{grid-template-columns:repeat(3,1fr);gap:8px 5px;margin-top:8px}
+.grid--3 button{aspect-ratio:auto;overflow:visible;background:none;color:var(--text);text-align:left}
+.grid--3 .grid__img{aspect-ratio:1;border-radius:9px}
+.grid--3 small{position:static;display:block;padding:3px 1px 0;background:none;color:var(--muted);font-size:11px;font-weight:600}
 .grid--3 .badge{font-size:11px}
-.dot{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;border:1.5px solid #fff}.dot--new{background:var(--good)}.dot--warn{background:var(--warn)}
-.phkey{display:flex;align-items:center;gap:6px;margin-top:10px}.phkey .dot{position:static;border:0}
+.phdot{position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;box-sizing:border-box}.phdot--new{background:var(--good)}.phdot--warn{background:var(--warn)}
+.phkey{display:flex;align-items:center;gap:6px;margin-top:10px}.phkey .phdot{position:static;border:0}
+/* 사진 선택 모드: 여러 장을 골라 한 번에 지우거나 고친다 */
+.phrow{display:flex;align-items:center;gap:6px;margin-top:12px}.phrow .phpills{flex:1;min-width:0;margin:0 0 0 -20px;padding-left:20px}
+.phsel{flex:none;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:19px;background:var(--glass);font:inherit;font-size:14px;font-weight:700;color:var(--text)}
+.phrow--sel b{flex:1;font-size:15px}
+.phck{position:absolute;top:5px;left:5px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(15,27,61,.35);box-sizing:border-box}.phck .ic{width:14px;height:14px;stroke:#fff;opacity:0}
+.grid--3 button[aria-pressed=true] .phck{background:#2F5BD3}.grid--3 button[aria-pressed=true] .phck .ic{opacity:1}
+.grid--3 button[aria-pressed=true] .grid__img{outline:3px solid #2F5BD3;outline-offset:-3px}
+.is-selecting .badge{left:auto;right:4px;top:auto;bottom:4px}
+.savebar--sel{padding-left:8px}.savebar--sel .btn{flex:1;min-width:0}
