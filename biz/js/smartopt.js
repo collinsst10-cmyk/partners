@@ -38,8 +38,7 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
         : open1 ? html`<h3>기본 사양 <small>없는 것만 눌러서 빼세요</small></h3>
           <div class="so__grid">${sug.std.map(k => html`<button type="button" data-std="${k}" aria-pressed="${pick.has(k)}">${optName(k)}</button>`)}</div>
           <button class="btn btn--main btn--block" type="button" id="soAll">확인</button>`
-        : html`<div class="so__one"><p class="so__one__k">${F.model} ${F.year || ''} 기본 사양</p><b>${sug.std.length}개 모두 있나요?</b>
-          <button class="so__peek" type="button" id="soPeek" aria-expanded="${peek}">${peek ? '접기' : `${sug.std.length}개 보기`}</button>
+        : html`<div class="so__one"><p class="so__one__k">${F.model} ${F.year || ''} 기본 사양<button class="so__peek" type="button" id="soPeek" aria-expanded="${peek}">${peek ? '접기' : `${sug.std.length}개 보기`}</button></p><b>${sug.std.length}개 모두 있나요?</b>
           ${peek ? html`<div class="so__grid so__grid--done so__grid--in">${sug.std.map(k => html`<span>${optName(k)}</span>`)}</div>` : ''}
           <div class="so__yn"><button type="button" id="soYes">맞아요</button><button type="button" id="soDiff">다른 게 있어요</button></div></div>`}</section>` : ''}
       ${sug.ask.length ? html`<section class="so__sec"><h3>추가 확인 <small>${sug.ask.filter(k => O[k]).length} / ${sug.ask.length}</small></h3>
