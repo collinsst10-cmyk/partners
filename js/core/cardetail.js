@@ -443,11 +443,13 @@ async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:consult', v: v.id });
   const msg = ask ? `[질문] ${ask}` : calcX ? (calcX.cash ? `현금 구매, 총 예상 ${num(calcX.total)}만원 기준으로 상담 원해요.` : `선수금 ${S.down}%, ${S.months}개월(연 ${calcX.rate}%) 조건으로 상담 원해요.`) : '';
   const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="wsh__hint">${fullName(v)}${v.stockNo ? ` · 관리번호 ${v.stockNo}` : ''} 정보가 함께 전달돼요.</p>${ways(c, v)}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
+  s.d.classList.add('wsh--cta');
   if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg });
 }
 async function visitSheet(ctx, c, form, opt) {
   if (!opt.preview) track('cta', { page: 'car:visit', v: ctx.v.id });
-  const s = open('방문예약', b => set(b, form ? html`<p class="wsh__hint">날짜와 시간을 고르면 예약 요청이 접수돼요. 확인 전화로 확정합니다.</p><div class="lf" id="cdlf"></div>` : html`<p class="fin__p">${c.kakao ? '전화나 카카오톡으로' : '전화로'} 편한 날짜와 시간을 알려 주세요. 대표가 확인 후 확정해 드려요.</p>${ways(c, ctx.v)}`));
+  const s = open('방문예약', b => set(b, form ? html`<p class="wsh__hint">날짜와 시간을 고르면 예약 요청이 접수돼요. 확인 전화로 확정합니다.</p><div class="lf" id="cdlf"></div>` : html`<p class="wsh__hint">${c.kakao ? '전화나 카카오톡으로' : '전화로'} 편한 날짜와 시간을 알려 주세요. 대표가 확인 후 확정해 드려요.</p>${ways(c, ctx.v)}`));
+  s.d.classList.add('wsh--cta');
   if (form) await leadIn($('#cdlf', s.d), 'visit', ctx);
 }
 // 이 기기·이 탭에서 이 차량에 대해 ASK PARTNERS로 물어본 것. 신청할 때 대표가 볼 수 있게 함께 보낸다(관리자만 열람)

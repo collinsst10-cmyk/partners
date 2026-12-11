@@ -216,7 +216,7 @@
 
 /* 하단 고정 구매 버튼(테슬라식): 유리 바, 각진 직사각형, 상담·방문은 반투명, 바로구매만 블루 */
 /* 구매 도크(확정): 상담하기·방문예약 둥근 네모(아이콘 위) + 레드 슬라이드 바로구매, 1:1:2.4. 모든 화면에 고정 */
-.cta{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr 2.4fr;gap:8px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#17181B;border-radius:20px 20px 0 0;border-top:1px solid #303236}
+.cta{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.4fr);gap:8px;align-items:center;max-width:560px;margin:0 auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#17181B;border-radius:20px 20px 0 0;border-top:1px solid #303236}
 .cta button{border:0;color:#fff;transition:background .2s}
 .cta .cta__sub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;padding:0;border-radius:12px;background:#2B2D31;font-size:12.5px;font-weight:500}
 .cta__sub svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -259,6 +259,8 @@
 .wsh__body{overflow-y:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom))}
 .wsh__hint{font-size:13.5px;color:var(--muted);margin-bottom:8px}
 .wsh--cd .wsh__body{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+/* 상담하기·방문예약 창은 같은 높이로 열린다(안내 최대 세 줄 + 연락 버튼 기준) */
+.wsh--cta .wsh__body{min-height:calc(187px + env(safe-area-inset-bottom))}
 .wsh--cd .rows{display:grid;gap:0}
 .wsh--cd .rows div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #26292D;font-size:14.5px}
 .wsh--cd .rows dt{color:var(--muted);flex:none}.wsh--cd .rows dd{text-align:right}.wsh--cd .rows small{display:block;font-size:12px;color:var(--muted)}
