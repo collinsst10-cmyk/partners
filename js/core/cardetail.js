@@ -29,6 +29,17 @@ const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean
 const row = (k, v) => v === '' || v == null || v === false ? '' : html`<div><dt>${k}</dt><dd>${v}</dd></div>`;
 const unk = x => x === 'unknown';
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 바로구매: 손잡이를 끝까지 밀면 열린다(실수로 눌리지 않게). 키보드는 Enter/Space로 바로 열림(e.detail 0)
+function slideBuy(b) {
+  const k = b.querySelector('.cta__knob'); let x0 = null, max = 0, dx = 0;
+  const to = (v, anim) => { k.style.transition = anim ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'; k.style.transform = `translateX(${v}px)`; b.style.setProperty('--p', max ? (v / max).toFixed(3) : 0); };
+  b.addEventListener('pointerdown', e => { if (e.button) return; max = b.clientWidth - k.offsetWidth - 8; x0 = e.clientX; dx = 0; b.setPointerCapture?.(e.pointerId); });
+  b.addEventListener('pointermove', e => { if (x0 == null) return; dx = Math.max(0, Math.min(max, e.clientX - x0)); to(dx); });
+  const end = () => { if (x0 == null) return; x0 = null; if (max && dx >= max * .82) { to(max, true); b._t = performance.now(); b.click(); setTimeout(() => to(0, true), 450); } else to(0, true); };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+}
+// 그냥 누르면 밀어 보라는 뜻으로 손잡이가 살짝 움직인다
+function nudge(b) { const k = b.querySelector('.cta__knob'); if (!k || calm()) return; k.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(22px)' }, { transform: 'translateX(0)' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.3,1)' }); }
 const driveShort = d => (String(d).match(/\(([A-Z]+)\)/) || [])[1] || d;
 const ok = x => x !== '' && x != null && Number.isFinite(+x);
 function since(d) {
@@ -243,7 +254,8 @@ export function renderSnap(root, data, opt = {}) {
 
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
       ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next>${TOC[keys[i + 1]]}${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
-    <nav class="cta" aria-label="구매 버튼"><button type="button" data-ask="consult">${wait ? '대기 문의' : '상담하기'}</button><button type="button" data-visit ${wait ? raw('disabled') : ''}>방문예약</button><button type="button" class="cta__buy" data-buy ${wait ? raw('disabled') : ''}>${wait ? '계약 진행 중' : '바로구매'}</button></nav></article>`);
+    <nav class="cta" aria-label="구매 버튼"><button type="button" data-ask="consult">${wait ? '대기 문의' : '상담하기'}</button><button type="button" data-visit ${wait ? raw('disabled') : ''}>방문예약</button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__knob" aria-hidden="true">${I.next}</span><span class="cta__lbl" aria-hidden="true">밀어서 바로구매<i>›››</i></span></button>`}</nav></article>`);
+  const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn);
 
   const secs = $$('.sx', root), tr = $('.cd__tr', root), vp = $('.cd__vp', root);
   let cur = Math.min(+root.dataset.sec || 0, keys.length - 1), lock = 0;
@@ -315,7 +327,7 @@ export function renderSnap(root, data, opt = {}) {
     const fin = t.closest('[data-fin]'); if (fin) return finSheet(fin.dataset.fin, c, ctx, opt);
     const ask = t.closest('[data-ask]'); if (ask) return consultSheet(ctx, c, form, opt, ask.dataset.ask === 'cost' ? calc() : null, S);
     if (t.closest('[data-visit]')) return visitSheet(ctx, c, form, opt);
-    if (t.closest('[data-buy]')) return buySheet(ctx, c, form, opt, calc, S);
+    const bb = t.closest('[data-buy]'); if (bb) { if (e.detail) { if (performance.now() - (bb._t || 0) > 600) nudge(bb); return; } return buySheet(ctx, c, form, opt, calc, S); }
     const af = t.closest('[data-af]'); if (af) return afterSheet(af.dataset.af, ctx);
     if (t.closest('[data-cmp]')) return opt.onCompare?.(t.closest('[data-cmp]'));
     if (t.closest('[data-alert]')) return alertSheet(ctx, c, form, opt);
