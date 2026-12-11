@@ -595,3 +595,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .cap[data-dir=fwd]~:not(.savebar){animation:stepfwd .24s ease both}
 .cap[data-dir=back]~:not(.savebar){animation:stepback .24s ease both}
 @media (prefers-reduced-motion:reduce){.cap[data-dir]~*{animation:none}}
+.stu__guide{padding:13px 14px;border-radius:18px;background:#fff;border:1px solid #E3E6EC}
+.stu__guide b{display:block;margin-bottom:8px;font-size:14px;color:#0F1B3D}
+.stu__guide p{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0}
+.stu__guide em{flex:none;width:34px;font-size:12px;font-weight:700;font-style:normal;color:#737C8D}
+.stu__guide i,.stu__ai i{padding:4px 9px;border-radius:999px;background:#F1F3F6;font-size:12px;font-weight:600;font-style:normal;color:#374151;white-space:nowrap}
+.stu__ai span{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.stu__ai i{background:#fff;color:#3B4FC4}
