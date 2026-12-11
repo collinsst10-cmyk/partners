@@ -177,7 +177,6 @@ async function newStart(box, { alive }) {
     <section class="pad stu">
       <h2 class="stu__h">차량 사진${stepTag(1)}</h2><p class="stu__p">사진으로 차량 등록을 시작하세요.</p>
       <button class="stu__card" type="button" id="stuAdd">${art}<b>차량 사진 추가</b><span>여러 장을 한 번에 선택할 수 있어요</span></button>
-      <div class="stu__chips">${inputs}</div>
       
       <a class="stu__skip" href="#/new/info">직접 정보 입력하기</a></section>`);
   const start = async list => {
@@ -190,7 +189,6 @@ async function newStart(box, { alive }) {
     } catch (err) { toast(api.errText(err), 'bad'); newStart(box, { alive }); }
   };
   aiP.then(ok => { const k = $('.stu__skip', box); if (ok && alive() && k && !$('.stu__ai', box)) k.insertAdjacentHTML('beforebegin', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>`)); });
-  box.addEventListener('change', e => { if (e.target.type === 'file' && e.target.closest('.stu')) start(e.target.files); });
   // 큰 카드: 앨범·촬영 가운데 고르는 창(카메라가 바로 열리지 않는다)
   $('#stuAdd', box).onclick = () => { const d = sheet(html`<h2>차량 사진 추가</h2><div class="stu__chips stu__chips--sheet">${inputs}</div>`); d.addEventListener('change', e => { if (e.target.type !== 'file') return; const f = [...e.target.files]; d.close(); start(f); }); };
 }
