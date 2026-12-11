@@ -7,6 +7,8 @@ import { merge, prune, dayRecord, kstDay } from './history.js';
 
 const KEY = /^[\x21-\x7e]{12,200}$/;
 const DEFAULT = 'encarapi';
+// 다음 한국 날짜 0시(UTC 밀리초)
+const nextKstDay = t => { const d = new Date(t + 9 * 36e5); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - 9 * 36e5; };
 export const AUTO_STEPS = [30, 60, 120, 240, 360, 720, 1440];
 
 export function createService({ store, secrets, fetch, test = false, baseUrl = null, now = Date.now, timeout = 20000 }) {
@@ -38,7 +40,7 @@ export function createService({ store, secrets, fetch, test = false, baseUrl = n
   const months = () => { const d = new Date(now() + 9 * 36e5); return Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7)); };
   async function out(p, D, cached) {
     const m = D.meta, daily = (await store.daily(p.id, months())).sort((a, b) => a.day < b.day ? -1 : 1);
-    return { complete: m.complete, provider: p.id, providerName: p.name, source: p.source, test, at: m.at, prevAt: m.prevAt || null, total: m.total, calls: m.calls, items: D.items, cached, until: m.at + p.policy.cacheMinutes * 6e4,
+    return { complete: m.complete, provider: p.id, providerName: p.name, source: p.source, test, at: m.at, prevAt: m.prevAt || null, total: m.total, calls: m.calls, items: D.items, cached, until: m.complete ? nextKstDay(m.at) : m.at + p.policy.cacheMinutes * 6e4,
       stored: { firstAt: m.firstAt, count: D.items.length, active: D.items.filter(x => x.active).length, retainDays: p.policy.retainDays, keepStats: p.policy.keepStats }, daily };
   }
   // 보관 기한이 지난 매물을 지운다. 지운 것이 있을 때만 다시 쓴다
@@ -130,7 +132,9 @@ export function createService({ store, secrets, fetch, test = false, baseUrl = n
     // 최신 데이터 불러오기: 방금(cacheMinutes 안) 저장한 자료가 있으면 외부 호출 없이 그것을 돌려준다. 키를 바꾼 뒤에는 새로 받는다
     async refresh({ provider: id }) {
       const c = await store.config(), p = pick(id || c.active), D = await stored(p);
-      if (D && now() - D.meta.at < p.policy.cacheMinutes * 6e4 && D.meta.at >= (c.p?.[p.id]?.key?.at || 0)) return out(p, D, true);
+      // 전체를 받은 자료는 그날(한국 날짜) 하루 동안 다시 쓴다. 시세는 실시간으로 바뀌지 않고 하루 호출 한도가 작다(사용자 결정 2026-12-12)
+      const fresh = D && D.meta.at >= (c.p?.[p.id]?.key?.at || 0) && (now() - D.meta.at < p.policy.cacheMinutes * 6e4 || (D.meta.complete && kstDay(D.meta.at) === kstDay(now())));
+      if (fresh) return out(p, D, true);
       if (!running.has(p.id)) running.set(p.id, load(p).finally(() => running.delete(p.id)));
       return out(p, await running.get(p.id), false);
     },

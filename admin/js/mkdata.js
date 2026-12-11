@@ -46,15 +46,18 @@ function take(r) {
 // 지금 판매 중으로 확인된 매물(판매 종료로 표시된 매물 제외)
 export const live = () => (S.snap?.items || []).filter(x => x.active !== false);
 // 화면을 열 때: 상태와 서버가 잠시 보관 중인 결과만 확인한다(외부 호출 없음)
+// 새 시장 자료가 들어오면 판매 중 차량의 고객용 '가격 경쟁력'을 뒤에서 한 번 맞춘다(외부 호출 없음)
+export let lastSync = null;
+function valueSync(r) { import('./mkvalue.js').then(m => m.syncValues(r)).then(x => { if (x) lastSync = x; }).catch(e => console.warn('가격 경쟁력 반영 실패', e)); }
 export async function ensure() {
   const [, saved] = await Promise.all([loadStatus(), list('appSettings').catch(() => [])]);
   conf = { ...DEF, ...saved.find(x => x.id === 'market') };
   try { localStorage.removeItem('mkSnap:v1'); } catch {} // 예전 브라우저 보관분 정리
   if (!active()?.hasKey || Date.now() - S.read < 6e4) return; // 메뉴를 옮길 때마다 DB를 다시 읽지 않는다
-  try { take(await within(call('get'), 15000)); S.read = Date.now(); } catch {}
+  try { const r = await within(call('get'), 15000); take(r); S.read = Date.now(); valueSync(r); } catch {}
 }
 export async function refresh() {
-  try { const r = await call('refresh'); take(r); S.read = Date.now(); S.err = null; return r; }
+  try { const r = await call('refresh'); take(r); S.read = Date.now(); S.err = null; valueSync(r); return r; }
   catch (e) { S.err = { msg: e.message, code: e.code, at: Date.now() }; throw e; } // 앞서 확인한 결과는 지우지 않는다
   finally { await loadStatus(); }
 }
