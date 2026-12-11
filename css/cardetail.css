@@ -34,10 +34,13 @@
 .f1__st{margin-top:4px;font-size:13px;font-weight:600;color:var(--good)}.f1__st.is-wait{color:var(--warn)}
 .f1{gap:10px}
 /* 사진은 원본 비율(4:3) 그대로, 차 전체가 보이게. 화면이 낮으면 줄어든다 */
-.f1__g{flex:0 1 auto;width:calc(100% + 40px);aspect-ratio:4/3;min-height:150px;margin:0 -20px;position:relative}
+.f1__g{flex:1 1 0;width:calc(100% + 40px);min-height:150px;max-height:calc(min(100vw, 560px) * 1.25);margin:0 -20px;position:relative}
 .f1__g .gal__view{position:absolute;inset:0;background:#0b0c0d}
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
-.f1__g .gal__item img{object-fit:contain}
+.f1__g .gal__item{overflow:hidden}
+.f1__g .gal__item::before{content:"";position:absolute;inset:-24px;background:var(--bg, none) center/cover;filter:blur(24px) brightness(.42) saturate(1.15);transform:scale(1.08)}
+.f1__g .gal__item img{position:relative;z-index:1;object-fit:contain}
+.f1__g .gal__item .tag{z-index:2}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
 .f1__p{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex:none}
 .f1__price{font:500 16px/1 var(--sans)}
@@ -51,7 +54,7 @@
 /* 정보 메뉴: 테두리 한 줄로 묶은 보조 메뉴. 하단 구매 버튼(채운 버튼)과 모양을 다르게 한다 */
 /* 정보 메뉴: 서로 떨어진 알약 + 작은 아이콘. 하단 구매 버튼(각진 사각형)과 모양으로 구분 */
 .f1__a{display:flex;gap:8px;flex:none}
-.f1__a button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 10px;border:1px solid rgba(255,255,255,.14);border-radius:99px;background:rgba(255,255,255,.04);color:#DCDFE4;font-size:13px;font-weight:500;white-space:nowrap;transition:background .2s,border-color .2s}
+.f1__a button{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 6px;border:1px solid rgba(255,255,255,.14);border-radius:99px;background:rgba(255,255,255,.04);color:#DCDFE4;font-size:13px;font-weight:500;white-space:nowrap;transition:background .2s,border-color .2s}
 .f1__a svg{width:15px;height:15px;flex:none;fill:none;stroke:#9EA3AB;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .f1__wait{flex:none;font-size:13px;color:var(--warn)}
 .is-tight .f1__m{font-size:30px}.is-tight .f1__price b{font-size:26px}
