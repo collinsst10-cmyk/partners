@@ -7,7 +7,7 @@ import { ytId } from './public-api.js';
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
-import { rankOptions, genOf } from './options.js';
+import { rankOptions, genOf, optArt } from './options.js';
 import { fileUrl } from './firebase.js';
 import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
@@ -100,13 +100,14 @@ function sWhy(c) {
     <button type="button" class="sx__more" data-sh="why">전체 보기</button></div>`;
 }
 
-/* 03 주요 옵션: 확인된 옵션만. 이 차 사진 > 같은 모델·세대 공통 사진(참고 사진 표시) > 사진 없이 이름 */
+/* 03 주요 옵션: 확인된 옵션만. 이 차 사진 > 같은 모델·세대 공통 사진 > 전 모델 공용 사진(둘 다 참고 사진 표시) > 사진 없이 이름 */
 function optList(c) {
   const { v, media, art } = c, g = genOf(v), own = media.filter(m => m.category === '주요 옵션');
   return rankOptions(confirmedOptions(v)).map(o => {
     const mine = own.find(m => m.note && (m.note.includes(o.text) || m.note.includes(o.name)));
     const lib = o.key && g && art?.[`${v.model}|${g}|${o.key}`];
-    return { ...o, img: mine ? mine.s : lib?.path ? fileUrl(lib.path) : '', ref: !mine && !!lib?.path };
+    const img = mine ? mine.s : lib?.path ? fileUrl(lib.path) : optArt(o.key);
+    return { ...o, img, ref: !mine && !!img };
   });
 }
 function sOpts(c) {
