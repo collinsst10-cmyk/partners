@@ -25,7 +25,7 @@ export function sheet(title, paint, onClick) {
   d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) return close(); onClick?.(e, { redraw, close, d }); };
   d.oncancel = e => { e.preventDefault(); close(); };
   d.onclose = () => { document.documentElement.style.overflow = ''; d.remove(); };
-  document.body.append(d); redraw(); d.showModal(); document.documentElement.style.overflow = 'hidden';
+  d.tabIndex = -1; document.body.append(d); redraw(); d.showModal(); d.focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden';
   return { d, redraw, close };
 }
 
