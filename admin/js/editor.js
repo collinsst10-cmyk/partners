@@ -98,7 +98,7 @@ export default async function (box, { id, q, alive }) {
   }
   function saleTab() {
     const l = F.legal;
-    return html`${grp('4-1', '판매 상태와 가격', 'status', html`<div class="grid">${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', hint: ' ' })}
+    return html`${grp('4-1', '판매 상태와 가격', 'status', html`<div class="grid">${inp('price', '판매 가격', F.price, { t: 'int', mode: 'numeric', unit: '만원', hint: ' ' })}${inp('deposit', '계약금', F.deposit, { t: 'int', mode: 'numeric', unit: '만원', ph: '기본값', hint: '비워 두면 업무앱 설정의 기본 계약금(기본 100만원). 1~1,000만원.' })}
       <label class="f"><span>판매 상태 <i class="req2">공개 필수</i></span><select id="status">${opts(STATUS, F.status)}</select><small class="hint">공개하려면 ‘판매 가능’으로 바꿔 주세요.</small></label></div>`)}
       ${grp('4-2', '법정 게재 정보', 'legal.showPlate,legal.lien,legal.presentationNo,legal.inspectionNo,legal.saleType', html`<p class="muted">인터넷 중고차 광고에 필요한 항목입니다. 고객 화면 하단 ‘차량 이력 및 판매자 정보’에 표시됩니다.</p>
       <label class="sw"><input type="checkbox" data-k="legal.showPlate" data-t="bool" ${l.showPlate ? raw('checked') : ''}><i></i><span>차량번호를 고객 화면에 표시 (공개 필수, 판매 완료 시 자동 중단)</span></label>
@@ -220,6 +220,7 @@ export default async function (box, { id, q, alive }) {
     }
     if (asDraft && F.published) { toast('임시 저장 차량은 공개할 수 없습니다. 등록 완료로 저장해 주세요.', 'bad'); return; }
     if (F.published) { const p = problems(); if (p.length) { F.stage = prevStage; tried = 'publish'; if (p[0].tab === 'dealer') { showTab('sale'); goTo($('#pubinfo [data-need]', box)); } else goNeed(p[0].key); pubInfo(); toast(`공개에 필요한 항목이 부족합니다: ${p.map(q => q.label).join(', ')}`, 'bad'); return; } }
+    if (F.deposit != null && (F.deposit < 1 || F.deposit > 1000)) { F.stage = prevStage; showTab('sale'); goTo(field('deposit')); toast('계약금은 1~1,000만원 사이로 입력하거나 비워 주세요', 'bad'); return; }
     const w = priceWarning(F.price);
     if (w && F.price !== savedPrice && !await confirmBox('가격을 확인해 주세요', `${num(F.price)}만원 (${num(F.price * 10000)}원). ${w}`, '이 가격으로 저장')) { F.stage = prevStage; return; }
     if (F.published && !orig.published && !await confirmBox('홈페이지에 공개', '저장하면 누구나 이 차량을 볼 수 있습니다. 미리보기로 확인하셨나요?', '공개하고 저장')) { F.stage = prevStage; return; }

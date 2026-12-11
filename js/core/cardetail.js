@@ -15,6 +15,7 @@ import { track, trackOnce } from './track.js';
 import { valueBox } from './buyflow.js';
 import { evaluate, gauge, priceSteps, stepChart } from './pricecomp.js';
 import { questions, answer, similar, normQ } from './askp.js';
+import { payInfo, mountWidget, takeReturn, payCall, errMsg } from './pay.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 // AI 표시(ASK PARTNERS): 곡선 네 꼭지 별 + 작은 별, 샴페인 골드 그라디언트(정의는 문서에 한 번)
@@ -346,6 +347,9 @@ export function renderSnap(root, data, opt = {}) {
     const q = t.closest('[data-q]'); if (q) return askSheet(ctx, c, form, opt, { k: q.dataset.q }, calc, go);
   };
   opt.onCompare?.($('[data-cmp]', root), true);
+  ctx.buy = step => buySheet(ctx, c, form, opt, calc, S, step);
+  // 계약금 결제창에서 돌아온 경우 결과 화면
+  if (!opt.preview) { const r = takeReturn(); if (r) payResult(ctx, c, r, opt, root); }
 }
 
 /* ---------- 사진 ---------- */
@@ -476,17 +480,32 @@ const BUYKEY = 'cd-buy';
 // 바로구매(초안): 차 요약 → 결제 방식 → 인수 방식·희망 시기 → 안심 안내·연락처. 결제는 하지 않고 구매 신청만 받는다
 const WHEN = [['week', '이번 주'], ['2w', '2주 안'], ['month', '한 달 안'], ['tbd', '아직 미정']];
 const FLOW = ['대표가 전화로 차량 상태·조건 확인', '계약서 작성(계약금은 이때 안내)', '서류 준비·명의 이전', '차량 인수'];
-function buySheet(ctx, c, form, opt, calc, S) {
+// 계약금 결제에 쓸 이름·연락처(구매 신청 때 받은 것). 이 탭에만 둔다
+const PAYWHO = 'cd-paywho';
+const payWho = id => { try { return JSON.parse(sessionStorage.getItem(PAYWHO) || '{}')[id] || null; } catch { return null; } };
+const carHead = ({ v, media }) => { const pic = media?.[0]?.m, soh = v.ev?.soh; return html`<div class="bf__car">${pic ? html`<img src="${pic}" alt="">` : ''}<p><b>${v.year ? `${v.year} ` : ''}${v.model}</b><small>${[v.km != null && `${num(v.km)}km`, soh != null && `배터리 ${soh}%`].filter(Boolean).join(' · ')}</small></p><strong>${num(v.price)}<i>만원</i></strong></div>`; };
+// 환불 조건: 관리자가 적은 문구. 아직 정하지 않았으면 '미정'으로 보인다
+const refundBox = pi => html`<div class="bf__refund"><b>환불 조건</b>${pi?.refundText ? para(pi.refundText) : html`<p>실차 확인 후 취소하면 환불해 드려요. <em class="bf__tbd">세부 조건 미정</em></p>`}</div>`;
+function buySheet(ctx, c, form, opt, calc, S, start) {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:buy', v: v.id });
   let done; try { done = JSON.parse(localStorage.getItem(BUYKEY) || '{}')[v.id]; } catch {}
-  const st = { step: done && Date.now() - done < 30 * 864e5 ? 9 : 0, pay: S.pay === 'cash' ? 'cash' : 'loan', get: '', when: '' };
-  const pic = ctx.media?.[0]?.m, soh = v.ev?.soh, d = ctx.dealer, tr = trustItems(ctx.home);
+  const st = { step: start ?? (done && Date.now() - done < 30 * 864e5 ? 9 : 0), pay: S.pay === 'cash' ? 'cash' : 'loan', get: '', when: '', pi: undefined, who: payWho(v.id) };
+  const d = ctx.dealer, tr = trustItems(ctx.home);
   const own = tr.find(x => x.k === 'steps')?.text.split(/\n+/).map(x => x.trim()).filter(Boolean), flow = own?.length ? own : FLOW;
-  const head = html`<div class="bf__car">${pic ? html`<img src="${pic}" alt="">` : ''}<p><b>${v.year ? `${v.year} ` : ''}${v.model}</b><small>${[v.km != null && `${num(v.km)}km`, soh != null && `배터리 ${soh}%`].filter(Boolean).join(' · ')}</small></p><strong>${num(v.price)}<i>만원</i></strong></div>`;
+  const head = carHead(ctx);
   const paint = b => {
-    const x = calc();
-    if (st.step === 9) return set(b, html`<div class="bf">${head}<p class="bf__t">구매 신청을 받았어요</p><p class="fin__p">대표가 확인하고 전화드려요. 이 차는 관심 차량에 담아 두었어요.</p>${ways(c, v)}<button type="button" class="bf__link" data-again>다시 신청하기</button></div>`);
-    const dots = html`<p class="bf__dots" aria-label="${st.step + 1} / 3단계">${[0, 1, 2].map(i => html`<i class="${i <= st.step ? 'on' : ''}"></i>`)}</p>`;
+    const x = calc(), pi = st.pi, n = pi ? 4 : 3;
+    if (st.step === 9) return set(b, html`<div class="bf">${head}<p class="bf__t">구매 신청을 받았어요</p><p class="fin__p">대표가 확인하고 전화드려요. 이 차는 관심 차량에 담아 두었어요.</p>${pi && st.who ? html`<button type="button" class="bf__go" data-topay>계약금 ${num(pi.deposit)}만원 결제하기</button>` : ''}${ways(c, v)}<button type="button" class="bf__link" data-again>다시 신청하기</button></div>`);
+    const dots = html`<p class="bf__dots" aria-label="${st.step + 1} / ${n}단계">${Array.from({ length: n }, (_, i) => html`<i class="${i <= st.step ? 'on' : ''}"></i>`)}</p>`;
+    if (st.step === 3 && pi === undefined) return set(b, html`<div class="bf">${head}<p class="fin__p" role="status">결제 준비 중</p></div>`);
+    if (st.step === 3) return set(b, pi ? html`<div class="bf">${head}${dots}<p class="bf__t">계약금 결제</p>
+      <p class="bf__safe">${I.ok}<span><b>구매 신청을 받았어요.</b> 계약금을 내면 이 차를 바로 잡아 둘 수 있어요.</span></p>
+      <div class="bf__sum"><span>계약금</span><b>${num(pi.deposit)}<i>만원</i></b></div>
+      <p class="bf__k">나머지 금액은 계약서를 쓸 때 안내해요.</p>${refundBox(pi)}
+      ${pi.test ? html`<p class="bf__test">테스트 결제예요. 실제 돈은 나가지 않아요.</p>` : ''}
+      <div class="bf__pm" id="bfpm"></div><div id="bfag"></div><p class="bf__err" role="alert" hidden></p>
+      <button type="button" class="bf__go" data-paygo disabled>${num(pi.deposit)}만원 결제하기</button>
+      <button type="button" class="bf__link" data-later>나중에 할게요</button></div>` : html`<div class="bf">${head}<p class="bf__t">지금은 온라인 결제를 받지 않아요</p><p class="fin__p">대표가 전화로 계약을 안내해 드려요.</p>${ways(c, v)}</div>`);
     if (st.step === 0) return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">결제 방식</p><div class="bf__opt" role="radiogroup">${Object.entries(PAY).map(([k, l]) => html`<button type="button" role="radio" data-p="${k}" aria-checked="${st.pay === k}"><b>${l}</b><small>${k === 'cash' ? '한 번에 결제' : k === 'loan' ? '선수금 + 매달 나눠 내기' : '일부 현금 + 할부'}</small></button>`)}</div>
       <div class="bf__sum"><span>${st.pay === 'cash' ? '총 예상 구매비용' : `월 예상 납입(${S.down}% 선수, ${S.months}개월)`}</span><b>${st.pay === 'cash' || !x.pay ? html`${num(x.total)}<i>만원</i>` : html`월 약 ${num(x.pay)}<i>만원</i>`}</b></div>
       <details class="bf__cost"><summary>비용 내역 보기</summary><dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>총 예상 구매비용</dt><dd><b>${num(x.total)}만원</b></dd></div></dl><p class="sx__fine">확정 비용이 아닌 예상치예요. 할부 조건은 구매비용 화면에서 바꿀 수 있어요.</p></details>
@@ -495,7 +514,7 @@ function buySheet(ctx, c, form, opt, calc, S) {
       <p class="bf__k">언제쯤 받고 싶으세요?</p><div class="bf__when" role="radiogroup">${WHEN.map(([k, l]) => html`<button type="button" role="radio" data-w="${k}" aria-checked="${st.when === k}">${l}</button>`)}</div>
       <button type="button" class="bf__go" data-n ${st.get ? '' : raw('disabled')}>다음</button></div>`);
     return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">신청하면 이렇게 진행돼요</p>
-      <p class="bf__safe">${I.ok}<span><b>지금은 결제되지 않아요.</b> 구매 신청은 계약 확정이 아니에요.</span></p>
+      <p class="bf__safe">${I.ok}<span><b>지금은 결제되지 않아요.</b> ${pi ? '신청한 뒤 원하시면 계약금을 온라인으로 낼 수 있어요.' : '구매 신청은 계약 확정이 아니에요.'}</span></p>
       <ol class="bf__flow">${flow.map((t, i) => html`<li><i>${i + 1}</i><span>${t}</span></li>`)}</ol>
       ${tr.filter(t => t.k !== 'steps').length ? html`<p class="bf__tags">${tr.filter(t => t.k !== 'steps').slice(0, 3).map(t => html`<span>${I.ok}${t.label}</span>`)}</p>` : ''}
       ${d?.name ? html`<div class="bf__dl">${d.photoUrl ? html`<img src="${d.photoUrl}" alt="">` : ''}<p><b>${d.name}</b><small>${d.title || '대표'} · 직접 확인하고 연락드려요</small></p></div>` : ''}
@@ -504,14 +523,68 @@ function buySheet(ctx, c, form, opt, calc, S) {
   const s = open('바로구매', paint, (e, { redraw: r }) => {
     const t = e.target;
     if (t.closest('[data-again]')) { st.step = 0; return r(); }
+    if (t.closest('[data-later]')) { st.step = 9; return r(); }
+    if (t.closest('[data-topay]')) { st.step = 3; r(); return mountPay(); }
+    const pg = t.closest('[data-paygo]'); if (pg) return goPay(pg);
     const p = t.closest('[data-p]'); if (p) { st.pay = p.dataset.p; S.pay = st.pay === 'cash' ? 'cash' : 'loan'; return r(); }
     const g = t.closest('[data-g]'); if (g) { st.get = g.dataset.g; return r(); }
     const w = t.closest('[data-w]'); if (w) { st.when = w.dataset.w; return r(); }
     if (t.closest('[data-n]')) { st.step++; r(); if (st.step === 2 && form) {
       const x = calc(), when = WHEN.find(([k]) => k === st.when)?.[1], summary = `결제: ${PAY[st.pay]}${st.pay !== 'cash' ? ` (선수금 ${S.down}%, ${S.months}개월 계산 기준)` : ''} · 인수: ${st.get === 'ship' ? '탁송' : '방문 인수'}${when ? ` · 희망 시기: ${when}` : ''} · 총 예상 ${num(x.total)}만원`;
-      leadIn($('#cdlf', s.d), 'intent', ctx, { extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: () => { try { const m = JSON.parse(localStorage.getItem(BUYKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(BUYKEY, JSON.stringify(m)); } catch {} opt.onWish?.(true); } });
+      leadIn($('#cdlf', s.d), 'intent', ctx, { extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: leadId => {
+        try { const m = JSON.parse(localStorage.getItem(BUYKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(BUYKEY, JSON.stringify(m)); } catch {}
+        opt.onWish?.(true);
+        const f = $('#cdlf', s.d), name = f?.querySelector('[name=name]')?.value.trim(), phone = f?.querySelector('[name=phone]')?.value.replace(/\D/g, '');
+        if (name && phone) { st.who = { name, phone, leadId }; try { const m = JSON.parse(sessionStorage.getItem(PAYWHO) || '{}'); m[v.id] = st.who; sessionStorage.setItem(PAYWHO, JSON.stringify(m)); } catch {} }
+        // 결제를 켠 경우: 신청 다음 단계로 계약금 결제
+        if (st.pi && st.pi.open !== false && st.who) setTimeout(() => { st.step = 3; r(); mountPay(); }, 600);
+      } });
     } }
   });
+  // 결제 설정은 창을 연 뒤 받아 온다(신청 양식을 지우지 않도록 첫 두 단계·완료 화면에서만 다시 그림)
+  if (!opt.preview) payInfo(v.id).then(pi => { st.pi = pi; if (st.step === 3) { s.redraw(); mountPay(); } else if (st.step !== 2) s.redraw(); });
+  let wg = null;
+  async function mountPay() {
+    const b = s.d, pi = st.pi, er = $('.bf__err', b); if (!pi || !$('#bfpm', b)) return;
+    if (!opt.preview) track('cta', { page: 'car:deposit', v: v.id });
+    try { wg = await mountWidget('#bfpm', '#bfag', pi); $('[data-paygo]', b).disabled = false; }
+    catch (e) { er.hidden = false; er.textContent = `${e?.message || '결제창을 불러오지 못했어요.'} 대표에게 연락하시면 계약을 도와드려요.`; }
+  }
+  async function goPay(btn) {
+    const er = $('.bf__err', s.d); er.hidden = true; if (!wg || !st.who) return;
+    btn.disabled = true; btn.textContent = '결제창 여는 중';
+    try { if (!opt.preview) track('cta', { page: 'car:deposit-go', v: v.id }); await wg.pay({ vehicleId: v.id, ...st.who }); }
+    catch (e) { er.hidden = false; er.textContent = errMsg(e); btn.disabled = false; btn.textContent = `${num(st.pi.deposit)}만원 결제하기`; }
+  }
+}
+
+/* 계약금 결제창에서 돌아온 뒤: 서버가 승인(금액·주문 확인)하는 동안 기다림 → 성공·실패·취소 */
+async function payResult(ctx, c, r, opt, root) {
+  const { v } = ctx, st = { k: r.ok ? 'wait' : r.code === 'PAY_PROCESS_CANCELED' ? 'cancel' : 'fail', msg: r.ok ? '' : r.message, p: null, retry: true, pi: null };
+  const paint = b => set(b, html`<div class="bf bf--res" data-res="${st.k}">${carHead(ctx)}${
+    st.k === 'wait' ? html`<p class="bf__t">결제를 확인하고 있어요</p><p class="fin__p" role="status">잠시만 기다려 주세요.</p>`
+    : st.k === 'ok' ? html`<p class="bf__t">계약금 결제가 끝났어요</p>
+      <dl class="rows"><div><dt>계약금</dt><dd><b>${num(st.p.deposit)}만원</b></dd></div><div><dt>결제 수단</dt><dd>${st.p.method || '-'}</dd></div><div><dt>주문번호</dt><dd>${st.p.orderId}</dd></div></dl>
+      ${st.p.test ? html`<p class="bf__test">테스트 결제라 실제 돈은 나가지 않았어요.</p>` : ''}
+      <p class="fin__p">이 차는 이제 계약 진행 중이에요. 대표가 곧 전화로 계약 일정을 알려 드려요.</p>${refundBox(st.pi)}
+      ${st.p.receiptUrl ? html`<a class="bf__link" href="${st.p.receiptUrl}" target="_blank" rel="noopener">영수증 보기</a>` : ''}${ways(c, v)}`
+    : html`<p class="bf__t">${st.k === 'cancel' ? '결제를 취소했어요' : '결제하지 못했어요'}</p>
+      ${st.k === 'fail' && st.msg ? html`<p class="fin__p">${st.msg}</p>` : ''}<p class="bf__safe">${I.ok}<span><b>돈은 나가지 않았어요.</b> 구매 신청은 그대로 접수돼 있어요.</span></p>
+      ${st.retry && payWho(v.id) ? html`<button type="button" class="bf__go" data-retry>다시 결제하기</button>` : ''}${ways(c, v)}`}</div>`);
+  const s = open(r.ok ? '계약금 결제' : '결제 결과', paint, e => { if (e.target.closest('[data-retry]')) { s.close(); setTimeout(() => ctx.buy(3), 220); } });
+  st.pi = await payInfo(v.id);
+  if (!r.ok) {
+    if (!opt.preview) track('cta', { page: `car:deposit-${st.k}`, v: v.id });
+    if (r.orderId) payCall('abort', { orderId: r.orderId, code: r.code, message: r.message }).catch(() => {});
+    return s.redraw();
+  }
+  try {
+    st.p = await payCall('confirm', { orderId: r.orderId, paymentKey: r.paymentKey, amount: r.amount }); st.k = 'ok';
+    if (!opt.preview) track('cta', { page: 'car:deposit-ok', v: v.id });
+    // 이 화면에서도 바로 '계약 진행 중'으로 보이게
+    const bb = $('[data-buy]', root); if (bb) { bb.outerHTML = '<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>'; }
+  } catch (e) { st.k = 'fail'; st.msg = errMsg(e); st.retry = e?.details?.code !== 'taken'; }
+  s.redraw();
 }
 
 function afterSheet(k, ctx) {

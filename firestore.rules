@@ -54,6 +54,8 @@ service cloud.firestore {
       return v.published is bool && v.isTest is bool
         && v.status in ['preparing', 'available', 'contract', 'sold']
         && v.stage in ['draft', 'complete'] && v.rev is int
+        // 매물별 계약금(만원). 비우면(null) 관리자 기본값
+        && (!('deposit' in v) || v.deposit == null || (v.deposit is int && v.deposit >= 1 && v.deposit <= 1000))
         // 내부 정보가 공개 문서에 섞여 저장되는 것을 막는다
         && !v.keys().hasAny(['memo', 'plate', 'purchasePrice', 'cost', 'profit', 'margin', 'finance', 'salePrice']);
     }
@@ -157,8 +159,18 @@ service cloud.firestore {
     }
     match /appSettings/{id} {
       allow read: if isAdmin();
-      allow write: if isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()));
+      allow write: if (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()))) && (id != 'payment' || payOk(request.resource.data));
     }
+    // 계약금 결제 설정: 금액(만원)·환불 안내·공개 클라이언트 키. 지금은 테스트 키(test_gck_)만
+    function payOk(d) {
+      return d.keys().hasOnly(['enabled', 'deposit', 'refundText', 'clientKey', 'updatedAt'])
+        && d.enabled is bool && d.deposit is int && d.deposit >= 1 && d.deposit <= 1000
+        && str(d, 'refundText', 600) && (!('clientKey' in d) || (d.clientKey is string && d.clientKey.matches('^test_gck_[A-Za-z0-9_]{6,80}$')));
+    }
+    /* ---------- 계약금 결제: 서버 함수만 기록한다. 고객은 직접 쓰거나 금액을 바꿀 수 없다 ---------- */
+    match /payments/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /payLocks/{id} { allow read, write: if false; }
+    match /payQuota/{id} { allow read, write: if false; }
 
     /* ---------- 홈페이지 콘텐츠: 공개한 것만 누구나 ---------- */
     match /contents/{id} {

@@ -1,4 +1,4 @@
-// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기). 외부 API 키는 이 안에서만 쓴다
+// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기), pay(계약금 결제·환불). 외부 API 키는 이 안에서만 쓴다
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/https';
@@ -11,6 +11,7 @@ import { createAiService } from './lib/ai/service.js';
 import { createAiStore } from './lib/ai/store.js';
 import { AiError } from './lib/ai/errors.js';
 import { sharePage, listed, ID_RE } from './lib/share.js';
+import { createPayService, PayError } from './lib/pay.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -59,6 +60,28 @@ export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurren
   catch (e) {
     if (e instanceof AiError || e instanceof MarketError) throw new HttpsError(e.grpc, e.message, { code: e.code });
     logger.error('ai 처리 실패', { action: String(action).slice(0, 20), task: String(args.task).slice(0, 20), name: e?.name, code: e?.code });
+    throw new HttpsError('internal', '서버에서 처리하지 못했습니다.', { code: 'internal' });
+  }
+});
+
+// 계약금 결제(토스페이먼츠, 지금은 테스트 키만). 개발(에뮬레이터)은 모의 결제사(PAY_MOCK_URL)만 부른다. PAY_LIVE=1이면 토스 테스트 서버로
+const payService = createPayService({
+  db, FieldValue,
+  secrets: emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'pay' }),
+  fetch: globalThis.fetch, test: emulator,
+  baseUrl: emulator && process.env.PAY_LIVE !== '1' ? process.env.PAY_MOCK_URL || 'http://127.0.0.1:5597' : null,
+});
+export const pay = onCall({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 60, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'pay-fn@' }) }, async req => {
+  const { action, ...args } = req.data || {};
+  let me = { role: 'customer' };
+  if (req.auth && !req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) {
+    const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+    if (u?.role === 'admin' && u.active === true) me = { role: 'admin', uid: req.auth.uid, email: req.auth.token.email || '' };
+  }
+  try { return await payService.run(action, args, me); }
+  catch (e) {
+    if (e instanceof PayError || e instanceof MarketError) throw new HttpsError(e.grpc, e.message, { code: e.code });
+    logger.error('pay 처리 실패', { action: String(action).slice(0, 20), name: e?.name, code: e?.code });
     throw new HttpsError('internal', '서버에서 처리하지 못했습니다.', { code: 'internal' });
   }
 });
