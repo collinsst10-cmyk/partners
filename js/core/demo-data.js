@@ -42,7 +42,7 @@ function cars(D) {
     Object.assign(v.tesla, { hw, ap, applied: ['eap', 'fsd'].includes(ap) ? 'yes' : 'unknown', transfer: ['eap', 'fsd'].includes(ap) ? 'yes' : 'unknown' });
     if (done) Object.assign(v.legal, { plate: status === 'sold' ? '' : plate, lien: 'none', presentationNo: `예시-${1000 + n}`, inspectionNo: `예시-${2000 + n}`, saleType: 'direct', owners: 1 + (n % 2), region: '예시시' });
     if (n === 5) Object.assign(v, { priceWas: 4120, priceDropAt: ago(8), showDrop: true });
-    if (n === 0) Object.assign(v, { videoUrl: 'https://youtu.be/demo0000001', videoTitle: '예시 영상: 이 차를 함께 살펴봅니다' });
+    if (n === 0) Object.assign(v, { videoUrl: 'https://youtu.be/demo0000001', videoTitle: '예시 영상: 이 차를 함께 살펴봅니다', videoKind: 'car', videoMore: '실내 영상 | https://youtu.be/demo0000002\n주행 영상 | https://youtu.be/demo0000003\n충전 영상 | https://youtu.be/demo0000004' });
     D[`vehicles/${vid}`] = v; D[`vehicles/${vid}/private/data`] = { plate, memo: '예시 메모입니다. 고객에게 보이지 않습니다.' };
     PICS.forEach((shot, i) => { D[`vehicles/${vid}/vehicleMedia/${mid(n, i)}`] = { order: i, category: SHOTS[shot].cat, shot, note: shot === 'scratch' ? '앞 범퍼 하단 생활 흠집' : '', hash: '', orig: '', actual: true, checked: true, w: 1080, h: 810 }; });
     if (done) D[`vehicleStatusHistory/demo0hist${p2(n)}`] = { vehicleId: vid, stockNo: stock(n), from: 'preparing', to: status === 'sold' ? 'available' : status, at: ago(days), by: 'demo' };

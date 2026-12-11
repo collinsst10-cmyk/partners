@@ -675,3 +675,19 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .mk-line .pt.is-on line,.mk-line .pt.is-on circle{opacity:1}
 .mk-line figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:4px}.mk-line figcaption b{font:700 18px var(--en)}.mk-line figcaption .up{color:#C8333B}.mk-line figcaption .down{color:#2560A8}.mk-line figcaption small{flex-basis:100%;color:var(--muted);font-size:12px}
 .mkc__tip{margin-top:4px;min-height:1.3em}
+/* 사진 단계: 차량 이름 줄 오른쪽 '영상 n' + 영상 창 */
+.phsub{display:flex;align-items:center;gap:8px}.phsub>span{flex:1;min-width:0}
+.phvid{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#0F1B3D;font-size:13px;font-weight:700}
+.phvid svg{width:13px;height:13px;fill:currentColor}
+.vds__l{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}
+.vds__l li{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"k b c" "u b c";align-items:center;gap:0 8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px}
+.vds__k{grid-area:k;font-weight:700;font-size:14px}.vds__k em{margin-right:6px;padding:1px 6px;border-radius:5px;background:#0F1B3D;color:#fff;font-size:11px;font-style:normal}
+.vds__u{grid-area:u;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
+.vds__l button{min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12.5px;font-weight:600}
+.vds__l button[data-up]{grid-area:b}.vds__l button[data-rm]{grid-area:c;color:var(--bad)}
+.vds__in{display:flex;gap:6px;margin-top:12px}.vds__in input{flex:1;min-width:0;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-size:15px}
+.vds__in button{flex:none;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13.5px;font-weight:600}
+.vds__k5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.vds__k5 button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;color:var(--muted)}
+.vds__k5 button[aria-pressed=true]{border-color:#0F1B3D;color:#0F1B3D;box-shadow:inset 0 0 0 1px #0F1B3D}
+.vds__f{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px}

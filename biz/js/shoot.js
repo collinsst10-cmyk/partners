@@ -7,6 +7,7 @@ import { fullName } from '../../js/core/model.js';
 import { SHOTS, SHOT_GROUPS, recommended } from '../../js/core/shots.js';
 import * as api from '../../admin/js/api.js';
 import { capOld } from '../../admin/js/caption.js';
+import { videoSheet, videosOf } from './video.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask, regSteps, stepN } from './ui.js';
 
 /* ---------- 차량 고르기 ---------- */
@@ -79,7 +80,7 @@ export async function photos(box, { alive }, vid) {
     set(box, html`${bar('사진', { back: `#/car/${vid}`, right: stepN(1) })}${regSteps(vid)}
     <nav class="subtabs" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
     <section class="pad">
-      <p class="sub"><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</p>
+      <p class="sub phsub"><span><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</span><button type="button" class="phvid" data-video><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>영상 ${videosOf(v).length}</button></p>
       ${tab === 'list' ? html`
       <div class="phtop"><label class="btn btn--main"><input type="file" accept="image/*" multiple data-shot="" data-bulk="1" hidden>${ic('plus')} 한 번에 올리기</label><label class="phsw"><input type="checkbox" id="capon" ${capOn ? 'checked' : ''}><i></i>문구 넣기</label></div>
       ${S.sorting ? html`<p class="note small"><span class="spin spin--sm" aria-hidden="true"></span> ${S.sorting}</p>` : ''}
@@ -246,6 +247,7 @@ export async function photos(box, { alive }, vid) {
   box.addEventListener('change', async e => { if (e.target.id === 'capon') { capOn = e.target.checked; localStorage.setItem(CAPK, capOn ? '1' : '0'); return; } const f = e.target.closest('input[type=file]'); if (!f?.files?.length) return; const files = [...f.files], bulk = !!f.dataset.bulk; f.value = ''; const added = await add(files, f.dataset.shot || '', bulk); if (bulk) classify(added); });
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { e.preventDefault(); S.tab = t.dataset.tab; draw(); return scrollTo(0, 0); }
+    if (e.target.closest('[data-video]')) { return videoSheet(vid, r.vehicle, () => alive() && draw()); }
     const g = e.target.closest('[data-g]'); if (g) { S.grp = g.dataset.g; return draw(); }
     const sb = e.target.closest('[data-sel]'); if (sb) return selAct(sb.dataset.sel);
     const b = e.target.closest('[data-m]'); if (b) { if (!S.sel) return edit(+b.dataset.m); const m = S.media[+b.dataset.m]; S.sel.has(m) ? S.sel.delete(m) : S.sel.add(m); return draw(); }
