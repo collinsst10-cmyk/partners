@@ -62,7 +62,7 @@ function sFirst(c) {
     <div class="sx__b f1">
       <section class="gal f1__g" aria-label="차량 사진">${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" draggable="false">${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
-      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost">월 약 <b>${num(mo)}</b>만원<span class="sr">, 계산 조건 보기</span>${I.next}</button>` : ''}</div>
+      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan">월 약 <b>${num(mo)}</b>만원<span class="sr">, 계산 조건 보기</span>${I.next}</button>` : ''}</div>
       ${specs.length || acc ? html`<p class="f1__s">${specs.map(s => html`<span>${s}</span>`)}${acc ? html`<span class="is-${acc[1]}">${acc[0]}</span>` : ''}</p>` : ''}
       ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">구매비용</button><button type="button" data-fin="loan">대출한도</button><button type="button" data-fin="ins">보험료 조회</button></div>` : ''}
       ${c.wait ? html`<p class="f1__wait">다른 고객과 계약을 협의 중입니다. 대기 문의만 가능해요.</p>` : ''}
@@ -297,7 +297,7 @@ export function renderSnap(root, data, opt = {}) {
   const SH = { why: () => whySheet(ctx), opts: () => listSheet('주요 옵션', ctx.opts.map(o => html`<li><figure>${o.img ? html`<img src="${o.img}" alt="" loading="lazy">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`), 'og og--all', ctx.opts.some(o => o.ref) ? '참고 사진은 같은 모델·세대의 공통 사진이며 이 차량을 찍은 것이 아닙니다.' : ''),
     video: () => listSheet('전체 영상', ctx.videos.map((x, i) => html`<li><button type="button" data-vid="${i}"><span>${thumb(x) ? html`<img src="${thumb(x)}" alt="" loading="lazy">` : ''}<i>${I.play}</i></span><b>${x.title || '차량 소개 영상'}</b></button></li>`), 'vd__l vd__l--all'),
     check: () => checkSheet(ctx), hist: () => histSheet(ctx), ins: () => insSheet(ctx), docs: () => listSheet('공식 증빙자료', docRows(ctx).map(r => { const d = r.list[0]; return html`<li class="${d || r.url ? '' : 'is-none'}"><span class="dc__i">${I.doc}</span><span><b>${r.t}</b><small>${d ? d.date || '' : r.url ? '외부 열람' : '아직 등록되지 않았어요'}</small></span>${d ? html`<button type="button" data-doc="${d.id}">열람</button>` : r.url ? html`<a href="${r.url}" target="_blank" rel="noopener">열람</a>` : ''}</li>`; }), 'dc__l'),
-    spec: () => specSheet(ctx, dealer), cost: () => costPage(ctx, c, form, opt, calc, S, cost), value: () => valueSheet(v, ctx.eval, data.value), phist: () => phistSheet(ctx.steps) };
+    spec: () => specSheet(ctx, dealer), cost: tab => costPage(ctx, c, form, opt, calc, S, cost, tab), value: () => valueSheet(v, ctx.eval, data.value), phist: () => phistSheet(ctx.steps) };
   ctx.openCost = SH.cost;
   onSheet = e => { const vd = e.target.closest('[data-vid]'), dc = e.target.closest('[data-doc]'); if (vd) playVideo(ctx.videos[+vd.dataset.vid], v, opt); if (dc) openDoc(docs.find(d => d.id === dc.dataset.doc), v, opt); };
   root.onclick = e => {
@@ -305,7 +305,7 @@ export function renderSnap(root, data, opt = {}) {
     if (t.closest('[data-next]')) return go(cur + 1);
     if (t.closest('[data-toc]')) return tocSheet(keys, cur, go);
     const g = t.closest('[data-go]'); if (g) return go(keys.indexOf(g.dataset.go));
-    const sh = t.closest('[data-sh]'); if (sh) { const k = sh.dataset.sh; if (!opt.preview) trackOnce('report', `${v.id}:${k}`, { page: `car:${k}`, v: v.id }); return SH[k]?.(); }
+    const sh = t.closest('[data-sh]'); if (sh) { const k = sh.dataset.sh; if (!opt.preview) trackOnce('report', `${v.id}:${k}`, { page: `car:${k}`, v: v.id }); return SH[k]?.(sh.dataset.tab); }
     const vd = t.closest('[data-vid]'); if (vd) return playVideo(ctx.videos[+vd.dataset.vid], v, opt);
     const dc = t.closest('[data-doc]'); if (dc) return openDoc(docs.find(d => d.id === dc.dataset.doc), v, opt);
     const fin = t.closest('[data-fin]'); if (fin) return finSheet(fin.dataset.fin, c, ctx, opt);
@@ -367,30 +367,33 @@ function insSheet({ v }) {
 function specSheet({ v }, dealer) {
   open('전체 제원·법정 고지', b => set(b, html`<dl class="rows">${specRows(v, true).map(([k, x]) => row(k, x))}${sellerRows(dealer)}</dl>`));
 }
-/* 구매비용: 전체 화면. 총액·내역 → 결제 방식(현금·할부) → 별도 비용 → 이 조건으로 상담 */
-function costPage(ctx, c, form, opt, calc, S, D) {
+/* 구매비용: 전체 화면. 위에 총액, 알약 메뉴로 '구매 비용'(내역·별도 비용)과 '할부'(선수금·기간·월 납입)를 나눠 본다 */
+function costPage(ctx, c, form, opt, calc, S, D, tab) {
   const { v } = ctx; if (!calc()) return;
+  S.tab = tab || S.tab || 'cost'; S.pay = S.tab === 'loan' ? 'loan' : 'cash';
   const paint = b => {
-    const x = calc(), dn = Math.round(v.price * S.down / 100);
+    const x = calc(), dn = Math.round(v.price * S.down / 100), T = S.tab;
     set(b, html`<div class="cp">
       <section class="cp__tot"><p>총 예상 구매비용</p><b>${num(x.total)}<small>만원</small></b><span>${x.full ? '차량가 + 취득세·등록비 등 예상' : '차량가 기준 · 취득세·등록비는 상담 때 안내'}</span></section>
-      <h3>비용 내역</h3><dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>합계(예상)</dt><dd><b>${num(x.total)}만원</b></dd></div></dl>
-      <h3>결제 방식</h3><div class="cs__seg" role="radiogroup" aria-label="결제 방식">${['cash', 'loan'].map(k => html`<button type="button" role="radio" data-pay="${k}" aria-checked="${(k === 'cash') === x.cash}">${k === 'cash' ? '현금 구매' : '할부'}</button>`)}</div>
-      ${x.cash ? html`<p class="cp__res" aria-live="polite"><span>한 번에 결제</span><b>${num(x.total)}<small>만원</small></b><em>월 납입 없음</em></p>`
-        : html`<p class="cs__k">선수금</p><div class="cs__chips" role="radiogroup" aria-label="선수금">${DOWNS.map(d => html`<button type="button" role="radio" data-dn="${d}" aria-checked="${S.down === d}">${d}%</button>`)}</div>
+      <div class="cp__pills" role="tablist" aria-label="구매비용 보기">${[['cost', '구매 비용'], ['loan', '할부']].map(([k, l]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${T === k}">${l}</button>`)}</div>
+      <div role="tabpanel" aria-label="${T === 'loan' ? '할부' : '구매 비용'}" class="cp__panel">${T === 'loan'
+        ? html`<p class="cs__k">선수금</p><div class="cs__chips" role="radiogroup" aria-label="선수금">${DOWNS.map(d => html`<button type="button" role="radio" data-dn="${d}" aria-checked="${S.down === d}">${d}%</button>`)}</div>
         <p class="cs__k">기간</p><div class="cs__chips" role="radiogroup" aria-label="할부 기간">${LOAN_MONTHS.map(m => html`<button type="button" role="radio" data-mo="${m}" aria-checked="${S.months === m}">${m}개월</button>`)}</div>
         <p class="cp__res" aria-live="polite"><span>예상 월 납입금</span><b>${num(x.pay)}<small>만원</small></b><em>${S.months}개월 · 연 ${x.rate}% · 원리금균등</em></p>
         <dl class="rows"><div><dt>선수금</dt><dd>${num(dn)}만원</dd></div><div><dt>할부 원금</dt><dd>${num(x.principal)}만원</dd></div><div><dt>총 이자(예상)</dt><dd>${num(x.interest)}만원</dd></div></dl>
-        <button type="button" class="cp__lnk" data-fin="loan">내 대출한도 알아보기 ${I.next}</button>`}
-      <h3>별도 비용</h3><ul class="cp__etc"><li><b>탁송비</b><span>받으실 지역에 따라 상담 때 알려 드려요</span></li><li><b>자동차 보험료</b><span>나이·운전 경력에 따라 달라요</span><button type="button" data-fin="ins">보험료 조회</button></li></ul>
-      <p class="sx__fine">${x.full ? `${D?.taxNote || '취득세는 지역·감면에 따라 달라질 수 있어요.'} ` : ''}금리는 금융사 심사로 정해지며, 위 금액은 확정 비용이 아닌 예상치입니다.</p>
-      <a class="sx__more" href="../cost/?id=${v.id}">직접 자세히 계산하기</a>
+        <button type="button" class="cp__lnk" data-fin="loan">내 대출한도 알아보기 ${I.next}</button>
+        <p class="sx__fine">금리는 금융사 심사로 정해지며, 위 금액은 확정 비용이 아닌 예상치입니다.</p>`
+        : html`<dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>합계(예상)</dt><dd><b>${num(x.total)}만원</b></dd></div></dl>
+        <h3>별도 비용</h3><ul class="cp__etc"><li><b>탁송비</b><span>받으실 지역에 따라 상담 때 알려 드려요</span></li><li><b>자동차 보험료</b><span>나이·운전 경력에 따라 달라요</span><button type="button" data-fin="ins">보험료 조회</button></li></ul>
+        <p class="sx__fine">${x.full ? `${D?.taxNote || '취득세는 지역·감면에 따라 달라질 수 있어요.'} ` : ''}위 금액은 확정 비용이 아닌 예상치입니다.</p>`}
+        <a class="sx__more" href="../cost/?id=${v.id}">직접 자세히 계산하기</a></div>
       <div class="cp__foot"><button type="button" class="cp__ask" data-ask="cost">이 조건으로 상담하기</button></div></div>`);
   };
   const s = open('구매비용', paint, (e, { redraw, close }) => {
-    const t = e.target, p = t.closest('[data-pay]'), d = t.closest('[data-dn]'), m = t.closest('[data-mo]');
-    if (p || d || m) {
-      if (p) S.pay = p.dataset.pay; else if (d) { S.down = +d.dataset.dn; S.pay = 'loan'; } else S.months = +m.dataset.mo;
+    const t = e.target, p = t.closest('[data-tab]'), d = t.closest('[data-dn]'), m = t.closest('[data-mo]');
+    if (p) { S.tab = p.dataset.tab; S.pay = S.tab === 'loan' ? 'loan' : 'cash'; redraw(); $('.wsh__body', s.d).scrollTop = 0; return; }
+    if (d || m) {
+      if (d) S.down = +d.dataset.dn; else S.months = +m.dataset.mo;
       redraw(); if (!opt.preview) trackOnce('calc', `${v.id}:car`, { page: 'car', v: v.id }); return;
     }
     const f = t.closest('[data-fin]'), a = t.closest('[data-ask]'); if (!f && !a) return;

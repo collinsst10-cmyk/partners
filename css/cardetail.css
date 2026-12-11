@@ -260,6 +260,10 @@
 .cp__tot p{font-size:13px;color:var(--muted)}
 .cp__tot b{display:block;margin:4px 0 2px;font:600 34px/1.1 var(--en);letter-spacing:-.03em}.cp__tot b small,.cp__res b small{font:500 16px var(--sans);margin-left:2px}
 .cp__tot span{font-size:12.5px;color:var(--muted)}
+.cp__pills{position:sticky;top:0;z-index:1;display:flex;gap:8px;margin:6px -20px 0;padding:10px 20px;background:var(--bg)}
+.cp__pills button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:none;color:#C9CDD3;font-size:14px;font-weight:500}
+.cp__pills [aria-selected=true]{border-color:var(--text);background:var(--text);color:#101113;font-weight:650}
+.cp__panel{display:grid;gap:10px}
 .cp__res{display:grid;margin-top:6px}
 .cp__res span{font-size:13px;color:var(--muted)}.cp__res b{font:600 28px/1.2 var(--en);letter-spacing:-.03em}.cp__res em{font-style:normal;font-size:12.5px;color:var(--muted)}
 .cp__lnk{display:inline-flex;align-items:center;gap:2px;justify-self:start;min-height:40px;padding:0;border:0;background:none;font-size:14px;color:#C9CDD3}
