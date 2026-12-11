@@ -641,4 +641,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .so__one b{display:block;font-size:17px;color:#111B38}.so__one small{display:block;margin-top:4px;font-size:13px;color:#737C8D}
 .so__grid--in{margin:12px 0 0}.so__grid--in span{background:#F7F8FA;border-color:#EEF0F4}
 .so__peek{display:block;margin-top:4px;padding:4px 0;border:0;background:none;font-family:inherit;font-size:13px;font-weight:600;color:#3B4FC4}
-.so__one__k{display:flex;align-items:center}.so__one__k .so__peek{margin:-6px 0 -6px auto;padding:6px 0}
+/* 기본 사양 확인 카드: 질문 줄 오른쪽 보기, 목록은 질문과 답 사이 */
+.so__one__q{display:flex;align-items:center;gap:8px}.so__one__q b{flex:1;min-width:0}
+.so__one__q .so__peek{display:flex;align-items:center;gap:2px;flex:none;margin:-8px -4px -8px 0;padding:8px 4px;min-height:40px}
+.so__peek svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.so__peek[aria-expanded=true] svg{transform:rotate(180deg)}
+.so__list{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:10px 0 0;padding:12px 14px;list-style:none;border-radius:10px;background:#F4F5F8}
+.so__list li{min-width:0;font-size:13px;font-weight:600;color:#111B38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.so__list li::before{content:"✓";margin-right:6px;font-weight:800;color:#3B4FC4}
+.so__yn--main #soYes{border-color:#0F1B3D;background:#0F1B3D;color:#fff}
+.so__yn--main #soDiff{border-color:#0F1B3D;background:#fff;color:#0F1B3D}

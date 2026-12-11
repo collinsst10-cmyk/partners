@@ -33,14 +33,14 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
       <p class="so__car">${F.model ? html`<b>${fullName(F)}</b>${F.year ? ` · ${F.year}` : ''}` : '차량 단계에서 모델을 먼저 고르면 그 차에 맞는 사양을 추천합니다'}</p>
       ${aiOk ? html`<button class="btn btn--block btn--ai" type="button" id="soSnap"><i class="ai__tag">AI</i>차량 화면 사진으로 자동생성</button>` : ''}
       ${ai.length ? html`<p class="so__ai">${ai.join(' · ')}</p>` : ''}
-      ${sug.std.length ? html`<section class="so__sec">${stdDone ? html`<h3>기본 사양 <small>${sug.std.filter(k => O[k]?.s === 'yes').length}개 확인</small><button class="so__edit" type="button" id="soRedo">수정</button></h3>
-          <div class="so__grid so__grid--done">${sug.std.filter(k => O[k]?.s === 'yes').map(k => html`<span>${optName(k)}</span>`)}</div>`
+      ${sug.std.length ? html`<section class="so__sec">${stdDone ? html`<h3>기본 사양 <small>${sug.std.filter(k => O[k]?.s === 'yes').length}개 확인</small><button class="so__edit" type="button" id="soRedo">수정</button></h3>`
         : open1 ? html`<h3>기본 사양 <small>없는 것만 눌러서 빼세요</small></h3>
           <div class="so__grid">${sug.std.map(k => html`<button type="button" data-std="${k}" aria-pressed="${pick.has(k)}">${optName(k)}</button>`)}</div>
           <button class="btn btn--main btn--block" type="button" id="soAll">확인</button>`
-        : html`<div class="so__one"><p class="so__one__k">${F.model} ${F.year || ''} 기본 사양<button class="so__peek" type="button" id="soPeek" aria-expanded="${peek}">${peek ? '접기' : `${sug.std.length}개 보기`}</button></p><b>${sug.std.length}개 모두 있나요?</b>
-          ${peek ? html`<div class="so__grid so__grid--done so__grid--in">${sug.std.map(k => html`<span>${optName(k)}</span>`)}</div>` : ''}
-          <div class="so__yn"><button type="button" id="soYes">맞아요</button><button type="button" id="soDiff">다른 게 있어요</button></div></div>`}</section>` : ''}
+        : html`<div class="so__one"><p class="so__one__k">${F.model} ${F.year || ''} 기본 사양</p>
+          <div class="so__one__q"><b>${sug.std.length}개 모두 있나요?</b><button class="so__peek" type="button" id="soPeek" aria-expanded="${peek}">${peek ? '접기' : `${sug.std.length}개 보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+          ${peek ? html`<ul class="so__list">${sug.std.map(k => html`<li>${optName(k)}</li>`)}</ul>` : ''}
+          <div class="so__yn so__yn--main"><button type="button" id="soYes">맞아요</button><button type="button" id="soDiff">다른 게 있어요</button></div></div>`}</section>` : ''}
       ${sug.ask.length ? html`<section class="so__sec"><h3>추가 확인 <small>${sug.ask.filter(k => O[k]).length} / ${sug.ask.length}</small></h3>
         ${sug.ask.map(k => k === next ? html`<div class="so__q"><b>${optName(k)}</b>${OPT_DESC[k] ? html`<small>${OPT_DESC[k]}</small>` : ''}
             <div class="so__yn"><button type="button" data-yn="yes" data-k="${k}" aria-pressed="${O[k]?.s === 'yes'}">있음</button><button type="button" data-yn="no" data-k="${k}" aria-pressed="${O[k]?.s === 'no'}">없음</button></div></div>`
