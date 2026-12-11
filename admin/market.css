@@ -41,3 +41,14 @@
 @media(max-width:860px){.mk-cards{grid-template-columns:1fr 1fr}.mk-card{padding:11px 12px}.mk-bar .btn{flex:1}.mk-filter{grid-template-columns:1fr 1fr}.mk-filter .f--w{grid-column:1/-1}}
 .mk-dl+.tblw{margin-top:12px}
 .mk-hist summary{cursor:pointer;color:var(--ink);font-size:13.5px;white-space:nowrap}.mk-hist ol{margin:6px 0 0;padding-left:18px;font-size:13px;white-space:nowrap}.mk-hist li{margin:2px 0}
+/* 시세 차트(주식형): 몸통 = 가운데 50%, 심지 = 최저~최고, 선 = 중앙값, 아래 = 매물 수 */
+.mk-candle svg{max-height:340px}
+.mk-candle .cd line{stroke:currentColor;stroke-width:1.2}.mk-candle .cd rect{fill:currentColor}
+.mk-candle .cd--up{color:var(--up)}.mk-candle .cd--down{color:var(--down)}.mk-candle .cd--flat{color:#8A93A1}
+.mk-candle .cd .vol{fill:#C9D0DA}.mk-candle .cd.is-thin{opacity:.4}
+.mk-candle .cd .hit{fill:transparent}.mk-candle .cd:hover .hit{fill:rgba(43,90,168,.06)}
+.mk-candle .md{fill:none;stroke:#14203A;stroke-width:1.6;stroke-linejoin:round}
+.mk-candle .now{stroke:#14203A;stroke-width:1;stroke-dasharray:3 3;opacity:.5}
+.mk-candle .tag rect{fill:#14203A}.mk-candle .tag text{fill:#fff;font-weight:700}
+.mk-candle figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:6px}.mk-candle figcaption b{font-size:18px}.mk-candle figcaption small{flex-basis:100%;color:var(--muted-ink);font-size:13px}
+.mk-tbl td .link{margin-left:8px;font-size:13px}

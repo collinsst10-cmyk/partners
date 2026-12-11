@@ -7,6 +7,8 @@ import { opts } from './ui.js';
 import * as D from './mkdata.js';
 import { stats, usable, peers, confidence, gapOf, compete, GRADE, keyOf, NEAR } from './mkcalc.js';
 import manual from './market.js';
+import { candle, RANGES } from './mkchart.js';
+import { getValue } from './suite.js';
 
 const at = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
 const ago = t => { const m = Math.floor((Date.now() - t) / 6e4); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 ${m % 60}분 전`; };
@@ -48,10 +50,13 @@ const none = () => D.S.serverErr || !D.active()?.hasKey ? empty('API 연결 필�
 export default async function (box, { p, label, alive }) {
   await D.ensure();
   const biz = p.tab === 'stock' ? await loadBiz() : null;
-  const st = { avg: false, f: { model: '', trim: '' }, sort: 'price', only: '', page: 1, adj: -100, days: 30 }, items = () => D.live(), daily = () => D.S.snap?.daily || [];
+  // 재고 경쟁력: 고객 차량 상세 '가격 경쟁력'에 실제로 보이는 시세(report/value)
+  const vals = new Map(); if (biz) await Promise.all(biz.rows.filter(r => !r.sold && !r.v.deletedAt).map(r => getValue(r.v.id).then(x => vals.set(r.v.id, x)).catch(() => {})));
+  const st = { avg: false, f: { model: '', trim: '' }, sort: 'price', only: '', page: 1, adj: -100, days: 30, range: 90 }, items = () => D.live(), daily = () => D.S.snap?.daily || [];
   // 시세 분석 상단: 저장 자료 요약과 최신 데이터 불러오기
   const kept = () => { const s = D.S.snap, t = s?.stored, p = D.active(); if (!t) return ''; const d = Math.floor((Date.parse(dayOf(s.at)) - Date.parse(dayOf(t.firstAt))) / 864e5) + 1;
     return sec('저장 자료', kpis([['누적 수집 매물', cars(t.count), '', `판매 종료 포함, 마지막 확인 뒤 ${t.retainDays}일 보관`], ['현재 판매 확인 매물', cars(t.active), '', '판매 종료로 표시한 매물 제외'], ['데이터 축적 기간', `${num(d)}일`, '', `${dayOf(t.firstAt)}부터, 날짜별 통계 ${daily().length}일`], ['마지막 갱신', at(s.at), '', ago(s.at)]]), html`<button class="btn btn--main" type="button" data-refresh ${p?.hasKey ? '' : raw('disabled')}>최신 데이터 불러오기${p ? ` (약 ${p.perRefresh}회)` : ''}</button>`); };
+  try { const c = JSON.parse(sessionStorage.getItem('mk-chart') || 'null'); if (c && p.tab === 'prices') { st.f.model = c.model || ''; st.f.trim = c.trim || ''; if (st.f.trim && !D.live().some(x => x.model === st.f.model && x.trim === st.f.trim)) st.f.trim = ''; } sessionStorage.removeItem('mk-chart'); } catch {}
   const models = () => { const c = count(items(), x => x.model).map(x => x[0]); return [...Object.keys(TESLA), ...c.filter(m => !TESLA[m])]; };
   const uniq = (k, a = items()) => [...new Set(a.map(x => x[k]).filter(Boolean))].sort();
   const pass = f => x => (!f.model || x.model === f.model) && (!f.trim || (f.trim === '-' ? !x.trim : x.trim === f.trim)) && (!f.gen || (f.gen === '-' ? !x.gen : x.gen === f.gen)) && (!f.region || x.region === f.region)
@@ -80,12 +85,15 @@ export default async function (box, { p, label, alive }) {
       const A = items().filter(pass(st.f)), s = stats(A), ok = A.filter(usable);
       const g = (key, order) => { const ks = order || [...new Set(ok.map(key))].filter(x => x != null).sort((a, b) => b - a); return table(['구분', { t: '매물', n: 1 }, { t: '중앙값', n: 1 }, { t: '최저', n: 1 }, { t: '최고', n: 1 }], ks.map(k => { const r = stats(ok.filter(x => key(x) === k)); return r.n ? [k, r.n, r.n >= D.conf.min ? html`<b>${won(r.med)}</b>` : html`${won(r.med)}<small class="warn">표본 부족</small>`, won(r.min), won(r.max)] : null; }).filter(Boolean)); };
       const pk = st.f.model ? (st.f.trim && st.f.trim !== '-' ? r => r.trims?.[`${st.f.model}|${st.f.trim}`] : r => r.models?.[st.f.model]) : r => r.all, DR = daily().filter(r => pk(r)).slice(-30).reverse();
+      const name = st.f.model ? `${st.f.model}${st.f.trim && st.f.trim !== '-' ? ` ${st.f.trim}` : ''}` : '전체', cut = dayOf(Date.now() - (st.range - 1) * 864e5);
+      const CR = daily().filter(r => pk(r) && r.day >= cut).map(r => ({ day: r.day, ...pk(r) }));
+      const chart = sec(`시세 차트: ${name}`, CR.length ? candle(CR, { label: name, min: D.conf.min }) : empty('기록 없음', '최신 데이터를 불러온 날마다 하루 한 칸씩 쌓입니다.'), html`<div class="seg" role="group" aria-label="기간">${RANGES.map(([d, l]) => html`<button type="button" data-range="${d}" aria-pressed="${st.range === d}">${l}</button>`)}</div>`);
       const byDay = sec(`날짜별 시세: ${st.f.model ? `${st.f.model}${st.f.trim && st.f.trim !== '-' ? ` ${st.f.trim}` : ''}` : '전체'}`, DR.length ? html`${table(['날짜', { t: '매물', n: 1 }, { t: '중앙값', n: 1 }, { t: '가운데 50%', n: 1 }, { t: '최저', n: 1 }, { t: '최고', n: 1 }, { t: '이전 기록 대비', n: 1 }], DR.map((r, i) => { const x = pk(r), y = DR[i + 1] && pk(DR[i + 1]); return [r.day, cars(x.n), x.n >= D.conf.min ? html`<b>${won(x.med)}</b>` : html`${won(x.med)}<small class="warn">표본 부족</small>`, `${num(Math.round(x.q1))}~${num(Math.round(x.q3))}`, won(x.min), won(x.max), y ? move(x.med - y.med) : '-']; }), { cls: 'mk-tbl' })}<p class="mk-note">모델과 트림 조건만 적용됩니다. 연식·주행거리·지역 조건은 날짜별 통계에 반영되지 않습니다.</p>` : empty('기록 없음', '최신 데이터를 불러온 날마다 기록합니다.'));
-      if (!items().length) return html`${head(label, NOTE)}${bar(!kept())}${kept()}${sec('시세', none())}${DR.length ? byDay : ''}`;
+      if (!items().length) return html`${head(label, NOTE)}${bar(!kept())}${kept()}${sec('시세', none())}${DR.length ? html`${chart}${byDay}` : ''}`;
       return html`${head(label, NOTE)}${bar(!kept())}${kept()}${sec('분석 조건', html`${filter()}${missing()}`, html`<button class="btn" type="button" data-clear>조건 지우기</button>`)}
         ${s.n ? html`${kpis([['비교 매물', cars(s.n)], ['최저 희망가', won(s.min)], ['최고 희망가', won(s.max)], ['평균 희망가', won(s.avg)], ['중앙 희망가', won(s.med)], ['주요 가격 구간', `${num(Math.round(s.q1))}~${num(Math.round(s.q3))}`, '', '가운데 50%, 만원']])}
         <p class="mk-opts">${conf(s.n)}${st.f.model && st.f.trim ? '' : html`<span class="warn">모델과 트림을 모두 선택해야 동급 비교가 됩니다.</span>`}<span class="muted">${A.length - ok.length ? `제외한 매물 ${cars(A.length - ok.length)}(상담가 표시, 리스·렌트 표기)` : ''}</span></p>
-        ${byDay}
+        ${chart}${byDay}
         <div class="cols">${sec('주행거리별 가격', g(x => KMS.find(k => x.km != null && x.km >= k[0] && x.km < k[1])?.[2], KMS.map(k => k[2])))}${sec('연식별 가격', g(x => x.year))}${sec('가격 분포', hbars(bands(ok).filter(x => x[1]), { fmt: cars }))}${sec('트림별 가격', g(x => x.trim, uniq('trim', ok)))}</div>` : sec('분석 결과', empty('분석에 필요한 데이터 부족', '조건에 맞는 매물이 없습니다.'))}`;
     },
     rivals() {
@@ -106,12 +114,14 @@ export default async function (box, { p, label, alive }) {
         <p class="mk-note">첫 확인 가격과 시각은 서버에 저장된 첫 수집 값입니다(보관 기한 ${D.S.snap.stored?.retainDays ?? '-'}일 안). 동급은 모델·트림·세대 표기가 같고 연식 ±${NEAR.year}년, 주행거리 ±${num(NEAR.km)}km인 매물 ${D.conf.min}대 이상의 중앙값입니다. 출처 링크는 매물번호로 만든 주소입니다.</p>`;
     },
     stock() {
+      // 고객 화면(차량 상세 02)에 보이는 값: 공개된 report/value의 중앙값 대비, 표본, 기준일. 60일 지나거나 3대 미만이면 고객에게 안 보인다
+      const shown = v => { const x = vals.get(v.id); if (!x?.published) return html`<span class="muted">${x ? '비공개' : '없음'}</span>`; const old = (Date.now() - Date.parse(x.asOf + 'T00:00:00+09:00')) / 864e5 > 60; return html`${v.price ? move(v.price - x.med) : '-'}<small>${x.n}대 · ${x.asOf?.slice(5).replace('-', '/')}${x.auto ? ' · 자동' : ''}${old ? ' · 60일 지남(숨김)' : ''}</small>`; };
       const A = items(), rows = biz.rows.filter(r => !r.sold && !r.v.deletedAt).map(r => { const s = stats(peers(A, { provider: 'own', id: r.v.id, model: r.v.model, trim: r.v.trim, gen: null, year: r.v.year, km: r.v.km })); return { r, s, c: compete(r.v.price, s, D.conf) }; });
-      const row = ({ r, s, c }) => [html`<a href="#/vehicles/${r.v.id}"><b>${fullName(r.v)}</b><small>${r.v.year || '연식 미입력'}${r.v.km != null ? `, ${km(r.v.km)}` : ''}</small></a>`, r.v.price ? won(r.v.price) : '-', s.n >= D.conf.min ? html`${won(s.med)}<small>${s.n}대</small>` : html`<span class="muted">${s.n}대</span>`, c.k === 'none' ? '-' : html`${move(c.diff)}<small>${c.rate > 0 ? '+' : ''}${c.rate.toFixed(1)}%</small>`, html`<span class="mk-conf mk-conf--${c.k === 'high' ? 'low' : c.k}">${GRADE[c.k]}</span>`,
+      const row = ({ r, s, c }) => [html`<a href="#/vehicles/${r.v.id}"><b>${fullName(r.v)}</b><small>${r.v.year || '연식 미입력'}${r.v.km != null ? `, ${km(r.v.km)}` : ''}</small></a><button type="button" class="link" data-chart="${r.v.model}|${r.v.trim || ''}">차트</button>`, r.v.price ? won(r.v.price) : '-', shown(r.v), s.n >= D.conf.min ? html`${won(s.med)}<small>${s.n}대</small>` : html`<span class="muted">${s.n}대</span>`, c.k === 'none' ? '-' : html`${move(c.diff)}<small>${c.rate > 0 ? '+' : ''}${c.rate.toFixed(1)}%</small>`, html`<span class="mk-conf mk-conf--${c.k === 'high' ? 'low' : c.k}">${GRADE[c.k]}</span>`,
         html`${r.days}일${r.hasBuyDate ? '' : html`<small>등록일 기준</small>`}`, r.v.priceWas ? won(r.v.priceWas) : '-', r.buy != null ? won(r.buy) : html`<span class="warn">미입력</span>`, signed(r.expected), r.expected != null ? signed(r.expected + st.adj) : '-'];
       return html`${head(label, '등록한 보유 차량과 경쟁 매물의 판매 희망가를 비교합니다.', html`<button class="btn" type="button" data-conf>평가 기준</button>`)}${bar()}
         ${kpis([['보유 차량', cars(rows.length)], ...Object.entries(GRADE).map(([k, l]) => [l, cars(rows.filter(x => x.c.k === k).length)])])}
-        ${sec('차량별 경쟁력', table(['차량', { t: '판매 가격', n: 1 }, { t: '동급 중앙 희망가', n: 1 }, { t: '시장 대비', n: 1 }, '평가', { t: '보유', n: 1 }, { t: '조정 전 가격', n: 1 }, { t: '매입가', n: 1 }, { t: '예상 수익', n: 1 }, { t: '가격 조정 시', n: 1 }], rows.map(row), { cls: 'mk-tbl', empty: empty('보유 차량이 없습니다') }), html`<label class="muted">가격 조정 <span class="unit" style="display:inline-flex;width:130px"><input data-adj inputmode="numeric" value="${st.adj}"><i>만원</i></span></label>`)}
+        ${sec('차량별 경쟁력', table(['차량', { t: '판매 가격', n: 1 }, { t: '고객 화면 시세', n: 1 }, { t: '동급 중앙 희망가', n: 1 }, { t: '시장 대비', n: 1 }, '평가', { t: '보유', n: 1 }, { t: '조정 전 가격', n: 1 }, { t: '매입가', n: 1 }, { t: '예상 수익', n: 1 }, { t: '가격 조정 시', n: 1 }], rows.map(row), { cls: 'mk-tbl', empty: empty('보유 차량이 없습니다') }), html`<label class="muted">가격 조정 <span class="unit" style="display:inline-flex;width:130px"><input data-adj inputmode="numeric" value="${st.adj}"><i>만원</i></span></label>`)}
         <p class="mk-note">비교 매물 ${D.conf.min}대 이상일 때만 평가합니다. 기준: ${D.conf.low}% 이하는 우수, ${D.conf.high}% 초과는 높음. 차량 상태, 사고 이력, 보증, 하드웨어, 배터리, FSD, 세대 차이는 반영되지 않았습니다.</p>`;
     },
     api() {
@@ -145,6 +155,7 @@ export default async function (box, { p, label, alive }) {
   });
   main.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, pid = D.S.status?.active;
+    if ('chart' in d) { const [model, trim] = d.chart.split('|'); sessionStorage.setItem('mk-chart', JSON.stringify({ model, trim })); location.hash = '#/market/prices'; return; }
     if ('refresh' in d) return run(b, '조회 중', async () => { const r = await D.refresh(); toast(r.cached ? `${ago(r.at)} 불러온 자료가 있어 API를 다시 부르지 않았습니다.` : `매물 ${cars(gotOf(r))}를 불러와 저장했습니다.`, 'good'); });
     if ('retry' in d) return run(b, '확인 중', () => D.ensure());
     if ('test' in d) return run(b, '확인 중', async () => { try { const r = await D.call('test', { provider: pid }); toast(`연결했습니다. 테슬라 매물 ${cars(r.total)}`, 'good'); } finally { await D.loadStatus(); } });
@@ -155,7 +166,7 @@ export default async function (box, { p, label, alive }) {
       if (o.low >= o.high) return toast('우수 기준은 높음 기준보다 작아야 합니다.', 'bad');
       if (await act(() => save('appSettings', 'market', o), '저장했습니다')) { D.setConf(o); draw(); } return;
     }
-    if ('avg' in d) st.avg = !!d.avg; else if ('days' in d) st.days = +d.days; else if ('only' in d) { st.only = d.only; st.page = 1; } else if ('more' in d) st.page++; else if ('clear' in d) { st.f = { model: '', trim: '' }; st.only = ''; st.page = 1; } else return;
+    if ('avg' in d) st.avg = !!d.avg; else if ('days' in d) st.days = +d.days; else if ('range' in d) st.range = +d.range; else if ('only' in d) { st.only = d.only; st.page = 1; } else if ('more' in d) st.page++; else if ('clear' in d) { st.f = { model: '', trim: '' }; st.only = ''; st.page = 1; } else return;
     draw();
   });
   main.addEventListener('change', async e => {
