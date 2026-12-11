@@ -658,3 +658,20 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .airead p{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.4;color:#111B38;word-break:keep-all}.airead b{color:#3B4FC4}
 .airead button{flex:none;height:36px;padding:0 12px;border:1px solid #111B38;border-radius:10px;background:#fff;font-family:inherit;font-size:13px;font-weight:700;color:#111B38}
 .ai__n{flex:none;min-width:20px;margin-left:4px;padding:2px 6px;text-align:center}
+/* 시장분석 시세 차트(선): 모델·기간 알약은 같은 너비 격자, 상승 빨강·하락 파랑 */
+#mkc{display:grid;gap:10px}
+.mkc__p{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mkc__p button{min-height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--muted);font:600 14px var(--en)}
+.mkc__p--r button{font:600 13px var(--sans)}
+.mkc__p button[aria-pressed=true]{border-color:#0F1B3D;color:#0F1B3D;box-shadow:inset 0 0 0 1px #0F1B3D}.mkc__p button:disabled{opacity:.35}
+.mkc__t{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;color:var(--text)}
+.mkc__c{padding:12px 10px 10px;border-radius:16px;background:#fff;border:1px solid var(--glass-line)}
+.mk-line svg{display:block;width:100%;height:auto}.mk-line--up{color:#C8333B}.mk-line--down{color:#2560A8}.mk-line--flat{color:#6C7889}
+.mk-line text{font-size:11px;fill:var(--muted);font-variant-numeric:tabular-nums}.mk-line .gr{stroke:#EEF0F4}
+.mk-line .ln2{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.mk-line .now{stroke:currentColor;stroke-width:1;stroke-dasharray:3 3;opacity:.45}.mk-line .end{fill:currentColor;stroke:#fff;stroke-width:2}
+.mk-line .tag rect{fill:currentColor}.mk-line .tag text{fill:#fff;font-weight:700}
+.mk-line .pt rect{fill:transparent}.mk-line .pt line,.mk-line .pt circle{opacity:0}.mk-line .pt line{stroke:#AEB6C2}.mk-line .pt circle{fill:currentColor;stroke:#fff;stroke-width:1.5}
+.mk-line .pt.is-on line,.mk-line .pt.is-on circle{opacity:1}
+.mk-line figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:4px}.mk-line figcaption b{font:700 18px var(--en)}.mk-line figcaption .up{color:#C8333B}.mk-line figcaption .down{color:#2560A8}.mk-line figcaption small{flex-basis:100%;color:var(--muted);font-size:12px}
+.mkc__tip{margin-top:4px;min-height:1.3em}

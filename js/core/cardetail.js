@@ -13,7 +13,7 @@ import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce } from './track.js';
 import { valueBox } from './buyflow.js';
-import { evaluate, gauge, priceSteps, stepChart, mdText } from './pricecomp.js';
+import { evaluate, gauge, diffText, valueCards, mdText } from './pricecomp.js';
 import { questions, answer, similar, normQ } from './askp.js';
 import { payInfo, mountWidget, takeReturn, payCall, errMsg } from './pay.js';
 
@@ -26,7 +26,16 @@ const I = {
   toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
-  chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'), form: svg('<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+  chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
+  // 가격 이상의 구매 가치 아이콘(Gauge·Calendar·BatteryCharging·Sparkles·Shield·Chip) + 비교(저울)
+  vkm: svg('<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="14" r="1.2"/>'),
+  vyear: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
+  vbat: svg('<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3M11.5 9l-2 3h3l-2 3"/>'),
+  vopt: svg('<path d="M10 4c.7 3.6 2 5 6 6-4 1-5.3 2.4-6 6-.7-3.6-2-5-6-6 4-1 5.3-2.4 6-6zM18 3.5c.3 1.3.8 1.8 2 2.1-1.2.3-1.7.8-2 2.1-.3-1.3-.8-1.8-2-2.1 1.2-.3 1.7-.8 2-2.1z"/>'),
+  vok: svg('<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>'),
+  vhw: svg('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>'),
+  adown: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
+  scale: svg('<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), form: svg('<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
 };
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
 const row = (k, v) => v === '' || v == null || v === false ? '' : html`<div><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -71,7 +80,7 @@ const DOWNS = [0, 10, 20, 30, 50];
 /* ---------- 섹션 정의 ---------- */
 const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매 및 사후관리' };
 const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', after: 'AFTER CARE' };
-const TITLE = { price: '가격 변동 이력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매가 끝이 아닙니다.' };
+const TITLE = { price: '가격 경쟁력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매가 끝이 아닙니다.' };
 const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
@@ -223,17 +232,20 @@ function sAfter(c) {
 
 /* 02 가격 경쟁력 및 가격 변동 이력: 근거가 부족하면 평가를 숨기고 이력만 */
 function sPrice(c) {
-  const e = c.eval, st = c.steps, ok = e.level !== 'none', down = st.diff < 0, days = Math.floor((Date.now() - st.pts[0].t) / 864e5);
-  const src = ok ? [e.sources || `비교 매물 ${e.n}대`, e.asOf && `${mdText(Date.parse(e.asOf + 'T00:00:00+09:00'))} 기준`].filter(Boolean).join(' · ') : '';
-  return html`${head('price', c.n, c.total, !ok ? '가격 변동 이력' : e.level === 'high' ? e.label : `시세 대비 ${e.label}`)}<div class="sx__b pc">
-    ${ok ? html`<div class="pc__mv"><p class="pc__big is-${e.level}"><b>${e.diff > 0 ? '+' : e.diff < 0 ? '−' : ''}${num(Math.abs(e.diff))}</b>만원<small>비슷한 매물 중앙값 대비</small></p>${gauge(c.v.price, e)}
-      <dl class="pc__src"><div><dt>비교 기준</dt><dd>${e.cond || '같은 모델·비슷한 연식'}${e.scope === 'model' ? html`<small>같은 트림 매물이 적어 모델·연식으로 넓혔어요</small>` : ''}</dd></div><div><dt>비교 매물</dt><dd>${num(e.lo)}~${num(e.hi)}만원 · ${src}</dd></div></dl>
-      <button type="button" class="pc__lnk" data-sh="value">시세 분석 자세히 ${I.next}</button></div>` : ''}
-    <div class="pc__ph">${ok ? html`<p class="sx__l"><span>PRICE HISTORY</span></p>` : ''}
-      <p class="pc__h">${st.changes.length ? html`최초 등록가격 대비 <b class="${down ? 'is-down' : 'is-up'}">${num(Math.abs(st.diff))}만원 ${down ? '인하' : st.diff > 0 ? '인상' : '변동 없음'}</b>` : days >= 1 ? html`등록 ${days}일째, <b>처음 가격 그대로</b>` : '처음 등록한 가격이에요'}</p>
-      ${st.changes.length ? html`${stepChart(st)}<ul class="pc__chg" data-fit>${[...st.changes].reverse().map(x => html`<li><span>${mdText(toMs(x.at))}</span><span>${num(x.from)} → <b>${num(x.to)}</b>만원</span><em class="${x.to < x.from ? 'is-down' : 'is-up'}">${x.to < x.from ? '−' : '+'}${num(Math.abs(x.to - x.from))}</em></li>`)}</ul>` : ''}
-      <div class="sx__two">${st.changes.length > 3 ? html`<button type="button" class="sx__more" data-sh="phist">전체 가격 변동 이력</button>` : ''}<button type="button" class="sx__more" data-alert>가격 변동 알림 받기</button></div></div></div>`;
+  const e = c.eval, v = c.v, ok = e.level !== 'none', d = ok ? diffText(e) : null, val = e.val, cards = valueCards(v, val);
+  const asOf = ok && e.asOf ? `${mdText(Date.parse(e.asOf + 'T00:00:00+09:00'))} 기준` : '';
+  const yr = val?.years ? `${val.years[0]}~${val.years[1]}년식` : '', kms = val?.kms ? `${kmShort(val.kms[0])}~${kmShort(val.kms[1])}` : '';
+  return html`${head('price', c.n, c.total, ok ? d.title : '가격 대비 차량 조건')}<div class="sx__b pc">
+    ${ok ? html`<div class="pc__mv"><p class="pc__sub">유사 매물 중앙값 대비</p>
+      <p class="pc__big is-${d.k}">${d.big ? html`<b>${d.big}</b>` : ''}<span>${d.unit}</span>${d.big ? html`<em>${e.pct < 0 ? I.adown : I.up}${Math.abs(e.pct)}%</em>` : ''}</p>
+      ${gauge(v.price, e)}
+      <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span><b>${val?.model ? `${val.model}${val.trim ? ` ${val.trim}` : ' 전체 트림'}` : e.cond || '같은 모델·비슷한 연식'}</b><small>${[yr, kms].filter(Boolean).join(' · ')}</small><small>${e.kind === 'deal' ? '실거래가' : '매물 호가'} ${e.n}대 · ${asOf}</small></span>${I.next}</button></div>`
+    : html`<p class="pc__none">비교할 매물이 아직 부족해 시세 비교를 준비하고 있어요. 차량 조건을 먼저 확인해 보세요.</p>`}
+    ${cards.length ? html`<div class="pv"><p class="sx__l"><span>VALUE FOR MONEY</span></p><h3 class="pv__t">가격 이상의 구매 가치</h3>
+      <ul class="pv__g">${cards.map(x => html`<li><i>${I['v' + x.k]}</i><span><small>${x.l}</small><b>${x.t}</b>${x.tag ? html`<em>${x.tag}</em>` : x.sub ? html`<small>${x.sub}</small>` : ''}</span></li>`)}</ul></div>` : ''}
+    <button type="button" class="pc__cmp" data-sh="vcmp">${I.scale}유사 매물 비교하기${I.next}</button></div>`;
 }
+const kmShort = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만km` : `${num(n)}km`;
 /* ASK PARTNERS: 데이터로 바로 답하는 질문 + 공개한 답. 자유 질문은 켜 둔 경우에만 AI, 아니면 대표에게 */
 // ASK PARTNERS 처음 화면(창 안): 질문 목록 + 직접 질문
 const askHome = c => html`<p class="ak__sub">테슬라 구매에 필요한 정보를 확인하세요.</p>
@@ -257,10 +269,10 @@ export function renderSnap(root, data, opt = {}) {
     const p = cash ? null : loanPlan({ price: v.price, down: v.price * S.down / 100, rate, months: S.months });
     return { ...ci, rate, cash, pay: p ? Math.round(p.pay) : 0, principal: p ? Math.round(p.principal) : 0, interest: p ? Math.round(p.interest) : 0 };
   };
-  const ctx = { v, media, dealer, home, art, faq, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), steps: priceSteps(v, data.hist), qa: null, live: home.askLive === true };
+  const ctx = { v, media, dealer, home, art, faq, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
-  const keys = ['first', v.price && (ctx.eval.level !== 'none' || ctx.steps.changes.length) && 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'after'].filter(Boolean);
+  const keys = ['first', v.price && 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'after'].filter(Boolean);
   ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
@@ -327,7 +339,7 @@ export function renderSnap(root, data, opt = {}) {
   const SH = { why: () => whySheet(ctx), opts: () => listSheet('주요 옵션', ctx.opts.map(o => html`<li><figure>${o.img ? html`<img src="${o.img}" alt="" loading="lazy">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`), 'og og--all', ctx.opts.some(o => o.ref) ? '참고 사진은 같은 모델·세대의 공통 사진이며 이 차량을 찍은 것이 아닙니다.' : ''),
     video: () => listSheet('전체 영상', ctx.videos.map((x, i) => html`<li><button type="button" data-vid="${i}"><span>${thumb(x) ? html`<img src="${thumb(x)}" alt="" loading="lazy">` : ''}<i>${I.play}</i></span><b>${x.title || '차량 소개 영상'}</b></button></li>`), 'vd__l vd__l--all'),
     check: () => checkSheet(ctx), hist: () => histSheet(ctx), ins: () => insSheet(ctx), docs: () => listSheet('공식 증빙자료', docRows(ctx).map(r => { const d = r.list[0]; return html`<li class="${d || r.url ? '' : 'is-none'}"><span class="dc__i">${I.doc}</span><span><b>${r.t}</b><small>${d ? d.date || '' : r.url ? '외부 열람' : '아직 등록되지 않았어요'}</small></span>${d ? html`<button type="button" data-doc="${d.id}">열람</button>` : r.url ? html`<a href="${r.url}" target="_blank" rel="noopener">열람</a>` : ''}</li>`; }), 'dc__l'),
-    spec: () => specSheet(ctx, dealer), cost: tab => costPage(ctx, c, form, opt, calc, S, cost, tab), value: () => valueSheet(v, ctx.eval, data.value), phist: () => phistSheet(ctx.steps) };
+    spec: () => specSheet(ctx, dealer), cost: tab => costPage(ctx, c, form, opt, calc, S, cost, tab), value: () => valueSheet(v, ctx.eval, data.value, opt), vcmp: () => cmpSheet(ctx, opt) };
   ctx.openCost = SH.cost;
   onSheet = e => { const vd = e.target.closest('[data-vid]'), dc = e.target.closest('[data-doc]'); if (vd) playVideo(ctx.videos[+vd.dataset.vid], v, opt); if (dc) openDoc(docs.find(d => d.id === dc.dataset.doc), v, opt); };
   root.onclick = e => {
@@ -345,7 +357,6 @@ export function renderSnap(root, data, opt = {}) {
     const bb = t.closest('[data-buy]'); if (bb) { if (e.detail) { if (performance.now() - (bb._t || 0) > 600) nudge(bb); return; } return buySheet(ctx, c, form, opt, calc, S); }
     const af = t.closest('[data-af]'); if (af) return afterSheet(af.dataset.af, ctx);
     if (t.closest('[data-cmp]')) return opt.onCompare?.(t.closest('[data-cmp]'));
-    if (t.closest('[data-alert]')) return alertSheet(ctx, c, form, opt);
     const q = t.closest('[data-q]'); if (q) return askSheet(ctx, c, form, opt, { k: q.dataset.q }, calc, go);
   };
   opt.onCompare?.($('[data-cmp]', root), true);
@@ -611,22 +622,28 @@ function openDoc(d, v, opt) {
   if (d.pdf || /\.pdf($|\?)/i.test(d.path || '')) return window.open(d.url, '_blank', 'noopener');
   openViewer([{ src: d.url, low: d.url, label: d.title }], 0);
 }
-function valueSheet(v, e, val) {
+function valueSheet(v, e, val, opt) {
   if (!val) return;
-  open('시세 분석 근거', b => set(b, html`${e.level !== 'none' ? html`<p class="fin__p"><b>${e.label}</b> · 중앙값 대비 ${e.pct > 0 ? '+' : ''}${e.pct}%</p>` : ''}${valueBox(v, val)}<p class="sx__fine">평가 기준: 중앙값 대비 −5% 이하 매우 매력적, −2% 이하 매력적, +3% 미만 합리적, 그 이상 높음. 비교 매물 3대 미만이거나 60일이 지난 자료는 평가하지 않아요. 내부 보유 매물은 비교에 넣지 않아요.</p>`));
+  if (!opt.preview) track('cta', { page: 'car', v: 'market_detail_open' });
+  const ask = val.kind !== 'deal';
+  open('시세 분석 근거', b => set(b, html`${e.level !== 'none' ? html`<p class="fin__p"><b>${diffText(e).big ? `${diffText(e).big}${diffText(e).unit}` : diffText(e).unit}</b> · 중앙값 대비 ${e.pct > 0 ? '+' : ''}${e.pct}%</p>` : ''}
+    <dl class="rows">${row('비교 모델', val.model ? `${val.model} ${val.trim || '전체 트림'}` : val.cond)}${row('비교 연식', val.years && `${val.years[0]}~${val.years[1]}년식`)}${row('주행거리 범위', val.kms ? `${num(val.kms[0])}~${num(val.kms[1])}km` : val.model ? '제한 없음' : '')}
+    ${row('분석 기간', ask ? `${val.asOf} 기준 판매 중인 매물` : val.asOf)}${row('비교 매물 수', `${val.n}대`)}${row('가격 종류', ask ? '판매 희망가(호가)' : '실거래가')}${row('최저 · 중앙값 · 최고', `${num(val.lo)} · ${num(Math.round(val.med))} · ${num(val.hi)}만원`)}${row('출처', val.sources)}${row('데이터 기준일', val.asOf)}</dl>
+    <p class="sx__fine">${ask ? '매물 호가는 판매자가 올린 희망 가격이라 실제 거래 가격과 다를 수 있어요. ' : ''}중앙값은 가격을 순서대로 세웠을 때 가운데 값이에요. 같은 트림 매물이 3대보다 적으면 같은 모델·연식으로 넓혀 비교해요. 비교 매물이 3대 미만이거나 60일이 지난 자료는 평가하지 않아요.</p>`));
 }
-function phistSheet(st) {
-  open('전체 가격 변동 이력', b => set(b, html`<dl class="rows"><div><dt>최초 등록가격</dt><dd>${num(st.first)}만원</dd></div>${[...st.changes].reverse().map(x => html`<div><dt>${dateText(x.at)}</dt><dd>${num(x.from)} → <b>${num(x.to)}</b>만원<small>${x.to < x.from ? '−' : '+'}${num(Math.abs(x.to - x.from))}만원</small></dd></div>`)}<div class="is-sum"><dt>현재</dt><dd><b>${num(st.now)}만원</b> (${st.pct > 0 ? '+' : ''}${st.pct}%)</dd></div></dl><p class="sx__fine">판매 가격을 바꿀 때 자동으로 기록한 값만 보여 드려요.</p>`));
-}
-/* 가격 변동 알림: 자동 발송 서비스는 아직 없다. 관심 차량에 담기 + 담당자 연락 요청으로 정직하게 안내 */
-const ALERTKEY = 'cd-alert';
-function alertSheet(ctx, c, form, opt) {
-  const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:alert', v: v.id });
-  let sent; try { sent = JSON.parse(localStorage.getItem(ALERTKEY) || '{}')[v.id]; } catch {}
-  const s = open('가격 변동 알림', b => set(b, html`<p class="fin__p">${sent ? '이미 알림을 신청하셨어요. 가격이 바뀌면 담당자가 문자로 알려 드려요.' : '아직 자동 알림 발송은 하지 않아요. 연락처를 남기시면 가격이 바뀔 때 담당자가 문자로 직접 알려 드려요. 그만 받으려면 그 문자에 답해 주세요.'}</p>
-    <button type="button" class="sx__more" data-wishit>${opt.isWished?.() ? '관심 차량에 담겨 있어요' : '관심 차량에 담기 (이 기기에서 가격 확인)'}</button>${!sent && form ? html`<div class="lf" id="cdlf" style="margin-top:14px"></div>` : ''}`),
-    e => { if (e.target.closest('[data-wishit]')) { opt.onWish?.(true); e.target.closest('[data-wishit]').textContent = '관심 차량에 담겨 있어요'; } });
-  if (!sent && form) leadIn($('#cdlf', s.d), 'buy', ctx, { extra: { purpose: '가격 변동 알림', summary: `가격 변동 시 문자 요청 · 신청 당시 ${num(v.price)}만원` }, message: '가격이 바뀌면 알려 주세요.', onDone: () => { if (!opt.preview) track('cta', { page: 'car:alert-done', v: v.id }); try { const m = JSON.parse(localStorage.getItem(ALERTKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(ALERTKEY, JSON.stringify(m)); } catch {} } });
+/* 유사 매물 비교: 이 차 + 조건이 가장 가까운 실제 매물 2~3대(가격으로 고르지 않음). 없는 값은 '미확인'. 비교 매물이 유리한 항목도 그대로 */
+function cmpSheet(ctx, opt) {
+  const { v } = ctx, val = ctx.eval.val, comps = (val?.comps || []).slice(0, 3);
+  if (!opt.preview) track('cta', { page: 'car', v: 'value_comparison_open' });
+  if (!comps.length) return open('유사 매물 비교', b => set(b, html`<p class="fin__p">비교할 실제 매물 자료를 모으고 있어요. 자료가 모이면 이 차와 조건이 가까운 매물 2~3대를 나란히 보여 드려요.</p>`));
+  const U = '미확인', ap = v.tesla?.ap, opt1 = ['fsd', 'eap'].includes(ap) && v.tesla?.applied === 'yes' ? (ap === 'fsd' ? 'FSD' : 'EAP') : v.tesla?.ap === 'basic' ? '기본 오토파일럿' : U;
+  const acc = v.condition?.accident?.v === 'none' ? '무사고' : v.condition?.accident?.v === 'yes' ? '이력 있음' : U;
+  const cols = [{ me: true, h: '이 차량', price: v.price, year: v.year, km: v.km, trim: v.trim, soh: v.ev?.soh != null ? `${v.ev.soh}%` : U, opt: opt1, acc }, ...comps.map((x, i) => ({ h: `매물 ${String.fromCharCode(65 + i)}`, price: x.price, year: x.year, km: x.km, trim: x.trim, soh: U, opt: U, acc: U }))];
+  const best = k => Math.min(...cols.map(x => x[k]).filter(x => x != null)), lowP = best('price'), lowK = best('km'), newY = Math.max(...cols.map(x => x.year || 0));
+  const R = [['가격', x => x.price ? html`<b class="${x.price === lowP ? 'is-best' : ''}">${num(x.price)}만원</b>` : U], ['연식', x => x.year ? html`<span class="${x.year === newY ? 'is-best' : ''}">${x.year}년</span>` : U], ['주행거리', x => x.km != null ? html`<span class="${x.km === lowK ? 'is-best' : ''}">${num(x.km)}km</span>` : U], ['트림', x => x.trim ? html`<small>${x.trim}</small>` : U], ['배터리', x => x.soh], ['옵션', x => x.opt], ['사고', x => x.acc]];
+  open('유사 매물 비교', b => set(b, html`<div class="vc" style="--n:${cols.length}"><div class="vc__r vc__h"><span></span>${cols.map(x => html`<b class="${x.me ? 'is-me' : ''}">${x.h}</b>`)}</div>
+    ${R.map(([l, f]) => html`<div class="vc__r"><span>${l}</span>${cols.map(x => html`<span class="${x.me ? 'is-me' : ''} ${f(x) === U ? 'is-u' : ''}">${f(x)}</span>`)}</div>`)}</div>
+    <p class="sx__fine">비교 매물은 ${val.sources || '외부 매물 자료'}에서 연식·주행거리·트림이 이 차와 가장 가까운 순으로 골랐어요(가격으로 고르지 않아요). 가격은 판매 희망가(호가)이고, 외부 매물의 배터리·옵션·사고 정보는 확인하지 못해 미확인으로 표시해요. ${val.asOf} 기준.</p>`));
 }
 
 /* ASK PARTNERS 답변 창: 결론 → 근거 → 고려할 점 → 출처·기준일 → 관련 화면/버튼. 후속 질문 가능 */

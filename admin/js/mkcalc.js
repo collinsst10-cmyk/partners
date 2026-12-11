@@ -50,6 +50,11 @@ export function valueCompare(items, v) {
   if (stats(list).n < MIN_VALUE) { list = items.filter(near); scope = 'model'; }
   const s = stats(list); if (s.n < MIN_VALUE) return null;
   const yr = `${v.year - NEAR.year}~${v.year + NEAR.year}년`;
-  const cond = scope === 'trim' ? `${v.model} ${v.trim}, ${yr}${v.km != null ? `, ${kmText(Math.max(0, v.km - NEAR.km))}~${kmText(v.km + NEAR.km)}` : ''}` : `${v.model} 전체 트림, ${yr}`;
-  return { n: s.n, lo: s.min, hi: s.max, med: s.med, avg: Math.round(s.avg), cond, scope };
+  const kmOn = scope === 'trim' && v.km != null, cond = scope === 'trim' ? `${v.model} ${v.trim}, ${yr}${kmOn ? `, ${kmText(Math.max(0, v.km - NEAR.km))}~${kmText(v.km + NEAR.km)}` : ''}` : `${v.model} 전체 트림, ${yr}`;
+  const use = list.filter(usable), kms = use.map(y => y.km).filter(x => x != null).sort((a, b) => a - b), yrs = use.map(y => y.year).sort((a, b) => a - b);
+  // 비교표용 매물 3대: 가격이 아니라 조건(연식·주행거리·트림)이 가장 가까운 순. 식별 정보(번호·주소·링크)는 넣지 않는다
+  const gap = y => Math.abs(y.year - v.year) + (v.km != null && y.km != null ? Math.abs(y.km - v.km) / NEAR.km : 1) + (v.trim && y.trim !== v.trim ? 1 : 0);
+  const comps = [...use].sort((a, b) => gap(a) - gap(b) || a.price - b.price).slice(0, 3).map(y => ({ price: y.price, year: y.year, month: y.month || null, km: y.km ?? null, trim: y.trim || y.rawTrim || null }));
+  return { n: s.n, lo: s.min, hi: s.max, med: s.med, avg: Math.round(s.avg), cond, scope, model: v.model, trim: scope === 'trim' ? v.trim : null, years: [v.year - NEAR.year, v.year + NEAR.year], kms: kmOn ? [Math.max(0, v.km - NEAR.km), v.km + NEAR.km] : null,
+    kmMed: kms.length >= MIN_VALUE ? mid(kms) : null, yearMed: yrs.length >= MIN_VALUE ? mid(yrs) : null, comps };
 }

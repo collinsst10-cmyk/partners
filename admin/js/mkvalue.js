@@ -7,12 +7,14 @@ import * as S from './suite.js';
 import { valueCompare as compare } from './mkcalc.js';
 import { dayOf } from './data.js';
 
+const VER = 2;
 const onSale = v => v.published === true && !v.deletedAt && v.isTest !== true && ['available', 'contract'].includes(v.status);
 // r: 시장분석 서버 응답(get/refresh). 같은 자료로는 한 번만 계산한다(appSettings/market.valueAt)
 export async function syncValues(r) {
   if (!r?.items?.length || !r.complete) return null;
   const conf = await S.read('appSettings', 'market').catch(() => null);
-  if ((conf?.valueAt || 0) >= r.at) return null;
+  // VER: 저장 모양이 바뀌면(비교표 매물 추가 등) 같은 자료로도 한 번 다시 계산한다
+  if ((conf?.valueAt || 0) >= r.at && conf?.valueVer === VER) return null;
   const items = r.items.filter(x => x.active !== false), asOf = dayOf(r.at), cars = (await listVehicles()).filter(onSale);
   let on = 0, off = 0;
   for (const v of cars) {
@@ -21,6 +23,6 @@ export async function syncValues(r) {
     else if (cur?.published && cur.auto) { const { updatedAt, ...x } = cur; await S.saveValue(v.id, { ...x, published: false }); off++; }
   }
   const { updatedAt, ...keep } = conf || {};
-  await S.write(['appSettings', 'market'], { ...keep, valueAt: r.at });
+  await S.write(['appSettings', 'market'], { ...keep, valueAt: r.at, valueVer: VER });
   return { on, off, cars: cars.length };
 }
