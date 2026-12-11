@@ -1,5 +1,5 @@
-import { SDK, getApp, fs, emulator, mediaPath, fileUrl, demo, demoStore } from '../../js/core/firebase.js';
-import { newVehicle, newPrivate, withDefaults, canFeature, publishProblems, DEFAULT_HOME } from '../../js/core/model.js';
+import { SDK, getApp, fs, emulator, mediaPath, fileUrl, demo, demoStore, cached, clearCache } from '../../js/core/firebase.js';
+import { newVehicle, newPrivate, withDefaults, canFeature, publishProblems, DEFAULT_HOME, isListed } from '../../js/core/model.js';
 import { uid, clone, toMs } from '../../js/core/util.js';
 import { ADMIN_HINT } from '../../js/core/track.js';
 
@@ -24,7 +24,7 @@ export async function watchUser(cb) {
   if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자', owner: true }; return cb(me); }
   const m = await auth();
   m.onAuthStateChanged(m.au, async u => {
-    me = null;
+    me = null; clearCache();
     if (!u) { hint(false); return cb(null); }
     try {
       const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
@@ -35,7 +35,7 @@ export async function watchUser(cb) {
   });
 }
 export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
-export async function logout() { if (demo) { await (await demoStore()).clear(); location.href = '?demo=0#/'; return; } const m = await auth(); await m.signOut(m.au); }
+export async function logout() { clearCache(); if (demo) { await (await demoStore()).clear(); location.href = '?demo=0#/'; return; } const m = await auth(); await m.signOut(m.au); }
 export async function resetPassword(email) { const m = await auth(); await m.sendPasswordResetEmail(m.au, email); }
 
 /* ---------- 파일 ---------- */
@@ -65,10 +65,35 @@ export const removeMediaFiles = (vid, mid) => Promise.all(['s', 'm', 'l'].map(z 
 
 /* ---------- 차량 ---------- */
 const snap = d => ({ ...withDefaults(d.data()), id: d.id });
-export async function listVehicles() {
-  const f = await fs();
-  return (await f.getDocs(f.collection(f.db, 'vehicles'))).docs.map(snap);
+// 차량 목록은 메뉴마다 쓰므로 1분 동안 저장본을 쓰고, 10분까지는 저장본을 먼저 보이며 뒤에서 새로 받는다(이 탭에서 저장하면 바로 비움)
+export const listVehicles = () => cached('vehicles', async () => {
+  const f = await fs(), all = (await f.getDocs(f.collection(f.db, 'vehicles'))).docs.map(snap);
+  syncListed(all).catch(e => console.warn('판매 목록 묶음 갱신 실패', e));
+  return all;
+}, { ttl: 60e3, swr: 10 * 60e3 });
+
+/* ---------- 고객용 판매 목록 묶음 ---------- */
+// 고객 화면이 방문마다 판매 중인 차량을 한 대씩 모두 읽지 않도록, 목록에 필요한 값만 묶어 homepageSettings/listed(+listed1, listed2…)에 둔다.
+// 방문자당 읽기 = 묶음 수(150대당 1건). 관리자가 차량 목록을 서버에서 받을 때마다 실제 차량과 비교해 다르면 다시 쓴다(빠진 갱신도 스스로 맞춰짐).
+// 상세 화면·상담 연결은 여전히 차량 문서를 직접 읽어 최신 가격·상태를 확인한다. 공개 차량의 공개 값만 담는다(비공개 정보는 private 아래라 애초에 없음)
+const PACK = 150;
+const slim = v => { const x = { ...v }; delete x.intro; delete x.legal; delete x.photosChecked; if (x.dealerNote) x.dealerNote = String(x.dealerNote).slice(0, 160); return x; };
+const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + t.length.toString(36); };
+let syncAt = 0;
+async function syncListed(all) {
+  if (demo || !me || Date.now() - syncAt < 60e3) return; syncAt = Date.now();
+  const cars = all.filter(isListed).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt)).map(slim), sig = hash(JSON.stringify(cars));
+  const f = await fs(), D = id => f.doc(f.db, 'homepageSettings', id), cur = await f.getDoc(D('listed'));
+  if (cur.exists() && cur.data().sig === sig) return;
+  const parts = []; for (let i = 0; i < cars.length; i += PACK) parts.push(cars.slice(i, i + PACK));
+  // 저장본을 비우지 않는 원래 쓰기 함수(방금 받은 차량 목록을 다시 읽지 않게)
+  const b = f.raw.writeBatch(f.db);
+  b.set(D('listed'), { v: 1, sig, n: cars.length, parts: Math.max(1, parts.length), cars: parts[0] || [], at: f.serverTimestamp() });
+  for (let i = 1; i < parts.length; i++) b.set(D('listed' + i), { sig, cars: parts[i] });
+  await b.commit();
 }
+// 차량을 저장·삭제한 뒤: 목록을 새로 받아 묶음을 바로 맞춘다(다음 화면도 이 결과를 쓰므로 읽기가 늘지 않는다)
+const afterVehicleWrite = () => { syncAt = 0; setTimeout(() => listVehicles().catch(() => {}), 0); };
 export async function loadVehicle(id) {
   const f = await fs();
   const [v, p, m, ft, ph] = await Promise.all([f.getDoc(f.doc(f.db, 'vehicles', id)), f.getDoc(f.doc(f.db, 'vehicles', id, 'private', 'data')),
@@ -93,7 +118,8 @@ function derive(v, priv) {
   v.legal.plate = v.status !== 'sold' && v.legal.showPlate ? (priv.plate || '') : '';
   return v;
 }
-async function commit({ id, isNew, change, privChange, media, look, featuredWish, reason }) {
+async function commit(o) { const r = await commit0(o); afterVehicleWrite(); return r; }
+async function commit0({ id, isNew, change, privChange, media, look, featuredWish, reason }) {
   const f = await fs(), D = (...p) => f.doc(f.db, ...p), now = f.serverTimestamp();
   return f.runTransaction(f.db, async tx => {
     const [vs, ps, fs_, ds, cs] = await Promise.all([tx.get(D('vehicles', id)), tx.get(D('vehicles', id, 'private', 'data')), tx.get(D('featuredVehicles', id)), tx.get(D('dealerProfiles', 'main')), isNew ? tx.get(D('appSettings', 'counter')) : null]);
@@ -203,6 +229,7 @@ export async function destroy(id) {
   await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'photos'));
   await f.deleteDoc(f.doc(f.db, 'featuredVehicles', id));
   await f.deleteDoc(f.doc(f.db, 'vehicles', id));
+  afterVehicleWrite();
 }
 export async function history(id) {
   const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'vehicleStatusHistory'), f.where('vehicleId', '==', id)));
@@ -228,7 +255,7 @@ export async function saveFeatured(rows, removedIds) {
 }
 
 /* ---------- 홈페이지, 딜러 ---------- */
-const one = async (...p) => { const f = await fs(), s = await f.getDoc(f.doc(f.db, ...p)); return s.exists() ? s.data() : null; };
+const one = (...p) => cached('doc:' + p.join('/'), async () => { const f = await fs(), s = await f.getDoc(f.doc(f.db, ...p)); return s.exists() ? s.data() : null; }, { ttl: 5 * 60e3 });
 export const getDealer = () => one('dealerProfiles', 'main');
 export const getHome = async () => ({ ...DEFAULT_HOME, ...await one('homepageSettings', 'main') });
 export async function dealerWithUrl() { const d = await getDealer(); return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' }; }

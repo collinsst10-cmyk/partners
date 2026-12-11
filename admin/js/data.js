@@ -1,14 +1,18 @@
 // 관리자 전용 데이터 접근. 서버 규칙이 관리자 계정만 허용한다.
-import { fs } from '../../js/core/firebase.js';
+import { fs, cached } from '../../js/core/firebase.js';
 import { uid, toMs } from '../../js/core/util.js';
 import { withDefaults } from '../../js/core/model.js';
 import * as api from './api.js';
 import { allEvents } from './evcache.js';
 
-export async function list(col, opt = {}) {
-  const f = await fs(); let q = f.collection(f.db, col);
-  if (opt.since) q = f.query(q, f.where(opt.field || 'createdAt', '>=', new Date(opt.since)));
-  return (await f.getDocs(q)).docs.map(d => ({ ...d.data(), id: d.id }));
+// 상담·고객은 새 문의가 늦게 보이면 안 되므로 1분만, 나머지(매입 후보·시세·손익 등)는 2분 + 10분까지 저장본 먼저
+const LIVE = ['leads', 'customers'];
+export function list(col, opt = {}) {
+  return cached(`list:${col}:${opt.since || ''}:${opt.field || ''}`, async () => {
+    const f = await fs(); let q = f.collection(f.db, col);
+    if (opt.since) q = f.query(q, f.where(opt.field || 'createdAt', '>=', new Date(opt.since)));
+    return (await f.getDocs(q)).docs.map(d => ({ ...d.data(), id: d.id }));
+  }, LIVE.includes(col) ? { ttl: 60e3 } : { ttl: 120e3, swr: 10 * 60e3 });
 }
 export async function save(col, id, data) {
   const f = await fs(), x = { ...data, updatedAt: f.serverTimestamp() }; delete x.id;

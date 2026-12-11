@@ -1,6 +1,6 @@
 // AI 서비스 공통 계층. 호출·한도·비용 정산은 서버 함수(ai)가 한다. 비밀 키는 브라우저에 두지 않는다
 // 서버가 꺼져 있거나 한도를 넘으면 오류를 돌려주고, 화면은 기존 문구 틀 기능을 그대로 쓴다
-import { SDK, getApp, emulator, fs } from '../../js/core/firebase.js';
+import { SDK, getApp, emulator, fs, clearCache } from '../../js/core/firebase.js';
 import * as api from './api.js';
 import * as S from './suite.js';
 
@@ -25,7 +25,8 @@ const fn = () => fnP ??= (async () => {
   return m.httpsCallable(f, 'ai', { timeout: 65000 });
 })().catch(e => { fnP = null; throw e; });
 export async function call(action, args = {}) {
-  try { return (await (await fn())({ action, ...args })).data; }
+  // 키 등록·삭제 등은 서버가 설정을 고치므로 읽기 저장본을 비운다(글 생성·상태 확인은 그대로)
+  try { const r = (await (await fn())({ action, ...args })).data; if (!['run', 'status'].includes(action)) clearCache(); return r; }
   catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? 'AI 서버에서 처리하지 못했습니다' : e.message); }
 }
 // 취소하면 화면에서만 기다리지 않는다(서버 비용은 정산된다)

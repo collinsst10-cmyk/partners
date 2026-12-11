@@ -1,10 +1,11 @@
 // 맞춤 추천·리포트·예약·고객·매입의 관리자 데이터 접근
-import { SDK, getApp, fs, emulator, demo, demoStore } from '../../js/core/firebase.js';
+import { SDK, getApp, fs, emulator, demo, demoStore, cached } from '../../js/core/firebase.js';
 import { uid } from '../../js/core/util.js';
 import * as api from './api.js';
 
 const D = (f, ...p) => f.doc(f.db, ...p);
-export const read = async (...p) => { const f = await fs(), s = await f.getDoc(D(f, ...p)); return s.exists() ? s.data() : null; };
+// 설정 문서는 2분 동안 저장본을 쓴다(저장하면 바로 비움)
+export const read = (...p) => cached('doc:' + p.join('/'), async () => { const f = await fs(), s = await f.getDoc(D(f, ...p)); return s.exists() ? s.data() : null; }, { ttl: 120e3 });
 export const write = async (path, data) => { const f = await fs(); await f.setDoc(D(f, ...path), { ...data, updatedAt: f.serverTimestamp() }); };
 export async function audit(kind, text, ref = {}) {
   try { const f = await fs(); await f.setDoc(D(f, 'auditLogs', uid(20)), { kind, text, ...ref, by: api.currentUser().uid, at: f.serverTimestamp() }); } catch (e) { console.warn('기록 실패', e); }
