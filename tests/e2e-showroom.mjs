@@ -108,33 +108,20 @@ await Promise.all([C.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() =
 await go(C, '/cars/?model=Model%20Y'); await Promise.all([C.waitForNavigation({ waitUntil: 'networkidle0' }), C.$eval('.car__link', e => e.click())]); await Promise.all([C.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() => {}), C.$eval('#back', e => e.click())]); await wait(500); ck('뒤로 가기: 조건 유지', await cnt(C, '.car') === 3);
 let D = await mobile(); await go(D, '/car/?id=showcar00000'); await Promise.all([D.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() => {}), D.$eval('#back', e => e.click())]); await wait(300); ck('공유 링크로 바로 왔으면 판매 차량으로', /\/cars\/$/.test(D.url()), D.url());
 
-console.log('\n[차량 상세]');
-await go(D, '/car/?id=showcar00000'); await shot(D, 's3-car'); await shot(D, 's3-car-full', true);
+console.log('\n[차량 상세 v3: 주제별 화면]');
+await go(D, '/car/?id=showcar00000'); await shot(D, 's3-car');
 ck('상단은 뒤로, 로고, 관심, 공유만', await D.$$eval('.top button,.top a', e => e.map(x => x.id || 'logo').join()) === 'back,logo,wish,share');
-const pos = s => D.$eval(s, e => e.getBoundingClientRect().top + scrollY); const ys = []; for (const s of ['.name', '.gal', '.stats', '.price', '.why', '.cks', '.explore', '.vid__box', '.folds', '.sec--dealer', '.rels']) ys.push(await pos(s)); ck('콘텐츠 순서', ys.every((y, i) => !i || y > ys[i - 1]), ys);
-ck('핵심 수치: 연식, 주행거리, 배터리', await D.$$eval('.stats div', e => e.map(x => x.innerText.replace(/\s+/g, ' ')).join('|')) === '2023 연식|32,400km 주행거리|95% 배터리 SOH', await D.$$eval('.stats div', e => e.map(x => x.innerText)));
-ck('첫 화면에 사진과 가격', await D.evaluate(() => document.querySelector('.price').getBoundingClientRect().bottom < document.querySelector('.bar').getBoundingClientRect().top));
-let t = await body(D); ck('사고·보험·흠집은 접지 않고 노출', /보험 이력\s*있음\s*앞 범퍼 교환/.test(t) && /작은 흠집/.test(t) && /매도비 44만원/.test(t) && /용도 이력\s*미확인/.test(t));
-ck('고른 이유와 딜러', /대표가 고른 이유/.test(t) && /넉넉한 실내/.test(t) && /테스트 딜러/.test(t) && !/비밀메모/.test(await D.content()));
-ck('세부 정보는 접힘', await D.$$eval('.fold', e => e.length === 5 && e.every(x => !x.open))); await D.$$eval('.fold summary', e => e.forEach(x => x.click())); await wait(400); ck('펼치면 표시', /진단기 측정/.test(await body(D)) && /HW3/.test(await body(D)) && /12가3456/.test(await body(D)));
-
-console.log('\n[갤러리]');
-ck('등록된 분류만 표시', await D.$$eval('.gal__cats button', b => b.map(x => x.textContent).join()) === '외관,실내,디스플레이,글라스 루프,차량 상태 및 흠집'); ck('세로 사진은 자르지 않음', await D.$eval('.gal__item:nth-child(8)', e => e.classList.contains('is-tall')));
-await D.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-{ const c = await D.createCDPSession(), T = (t, p) => c.send('Input.dispatchTouchEvent', { type: t, touchPoints: p }); await T('touchStart', [{ x: 330, y: 330 }]); for (let i = 1; i <= 10; i++) { await T('touchMove', [{ x: 330 - i * 28, y: 330 }]); await wait(16); } await T('touchEnd', []); await wait(900); ck('손가락으로 좌우 넘기기', await txt(D, '.gal__count b') === '2', await txt(D, '.gal__count b')); }
-await click(D, '[data-g=실내]'); await wait(900); ck('분류를 누르면 해당 사진으로', await txt(D, '.gal__count b') === '3' && await D.$eval('[data-g=실내]', e => e.getAttribute('aria-pressed')) === 'true', await txt(D, '.gal__count b'));
-await click(D, '[data-g=외관]'); await wait(900); await click(D, '[data-g=외관]'); await wait(900); await click(D, '[data-g=외관]'); await wait(900); ck('같은 분류를 다시 누르면 다음 사진', await txt(D, '.gal__count b') === '4', await txt(D, '.gal__count b'));
-const yv = await D.evaluate(() => { document.querySelector('.explore__g button:nth-child(2)').scrollIntoView({ block: 'center', behavior: 'instant' }); return scrollY; }); await wait(400); await shot(D, 's4-explore'); await click(D, '.explore__g button:nth-child(2)'); await wait(700); ck('살펴보기에서 전체 화면', /^3/.test(await txt(D, '.viewer__top b'))); await shot(D, 's4-viewer');
-await click(D, '.viewer [data-g=디스플레이]'); await wait(300); ck('전체 화면에서 분류 이동', /^5/.test(await txt(D, '.viewer__top b')));
-await click(D, '.viewer [data-x]'); await wait(500); ck('닫으면 원래 위치', !(await D.$('.viewer')) && Math.abs(await D.evaluate(() => scrollY) - yv) < 4);
-
-console.log('\n[영상, 관련 차량, 상담]');
-ck('누르기 전에는 재생기 없음', !(await D.$('.vid__box iframe'))); await click(D, '[data-play]'); ck('누르면 화면 안에서 재생', /youtube-nocookie\.com\/embed\/aaaaaaaaaaa/.test(await D.$eval('.vid__box iframe', f => f.src)) && /유튜브에서 보기/.test(await body(D)));
-ck('관련 차량: 지정 차량 먼저, 자신과 계약 진행 제외', await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join('')) === '5214' || (await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join(''))).startsWith('5') && !/[03]/.test(await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join(''))), await D.$$eval('.rel', e => e.map(x => x.dataset.car.slice(-1)).join('')));
-ck('하단: 상담하기 하나, 상담문의로 차량과 함께 연결', await D.$eval('.bar', e => e.innerText.trim() === '상담하기' && /\/contact\/\?car=/.test(e.querySelector('a').href)), await D.$eval('.bar', e => e.innerText));
-await go(D, '/car/?id=showcar00002'); ck('영상과 추천 이유가 없으면 영역도 없음', !(await D.$('.vid')) && !(await D.$('.why')) && !(await D.$('.explore')) && !(await D.$('.gal__cats'))); ck('확인 안 된 배터리는 수치로 쓰지 않음', !/\d\s*%/.test(await txt(D, '.stats')) && /상담 시 확인/.test(await txt(D, '.stats')) && /배터리 건강도\s*미확인/.test(await body(D))); await shot(D, 's3-car-min');
-await go(D, '/car/?id=showcar00003'); ck('계약 진행 안내', /바로 구매할 수 없으며/.test(await body(D)) && /대기 문의/.test(await txt(D, '.bar'))); await shot(D, 's3-wait');
-await go(D, '/car/?id=showcar00004'); ck('가격 인하 근거 표시', /4,590만원/.test(await txt(D, '.price')) && /가격을 내렸습니다/.test(await body(D)));
+const secs = await D.$$eval('.sx', e => e.map(x => x.dataset.k)); ck('주제 순서', secs[0] === 'first' && secs.at(-1) === 'after' && secs.indexOf('hist') < secs.indexOf('docs'), secs.join());
+ck('하단 고정 3버튼', await D.$$eval('.cta button', e => e.map(x => x.textContent.trim()).join()) === '상담하기,방문예약,바로구매');
+ck('첫 화면 모델명·가격', /Model/.test(await txt(D, '.f1__m')) && /만원/.test(await txt(D, '.f1__price')));
+const over = await D.$$eval('.sx__b', e => e.filter(x => x.scrollHeight > x.clientHeight + 1).length); ck('모든 주제가 한 화면 안', over === 0, over);
+let t = await D.evaluate(() => document.querySelector('.sx--hist')?.innerText || ''); ck('과거이력: 확인값과 미확인 구분', /보험처리/.test(t) && /미확인|없음/.test(t));
+ck('내부 메모 노출 없음', !/비밀메모/.test(await D.content()));
+await D.evaluate(() => document.querySelector('#root')._go(1)); await wait(600); ck('다음 주제로 이동', await D.evaluate(() => document.querySelector('#root').dataset.sec) === '1');
+await click(D, '.sx:not([inert]) [data-toc]'); await wait(300); ck('전체 목차', (await D.$$eval('.toc li', e => e.length)) === secs.length);
+await D.keyboard.press('Escape'); await wait(300);
+await go(D, '/car/?id=showcar00002'); ck('영상과 고른 이유가 없으면 화면도 없음', !(await D.$('.sx--video')) && !(await D.$('.sx--why')));
+await go(D, '/car/?id=showcar00003'); ck('계약 진행: 대기 문의, 바로구매 막힘', /대기 문의/.test(await txt(D, '.cta')) && await D.$eval('[data-buy]', b => b.disabled)); await shot(D, 's3-wait');
 await go(D, '/?calc=3490#finance'); ck('할부 계산에 가격 연결', await D.$eval('#finForm', f => f.price.value) === '3490');
 
 console.log('\n[예외 상황]');

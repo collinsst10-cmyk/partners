@@ -1,9 +1,11 @@
 import { $, $$, set, html, toast } from './core/util.js';
 import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
-import { renderDetail, renderMissing, shareLink, carShareUrl, faqBlock } from './core/detail.js';
+import { renderDetail, renderMissing, shareLink, carShareUrl } from './core/detail.js';
+import * as S from './core/suite-api.js';
+import { askCar } from './core/ai.js';
 import { fullName, relatedCars } from './core/model.js';
-import { adminBar, wish, setWish } from './core/site.js';
+import { adminBar, wish, setWish, compare } from './core/site.js';
 import { miniCard } from './core/showcard.js';
 import { goBack, morphFrom, startAtTop } from './core/move.js';
 import { startTracking, track, trackView, trackWish } from './core/track.js';
@@ -36,13 +38,9 @@ if (preview) {
   addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'partners-preview') return;
     const now = JSON.stringify(e.data); if (now === last) return; last = now;
-    // 다시 그려도 보던 위치(스크롤, 사진, 펼친 항목, 상담 창)를 그대로 둔다
-    const y = scrollY, tr = $('.gal__track'), i = tr ? Math.round(tr.scrollLeft / tr.clientWidth) : 0, open = $$('details', root).map(d => d.open), sheet = $('.sheet', root)?.open;
+    // 다시 그려도 보던 화면(주제 번호)을 그대로 둔다
     brand(e.data.home); renderDetail(root, e.data, { preview: true }); enhance(root, { ...e.data, preview: true });
-    $$('details', root).forEach((d, n) => { d.open = !!open[n]; }); scrollTo(0, y);
-    const t2 = $('.gal__track'); if (t2 && i) t2.scrollTo({ left: i * t2.clientWidth, behavior: 'instant' });
-    if (sheet) $('.sheet', root)?.showModal();
-    if (configured) related(e.data.vehicle);
+    if (e.data.vehicle?.status === 'sold' && configured) related(e.data.vehicle);
   });
   // 미리보기 안에서는 다른 페이지로 이동하지 않는다
   // 전화, 카카오톡, 접수도 실행하지 않는다. 이용 기록은 startTracking 을 부르지 않으므로 남지 않는다
@@ -64,6 +62,13 @@ function preloadCover(v) {
   l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.imageSrcset = wide ? `${u.m} 1080w, ${u.l} 2048w` : `${u.s} 480w, ${u.m} 1080w`; l.imageSizes = wide ? '62vw' : '100vw';
   document.head.append(l);
 }
+// 비교 담기(최대 3대)
+function cmp(b, init) {
+  if (!b) return; const id = q.get('id'), on = () => compare.has(id), draw = () => { b.setAttribute('aria-pressed', on()); b.textContent = on() ? '비교에 담김' : '비교 담기'; };
+  if (init) return draw();
+  if (!on() && compare.size() >= 3) return toast('비교는 3대까지 할 수 있습니다');
+  compare.set(id, !on()); draw(); toast(on() ? '비교에 담았습니다. 차량 목록에서 비교할 수 있어요' : '비교에서 뺐습니다');
+}
 async function main() {
   adminBar(); morphFrom();
   const id = q.get('id') || '';
@@ -71,19 +76,23 @@ async function main() {
   if (!/^[a-z0-9]{6,40}$/.test(id)) { renderMissing(root, '주소가 올바르지 않습니다. 받으신 링크를 다시 확인해 주세요.'); return related({ id }, true); }
   addEventListener('pageshow', e => { if (e.persisted && Date.now() - opened > 3e5) location.reload(); });
   try {
-    const [d, dealer, home, hot, cost] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest(), api.getCost().catch(() => null)]);
+    const opt = p => p.catch(e => { console.error(e); return null; });
+    const [d, dealer, home, hot, cost, report, docs, art, faq, value, hist] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest(), api.getCost().catch(() => null),
+      opt(S.getReport(id)), opt(S.getDocs(id)), opt(S.getOptionArt()), opt(api.getContents('faq')), opt(S.getValue(id)), opt(S.getPriceHistory(id))]);
     brand(home);
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
-    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost }, { onVideo: n => track('video', { page: 'car', v: n }) });
+    const faqs = (faq || []).filter(x => String(x.title || '').trim() && String(x.body || '').trim()).slice(0, 5);
+    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost, report, docs: docs || [], art: art?.items, faq: faqs, value: value?.published ? value : null, hist: hist || [] }, {
+      onCompare: cmp, loadQa: () => S.getQa(id), loadListed: () => api.getListed(), askLive: (vid, q) => askCar(vid, q),
+      isWished: () => wish.has(id), onWish: () => { if (!wish.has(id)) { setWish(id, true, d.vehicle); trackWish(id, true, 'car'); $('#wish').setAttribute('aria-pressed', true); } } });
     enhance(root, { vehicle: v, dealer, home: home || {} }); toTop();
-      startTracking(home, 'car', id); trackView(id);
+    startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));
     w.onclick = () => { const on = !wish.has(id); setWish(id, on, v); w.setAttribute('aria-pressed', on); trackWish(id, on, 'car'); toast(on ? '관심 차량에 담았습니다' : '관심 차량에서 뺐습니다'); };
-    $('#share').onclick = () => shareLink(document.title, carShareUrl(id, location.href.split('#')[0]));
-    if (!sold) api.getContents('faq').then(f => { const b = faqBlock(f); if (b) $('.body', root)?.insertAdjacentHTML('beforeend', String(b)); }).catch(e => console.error(e));
-    if (sold) related(v, true); else (window.requestIdleCallback || setTimeout)(() => related(v), { timeout: 1500 });
+    $('#share').onclick = () => { track('share', { page: 'car', v: id }); shareLink(document.title, carShareUrl(id, location.href.split('#')[0])); };
+    if (sold) related(v, true);
   } catch (e) { console.error(e); renderMissing(root, '차량 정보를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', true); }
 }
 $('#share').onclick ??= () => shareLink(document.title, location.href);

@@ -1,14 +1,14 @@
 // PARTNERS REPORT 표시. 고객 화면과 관리자 미리보기가 함께 쓴다
 import { html, raw } from './util.js';
 
-export const RS = { ok: '확인 완료', check: '확인 필요', note: '특이사항 있음', unknown: '미확인' };
-export const RITEMS = { battery: '배터리 상태', history: '사고 및 보험 이력', frame: '주요 골격', flood: '침수 및 전손 이력', exterior: '외관', interior: '실내', tire: '타이어 및 휠', maintenance: '주요 정비 이력', warranty: '보증', software: '하드웨어 및 소프트웨어' };
+export const RS = { ok: '확인 완료(양호)', fair: '보통', check: '확인 필요', note: '특이사항 있음', unknown: '미확인' };
+export const RITEMS = { battery: '배터리 상태', charging: '충전(포트·완속·급속)', history: '사고 및 보험 이력', frame: '주요 골격', flood: '침수 및 전손 이력', exterior: '외관(도장·패널·유리·하부)', interior: '실내(시트·오염·냄새)', driving: '주행(소음·진동·조향)', electronics: '전자장치(화면·카메라·센서·공조)', tire: '소모품(타이어·휠·브레이크)', maintenance: '주요 정비 이력', warranty: '보증', software: '하드웨어 및 소프트웨어' };
 export const VIEWS = { front: '전면', left: '좌측', right: '우측', rear: '후면' };
 export const MARKS = { scratch: '흠집', dent: '찍힘', paint: '도장', wheel: '휠', glass: '유리', other: '기타' };
 export const newReport = () => ({ published: false, checkedAt: '', checker: '', items: Object.fromEntries(Object.keys(RITEMS).map(k => [k, { s: 'unknown', note: '' }])),
-  marks: [], flaws: [], pros: '', cons: '', battery: { method: '', cond: '', doc: '', note: '' } });
+  marks: [], flaws: [], summary: '', pros: '', cons: '', battery: { method: '', cond: '', doc: '', note: '' } });
 export const fillReport = r => { const n = newReport(); return { ...n, ...r, items: { ...n.items, ...r?.items }, battery: { ...n.battery, ...r?.battery } }; };
-const ic = { ok: 'M5 12l5 5 9-10', check: 'M12 7v6M12 17h.01', note: 'M12 7v6M12 17h.01', unknown: 'M8 12h8' };
+const ic = { ok: 'M5 12l5 5 9-10', fair: 'M8 12h8', check: 'M12 7v6M12 17h.01', note: 'M12 7v6M12 17h.01', unknown: 'M8 12h8' };
 export const badge = s => html`<span class="rs rs--${s}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[s] || ic.unknown}"/></svg>${RS[s] || RS.unknown}</span>`;
 
 export function summaryOf(r) {

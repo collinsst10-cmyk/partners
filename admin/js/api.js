@@ -164,6 +164,8 @@ async function commit0({ id, isNew, change, privChange, media, look, featuredWis
       tx.set(D('vehicles', id, 'priceHistory', `r${v.rev}`), { from: old.price, to: v.price, at: now });
       tx.set(D('auditLogs', uid(20)), { kind: 'price', vehicleId: id, stockNo: v.stockNo, text: `${old.price} → ${v.price}만원`, reason: reason || '', by: me.uid, at: now });
     }
+    // 최초 등록가격: 처음 가격을 넣은 저장에서 한 번만 정한다(이전 값을 모르는 기존 차량은 이번 저장 전 가격)
+    v.priceFirst = old?.priceFirst > 0 ? old.priceFirst : old?.price > 0 ? old.price : v.price > 0 ? v.price : null;
     if (isNew) v.published = false;
     tx.set(D('vehicles', id), strip(v));
     if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);
@@ -309,8 +311,11 @@ export async function saveBanners(list, removed) {
 
 // 홈페이지 설정 중 일부 값만 바꾼다
 export async function patchHome(p) { const f = await fs(); await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...p, updatedAt: f.serverTimestamp() }, { merge: true }); }
-export async function uploadSite(name, blob) { const p = `site/${name}_${uid()}.jpg`; await upload(p, blob); return p; }
+export async function uploadSite(name, blob) { const p = `site/${name}_${uid()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`; await upload(p, blob); return p; }
 export const removeSite = removeFile;
+// 주요 옵션 공통 사진(고객 상세 03 화면). 바꾼 사진의 이전 파일은 지운다
+export const getOptionArt = () => one('homepageSettings', 'optionArt');
+export async function saveOptionArt(items, oldPath) { const f = await fs(); await f.setDoc(f.doc(f.db, 'homepageSettings', 'optionArt'), { items, updatedAt: f.serverTimestamp() }); clearCache(); if (oldPath) removeFile(oldPath); }
 export async function listUsers() { const f = await fs(); return (await f.getDocs(f.collection(f.db, 'users'))).docs.map(d => ({ id: d.id, ...d.data() })); }
 
 /* ---------- 설정 ---------- */

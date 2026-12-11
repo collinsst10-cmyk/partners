@@ -13,6 +13,8 @@ export const getVehicles = async ids => (await Promise.all(ids.map(getVehicleLit
 export const getProposal = id => open('proposals', id);
 export const getReport = id => open('vehicles', id, 'report', 'main');
 export const getValue = id => open('vehicles', id, 'report', 'value');
+// ASK PARTNERS 검토·공개한 답(관리자 PARTNERS REPORT에서 관리)
+export const getQa = id => open('vehicles', id, 'report', 'qa');
 export async function getDocs(id) {
   const f = await fs();
   try { return (await f.getDocs(f.query(f.collection(f.db, 'vehicles', id, 'documents'), f.where('pub', '==', true)))).docs.map(d => ({ ...d.data(), id: d.id })).map(d => ({ ...d, url: fileUrl(d.path) })); }
@@ -25,6 +27,8 @@ export async function getPriceHistory(id) {
 }
 export const getBooking = () => open('homepageSettings', 'booking');
 export const getCostDefaults = () => open('homepageSettings', 'cost');
+// 주요 옵션 공통 실사 이미지(모델|세대|옵션 → 경로)
+export const getOptionArt = () => open('homepageSettings', 'optionArt');
 export const getTaken = async day => (await open('bookingSlots', day))?.taken || [];
 
 /* 방문 예약 가능한 시각 계산(한국 시간) */

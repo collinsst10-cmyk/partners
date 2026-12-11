@@ -9,7 +9,7 @@ import { track } from './guide.js';
 
 export const phone = p => String(p || '').replace(/^(02|\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
 const OPEN = s => !['done', 'lost'].includes(s);
-export const detailText = l => { const d = l.detail || {}; return [l.vehicleName, [d.model, d.trim].filter(Boolean).join(' '), d.year && (/^\d+$/.test(d.year) ? `${d.year}년` : d.year), d.km && (/^\d+$/.test(d.km) ? `${Number(d.km).toLocaleString()}km` : d.km), d.budget, d.price && `희망 ${Number(d.price).toLocaleString()}만원`, d.accident, d.visitDate && `${d.visitDate} ${d.visitTime || ''}`].filter(Boolean).join(', '); };
+export const detailText = l => { const d = l.detail || {}; return [l.vehicleName, [d.model, d.trim].filter(Boolean).join(' '), d.year && (/^\d+$/.test(d.year) ? `${d.year}년` : d.year), d.km && (/^\d+$/.test(d.km) ? `${Number(d.km).toLocaleString()}km` : d.km), d.budget, d.price && `희망 ${Number(d.price).toLocaleString()}만원`, d.accident, d.visitDate && `${d.visitDate} ${d.visitTime || ''}`, d.summary].filter(Boolean).join(', '); };
 const srcText = l => l.origin === 'admin' ? '직접 등록' : [l.src?.source || l.src?.ref || '직접 접속', l.src?.content].filter(Boolean).join(' / ');
 
 export async function openLead(l, reload) {

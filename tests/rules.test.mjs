@@ -221,6 +221,11 @@ await t('리포트: 공개 차량', ok(getDoc(doc(A, 'vehicles/pub/report/main')
 await t('리포트: 비공개 차량 차단', no(getDoc(doc(A, 'vehicles/hid/report/main'))));
 await t('리포트: 판매 완료 차단', no(getDoc(doc(A, 'vehicles/sld/report/main'))));
 await t('리포트: 공개 안 한 시세 차단', no(getDoc(doc(A, 'vehicles/pub/report/value'))));
+await t('ASK 검토 답변: 관리자 공개 저장', ok(setDoc(doc(D, 'vehicles/pub/report/qa'), { published: true, items: [], sig: 'x' })));
+await t('ASK 검토 답변: 판매 중 공개 차량 열람', ok(getDoc(doc(A, 'vehicles/pub/report/qa'))));
+await t('ASK 검토 답변: 고객 변조 차단', no(setDoc(doc(A, 'vehicles/pub/report/qa'), { published: true, items: [] })));
+await t('리포트: 정해진 문서 외 저장 차단', no(setDoc(doc(D, 'vehicles/pub/report/other'), { published: true })));
+await t('이용 기록: 화면 도달·질문 이벤트 허용', ok(Promise.all([addDoc(collection(A, 'events'), EVT({ t: 'sec', v: 'pub', n: 2, page: 'car:price' })), addDoc(collection(A, 'events'), EVT({ t: 'ask', v: 'pub', page: 'ask:q-battery' }))])));
 await t('시세: 비교 자료 3건 미만 공개 차단', no(setDoc(doc(D, 'vehicles/pub/report/value'), { published: true, n: 2 })));
 await t('시세: 3건 이상 공개', ok(setDoc(doc(D, 'vehicles/pub/report/value'), { published: true, n: 3 })));
 await t('문서: 공개용 목록', ok(getDocs(query(collection(A, 'vehicles/pub/documents'), where('pub', '==', true)))));

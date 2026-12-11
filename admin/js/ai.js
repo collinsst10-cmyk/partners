@@ -53,7 +53,7 @@ async function talkV(box, { label, q }) {
   $('#c', box).onchange = draw; draw();
 }
 async function setV(box, { label }) {
-  const s = await AI.settings(); let U = [], st = null, stErr = '';
+  const [s, home] = await Promise.all([AI.settings(), api.getHome()]); let U = [], st = null, stErr = '';
   [U, st] = await Promise.all([AI.usage().catch(() => []), AI.status().catch(e => { stErr = e.message; return null; })]);
   const nv = v => String(v ?? '').trim() === '' ? null : +String(v).replace(/,/g, ''), on = v => v ? raw('checked') : '';
   const boss = api.currentUser()?.owner === true, lock = boss ? '' : raw('disabled'); // 예산은 대표만(규칙도 막는다)
@@ -86,6 +86,7 @@ async function setV(box, { label }) {
       <label class="f"><span>월 비용</span><span class="unit"><input name="cMonth" inputmode="numeric" ${lock} value="${s.customer.monthWon}"><i>원</i></span></label>
       <label class="f"><span>방문 1회 하루</span><span class="unit"><input name="cSes" inputmode="numeric" ${lock} value="${s.customer.sessionDay}"><i>회</i></span></label>
       <label class="sw f--w"><input type="checkbox" name="cApp" ${on(s.customer.appCheck)}><i></i><span>App Check 확인된 요청만 받기 (App Check 설정 후 켜기)</span></label>
+      <label class="sw f--w"><input type="checkbox" name="cAsk" ${on(home.askLive === true)} ${lock}><i></i><span>ASK PARTNERS 자유 질문 받기 (고객 화면 AI가 켜져 있을 때만. 끄면 직접 질문은 대표에게 상담으로 갑니다)</span></label>
       <div class="f--w"><button class="btn btn--main">저장</button></div></form>
       <p class="muted">${boss ? '예산 금액은 대표가 정합니다. 지금 값이 임시값이면 확정값으로 바꿔 주세요.' : '예산(한도·월 비용·고객 AI 사용)은 대표 계정만 바꿀 수 있습니다. 개발자는 연결·모델·단가만 바꿉니다.'}</p>`)}
     ${sec('API 키', html`${st ? table(['공급자', '키'], keyRow) : html`<p class="muted">서버 함수에 연결된 뒤 확인할 수 있습니다.</p>`}
@@ -102,7 +103,8 @@ async function setV(box, { label }) {
     if (x.enabled && !AI.ready(x)) return toast('AI를 켜려면 모델 이름과 환율(자동 또는 직접)을 입력해 주세요(목록에 없는 모델은 단가도)', 'bad');
     if (x.enabled && !s.enabled && !await confirmBox('AI 사용 시작', '요청마다 비용이 생깁니다. 예산 한도를 확인했나요?', '시작')) return;
     if (x.customer.enabled && !s.customer.enabled && !await confirmBox('고객 화면 AI 사용', '로그인하지 않은 고객도 정해진 횟수 안에서 AI 설명을 받습니다. 고객 예산을 확인했나요?', '켜기')) return;
-    if (await act(() => S.write(['appSettings', 'ai'], x), '저장했습니다')) dispatchEvent(new HashChangeEvent('hashchange'));
+    const ask = boss ? x.customer.enabled && f.cAsk.checked : home.askLive === true && x.customer.enabled;
+    if (await act(async () => { await S.write(['appSettings', 'ai'], x); if (ask !== (home.askLive === true)) await api.patchHome({ askLive: ask }); }, '저장했습니다')) dispatchEvent(new HashChangeEvent('hashchange'));
   };
   $('#k', box).onsubmit = async e => { e.preventDefault(); const f = e.target, k = f.key.value.trim(); if (!k) return toast('키를 입력해 주세요', 'bad'); const ok = await act(() => AI.setKey(f.p.value, k), '키를 등록했습니다'); f.key.value = ''; if (ok) dispatchEvent(new HashChangeEvent('hashchange')); };
   $('#kd', box).onclick = async () => { const p = $('#k', box).p.value; if (await confirmBox('키 삭제', '서버에 보관한 키를 폐기합니다. AI는 문구 틀로만 동작합니다.', '삭제', true) && await act(() => AI.removeKey(p), '키를 삭제했습니다')) dispatchEvent(new HashChangeEvent('hashchange')); };
