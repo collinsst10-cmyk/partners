@@ -295,3 +295,9 @@
 .cp__ask::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);transform:translateX(-130%);animation:cpshine 5s ease-in-out 1s infinite}
 @keyframes cpshine{0%,72%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media(prefers-reduced-motion:reduce){.cp__ask::after{animation:none;opacity:0}}
+/* ASK PARTNERS 창(전체 화면) */
+.wsh--ask .wsh__body{padding:8px 20px calc(24px + env(safe-area-inset-bottom))}
+.wsh--ask .ak__sub{margin:8px 0 14px;color:var(--muted);font-size:14px}
+.wsh--ask .ak__f{margin-top:14px}
+.aa__home{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:6px 0 4px;padding:0 12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:18px;background:none;color:var(--gold);font-size:13px;font-weight:600}
+.aa__home .aiic{width:13px;height:13px}

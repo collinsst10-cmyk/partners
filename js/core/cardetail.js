@@ -51,7 +51,7 @@ const DOWNS = [0, 10, 20, 30, 50];
 const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매 및 사후관리' };
 const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', after: 'AFTER CARE' };
 const TITLE = { price: '가격 변동 이력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r">${k !== 'ask' ? html`<button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button>` : ''}<button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -209,15 +209,14 @@ function sPrice(c) {
       <div class="sx__two">${st.changes.length ? html`<button type="button" class="sx__more" data-sh="phist">전체 가격 변동 이력</button>` : ''}<button type="button" class="sx__more" data-alert>가격 변동 알림 받기</button></div></div></div>`;
 }
 /* ASK PARTNERS: 데이터로 바로 답하는 질문 + 공개한 답. 자유 질문은 켜 둔 경우에만 AI, 아니면 대표에게 */
-function sAsk(c) {
-  return html`${head('ask', c.n, c.total)}<div class="sx__b ak"><p class="ak__sub">테슬라 구매에 필요한 정보를 확인하세요.</p>
-    <ul class="ak__l" data-fit>${askItems(c)}</ul>
-    <form class="ak__f" data-askf><input name="q" maxlength="200" placeholder="${c.live ? '궁금한 내용을 직접 질문하세요' : '대표에게 직접 질문하세요'}" aria-label="직접 질문" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="질문 보내기">${I.up}</button></form>
-    <p class="sx__fine">${c.live ? 'AI 답변은 등록된 데이터를 기준으로 하며, 확인되지 않은 내용은 답하지 않아요.' : '답변은 등록된 데이터로 바로 보여 드려요. 직접 질문은 대표가 답해요.'}</p></div>`;
-}
+// ASK PARTNERS 처음 화면(창 안): 질문 목록 + 직접 질문
+const askHome = c => html`<p class="ak__sub">테슬라 구매에 필요한 정보를 확인하세요.</p>
+    <ul class="ak__l">${askItems(c)}</ul>
+    <form class="ak__f" data-askf2><input name="q" maxlength="200" placeholder="${c.live ? '궁금한 내용을 직접 질문하세요' : '대표에게 직접 질문하세요'}" aria-label="직접 질문" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="질문 보내기">${I.up}</button></form>
+    <p class="sx__fine">${c.live ? 'AI 답변은 등록된 데이터를 기준으로 하며, 확인되지 않은 내용은 답하지 않아요.' : '답변은 등록된 데이터로 바로 보여 드려요. 직접 질문은 대표가 답해요.'}</p>`;
 const askItems = c => questions(c).map(x => html`<li><button type="button" data-q="${x.k}">${I.ai}<span>${x.q}</span>${I.next}</button></li>`);
 
-const BUILD = { price: sPrice, ask: sAsk, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec, after: sAfter };
+const BUILD = { price: sPrice, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec, after: sAfter };
 
 /* ---------- 그리기 ---------- */
 export function renderSnap(root, data, opt = {}) {
@@ -235,7 +234,7 @@ export function renderSnap(root, data, opt = {}) {
   const ctx = { v, media, dealer, home, art, faq, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), steps: priceSteps(v, data.hist), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
-  const keys = ['first', v.price && (ctx.eval.level !== 'none' || ctx.steps.changes.length) && 'price', 'ask', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'after'].filter(Boolean);
+  const keys = ['first', v.price && (ctx.eval.level !== 'none' || ctx.steps.changes.length) && 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'after'].filter(Boolean);
   ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
@@ -248,14 +247,12 @@ export function renderSnap(root, data, opt = {}) {
   let cur = Math.min(+root.dataset.sec || 0, keys.length - 1), lock = 0;
   const place = anim => { tr.style.transition = anim && !calm() ? 'transform .38s cubic-bezier(.22,.7,.2,1)' : 'none'; tr.style.transform = `translate3d(0,${-cur * vp.clientHeight}px,0)`; };
   // 다음 화면의 사진만 미리 받는다
-  const load = i => [i, i + 1].forEach(k => { if (!secs[k]) return; $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); });
-    // 질문 화면에 가까워지면 공개한 답을 받는다
-    if (keys[k] === 'ask' && !ctx.qaAsked && opt.loadQa) { ctx.qaAsked = true; opt.loadQa().then(q => { if (!q?.items?.length) return; ctx.qa = q; set($('.ak__l', secs[k]), html`${askItems(ctx)}`); fit(); }).catch(() => {}); } });
+  const load = i => [i, i + 1].forEach(k => { if (!secs[k]) return; $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }); });
   const go = (n, how) => {
     n = Math.max(0, Math.min(keys.length - 1, n)); if (n === cur) return;
     cur = n; root.dataset.sec = n; lock = Date.now(); place(how !== 'jump');
     secs.forEach((s, k) => { s.inert = k !== n; s.setAttribute('aria-hidden', k !== n); });
-    load(n); if (!opt.preview && keys[n] === 'ask') trackOnce('ask', `${v.id}:open`, { page: 'ask:open', v: v.id }); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
+    load(n); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
   root._go = go;
   if (!document.getElementById('cd-ai-g')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cd-ai-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E6C2"/><stop offset=".55" stop-color="#D4B87A"/><stop offset="1" stop-color="#A8884E"/></linearGradient></defs></svg>');
@@ -310,7 +307,7 @@ export function renderSnap(root, data, opt = {}) {
     const t = e.target;
     if (t.closest('[data-next]')) return go(cur + 1);
     if (t.closest('[data-toc]')) return tocSheet(keys, cur, go);
-    if (t.closest('[data-askgo]')) { if (!opt.preview) track('ask', { page: 'ask:header', v: v.id }); return go(keys.indexOf('ask'), 'jump'); }
+    if (t.closest('[data-askgo]')) { if (!opt.preview) track('ask', { page: 'ask:header', v: v.id }); return askSheet(ctx, c, form, opt, null, calc, go); }
     const g = t.closest('[data-go]'); if (g) return go(keys.indexOf(g.dataset.go));
     const sh = t.closest('[data-sh]'); if (sh) { const k = sh.dataset.sh; if (!opt.preview) trackOnce('report', `${v.id}:${k}`, { page: `car:${k}`, v: v.id }); return SH[k]?.(sh.dataset.tab); }
     const vd = t.closest('[data-vid]'); if (vd) return playVideo(ctx.videos[+vd.dataset.vid], v, opt);
@@ -325,7 +322,6 @@ export function renderSnap(root, data, opt = {}) {
     const q = t.closest('[data-q]'); if (q) return askSheet(ctx, c, form, opt, { k: q.dataset.q }, calc, go);
   };
   opt.onCompare?.($('[data-cmp]', root), true);
-  $('[data-askf]', root)?.addEventListener('submit', e => { e.preventDefault(); const q = normQ(e.target.q.value); if (q.length < 2) return; e.target.q.value = ''; e.target.q.blur(); askSheet(ctx, c, form, opt, { free: q }, calc, go); });
 }
 
 /* ---------- 사진 ---------- */
@@ -522,7 +518,8 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
   const paint = (b, st) => {
     const a = st.a, more = questions(ctx).filter(x => x.k !== st.k).slice(0, 3);
     const g = a?.go && GO[a.go] && (a.go !== 'buy' || !ctx.wait) && (GO[a.go][1] !== 'sec' || ctx.keys.includes(a.go)) && (a.go !== 'cost' || v.price) ? a.go : '';
-    set(b, html`<div class="aa"><p class="aa__q">${st.q}</p>
+    if (!st.q) return set(b, html`<div class="aa ak">${askHome(ctx)}</div>`);
+    set(b, html`<div class="aa"><button type="button" class="aa__home" data-akhome>${I.ai}질문 목록</button><p class="aa__q">${st.q}</p>
       ${st.wait ? html`<p class="aa__ld" role="status">답변을 준비하고 있어요</p>` : a ? html`<p class="aa__c">${a.c}</p>${a.r?.length ? html`<ul class="aa__r">${a.r.map(x => html`<li>${x}</li>`)}</ul>` : ''}${a.cars?.length ? html`<ul class="aa__cars">${a.cars.map(x => html`<li><a href="../car/?id=${x.id}"><b>${x.name}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`].filter(Boolean).join(' · ')}</small><em>${num(x.price)}만원</em></a></li>`)}</ul>` : ''}
         ${a.w?.length ? html`<div class="aa__w"><p>구매 시 고려할 점</p><ul>${a.w.map(x => html`<li>${x}</li>`)}</ul></div>` : ''}${a.src ? html`<p class="sx__fine">출처: ${a.src}</p>` : ''}
         ${g ? html`<button type="button" class="aa__go" data-aago="${g}">${GO[g][0]}</button>` : ''}
@@ -533,6 +530,7 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
   const st = { k: '', q: '', a: null, wait: false, err: '', ai: false };
   const s = open('ASK PARTNERS', b => paint(b, st), async (e, { redraw, close }) => {
     const x = e.target.closest('[data-q]'); if (x) { await resolve({ k: x.dataset.q }); return; }
+    if (e.target.closest('[data-akhome]')) { Object.assign(st, { k: '', q: '', a: null, err: '', ai: false }); redraw(); s.d.querySelector('.wsh__body')?.scrollTo(0, 0); return; }
     const gb = e.target.closest('[data-aago]'); if (!gb) return; const k = gb.dataset.aago; T(`ask:go-${k}`);
     close(); setTimeout(() => {
       if (k === 'visit') return visitSheet(ctx, c, form, opt); if (k === 'buy') return $('[data-buy]')?.click(); if (k === 'cars') return location.assign('../cars/');
@@ -541,7 +539,14 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
       go(ctx.keys.indexOf(k), 'jump');
     }, 220);
   });
-  s.d.addEventListener('submit', e => { if (!e.target.matches('[data-askf2]')) return; e.preventDefault(); const qq = normQ(e.target.q.value); if (qq.length >= 2) resolve({ free: qq }); });
+  s.d.classList.add('wsh--full', 'wsh--ask');
+  s.d.addEventListener('submit', e => { if (!e.target.matches('[data-askf2]')) return; e.preventDefault(); const qq = normQ(e.target.q.value); if (qq.length >= 2) { e.target.q.blur(); resolve({ free: qq }); } });
+  if (!q) {
+    if (!opt.preview) trackOnce('ask', `${id}:open`, { page: 'ask:open', v: id });
+    // 대표가 공개한 검토 답변은 창을 처음 열 때 받는다
+    if (!ctx.qaAsked && opt.loadQa) { ctx.qaAsked = true; opt.loadQa().then(r => { if (r?.items?.length) { ctx.qa = r; if (!st.q) s.redraw(); } }).catch(() => {}); }
+    return;
+  }
   async function resolve(x) {
     Object.assign(st, { k: x.k || '', a: null, err: '', wait: false, ai: false });
     if (x.free) {
