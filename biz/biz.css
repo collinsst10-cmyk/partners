@@ -509,3 +509,17 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .cp{max-height:80dvh;overflow-y:auto}.cp .f{margin-top:10px}.cp__p{margin-top:6px}.cp textarea{width:100%;line-height:1.6;resize:none}
 @media (prefers-reduced-motion:reduce){.ins__b,.ins__bar i{transition:none}}
 .cp .sheet__btns{position:sticky;bottom:0;margin-top:8px;padding:10px 0 2px;background:var(--panel)}
+/* 사진 정리: 위쪽 한 줄(올리기 + 문구 넣기), 구역 알약, 3열 작은 목록 */
+.phtop{display:flex;align-items:center;gap:10px;margin-top:10px}.phtop .btn{flex:1;min-height:46px;margin:0}
+.phsw{display:flex;align-items:center;gap:8px;flex:none;min-height:46px;padding:0 12px;border-radius:23px;background:var(--card);font-size:14px;font-weight:600}
+.phsw input{position:absolute;opacity:0;pointer-events:none}.phsw i{position:relative;width:36px;height:22px;border-radius:11px;background:#C9CED8;transition:background .15s}
+.phsw i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.phsw input:checked+i{background:var(--good)}.phsw input:checked+i::after{transform:translateX(14px)}
+.phpills{display:flex;gap:6px;margin:12px -20px 0;padding:0 20px 2px;overflow-x:auto;scrollbar-width:none}.phpills::-webkit-scrollbar{display:none}
+.phpills button{flex:none;min-height:38px;padding:0 13px;border:0;border-radius:19px;background:var(--card);font:inherit;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.phpills button em{font-style:normal;font-weight:700;opacity:.7}.phpills button[aria-pressed=true]{background:#0F1B3D;color:#fff}
+.grid--3{grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.grid--3 button{aspect-ratio:1;border-radius:9px}
+.grid--3 small{color:#fff;font-size:11px;font-weight:600;padding:14px 5px 4px}
+.grid--3 .badge{font-size:11px}
+.dot{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;border:1.5px solid #fff}.dot--new{background:var(--good)}.dot--warn{background:var(--warn)}
+.phkey{display:flex;align-items:center;gap:6px;margin-top:10px}.phkey .dot{position:static;border:0}
