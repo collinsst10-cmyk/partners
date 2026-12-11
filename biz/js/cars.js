@@ -4,13 +4,13 @@ import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
 
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
   if (name === 'reg') return regHome(box, ctx);
-  if (name === 'new') return editor(box, ctx, null);
+  if (name === 'new') return id === 'info' ? editor(box, ctx, null) : newStart(box, ctx);
   if (name === 'car' && id && sub === 'edit') return editor(box, ctx, id);
   if (name === 'car' && id && sub === 'photos') return (await import('./shoot.js')).photos(box, ctx, id);
   if (name === 'car' && id) return detail(box, ctx, id);
@@ -158,13 +158,31 @@ async function detail(box, { alive }, id) {
 const YEARS = (() => { const y = new Date().getFullYear(); return Array.from({ length: y - 2016 }, (_, i) => y - i); })();
 const pick = (name, list, cur, cls = '') => html`<div class="segs ${cls}">${list.map(([val, label, sw]) => html`<label><input type="radio" name="${name}" value="${val}" ${String(cur ?? '') === String(val) ? 'checked' : ''}><span>${sw ? html`<i class="sw8" style="background:${sw}"></i>` : ''}${label}</span></label>`)}</div>`;
 const ent = o => Object.entries(o);
-const PAGES = [['car', '차량'], ['bat', '가격·배터리'], ['hist', '이력'], ['legal', '법정 게재'], ['intro', '소개']];
+const PAGES = ['car', 'bat', 'hist', 'legal', 'intro'].map((k, i) => [k, REG[i]]);
 const PAGE_OF = { model: 'car', trim: 'car', year: 'car', km: 'bat', price: 'bat', plate: 'legal', 'legal.showPlate': 'legal', 'legal.lien': 'legal', 'legal.presentationNo': 'legal', 'legal.inspectionNo': 'legal', 'legal.saleType': 'legal' };
 const req = html`<i class="req">필수</i>`;
 const SNAP = { soft: '차량 소프트웨어 화면으로 자동생성', charge: '차량 충전화면으로 자동생성', car: '차량 번호판 사진으로 자동생성' }, LAST = 'biz.regLast';
 const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${pick(name, list, cur, `segs--${list.length} segs--sm`)}</div>`;
-async function editor(box, { alive }, id) {
-  let F = newVehicle(), P = newPrivate(), r = null, aiOk = false, dealer = null, cur = 0;
+// 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
+const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {} return F; };
+// 차량 등록 첫 화면 = 사진. 사진을 고르면 준비 중 차량을 만들고 사진 화면으로 넘긴다. 사진 없이 정보부터 넣어도 된다
+function newStart(box) {
+  set(box, html`${bar('차량 등록', { back: from })}${regSteps(null)}
+    <section class="pad newph"><p class="muted">사진을 먼저 올리면 뒤 단계에서 차량 화면·번호판 사진으로 정보를 자동으로 채울 수 있습니다.</p>
+      <label class="btn btn--main btn--block"><input type="file" accept="image/*" multiple hidden>${ic('plus')} 사진 올리기</label>
+      <a class="btn btn--block" href="#/new/info">정보부터 넣기</a></section>`);
+  $('input[type=file]', box).onchange = async e => {
+    const files = [...e.target.files].filter(f => f.type.startsWith('image/')); if (!files.length) return;
+    set($('.newph', box), html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>차량을 만드는 중…</p></div>`);
+    try {
+      const vid = uid(), sh = await import('./shoot.js');
+      await api.saveVehicle({ id: vid, isNew: true, data: { ...lastLegal(newVehicle()), status: 'preparing', published: false }, priv: { ...newPrivate() }, media: [], look: null, removed: [], baseRev: 0 });
+      sh.stash(vid, files); location.hash = `#/car/${vid}/photos`;
+    } catch (err) { toast(api.errText(err), 'bad'); newStart(box); }
+  };
+}
+async function editor(box, { alive, parts }, id) {
+  let F = newVehicle(), P = newPrivate(), r = null, aiOk = false, dealer = null, cur = Math.max(0, Math.min(PAGES.length - 1, +parts[id ? 3 : 2] || 0)), dirty = false;
   if (id) { r = await api.loadVehicle(id); if (!r) return alive() && set(box, html`${bar('정보 채우기', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`); F = structuredClone(r.vehicle); P = { ...newPrivate(), ...r.priv }; }
   let aiFacts = null;
   if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
@@ -175,8 +193,7 @@ async function editor(box, { alive }, id) {
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);
   // 사진으로 채우기는 선택 기능: 읽을 수 있는 화면마다 버튼만 두고, 누르면 찍기·올리기를 고른다
   const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}</button>` : '';
-  // 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
-  if (!id) try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {}
+  if (!id) lastLegal(F);
   // 대표의 생각: 차량 정보와 따로 비공개 문서에 둔다. 쓰는 도중 값은 기기에 자동 저장했다가 다시 열면 되살린다
   const CKEY = `biz.ceo.${id || 'new'}`, CE = { I: { ...newInsight(), ...(P.ceoInsight || {}) }, C: P.ceoCopy || null };
   try { const d = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (d?.I) Object.assign(CE, { I: { ...newInsight(), ...d.I }, C: d.C || CE.C, skip3: !!d.skip3, skip4: !!d.skip4 }); } catch {}
@@ -188,8 +205,8 @@ async function editor(box, { alive }, id) {
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
     const years = F.year && !YEARS.includes(F.year) ? [...YEARS, F.year] : YEARS;
     const e = F.ev, t = F.tesla, c = F.condition, l = F.legal, left = leftNow();
-    set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back, right: id ? html`<a class="bar__btn bar__txt" href="#/car/${id}/photos">${ic('shoot')} 사진</a>` : '' })}
-      <nav class="steps" aria-label="입력 화면">${PAGES.map(([k, n], i) => html`<a href="#" data-go="${i}" aria-current="${i === cur}">${n}<em ${left.some(p => PAGE_OF[p.key] === k) ? '' : 'hidden'}>${left.filter(p => PAGE_OF[p.key] === k).length}</em></a>`)}</nav>
+    set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back })}
+      <nav class="steps" aria-label="등록 단계"><a href="${id ? `#/car/${id}/photos` : '#/new'}" id="toPh">사진</a>${PAGES.map(([k, n], i) => html`<a href="#" data-go="${i}" aria-current="${i === cur}">${n}<em ${left.some(p => PAGE_OF[p.key] === k) ? '' : 'hidden'}>${left.filter(p => PAGE_OF[p.key] === k).length}</em></a>`)}</nav>
       <form id="ef" class="pager" autocomplete="off">
       <section class="page" data-p="car">
         ${snapBtn('soft')}
@@ -238,7 +255,7 @@ async function editor(box, { alive }, id) {
       </section>
       </form>
       <div class="savebar savebar--pg"><button class="btn btn--icon" type="button" id="prev" aria-label="이전 화면" ${cur ? '' : 'disabled'}>${ic('back')}</button>
-        <span id="pgi">${cur + 1} / ${PAGES.length}</span>
+        <span id="pgi">${cur + 2} / ${PAGES.length + 1}</span>
         ${id ? html`<button class="btn" type="button" id="save" ${cur < last ? '' : 'hidden'}>저장</button>` : ''}
         <button class="btn btn--main" type="button" id="next">${cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'}</button></div>`);
     const f = $('#ef', box), pg = () => f.clientWidth || 1;
@@ -258,7 +275,7 @@ async function editor(box, { alive }, id) {
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };
     // 화면 이동: 넘기기(스와이프)·위 탭·이전/다음. 화면 안에서는 위치를 찾으며 스크롤하지 않는다
-    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 1} / ${PAGES.length}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
+    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
     const go = i => { cur = Math.max(0, Math.min(last, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
     let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });
@@ -266,15 +283,16 @@ async function editor(box, { alive }, id) {
     // 남은 필수 개수: 버튼(라디오)은 다시 그리고, 글자 입력칸은 포커스가 끊기지 않게 숫자만 고친다
     const counts = () => { const L = leftNow(); $$('[data-go]', box).forEach((a, i) => { const n = L.filter(p => PAGE_OF[p.key] === PAGES[i][0]).length, em = $('em', a); em.hidden = !n; em.textContent = n; });
       $('#left', box).innerHTML = L.length ? `<p class="note note--bad small">공개까지 남은 항목: ${L.map(p => p.label).join(', ')}</p>` : '<p class="note small">필수 정보를 모두 채웠습니다. 사진을 확인한 뒤 공개할 수 있습니다.</p>'; };
-    f.addEventListener('change', ev => { const x = ev.target; read(); if (x.name === 'model') F.trim = ''; if (x.type === 'radio') draw(); else counts(); });
-    $$('[data-snap]', box).forEach(b => b.onclick = () => { read(); import('./snap.js').then(m => m.open(b.dataset.snap, F, P, () => { if (F.extColor && !F.extColorCode) F.extColorCode = OTHER_COLOR; draw(); })); });
+    f.addEventListener('input', () => { dirty = true; });
+    f.addEventListener('change', ev => { const x = ev.target; dirty = true; read(); if (x.name === 'model') F.trim = ''; if (x.type === 'radio') draw(); else counts(); });
+    $$('[data-snap]', box).forEach(b => b.onclick = () => { read(); import('./snap.js').then(m => m.open(b.dataset.snap, F, P, () => { dirty = true; if (F.extColor && !F.extColorCode) F.extColorCode = OTHER_COLOR; draw(); }, id ? { vid: id, media: r.media } : null)); });
     // 소개 화면: 대표의 생각(4단계) ↔ 소개글(최종 문구) 전환
     const showIv = v => { iv = v; $$('[data-iv]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.iv === v)); $('#ivThink', box).hidden = v !== 'think'; $('#ivCopy', box).hidden = v === 'think'; $('[data-p="intro"]', box).scrollTop = 0; };
     $$('[data-iv]', box).forEach(b => b.onclick = () => showIv(b.dataset.iv));
     if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
       payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
       onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
-    const save = btn => {
+    const save = (btn, to) => {
       read(); if (CE.I.updatedAt) { P.ceoInsight = CE.I; if (CE.C) P.ceoCopy = CE.C; }
       if (!F.model) { go(0); return toast('모델을 골라 주세요', 'bad'); }
       if (F.ev.soh != null && (F.ev.soh <= 0 || F.ev.soh > 100)) { go(1); return toast('SOH는 0~100% 사이로 넣어 주세요', 'bad'); }
@@ -284,7 +302,7 @@ async function editor(box, { alive }, id) {
           if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
           const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote'];
           await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget();
-          toast('저장했습니다'); location.hash = `#/car/${id}`;
+          toast('저장했습니다'); location.hash = to || `#/car/${id}`;
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');
           else toast(api.errText(err), 'bad');
@@ -292,6 +310,8 @@ async function editor(box, { alive }, id) {
       });
     };
     $('#next', box).onclick = ev => cur < last ? go(cur + 1) : save(ev.currentTarget);
+    // 사진 단계로 갈 때 고친 내용이 있으면 먼저 저장한다(새 차량은 모델을 골랐으면 만들고 넘어간다)
+    $('#toPh', box).onclick = ev => { read(); if (id ? dirty : F.model) { ev.preventDefault(); save($('#next', box), id ? `#/car/${id}/photos` : ''); } };
     const sv = $('#save', box); if (sv) sv.onclick = () => save(sv);
     // AI 차량 소개: 입력한 정보(미확인 제외)만 보내 초안을 받는다. 기존 문구가 있으면 바꿀지 묻는다
     // 고객이 가장 먼저 보는 정보(주행거리·가격·배터리)가 비면 빈 소개가 나오므로 먼저 채우게 한다

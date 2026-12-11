@@ -7,7 +7,7 @@ import { fullName } from '../../js/core/model.js';
 import { SHOTS, SHOT_GROUPS, recommended } from '../../js/core/shots.js';
 import * as api from '../../admin/js/api.js';
 import { capOld } from '../../admin/js/caption.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask, regSteps } from './ui.js';
 
 /* ---------- 차량 고르기 ---------- */
 export default async function (box) {
@@ -25,10 +25,13 @@ export default async function (box) {
 const GUIDE = ['f45', 'front', 'left', 'right', 'r45', 'rear', 'wheel', 'dash', 'steer', 'display', 'battery', 'seatf', 'seatr', 'roof', 'trunk', 'frunk', 'charge'];
 const KEY = ['f45', 'front', 'left', 'rear', 'dash', 'display', 'battery', 'seatr'];
 
+// 차량 등록 첫 화면에서 고른 사진을 사진 화면으로 넘긴다(같은 화면 안 이동이라 파일이 그대로 남는다)
+let pend = null;
+export const stash = (vid, files) => { pend = { vid, files }; };
 export async function photos(box, { alive }, vid) {
   let r = await api.loadVehicle(vid); if (!alive()) return;
   if (!r) return set(box, html`${bar('사진', { back: '#/shoot' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
-  const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list', grp: '' };
+  const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list', grp: '', sel: null };
   let aiOk = false;
   if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
   if (!alive()) return;
@@ -70,17 +73,20 @@ export async function photos(box, { alive }, vid) {
     const GL = { ...SHOT_GROUPS, etc: '기타' }, grpOf = m => SHOTS[m.shot]?.g || 'etc';
     const groups = Object.keys(GL).map(g => { const list = S.media.map((m, i) => [m, i]).filter(([m]) => grpOf(m) === g); return [g, GL[g], list.length, list]; }).filter(x => x[2]);
     if (S.grp && !groups.some(([g]) => g === S.grp)) S.grp = '';
+    const shown = groups.filter(([g]) => !S.grp || S.grp === g);
+    if (S.sel) for (const m of [...S.sel]) if (!S.media.includes(m)) S.sel.delete(m);
     const tab = S.tab, capTxt = m => (m.ed?.tx || []).filter(l => l.g === 'cap' && l.kind !== 'box').map(l => l.text).join(' · ');
-    set(box, html`${bar('사진', { back: `#/car/${vid}`, right: html`<a class="bar__btn bar__txt" href="#/car/${vid}/edit">정보 채우기</a>` })}
-    <nav class="steps" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
+    set(box, html`${bar('사진', { back: `#/car/${vid}` })}${regSteps(vid)}
+    <nav class="subtabs" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
     <section class="pad">
       <p class="sub"><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</p>
       ${tab === 'list' ? html`
       <div class="phtop"><label class="btn btn--main"><input type="file" accept="image/*" multiple data-shot="" data-bulk="1" hidden>${ic('plus')} 한 번에 올리기</label><label class="phsw"><input type="checkbox" id="capon" ${capOn ? 'checked' : ''}><i></i>문구 넣기</label></div>
       ${S.sorting ? html`<p class="note small"><span class="spin spin--sm" aria-hidden="true"></span> ${S.sorting}</p>` : ''}
-      ${S.media.length ? html`<nav class="phpills" aria-label="사진 구역">${[['', '전체', S.media.length], ...groups.map(([g, gl, n]) => [g, gl, n])].map(([g, gl, n]) => html`<button type="button" data-g="${g}" aria-pressed="${S.grp === g}">${gl} <em>${n}</em></button>`)}</nav>
-      ${groups.filter(([g]) => !S.grp || S.grp === g).map(([g, gl, n, list]) => html`${S.grp ? '' : html`<p class="gl">${gl} <span class="muted">${n}</span></p>`}<ol class="grid grid--3">${list.map(([m, i]) => html`<li><button type="button" data-m="${i}" aria-label="${SHOTS[m.shot]?.label || m.category || '기타'}"><img src="${m.local?.s || m.s || m.local?.m || m.m || ''}" alt="" loading="lazy">${i === 0 ? html`<b class="badge">대표</b>` : ''}${m.blobs ? html`<b class="dot dot--new" title="새 사진"></b>` : !m.checked ? html`<b class="dot dot--warn" title="확인 필요"></b>` : ''}<small>${capTxt(m) || SHOTS[m.shot]?.label || m.category || '기타'}</small></button></li>`)}</ol>`)}
-      ${S.media.some(m => !m.blobs && !m.checked) ? html`<p class="muted small phkey"><b class="dot dot--warn"></b> 개인정보 확인 필요</p>` : ''}`
+      ${S.media.length ? html`${S.sel ? html`<div class="phrow phrow--sel"><b>${S.sel.size}장 선택</b><button type="button" class="phsel" data-sel="all">전체 선택</button><button type="button" class="phsel" data-sel="off">취소</button></div>`
+        : html`<div class="phrow"><nav class="phpills" aria-label="사진 구역">${[['', '전체', S.media.length], ...groups.map(([g, gl, n]) => [g, gl, n])].map(([g, gl, n]) => html`<button type="button" data-g="${g}" aria-pressed="${S.grp === g}">${gl} <em>${n}</em></button>`)}</nav><button type="button" class="phsel" data-sel="on">선택</button></div>`}
+      <div class="${S.sel ? 'is-selecting' : ''}">${shown.map(([g, gl, n, list]) => html`${S.grp ? '' : html`<p class="gl">${gl} <span class="muted">${n}</span></p>`}<ol class="grid grid--3">${list.map(([m, i]) => html`<li><button type="button" data-m="${i}" ${S.sel ? html`aria-pressed="${S.sel.has(m)}"` : ''} aria-label="${SHOTS[m.shot]?.label || m.category || '기타'}"><span class="grid__img"><img src="${m.local?.s || m.s || m.local?.m || m.m || ''}" alt="" loading="lazy">${i === 0 ? html`<b class="badge">대표</b>` : ''}${S.sel ? html`<i class="phck">${ic('check')}</i>` : ''}${m.blobs ? html`<b class="phdot phdot--new" title="새 사진"></b>` : !m.checked ? html`<b class="phdot phdot--warn" title="확인 필요"></b>` : ''}</span><small>${SHOTS[m.shot]?.label || m.category || '기타'}</small></button></li>`)}</ol>`)}</div>
+      ${S.media.some(m => !m.blobs && !m.checked) ? html`<p class="muted small phkey"><b class="phdot phdot--warn"></b> 개인정보 확인 필요</p>` : ''}`
       : empty('아직 사진이 없습니다', '사진을 한 번에 올리거나, 구도별 촬영에서 찍어 주세요.')}`
       : html`
       <div class="meter"><span style="width:${Math.round(done / KEY.length * 100)}%"></span></div>
@@ -88,7 +94,7 @@ export async function photos(box, { alive }, vid) {
       ${Object.entries(SHOT_GROUPS).filter(([g]) => g !== 'cond').map(([g, gl]) => html`<p class="gl">${gl}</p><div class="shots">${GUIDE.filter(k => SHOTS[k].g === g).map(k => html`<label class="shot ${has(k) ? 'is-done' : ''} ${KEY.includes(k) ? 'is-key' : ''}"><input type="file" accept="image/*" capture="environment" data-shot="${k}" hidden><span>${SHOTS[k].label}</span>${has(k) ? html`<i>✓</i>` : ''}</label>`)}</div>`)}
       <p class="gl">흠집·상태</p><div class="shots">${['scratch', 'dent', 'wheeldmg', 'intdmg', 'flawetc'].map(k => html`<label class="shot"><input type="file" accept="image/*" capture="environment" data-shot="${k}" hidden><span>${SHOTS[k].label}</span></label>`)}</div>`}
     </section>
-    ${S.dirty ? html`<div class="savebar"><span id="prog">${newN ? `새 사진 ${newN}장` : '순서·삭제 변경'} 저장 전</span><button class="btn btn--main" type="button" id="save" ${S.adding || S.saving || S.sorting ? 'disabled' : ''}>저장</button></div>` : ''}`);
+    ${S.sel && tab === 'list' ? html`<div class="savebar savebar--sel"><button class="btn" type="button" data-sel="edit" ${S.sel.size ? '' : 'disabled'}>수정</button><button class="btn btn--bad" type="button" data-sel="del" ${S.sel.size ? '' : 'disabled'}>삭제</button></div>` : S.dirty ? html`<div class="savebar"><span id="prog">${newN ? `새 사진 ${newN}장` : '순서·삭제 변경'} 저장 전</span><button class="btn btn--main" type="button" id="save" ${S.adding || S.saving || S.sorting ? 'disabled' : ''}>저장</button></div>` : ''}`);
   };
 
   async function add(files, shot, bulk = false) {
@@ -181,6 +187,32 @@ export async function photos(box, { alive }, vid) {
     });
   }
 
+  // 선택 모드: 여러 장을 골라 한 번에 삭제·수정. 전체 선택은 지금 보이는 구역 기준
+  async function selAct(a) {
+    if (a === 'on') { S.sel = new Set(); return draw(); }
+    if (a === 'off') { S.sel = null; return draw(); }
+    const view = S.media.filter(m => !S.grp || (SHOTS[m.shot]?.g || 'etc') === S.grp), pick = S.media.filter(m => S.sel.has(m));
+    if (a === 'all') { view.every(m => S.sel.has(m)) ? view.forEach(m => S.sel.delete(m)) : view.forEach(m => S.sel.add(m)); return draw(); }
+    if (!pick.length) return;
+    if (a === 'del') {
+      if (!await ask(`사진 ${pick.length}장 삭제`, '저장하면 서버에서도 지워집니다.', '삭제', true)) return;
+      for (const m of pick) { S.media.splice(S.media.indexOf(m), 1); if (!m.blobs) S.removed.push({ id: m.id, orig: m.orig || '' }); }
+      S.sel = null; return mark();
+    }
+    if (a === 'edit') {
+      if (pick.length === 1) { S.sel = null; draw(); return edit(S.media.indexOf(pick[0])); }
+      const d = sheet(html`<h2>사진 ${pick.length}장 수정</h2>
+        <label class="f"><span>구도</span><select id="bshot"><option value="-">바꾸지 않음</option><option value="">기타 사진</option>${Object.entries(SHOTS).filter(([k]) => k !== 'misc').map(([k, x]) => html`<option value="${k}">${SHOT_GROUPS[x.g] || ''} · ${x.label}</option>`)}</select></label>
+        <label class="sw"><input type="checkbox" id="bchk"><span><b>개인정보 확인</b><small class="muted">번호판·사람 얼굴이 보이지 않음</small></span></label>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" id="bok">적용</button></div>`);
+      $('#bok', d).onclick = () => {
+        const k = $('#bshot', d).value, chk = $('#bchk', d).checked;
+        for (const m of pick) { if (k !== '-') { m.shot = k; m.category = SHOTS[k]?.cat || '기타'; } if (chk) m.checked = true; }
+        d.close(); S.sel = null; mark(); toast(`${pick.length}장을 고쳤습니다`);
+      };
+    }
+  }
+
   async function save() {
     S.saving = true; draw(); const prog = () => $('#prog', box);
     try {
@@ -188,7 +220,9 @@ export async function photos(box, { alive }, vid) {
       await api.saveVehicle({ id: vid, isNew: false, data: v, media: S.media, look: r.look, removed: S.removed, baseRev: v.rev },
         (done, total) => { const p = prog(); if (p) p.textContent = total ? `사진 올리는 중 ${done}/${total}` : '저장 중…'; });
       toast('사진을 저장했습니다');
-      r = await api.loadVehicle(vid); S.media = await api.mediaWithUrls(vid, r.media); S.removed = []; S.dirty = false;
+      r = await api.loadVehicle(vid); S.media = await api.mediaWithUrls(vid, r.media); S.removed = []; S.dirty = false; S.sel = null;
+      // 사진부터 올린 새 차량은 저장하면 다음 단계(차량 정보)로 넘어간다
+      if (!r.vehicle.model && alive()) { S.saving = false; location.hash = `#/car/${vid}/edit`; return; }
     } catch (e) {
       console.error(e);
       // 공개 중인 차량은 모든 사진의 개인정보(번호판·얼굴) 확인이 필요하다(PC와 같은 규칙)
@@ -208,7 +242,8 @@ export async function photos(box, { alive }, vid) {
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { e.preventDefault(); S.tab = t.dataset.tab; draw(); return scrollTo(0, 0); }
     const g = e.target.closest('[data-g]'); if (g) { S.grp = g.dataset.g; return draw(); }
-    const b = e.target.closest('[data-m]'); if (b) return edit(+b.dataset.m);
+    const sb = e.target.closest('[data-sel]'); if (sb) return selAct(sb.dataset.sel);
+    const b = e.target.closest('[data-m]'); if (b) { if (!S.sel) return edit(+b.dataset.m); const m = S.media[+b.dataset.m]; S.sel.has(m) ? S.sel.delete(m) : S.sel.add(m); return draw(); }
     if (e.target.closest('#save')) return save();
   });
   // 저장 전 사진이 있으면 다른 화면(아래 메뉴 포함)으로 가기 전에 묻는다
@@ -216,6 +251,7 @@ export async function photos(box, { alive }, vid) {
   const warn = e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } };
   addEventListener('beforeunload', warn); document.addEventListener('click', leave, true);
   draw();
+  if (pend?.vid === vid) { const f = pend.files; pend = null; add(f, '', true).then(classify); } else pend = null;
   // 예전 작은 글자로 넣은 문구는 지금 크기로 다시 만든다(저장하면 반영)
   if (S.media.some(m => m.ed && capOld(m.ed))) kit().then(async ({ c }) => { for (const m of S.media) { if (!m.ed || !c.capOld(m.ed)) continue; const cap = c.capOf(m.ed); await c.capFonts(cap.text); c.setCaption(mk.edit(m), cap.text, cap.ai ? 'ai' : cap.auto); mk.queue(m); S.dirty = true; } if (alive()) { draw(); toast('사진 문구를 더 크게 바꿨습니다. 저장하면 반영됩니다'); } });
   return () => { removeEventListener('beforeunload', warn); document.removeEventListener('click', leave, true); };
