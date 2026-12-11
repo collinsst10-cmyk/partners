@@ -15,6 +15,8 @@ export function toField(f, v) {
     case 'accident': case 'flood': { const k = /없음|무|none/i.test(s) ? 'none' : /있음|유|yes/i.test(s) ? 'yes' : null; return k ? [`condition.${f}.v`, k] : null; }
     // 차량 화면에서 읽는 값(휴대폰 등록). X.* 는 저장하지 않고 계산에만 쓴다
     case 'vin': { const v = s.toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[A-HJ-NPR-Z0-9]{17}$/.test(v) ? ['X.vin', v] : null; }
+    case 'mcu': return ['X.mcu', s];
+    case 'opts': return ['X.opts', s];
     case 'hw': { const k = /2\.5/.test(s) ? 'HW2.5' : /4/.test(s) ? 'HW4' : /3|완전\s*자율|full\s*self/i.test(s) ? 'HW3' : null; return k ? ['tesla.hw', k] : null; }
     case 'ap': { const k = /완전\s*자율|fsd|full\s*self/i.test(s) ? 'fsd' : /향상|enhanced|eap/i.test(s) ? 'eap' : /기본|basic|오토파일럿|autopilot/i.test(s) ? 'basic' : null; return k ? ['tesla.ap', k] : null; }
     case 'rangeNow': { const n = +digits(s); return n > 0 && n < 1000 ? ['X.rangeNow', n] : null; }

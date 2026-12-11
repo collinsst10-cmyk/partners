@@ -4,22 +4,41 @@
 export const OPT_CATALOG = [
   ['fsd', 'FSD', 1, /FSD|완전 ?자율/i],
   ['eap', '향상된 오토파일럿', 1, /EAP|향상된 ?오토/i],
+  ['fusc', '무료 슈퍼차저(양도 가능)', 1, /무료 ?슈퍼차저|FUSC/i],
+  ['boost', '가속 부스트', 1, /가속 ?부스트|acceleration ?boost/i],
   ['ryzen', 'AMD 라이젠', 2, /ryzen|라이젠|AMD/i],
   ['hw4', 'HW4', 2, /HW ?4/i],
   ['hw3', 'HW3', 2, /HW ?3/i],
+  ['heatpump', '히트펌프', 2, /히트 ?펌프|heat ?pump/i],
+  ['mcu2', 'MCU 업그레이드', 2, /MCU/i],
   ['vent', '통풍 시트', 2, /통풍/],
+  ['falcon', '팔콘윙 도어', 2, /팔콘/],
   ['tow', '견인 고리', 2, /견인|토우|tow/i],
   ['audio', '프리미엄 오디오', 3, /오디오|사운드|스피커/],
   ['air', '에어 서스펜션', 3, /에어 ?서스/],
+  ['adapt', '어댑티브 서스펜션', 3, /어댑티브/],
   ['yoke', '요크 스티어링', 3, /요크|yoke/i],
   ['rearscreen', '2열 디스플레이', 3, /(2열|뒷좌석|후석) ?(디스플레이|스크린)/],
-  ['roof', '글라스 루프', 4, /글라스|파노라마|선루프/],
+  ['white', '화이트 인테리어', 3, /화이트 ?(인테리어|시트|내장)/],
+  ['cream', '크림 인테리어', 3, /크림/],
+  ['sunroof', '개폐형 선루프', 3, /개폐/],
+  ['autodoor', '자동 전면 도어', 3, /자동 ?(전면 ?)?도어/],
+  ['seat6', '6인승', 3, /6인승/],
+  ['pc', '프리미엄 커넥티비티', 3, /프리미엄 ?커넥|premium ?connect/i],
+  ['hepa', 'HEPA 필터', 4, /HEPA|헤파|생화학/i],
+  ['glass2', '이중접합 유리', 4, /이중 ?접합/],
+  ['recline', '2열 전동 리클라이닝', 4, /리클라이닝/],
+  ['ccs', 'CCS1 충전 호환', 4, /CCS/i],
+  ['roof', '글라스 루프', 4, /글라스|글래스|파노라마|선루프/],
   ['heatwheel', '열선 스티어링', 4, /열선 ?(핸들|스티어링)/],
   ['heatrear', '2열 열선 시트', 4, /(2열|뒷좌석) ?열선/],
   ['heat', '열선 시트', 4, /열선/],
   ['ptg', '전동 트렁크', 4, /(전동|파워) ?(트렁크|리프트|테일)/],
   ['ambient', '앰비언트 라이트', 4, /앰비언트/],
   ['seat7', '7인승', 4, /7인승/],
+  ['atom', '인텔 아톰', 5, /atom|아톰/i],
+  ['tegra', '엔비디아 테그라', 5, /tegra|테그라/i],
+  ['hw25', 'HW2.5', 5, /HW ?2\.5/i],
   ['basic', '기본 오토파일럿', 5, /기본 ?오토/],
   ['wheel', '휠', 5, /인치|휠/],
 ];
@@ -34,6 +53,49 @@ export const optKey = text => OPT_CATALOG.find(o => o[3].test(text)) || null;
 // 확인된 옵션 문자열 → [{ key, name, tier, text }] 우선순위 순(같은 등급은 입력 순서)
 export function rankOptions(list) {
   const seen = new Set(), out = [];
-  list.forEach((text, i) => { const c = optKey(text), k = c ? c[0] : 'x' + i; if (seen.has(k)) return; seen.add(k); out.push({ key: c?.[0] || '', name: c && c[0] !== 'wheel' ? c[1] : text, tier: c ? c[2] : 5, text, i }); });
+  list.forEach((text, i) => { const c = optKey(text), k = c ? c[0] : 'x' + i; if (seen.has(k)) return; seen.add(k); out.push({ key: c?.[0] || '', name: c && c[0] !== 'wheel' ? c[1] : text, tier: c ? c[2] : 5, text, i, desc: (c && OPT_DESC[c[0]]) || '' }); });
   return out.sort((a, b) => a.tier - b.tier || a.i - b.i);
+}
+
+// 옵션 공통 설명(마스터). 매물마다 AI로 다시 만들지 않는다
+export const OPT_DESC = {
+  fusc: '다음 소유자에게도 이어지는 평생 무료 슈퍼차징', boost: '0→100km/h 가속을 줄여 주는 유료 업그레이드', ryzen: '빠른 화면 반응의 인포테인먼트 프로세서',
+  heatpump: '겨울철 전비를 지켜 주는 난방 방식', mcu2: '구형 화면·컴퓨터를 신형으로 교체', vent: '여름에 시원한 통풍 기능 시트', falcon: '위로 열리는 2열 도어',
+  audio: '서브우퍼를 포함한 상위 오디오', air: '차고 조절과 부드러운 승차감', adapt: '노면에 맞춰 감쇠력을 조절', yoke: '요크 형태 스티어링',
+  rearscreen: '뒷좌석 전용 터치스크린', white: '화이트 시트와 실내', cream: '크림 색상 시트와 실내', sunroof: '열고 닫을 수 있는 선루프', autodoor: '다가가면 열리는 앞문',
+  seat6: '2열 독립 시트 6인승 구성', seat7: '3열까지 7인승 구성', pc: '실시간 교통·스트리밍 데이터 연결', hepa: '미세먼지를 걸러 주는 대형 공조 필터',
+  glass2: '바깥 소음을 줄이는 이중접합 유리', recline: '뒷좌석 등받이 전동 조절', ccs: 'CCS1 급속충전기 사용 가능', roof: '개방감 있는 유리 지붕',
+  heatwheel: '겨울에 따뜻한 스티어링 휠', heatrear: '뒷좌석 열선', heat: '앞좌석 열선', ptg: '버튼으로 여닫는 트렁크', ambient: '실내 무드 조명', tow: '견인 장치 장착',
+};
+// 등록 화면에서 대표가 직접 확인하는 옵션(주행보조·컴퓨터·휠은 다른 칸에서 다룬다)
+const UNMANAGED = new Set(['fsd', 'eap', 'basic', 'hw3', 'hw4', 'hw25', 'wheel']);
+export const OPT_MANAGED = OPT_CATALOG.filter(o => !UNMANAGED.has(o[0])).map(o => o[0]);
+export const optName = k => OPT_CATALOG.find(o => o[0] === k)?.[1] || k;
+// 기본 사양 추천(후보). 모델·세대·연식·등급으로 고른다. 실제 탑재 확정이 아니라 대표가 확인하기 전까지는 미확인이다
+// std = 그 세대에 기본으로 들어가는 편인 사양(한 번에 확인), ask = 차마다 다른 사양(있음/없음 질문)
+// 주의: 공식 매뉴얼로 전수 대조하지 않은 초안이다. 틀린 항목은 이 표만 고치면 된다
+export function suggestOptions(v) {
+  const g = genOf(v), y = +v.year || 0, hi = /long|롱|LR|perf|퍼포|plaid|플래드/i.test(v.trim || ''), lr = /long|롱|LR/i.test(v.trim || '');
+  const T = {
+    'Model 3|1': { std: ['roof', 'heat', ...(y >= 2021 ? ['ptg', 'heatwheel', 'heatpump'] : []), ...(hi ? ['audio', 'heatrear'] : []), ...(y >= 2023 ? ['ryzen'] : [])], ask: [...(lr ? ['boost'] : []), ...(y >= 2021 && y < 2023 ? ['ryzen'] : []), ...(hi ? [] : ['audio', 'heatrear']), 'white', ...(y >= 2021 ? ['glass2'] : [])] },
+    'Model 3|2': { std: ['roof', 'heat', 'heatrear', 'heatwheel', 'ptg', 'heatpump', 'vent', 'rearscreen', 'ambient', 'glass2', 'ryzen', ...(hi ? ['audio'] : [])], ask: [...(lr ? ['boost'] : []), ...(hi ? [] : ['audio']), 'white'] },
+    'Model Y|1': { std: ['roof', 'heat', 'heatrear', 'ptg', 'heatpump', ...(y >= 2021 ? ['heatwheel', 'hepa'] : []), ...(hi ? ['audio'] : []), ...(y >= 2023 ? ['ryzen'] : [])], ask: [...(lr ? ['boost'] : []), ...(y >= 2021 && y < 2023 ? ['ryzen'] : []), ...(hi ? [] : ['audio']), 'white', 'glass2', 'tow'] },
+    'Model Y|2': { std: ['roof', 'heat', 'heatrear', 'heatwheel', 'ptg', 'heatpump', 'hepa', 'vent', 'rearscreen', 'ambient', 'recline', 'glass2', 'ryzen', ...(hi ? ['audio'] : [])], ask: [...(lr ? ['boost'] : []), ...(hi ? [] : ['audio']), 'white', 'tow'] },
+    'Model S|1': { std: ['heat', 'ptg'], ask: ['air', 'mcu2', 'fusc', 'audio', 'sunroof', 'roof', 'vent', 'hepa', 'heatrear', 'heatwheel', 'pc'] },
+    'Model S|2': { std: ['air', 'roof', 'heat', 'heatrear', 'heatwheel', 'ptg', 'vent', 'rearscreen', 'audio', 'hepa', 'heatpump', 'ambient', ...(y >= 2022 ? ['ryzen'] : [])], ask: ['yoke', 'white', 'cream', ...(y < 2022 ? ['ryzen'] : [])] },
+    'Model X|1': { std: ['falcon', 'heat', 'ptg'], ask: ['air', 'seat6', 'seat7', 'autodoor', 'mcu2', 'fusc', 'hepa', 'audio', 'vent', 'heatrear', 'heatwheel', 'pc'] },
+    'Model X|2': { std: ['falcon', 'autodoor', 'air', 'heat', 'heatrear', 'heatwheel', 'ptg', 'vent', 'rearscreen', 'audio', 'hepa', 'heatpump', 'ambient', ...(y >= 2022 ? ['ryzen'] : [])], ask: ['seat6', 'seat7', 'yoke', 'white', 'cream', ...(y < 2022 ? ['ryzen'] : [])] },
+  };
+  return T[`${v.model}|${g}`] || { std: [], ask: [] };
+}
+// 확인 상태(비공개) → 고객에게 보이는 옵션 줄. 손으로 적은 줄(관리 대상이 아닌 것)은 그대로 두고, 관리 대상은 '있음'만 넣는다
+export function mergeOptionLines(text, check) {
+  const keep = String(text || '').split(/[\n,]+/).map(s => s.trim()).filter(Boolean).filter(t => { const c = optKey(t); return !c || !OPT_MANAGED.includes(c[0]); });
+  const yes = OPT_MANAGED.filter(k => check?.[k]?.s === 'yes').map(optName);
+  return [...keep, ...yes].join('\n');
+}
+// 이미 적혀 있는 옵션 줄 → 확인 상태 초깃값(있음)
+export function checkFromLines(text) {
+  const o = {}; for (const t of String(text || '').split(/[\n,]+/)) { const c = optKey(t.trim()); if (c && OPT_MANAGED.includes(c[0])) o[c[0]] = { s: 'yes', src: 'own' }; }
+  return o;
 }

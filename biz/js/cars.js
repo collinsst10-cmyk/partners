@@ -6,6 +6,7 @@ import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
+import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
 
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
@@ -211,6 +212,7 @@ async function editor(box, { alive, parts }, id) {
   try { const d = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (d?.I) Object.assign(CE, { I: { ...newInsight(), ...d.I }, C: d.C || CE.C, skip3: !!d.skip3, skip4: !!d.skip4 }); } catch {}
   const keep = () => { try { localStorage.setItem(CKEY, JSON.stringify({ I: CE.I, C: CE.C, skip3: CE.skip3, skip4: CE.skip4 })); } catch {} };
   const forget = () => { try { localStorage.setItem(CKEY, 'null'); } catch {} };
+  loadCheck(F, P, id);
   let iv = F.intro || F.dealerNote ? 'copy' : 'think';
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
@@ -240,6 +242,7 @@ async function editor(box, { alive, parts }, id) {
       <section class="page" data-p="hist"><h2 class="pgh">이력${stepTag(4)}</h2>
         <fieldset class="f"><legend>AP</legend>${pick('ap', [['basic', '기본'], ['eap', 'EAP'], ['fsd', 'FSD']], t.ap, 'segs--3 segs--lg')}</fieldset>
         <fieldset class="f"><legend>하드웨어</legend>${pick('hw', ent(HW).filter(([k]) => k !== 'unknown' && (k !== 'other' || t.hw === 'other')), t.hw, `segs--${t.hw === 'other' ? 4 : 3} segs--lg`)}</fieldset>
+        <button class="optgo" type="button" id="optGo"><b>주요 옵션</b><span>${countYes(P) ? `${countYes(P)}개 확인` : '스마트 옵션 등록'}</span><i aria-hidden="true">›</i></button>
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
         ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).filter(([v]) => v !== 'unknown').map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
@@ -301,19 +304,24 @@ async function editor(box, { alive, parts }, id) {
     // 소개 화면: 대표의 생각(4단계) ↔ 소개글(최종 문구) 전환
     const showIv = v => { iv = v; $$('[data-iv]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.iv === v)); $('#ivThink', box).hidden = v !== 'think'; $('#ivCopy', box).hidden = v === 'think'; $('[data-p="intro"]', box).scrollTop = 0; };
     $$('[data-iv]', box).forEach(b => b.onclick = () => showIv(b.dataset.iv));
+    // 스마트 옵션: 1단계에서 올린 차량 화면 사진을 그대로 골라 읽는다(따로 찍는 흐름 없음)
+    const optSnap = () => import('./snap.js').then(m => m.open('soft', F, P, () => { dirty = true; draw(); $('#optGo', box).click(); }, id ? { vid: id, media: r.media } : null));
+    const openOpt = () => { read(); const o = openOptions(F, P, { id, aiOk, snap: optSnap, onChange: () => { dirty = true; } }); o.addEventListener('close', () => draw()); };
+    $('#optGo', box).onclick = openOpt;
     if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
       payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
       onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
     const save = (btn, to) => {
       read(); if (CE.I.updatedAt) { P.ceoInsight = CE.I; if (CE.C) P.ceoCopy = CE.C; }
+      syncOptions(F, P);
       if (!F.model) { go(0); return toast('모델을 골라 주세요', 'bad'); }
       if (F.ev.soh != null && (F.ev.soh <= 0 || F.ev.soh > 100)) { go(1); return toast('SOH는 0~100% 사이로 넣어 주세요', 'bad'); }
       try { localStorage.setItem(LAST, JSON.stringify({ saleType: F.legal.saleType, lien: F.legal.lien, showPlate: F.legal.showPlate })); } catch {}
       busy(btn, '저장 중…', async () => {
         try {
-          if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
+          if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
           const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote'];
-          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget();
+          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
           toast('저장했습니다'); location.hash = to || `#/car/${id}`;
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');

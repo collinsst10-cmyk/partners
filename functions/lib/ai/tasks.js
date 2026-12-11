@@ -99,9 +99,10 @@ TASKS.story = {
 // 휴대폰 등록(soft·charge·car): 서류가 없을 때 차량 터치스크린 화면과 외관 사진에서 읽는다(개인정보 없음). 종류마다 읽을 항목이 다르다
 export const DOC_KIND = { reg: '자동차등록증', insp: '성능·상태점검기록부', dash: '계기판', soft: "테슬라 터치스크린 '소프트웨어' 화면", charge: "테슬라 터치스크린 '충전' 화면(또는 테슬라 앱 배터리 화면)", car: '차량 외관(번호판이 보이는 사진)' };
 export const DOC_FIELDS = { model: '모델명', trim: '세부 등급', year: '연식', firstReg: '최초 등록일(YYYY-MM-DD)', km: '주행거리(km, 숫자)', plate: '차량번호', extColor: '외장 색상', inspectionNo: '성능·상태점검기록부 번호', accident: '사고 이력(none 없음, yes 있음, unknown)', flood: '침수 이력(none, yes, unknown)', soh: '배터리 건강도(%, 숫자)',
-  vin: '차대번호(VIN, 17자)', hw: '오토파일럿 컴퓨터(화면 글자 그대로. 예: 완전 자율 주행 컴퓨터, HW3, HW4)', ap: '포함된 주행 보조 패키지(화면 글자 그대로. 예: 완전 자율 주행 구현 기능, 향상된 오토파일럿)', rangeNow: '지금 표시된 주행가능거리(km, 숫자)', battPct: '지금 배터리 잔량(%, 숫자)' };
+  vin: '차대번호(VIN, 17자)', hw: '오토파일럿 컴퓨터(화면 글자 그대로. 예: 완전 자율 주행 컴퓨터, HW3, HW4)', ap: '포함된 주행 보조 패키지(화면 글자 그대로. 예: 완전 자율 주행 구현 기능, 향상된 오토파일럿)', rangeNow: '지금 표시된 주행가능거리(km, 숫자)', battPct: '지금 배터리 잔량(%, 숫자)',
+  mcu: '인포테인먼트 프로세서(화면 글자 그대로. 예: AMD Ryzen, Intel Atom, NVIDIA Tegra)', opts: '화면에 포함·구매한 것으로 적힌 업그레이드와 혜택 이름을 쉼표로 나열(예: 가속 부스트, 프리미엄 커넥티비티, 무료 슈퍼차징). 구독·체험 중이거나 구매 가능하다고만 나온 것은 넣지 않는다' };
 const PAPER = ['model', 'trim', 'year', 'firstReg', 'km', 'plate', 'extColor', 'inspectionNo', 'accident', 'flood', 'soh'];
-const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor'] };
+const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor'] };
 const docFields = d => { const ks = Array.isArray(d?.kinds) && d.kinds.length ? d.kinds.slice(0, 3) : ['reg']; return [...new Set(ks.flatMap(k => Object.hasOwn(KIND_FIELDS, k) ? KIND_FIELDS[k] : PAPER))]; };
 const PERSONAL = /\d{6}\s*-?\s*[1-4]\d{6}|01[016789]-?\d{3,4}-?\d{4}/;
 const IMG_MAX = 2_000_000;
@@ -124,7 +125,7 @@ TASKS.docs = {
     const n = Array.isArray(d?.kinds) ? Math.min(d.kinds.length || 3, 3) : 3;
     const want = docFields(d);
     const items = o.items.flatMap(x => {
-      const value = str(x?.value, 60).trim(), evidence = str(x?.evidence, 60).trim();
+      const value = str(x?.value, x?.field === 'opts' ? 160 : 60).trim(), evidence = str(x?.evidence, 60).trim();
       if (!want.includes(x?.field) || !value || PERSONAL.test(value + evidence) || !(x.doc >= 0 && x.doc < n)) return [];
       return [{ field: x.field, value, doc: x.doc, evidence }];
     });
