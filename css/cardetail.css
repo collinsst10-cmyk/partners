@@ -192,6 +192,7 @@
 .aa__w{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--card)}.aa__w p{font-size:12px;color:var(--warn);margin-bottom:4px}.aa__w li{font-size:14px}
 .aa__cars{display:grid;gap:8px;margin-bottom:10px}.aa__cars a{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-radius:12px;background:var(--card)}.aa__cars small{grid-column:1;font-size:12px;color:var(--muted)}.aa__cars em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:650}
 .aa__go{width:100%;min-height:46px;margin:6px 0 4px;border:0;border-radius:12px;background:var(--text);color:#101113;font-size:15px;font-weight:700}
+.aa__go--sub{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.22)}
 .aa__more{margin:14px 0 6px;font-size:12px;color:var(--muted)}
 .aa__chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.aa__chips button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:none;font-size:13px}
 
@@ -245,6 +246,17 @@
 
 @media(prefers-reduced-motion:reduce){.cd__tr{transition:none!important}}
 @media(min-width:900px){.sx{padding-top:18px}.f1__g{margin:0}.f1__g .gal__view{border-radius:14px;overflow:hidden}}
+.sx__r{position:relative;display:inline-flex;align-items:center;gap:8px}
+.sx__ask{height:30px;padding:0 11px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:15px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);display:inline-flex;align-items:center;gap:5px;font:700 12px/1 Montserrat,Pretendard,sans-serif;letter-spacing:.1em;white-space:nowrap}
+.aiic{flex:none;width:16px;height:16px;filter:drop-shadow(0 0 4px rgba(212,184,122,.35))}
+.sx__ask .aiic{width:14px;height:14px}
+.sx--ask .sx__l>span:first-child{display:inline-flex;align-items:center;gap:6px}.sx--ask .sx__l .aiic{width:15px;height:15px}
+.ak__l .aiic{width:18px;height:18px}
+.sx__tip{position:absolute;top:calc(100% + 10px);right:0;z-index:3;padding:10px 13px;border-radius:12px;background:var(--gold);color:#15130e;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:0;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:tipin .3s ease-out both;transition:opacity .3s}
+.sx__tip::before{content:'';position:absolute;top:-6px;right:calc(var(--tipx,90px));width:12px;height:12px;background:var(--gold);transform:rotate(45deg);border-radius:2px}
+.sx__tip.is-out{opacity:0}
+@keyframes tipin{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.sx__tip{animation:none}}
 
 /* 구매비용 전체 화면: 오른쪽에서 들어오는 새 페이지, 왼쪽 위 ‹ 로 돌아간다 */
 .wsh--full{max-width:560px;max-height:none;height:100dvh;border-radius:0;background:var(--bg)}

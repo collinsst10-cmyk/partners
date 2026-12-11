@@ -120,19 +120,31 @@ async function leads(box, { me, parts = [] }) {
 }
 
 /* ---------- 문의 상세 ---------- */
+// 고객이 차량 상세 ASK PARTNERS에서 물어본 것(summary 안 'ASK 질문: …')과 그 외 신청 내용을 나눈다
+const splitAsk = t => { const s = String(t || ''), i = s.indexOf('ASK 질문: '); return i < 0 ? { rest: s, asks: [] } : { rest: s.slice(0, i).replace(/\s*·\s*$/, ''), asks: s.slice(i + 8).split(' / ').map(x => x.trim()).filter(Boolean) }; };
+const tried = new Map();
+// AI 통화 포인트: 물어본 질문이 있는 문의를 처음 열 때 한 번 만든다(관리자 AI 예산, 이름·연락처는 보내지 않음)
+async function makeNote(l) {
+  const d = l.detail || {}, r = await (await import('../../admin/js/ai-service.js')).call('run', { task: 'leadnote', data: { id: l.vehicleId || '', type: l.type, purpose: d.purpose || '', summary: d.summary || '', message: l.message || '' } });
+  if (!r?.text?.need) throw new Error('AI가 정리하지 못했습니다');
+  const aiNote = { need: r.text.need, first: r.text.first || [], at: Date.now() }; await updateLead(l.id, { aiNote }); return aiNote;
+}
 async function lead(box, { alive }, id) {
   const load = async () => (await listLeads()).find(x => x.id === id);
   let l = await load(); if (!alive()) return;
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
-    const info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`]].filter(x => x[1]);
+    const info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
+    const asks = splitAsk(d.summary).asks, canNote = asks.length > 0 || /^\[질문\]/.test(l.message || ''), N = l.aiNote;
     const pics = +(d.photos || 0);
     set(box, html`${bar(LEAD_TYPES[l.type] || '문의', { back: '#/talk/leads' })}<section class="pad">
       <div class="card"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${l.phone || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span></div>
         <div class="acts">${tel ? html`<a class="btn btn--main" href="${tel}">${ic('call')} 전화</a>` : ''}${sms ? html`<a class="btn" href="${sms}">${ic('sms')} 문자</a>` : ''}</div>
         ${l.vehicleId ? html`<a class="carlink" href="#/car/${l.vehicleId}">${ic('cars')} ${l.vehicleName || '문의 차량'}</a>` : ''}
         ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
+      ${canNote ? html`<div class="card aino"><h2 class="h">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
+        ${asks.length ? html`<h3 class="aino__h">고객이 물어본 것</h3><ul class="aino__q">${asks.map(x => html`<li>${x}</li>`)}</ul>` : ''}</div>` : ''}
       <form class="card form" id="lf">
         <label class="f"><span>진행 상태</span><select name="status">${Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).map(([k, t]) => html`<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`)}</select></label>
         <label class="f"><span>다음 연락일</span><input type="date" name="nextAt" value="${l.nextAt || ''}"></label>
@@ -141,6 +153,9 @@ async function lead(box, { alive }, id) {
       ${l.log?.length ? html`<h2 class="h">상담 기록</h2><ol class="log">${[...l.log].reverse().map(x => html`<li><small class="muted">${new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${x.by}</small><p>${x.text}</p></li>`)}</ol>` : ''}
     </section>`);
     hydrate(box);
+    const gen = async () => { tried.set(id, ''); try { l.aiNote = await makeNote(l); } catch (err) { tried.set(id, err?.message || '정리하지 못했어요.'); } if (alive()) draw(); };
+    if (canNote && !N && !tried.has(id)) gen();
+    $('#ainogo', box)?.addEventListener('click', () => { tried.delete(id); draw(); });
     $('#lf', box).onsubmit = e => {
       e.preventDefault(); const f = e.target, note = f.note.value.trim(), patch = { status: f.status.value, nextAt: f.nextAt.value || '' };
       busy($('[type=submit]', f), '저장 중…', async () => {
