@@ -7,7 +7,7 @@ import { opts } from './ui.js';
 import * as D from './mkdata.js';
 import { stats, usable, peers, confidence, gapOf, compete, GRADE, keyOf, NEAR } from './mkcalc.js';
 import manual from './market.js';
-import { candle, RANGES } from './mkchart.js';
+import { priceLine, RANGES } from './mkchart.js';
 import { getValue } from './suite.js';
 
 const at = t => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
@@ -87,7 +87,7 @@ export default async function (box, { p, label, alive }) {
       const pk = st.f.model ? (st.f.trim && st.f.trim !== '-' ? r => r.trims?.[`${st.f.model}|${st.f.trim}`] : r => r.models?.[st.f.model]) : r => r.all, DR = daily().filter(r => pk(r)).slice(-30).reverse();
       const name = st.f.model ? `${st.f.model}${st.f.trim && st.f.trim !== '-' ? ` ${st.f.trim}` : ''}` : '전체', cut = dayOf(Date.now() - (st.range - 1) * 864e5);
       const CR = daily().filter(r => pk(r) && r.day >= cut).map(r => ({ day: r.day, ...pk(r) }));
-      const chart = sec(`시세 차트: ${name}`, CR.length ? candle(CR, { label: name, min: D.conf.min }) : empty('기록 없음', '최신 데이터를 불러온 날마다 하루 한 칸씩 쌓입니다.'), html`<div class="seg" role="group" aria-label="기간">${RANGES.map(([d, l]) => html`<button type="button" data-range="${d}" aria-pressed="${st.range === d}">${l}</button>`)}</div>`);
+      const chart = sec(`시세 차트: ${name}`, CR.length ? priceLine(CR, { label: name, min: D.conf.min }) : empty('기록 없음', '최신 데이터를 불러온 날마다 하루 한 칸씩 쌓입니다.'), html`<div class="seg" role="group" aria-label="기간">${RANGES.map(([d, l]) => html`<button type="button" data-range="${d}" aria-pressed="${st.range === d}">${l}</button>`)}</div>`);
       const byDay = sec(`날짜별 시세: ${st.f.model ? `${st.f.model}${st.f.trim && st.f.trim !== '-' ? ` ${st.f.trim}` : ''}` : '전체'}`, DR.length ? html`${table(['날짜', { t: '매물', n: 1 }, { t: '중앙값', n: 1 }, { t: '가운데 50%', n: 1 }, { t: '최저', n: 1 }, { t: '최고', n: 1 }, { t: '이전 기록 대비', n: 1 }], DR.map((r, i) => { const x = pk(r), y = DR[i + 1] && pk(DR[i + 1]); return [r.day, cars(x.n), x.n >= D.conf.min ? html`<b>${won(x.med)}</b>` : html`${won(x.med)}<small class="warn">표본 부족</small>`, `${num(Math.round(x.q1))}~${num(Math.round(x.q3))}`, won(x.min), won(x.max), y ? move(x.med - y.med) : '-']; }), { cls: 'mk-tbl' })}<p class="mk-note">모델과 트림 조건만 적용됩니다. 연식·주행거리·지역 조건은 날짜별 통계에 반영되지 않습니다.</p>` : empty('기록 없음', '최신 데이터를 불러온 날마다 기록합니다.'));
       if (!items().length) return html`${head(label, NOTE)}${bar(!kept())}${kept()}${sec('시세', none())}${DR.length ? html`${chart}${byDay}` : ''}`;
       return html`${head(label, NOTE)}${bar(!kept())}${kept()}${sec('분석 조건', html`${filter()}${missing()}`, html`<button class="btn" type="button" data-clear>조건 지우기</button>`)}

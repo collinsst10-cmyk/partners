@@ -6,13 +6,15 @@ import * as api from '../../admin/js/api.js';
 import { list, listLeads, listEvents, median, count } from '../../admin/js/data.js';
 import { aggregate, hotOf } from '../../admin/js/interest-calc.js';
 import { bar, empty, ago } from './ui.js';
+import * as D from '../../admin/js/mkdata.js';
+import { priceLine, RANGES } from '../../admin/js/mkchart.js';
 
 const DAY = 864e5;
 const within = (t, d) => Date.now() - toMs(t) < d * DAY;
 const modelOf = s => (String(s || '').match(/Model [3SXY]/) || [])[0] || '';
 
 export default async function (box, { alive }) {
-  const [vs, leads, ev, ins, mk] = await Promise.all([api.listVehicles(), listLeads(), listEvents(30), list('insights').catch(() => []), list('marketListings').catch(() => [])]);
+  const [vs, leads, ev, ins, mk] = await Promise.all([api.listVehicles(), listLeads(), listEvents(30), list('insights').catch(() => []), list('marketListings').catch(() => []), D.ensure().catch(() => {})]);
   if (!alive()) return;
   const cars = vs.filter(v => !v.isTest && !v.deletedAt), A = aggregate(ev);
   const L30 = leads.filter(l => within(l.createdAt, 30)), L7 = leads.filter(l => within(l.createdAt, 7));
@@ -43,6 +45,8 @@ export default async function (box, { alive }) {
       <div class="kpi"><b>${num(views)}</b><span>차량 조회</span></div>
       <div class="kpi"><b>${num(wishes)}</b><span>관심 추가</span></div>
     </div>
+    <h2 class="h">시세 차트 <small class="muted">엔카 판매 희망가 중앙값</small></h2>
+    <div id="mkc"></div>
     <h2 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h2>
     <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>
     <h2 class="h">관심 많은 차량</h2>
@@ -55,4 +59,30 @@ export default async function (box, { alive }) {
     ${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
     <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a>
   </section>`);
+  chart($('#mkc', box), cars);
+}
+
+/* 시세 차트: 시장분석 서버에 날마다 쌓인 기록(불러온 날만)으로 그린 선 차트. 외부 API는 부르지 않는다(저장 자료만 읽음) */
+const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'];
+function chart(el, cars) {
+  const daily = D.S.snap?.daily || [], min = D.conf.min;
+  if (!daily.length) return set(el, empty(D.S.serverErr || !D.active()?.hasKey ? '시세 자료가 아직 없습니다' : '쌓인 시세 기록이 없습니다', 'PC 관리자 › 중고차 시장분석에서 최신 데이터를 불러온 날마다 하루 한 칸씩 쌓입니다.'));
+  const has = m => daily.some(r => r.models?.[m]), st = { m: MODELS.find(m => cars.some(v => v.model === m && v.status === 'available') && has(m)) || MODELS.find(has) || 'Model Y', t: '', d: 90 };
+  const draw = () => {
+    const trims = [...new Set(daily.flatMap(r => Object.keys(r.trims || {})).filter(k => k.startsWith(st.m + '|')).map(k => k.split('|')[1]))].sort();
+    const cut = new Date(Date.now() + 9 * 36e5 - (st.d - 1) * 864e5).toISOString().slice(0, 10), pk = r => st.t ? r.trims?.[`${st.m}|${st.t}`] : r.models?.[st.m];
+    const rows = daily.filter(r => r.day >= cut && pk(r)).map(r => ({ day: r.day, ...pk(r) })), mine = cars.filter(v => v.model === st.m && (!st.t || v.trim === st.t) && v.status === 'available' && v.price > 0);
+    set(el, html`<div class="mkc__p">${MODELS.map(m => html`<button type="button" data-mm="${m}" aria-pressed="${st.m === m}" ${has(m) ? '' : 'disabled'}>${m}</button>`)}</div>
+      ${trims.length ? html`<select class="mkc__t" data-mt aria-label="트림"><option value="">전체 트림</option>${trims.map(t => html`<option value="${t}" ${st.t === t ? 'selected' : ''}>${t}</option>`)}</select>` : ''}
+      <div class="mkc__c">${rows.length ? priceLine(rows, { label: `${st.m} ${st.t}`, min, W: 360, L: 42, R: 56, PH: 170 }) : empty('이 기간에 기록이 없습니다')}<p class="mkc__tip muted small" aria-live="polite">점을 누르면 그날 값을 보여 줘요</p></div>
+      <div class="mkc__p mkc__p--r">${RANGES.map(([d, l]) => html`<button type="button" data-md="${d}" aria-pressed="${st.d === d}">${l}</button>`)}</div>
+      ${mine.length && rows.length ? html`<p class="muted small">우리 판매 중 ${mine.length}대 · 중앙값 ${man(Math.round(median(mine.map(v => v.price))))} (차트 최근 ${man(Math.round(rows.at(-1).med))})</p>` : ''}`);
+  };
+  el.onclick = e => {
+    const b = e.target.closest('button'), pt = e.target.closest('.pt');
+    if (pt) { $('.mkc__tip', el).textContent = pt.dataset.tip; el.querySelectorAll('.pt.is-on').forEach(x => x.classList.remove('is-on')); return pt.classList.add('is-on'); }
+    if (!b) return; if (b.dataset.mm) { st.m = b.dataset.mm; st.t = ''; } else if (b.dataset.md) st.d = +b.dataset.md; else return; draw();
+  };
+  el.onchange = e => { if (e.target.matches('[data-mt]')) { st.t = e.target.value; draw(); } };
+  draw();
 }
