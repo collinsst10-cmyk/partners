@@ -246,3 +246,25 @@ TASKS.qa = {
   json: { name: 'qa', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { ...ANSWER, required: [...ANSWER.required, 'q'], properties: { ...ANSWER.properties, q: { type: 'string' } } } } } } },
   check(o, d) { const items = (Array.isArray(o?.items) ? o.items : []).slice(0, d.qs.length).flatMap((x, i) => { try { return [{ q: d.qs[i], ...checkAnswer(x, d.car) }]; } catch { return []; } }); if (!items.length) throw new AiError('format', 'AI가 답을 만들지 못했습니다.'); return { items }; },
 };
+// 관리자(대표용): 고객이 차량 상세 ASK PARTNERS에서 물어본 것 + 신청 내용을 통화 전 포인트로 정리한다.
+// 이름·연락처는 받지 않고, 글 안의 전화번호 모양 숫자도 지운다. 결과는 관리 화면이 leads.aiNote에 둔다
+const noTel = s => s.replace(/0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}/g, '[번호]').replace(/\d{9,}/g, '[번호]');
+TASKS.leadnote = {
+  budget: 'admin', maxIn: 2600, maxOut: 350, cacheSec: 0,
+  async load(d, store) {
+    const id = typeof d?.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : '', [v] = id ? await store.vehicles([id]) : [];
+    const lead = { type: ['buy', 'visit', 'want', 'sell'].includes(d?.type) ? d.type : 'buy', purpose: noTel(str(d?.purpose, 60)), summary: noTel(str(d?.summary, 500)), message: noTel(str(d?.message, 600)) };
+    if (!lead.summary && !lead.message) throw new AiError('bad-request', '정리할 문의 내용이 없습니다.');
+    return { lead, car: v ? pubFacts(v) : null };
+  },
+  build: d => ({ instructions: `너는 테슬라 중고차 대표가 고객에게 전화하기 전에 보는 메모를 쓴다. data.lead는 고객이 남긴 신청과 차량 상세에서 물어본 질문, data.car는 그 차량의 등록 정보다.
+- need: 고객이 궁금해하거나 원하는 것 한 문장(50자 이내). first: 통화 때 먼저 안내할 것 1~3개(각 50자 이내), data.car에 있는 사실로 답할 수 있으면 그 사실을 짧게 붙인다.
+- 고객의 성격·소득·의도를 지어내지 않는다. 가격 할인·계약 조건을 제안하지 않는다. data.car에 없거나 '미확인'인 내용은 '확인 필요'라고 쓴다. 짧은 존댓말 없는 메모체. ${GUARD}`, data: d }),
+  json: { name: 'leadnote', schema: { type: 'object', additionalProperties: false, required: ['need', 'first'], properties: { need: { type: 'string' }, first: { type: 'array', items: { type: 'string' } } } } },
+  check(o, d) {
+    const need = clean(o?.need, 100).replace(/\n/g, ' '), first = (Array.isArray(o?.first) ? o.first : []).map(x => clean(x, 100).replace(/\n/g, ' ')).filter(Boolean).slice(0, 3);
+    if (!need) throw new AiError('format', 'AI가 정리하지 못했습니다.');
+    const F = d.car; if (F && !battOk([need, ...first].join(' '), { soh: F.battery.soh, range: F.battery.range, kmN: F.km })) throw new AiError('format', '확인되지 않은 배터리 정보가 있어 버렸습니다.');
+    return { need, first };
+  },
+};

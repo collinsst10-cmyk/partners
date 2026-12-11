@@ -203,6 +203,7 @@
 .aa__w{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--card)}.aa__w p{font-size:12px;color:var(--warn);margin-bottom:4px}.aa__w li{font-size:14px}
 .aa__cars{display:grid;gap:8px;margin-bottom:10px}.aa__cars a{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-radius:12px;background:var(--card)}.aa__cars small{grid-column:1;font-size:12px;color:var(--muted)}.aa__cars em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:650}
 .aa__go{width:100%;min-height:46px;margin:6px 0 4px;border:0;border-radius:12px;background:var(--text);color:#101113;font-size:15px;font-weight:700}
+.aa__go--sub{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.22)}
 .aa__more{margin:14px 0 6px;font-size:12px;color:var(--muted)}
 .aa__chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.aa__chips button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:none;font-size:13px}
 
@@ -256,3 +257,5 @@
 
 @media(prefers-reduced-motion:reduce){.cd__tr{transition:none!important}}
 @media(min-width:900px){.sx{padding-top:18px}.f1__g{margin:0}.f1__g .gal__view{border-radius:14px;overflow:hidden}}
+.sx__r{display:inline-flex;align-items:center;gap:8px}
+.sx__ask{height:30px;padding:0 11px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:15px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);font:700 12px/1 Montserrat,Pretendard,sans-serif;letter-spacing:.08em;white-space:nowrap}

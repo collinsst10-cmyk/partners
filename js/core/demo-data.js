@@ -90,7 +90,7 @@ function people(D) {
   const tel = n => `0100000${String(n).padStart(4, '0')}`, vd = day(-1);
   const L = (n, type, status, who, d, x = {}) => { D[`leads/demo0lead${String(n).padStart(10, '0')}`] = { type, origin: 'web', status, name: who, phone: tel(n), message: '', detail: {}, consent: true, consentVer: '2026-12-01', src: SRC[n % 4], sid: `demosid${n}`, createdAt: ago(d), ...x }; };
   const car = n => ({ vehicleId: id(n), vehicleName: `${name(n)} (${stock(n)})` });
-  L(1, 'buy', 'new', '예시고객가', .1, { ...car(0), message: '이 차 아직 있나요?', detail: { topic: '이 차량이 아직 판매 가능한가요?' } });
+  L(1, 'buy', 'new', '예시고객가', .1, { ...car(0), message: '[질문] 아이 둘 태우고 장거리 괜찮을까요', detail: { summary: 'ASK 질문: 배터리 상태는 괜찮나요? → 배터리 건강도 93%예요. / 예상 구매비용은 얼마인가요? → 총 예상 구매비용은 약 4,771만원이에요. / 아이 둘 태우고 장거리 괜찮을까요' }, aiNote: { need: '가족 장거리 주행 가능 여부', first: ['완충 주행가능거리 안내', '총비용 4,771만원 기준 할부 조건 확인'], at: Date.now() } });
   L(2, 'buy', 'talk', '예시고객나', 2, { ...car(1), detail: { topic: '할부 조건을 알아보고 싶어요.' }, nextAt: day(0), log: [{ at: Date.now() - DAY, by, text: '통화함. 할부 조건 안내 예정' }] });
   L(3, 'visit', 'confirm', '예시고객다', 3, { ...car(0), detail: { kind: '실차 확인', visitDate: day(0), visitTime: '14:00', slotDate: day(0), slotTime: '14:00' } });
   L(4, 'visit', 'new', '예시고객라', .4, { ...car(4), detail: { kind: '시승 요청', visitDate: vd, visitTime: '11:00' } });
