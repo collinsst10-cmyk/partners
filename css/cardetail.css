@@ -42,8 +42,8 @@
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
 .f1__g .gal__item img{object-fit:contain}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
-/* 위 덩어리(사진·가격)와 아래 덩어리(수치 카드·메뉴 타일). 남는 높이는 둘 사이 한 곳에만 */
-.f1__s{margin-top:auto}
+/* 위 덩어리(사진·가격·수치 줄)와 아래 메뉴 타일. 남는 높이는 둘 사이 한 곳에만 */
+.f1__a{margin-top:auto}
 .f1__p{margin-top:4px}
 .f1__p{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .f1__price{font:500 16px/1 var(--sans)}
@@ -52,7 +52,7 @@
 .f1__mo{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 0 0 8px;border:0;background:none;font-size:14px;color:#DCDFE4}
 .f1__mo b{margin:0 1px 0 4px;font-weight:650;color:var(--text)}
 .f1__mo svg{width:16px;fill:none;stroke:var(--muted);stroke-width:2}
-.f1__s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:none;padding:16px 0;border-radius:16px;background:rgba(255,255,255,.045)}
+.f1__s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:none;padding:14px 0;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
 .f1__s div{display:flex;flex-direction:column-reverse;align-items:center;gap:3px;min-width:0}
 .f1__s div+div{border-left:1px solid rgba(255,255,255,.08)}
 .f1__s dd{font:600 22px/1.15 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.f1__s dd i{font:500 13px var(--sans);font-style:normal;margin-left:1px;color:#C9CDD3}
