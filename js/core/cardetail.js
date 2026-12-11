@@ -18,6 +18,7 @@ import { questions, answer, similar, normQ } from './askp.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 const I = {
+  ok: svg('<path d="M5 12.500l4.500 4.500L19 7"/>'),
   won: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>'), card: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
   toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
@@ -64,7 +65,8 @@ function sFirst(c) {
     <div class="sx__b f1">
       <section class="gal f1__g" aria-label="차량 사진">${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" draggable="false">${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
-      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}${acc ? html`<span class="f1__acc is-${acc[1]}">${acc[0]}</span>` : ''}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan">월 약 <b>${num(mo)}</b>만원<span class="sr">, 계산 조건 보기</span>${I.next}</button>` : ''}</div>
+      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan">월 약 <b>${num(mo)}</b>만원<span class="sr">, 계산 조건 보기</span>${I.next}</button>` : ''}</div>
+      ${acc ? html`<p class="f1__tags"><span class="f1__acc is-${acc[1]}">${acc[1] === 'ok' ? I.ok : ''}${acc[0]}</span></p>` : ''}
       ${specs.length ? html`<dl class="f1__s">${specs.map(([x, l, t]) => html`<div class="${t ? `is-${t}` : ''}"><dt>${l}</dt><dd>${x}</dd></div>`)}</dl>` : ''}
       ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">${I.won}구매비용</button><button type="button" data-fin="loan">${I.card}대출한도</button><button type="button" data-fin="ins">${I.shield}보험료 조회</button></div>` : ''}
       ${c.wait ? html`<p class="f1__wait">다른 고객과 계약을 협의 중입니다. 대기 문의만 가능해요.</p>` : ''}

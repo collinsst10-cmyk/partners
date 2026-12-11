@@ -42,8 +42,10 @@
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
 .f1__g .gal__item img{object-fit:contain}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
-.f1__p,.f1__s,.f1__a{margin-top:auto}
-.f1__p{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex:none}
+/* 사진 바로 아래 가격, 남는 높이는 수치 줄·메뉴 위로 나눈다 */
+.f1__s,.f1__a{margin-top:auto}
+.f1__p{margin-top:4px}
+.f1__p{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .f1__price{font:500 16px/1 var(--sans)}
 .f1__price b{font:600 30px/1 var(--en);letter-spacing:-.03em;margin-right:2px}
 .f1__price s{display:block;margin-bottom:4px;font-size:13px;color:var(--muted)}
@@ -56,7 +58,8 @@
 .f1__s dd{font:600 22px/1.15 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}.f1__s dd i{font:500 13px var(--sans);font-style:normal;margin-left:1px;color:#C9CDD3}
 .f1__s dt{font-size:12px;color:var(--muted)}
 .f1__s .is-none dd{font:500 15px/1.5 var(--sans);color:var(--muted)}
-.f1__acc{display:inline-block;margin-left:8px;padding:3px 8px;border-radius:99px;font:600 12px/1.2 var(--sans);vertical-align:4px}.f1__acc.is-ok{color:var(--good);background:rgba(52,199,120,.12)}.f1__acc.is-warn{color:var(--warn);background:rgba(255,176,32,.12)}
+.f1__tags{display:flex;gap:6px;flex:none;margin-top:-4px}
+.f1__acc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 8px;border-radius:99px;font:600 12.5px/1.2 var(--sans)}.f1__acc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.f1__acc.is-ok{color:var(--good);background:rgba(52,199,120,.12)}.f1__acc.is-warn{color:var(--warn);background:rgba(255,176,32,.12)}
 .f1__s .is-ok dd{color:var(--good)}.f1__s .is-warn dd{color:var(--warn)}
 /* 정보 메뉴: 테두리 한 줄로 묶은 보조 메뉴. 하단 구매 버튼(채운 버튼)과 모양을 다르게 한다 */
 /* 정보 메뉴: 서로 떨어진 알약 + 작은 아이콘. 하단 구매 버튼(각진 사각형)과 모양으로 구분 */
