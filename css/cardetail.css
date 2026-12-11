@@ -22,19 +22,19 @@
 .sx svg{flex:none}
 
 /* 01 첫인상: 텍스트 24px 좌우 여백, 사진은 좌우 여백 없이 화면 너비 가득. 남는 높이는 사진에 */
-.sx--first{padding:6px 12px 0}
-.sx--first .sx__h,.sx--first .f1>:not(.f1__g),.sx--first .sx__nx{margin-left:12px;margin-right:12px}
+.sx--first{padding:6px 0 0}
+.sx--first .sx__h,.sx--first .f1>:not(.f1__g),.sx--first .sx__nx{margin-left:24px;margin-right:24px}
 .sx--first .sx__nx{width:auto}
 .sx__h--first{margin-bottom:10px}
 .sx__h--first .sx__l{font-size:10.5px;letter-spacing:.18em;color:#A7ABB2}
-.f1{gap:clamp(10px,1.6vh,16px)}
+.f1{gap:clamp(10px,1.6vh,16px);justify-content:space-between}
 .f1__m{font:700 28px/1.05 var(--en);letter-spacing:-.03em}
 .f1__t{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px;font-size:14px;color:#E4E6EA}
 .f1__c{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#A7ABB2}
 .f1__c i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
 .f1__st{margin-top:4px;font-size:12px;font-weight:600;color:#5BC5A2}.f1__st.is-wait{color:var(--warn)}
 /* 사진: 좌우 끝까지(모서리 없음). 남는 높이를 받아 커지되 4:3까지만 → 옆은 잘리지 않고, 낮을 때만 위아래가 조금 잘림 */
-.f1__g{flex:1 1 auto;width:calc(100% + 24px);margin:0 -12px;min-height:150px;max-height:calc(min(100vw,560px) * .75);position:relative}
+.f1__g{flex:1 1 auto;width:100%;min-height:150px;max-height:calc(min(100vw,560px) * .75);position:relative}
 .f1__g .gal__view{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#0b0c0d}
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
 .f1__g .gal__item img{object-fit:cover}.f1__g .gal__item.is-tall img{object-fit:contain}
