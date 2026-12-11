@@ -31,3 +31,4 @@ AI 서버 로직은 `node tests/ai.test.mjs`(에뮬레이터 불필요, 모의 �
 
 에뮬레이터가 `failed to open a new selector`로 바로 꺼지면 Windows 사용자 폴더 이름(한글)이 들어간 임시 경로 때문입니다. 영문 폴더를 만들고 `JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:/Projects/jtmp -Djava.io.tmpdir=C:/Projects/jtmp"`를 지정한 뒤 실행하세요. `e2e.mjs`는 main에서도 같은 두 곳(차량 없을 때 안내, 사진 가리기 화면)에서 멈추는 예전 검사이며, 현재 기준 검증은 `e2e-suite.mjs`입니다.
 PARTNERS CLUB 회원 권한과 화면 분기는 에뮬레이터(auth·firestore)와 `node tests/serve.cjs`를 켜고 `FB_DIR=firebase를 설치한 폴더 node tests/e2e-club.cjs` 로 확인합니다(Playwright).
+계약금 결제 서버 로직은 `functions`에서 `npm ci` 후 에뮬레이터(firestore) 안에서 `FS_PORT=<포트> node tests/pay-server.test.mjs`(모의 결제사 5597). 화면 흐름(신청→결제 성공·거절·취소→업무 앱 환불)은 `e2e-pay.mjs`를 puppeteer-core 설치 폴더에 복사해 에뮬레이터(auth, firestore) 안에서 `SITE=<저장소> FS AU FN 포트 node e2e-pay.mjs`. 브라우저의 토스 위젯은 모의 객체, 실제 결제 없음.

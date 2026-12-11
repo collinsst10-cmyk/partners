@@ -147,6 +147,12 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 
 함수를 먼저 배포한 뒤 사이트를 올립니다(사이트의 공유 버튼이 이 주소를 씁니다). 확인: `https://asia-northeast3-partners-8333e.cloudfunctions.net/share?id=차량ID`. 카카오톡은 미리보기를 저장해 두므로 가격·사진을 바꾼 뒤에는 카카오 공유 디버거(https://developers.kakao.com/tool/debugger/sharing)에서 해당 주소의 캐시를 지웁니다.
 
+## 계약금 결제 함수 pay (2026-12-12, 승인 후 배포)
+순서: 보안 규칙 → 함수 → 사이트.
+1. 서비스 계정 `pay-fn`을 만들고 Firestore 쓰기(`roles/datastore.user`)와 비밀 `pay-toss-key`의 `secretAccessor`·`secretVersionAdder`·`secretVersionManager`를 준다(시장분석·AI와 같은 방식, 키 이름만 다름). 비밀 보관함 `pay-toss-key`는 값 없이 만들어 둔다.
+2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:pay` → 사이트.
+3. 업무 앱 운영관리 > 계약금 결제: 테스트 비밀 키 등록, 계약금·환불 조건 입력, '결제 받기' 켜기.
+
 ## 개발·운영 분리와 사업주 인수인계
 - 운영: 사업주 명의의 Firebase·Google Cloud 프로젝트와 결제 계정, AI 공급자 결제 계정, 도메인. 운영비는 사업주가 부담합니다.
 - 개발: 로컬 에뮬레이터(`demo-partners`, 모의 AI 서버)를 기본으로 씁니다. 실제 AI 확인은 개발용 키와 낮은 한도로만 하고 운영 DB를 쓰지 않습니다. 별도 개발용 Firebase 프로젝트를 두면 `.firebaserc` 별칭으로 나눕니다.

@@ -67,6 +67,8 @@ await t('관리자: 신규는 비공개로만 생성', no(setDoc(doc(D, 'vehicle
 await t('관리자: 신규 생성', ok(setDoc(doc(D, 'vehicles/n1'), V())));
 await t('관리자: 공개 문서에 메모 저장 차단', no(updateDoc(doc(D, 'vehicles/n1'), { memo: 'x', rev: 2 })));
 await t('관리자: 오래된 수정본 저장 차단', no(updateDoc(doc(D, 'vehicles/n1'), { price: 9, rev: 1 })));
+await t('관리자: 매물별 계약금 0·1001만원·문자 차단', Promise.all([no(setDoc(doc(D, 'vehicles/dp1'), V({ deposit: 0 }))), no(setDoc(doc(D, 'vehicles/dp1'), V({ deposit: 1001 }))), no(setDoc(doc(D, 'vehicles/dp1'), V({ deposit: '30' })))]));
+await t('관리자: 매물별 계약금 30만원 저장, 비우기(null) 허용', (async () => { await ok(setDoc(doc(D, 'vehicles/dp1'), V({ deposit: 30 }))); await ok(updateDoc(doc(D, 'vehicles/dp1'), { deposit: null, rev: 2 })); })());
 for (const [k, o] of Object.entries({ '가격 0': { price: 0 }, '모델 없음': { model: '' }, '등급 없음': { trim: '' }, '연식 없음': { year: null }, '주행거리 없음': { km: null }, '대표 사진 없음': { cover: null },
   '예시 사진': { cover: { mid: 'a', actual: false } }, '준비 중': { status: 'preparing' }, '임시 저장': { stage: 'draft' }, '삭제됨': { deletedAt: 1 },
   '차량번호 없음': { legal: { ...V().legal, plate: '' } }, '압류·저당 미확인': { legal: { ...V().legal, lien: 'unknown' } } }))
@@ -344,6 +346,19 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('초대: 같은 초대 재사용 차단', no(claim(md.firestore(), 'md', 'invaaaaaaaaaaaaaaaaaaaaa1')));
   await t('초대: 인증 후 회원 상품 조회', ok(getDocs(collection(FC, 'memberCatalog'))));
   await t('회원: 직접 인증 상태 만들기 차단', no(setDoc(doc(md.firestore(), 'members/md'), { name: 'D', phone: '01077778888', note: '', status: 'verified', email: 'md@x.com', createdAt: serverTimestamp() })));
+}
+// 계약금 결제: 결제 기록·잠금은 서버만 쓴다. 설정은 관리자만, 테스트 키만
+{
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'payments/pt1'), { amount: 1000000, status: 'paid', vehicleId: 'pub' }));
+  const PC = env.authenticatedContext('payc'), P = PC.firestore();
+  for (const [who, F] of [['비로그인', A], ['고객 계정', P]]) {
+    await t(`${who}: 결제 기록 읽기·만들기·금액 변경 차단`, Promise.all([no(getDoc(doc(F, 'payments/pt1'))), no(setDoc(doc(F, 'payments/ptx'), { amount: 1, status: 'paid' })), no(updateDoc(doc(F, 'payments/pt1'), { amount: 1 })), no(deleteDoc(doc(F, 'payments/pt1')))]));
+    await t(`${who}: 결제 잠금·횟수 기록 차단`, Promise.all([no(setDoc(doc(F, 'payLocks/pub'), { orderId: 'x', at: 0 })), no(setDoc(doc(F, 'payQuota/x'), { n: 0 }))]));
+    await t(`${who}: 결제 설정 차단`, Promise.all([no(getDoc(doc(F, 'appSettings/payment'))), no(setDoc(doc(F, 'appSettings/payment'), { enabled: true, deposit: 1, refundText: '' }))]));
+  }
+  await t('관리자: 결제 기록 읽기, 쓰기·금액 변경 차단', Promise.all([ok(getDoc(doc(D, 'payments/pt1'))), no(updateDoc(doc(D, 'payments/pt1'), { amount: 1 })), no(setDoc(doc(D, 'payments/pty'), { amount: 1 })), no(getDoc(doc(D, 'payLocks/pub')))]));
+  await t('관리자: 결제 설정 저장(테스트 키)', ok(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 100, refundText: '실차 확인 후 취소 시 환불', clientKey: 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm', updatedAt: serverTimestamp() })));
+  await t('관리자: 실결제 키·범위 밖 금액·모르는 항목 차단', Promise.all([no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 100, refundText: '', clientKey: 'live_gck_abcdefgh' })), no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 0, refundText: '' })), no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 1001, refundText: '' })), no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 100, refundText: '', secretKey: 'test_gsk_x' }))]));
 }
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();

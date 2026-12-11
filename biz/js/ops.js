@@ -23,6 +23,7 @@ export default async function (box, { parts, me, alive }) {
   if (sub === 'consult') return consultView(box, alive);
   if (sub === 'trust') return trustView(box, alive);
   if (sub === 'loan') return loanView(box, alive);
+  if (sub === 'pay') return payView(box, alive);
   return main(box, me, alive);
 }
 
@@ -47,6 +48,7 @@ async function main(box, me, alive) {
       ${sw('analytics', 'trend', '이용 통계', '조회·검색·클릭 기록')}
       ${row('#/ops/consult', 'msg', '상담 버튼·약속 문구', `${cta} · ${h.ctaLabel || '상담 버튼'}`)}
       ${row('#/ops/trust', 'check', '안심 구매 안내', trustOn ? `${trustOn}개 표시 중` : '표시 중인 항목 없음')}
+      ${row('#/ops/pay', 'doc', '계약금 결제', '금액·환불 안내·결제 내역·환불')}
       ${row('#/ops/loan', 'pct', '할부 금리', `연 ${guessRate(cost || {})}% · ${age == null ? '확인 기록 없음' : `${age}일 전 확인`}`, '')}
     </ul>
     <h2 class="ops-h">AI · 데이터</h2>
@@ -257,4 +259,61 @@ async function loanView(box, alive) {
     if ([o.rate, ...Object.values(o.rates)].some(x => x != null && (x < 0 || x > 30)) || (o.down != null && (o.down < 0 || o.down > 100))) return toast('금리 0~30%, 선수금 0~100% 사이로 입력해 주세요', 'bad');
     busy($('.ops-save', F), '저장 중…', async () => { try { await write(['homepageSettings', 'cost'], o); toast('저장했습니다'); location.hash = back; } catch (err) { toast(api.errText(err), 'bad'); } });
   };
+}
+
+/* ---------- 계약금 결제(토스페이먼츠, 지금은 테스트 키만) ----------
+   설정은 appSettings/payment(금액은 만원, 환불 안내, 공개 클라이언트 키). 비밀 키는 서버(Secret Manager)에만 등록하고 다시 보여 주지 않는다.
+   결제 내역·환불은 서버 함수(pay)를 거친다(결제 기록은 서버만 쓴다) */
+let payFnP;
+const payFn = () => payFnP ??= (async () => {
+  const [{ SDK, getApp, emulator }, a] = await Promise.all([import('../../js/core/firebase.js'), api.auth()]);
+  const [app, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js')]);
+  const f = m.getFunctions(app, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001);
+  return m.httpsCallable(f, 'pay', { timeout: 45000 });
+})().catch(e => { payFnP = null; throw e; });
+const payCall = async (action, args = {}) => { try { return (await (await payFn())({ action, ...args })).data; } catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? '결제 서버에서 처리하지 못했습니다' : e.message); } };
+const PST = { ready: ['결제 전', 'gray'], confirming: ['확인 필요', 'red'], paid: ['결제 완료', 'blue'], failed: ['실패', 'gray'], canceled: ['고객 취소', 'gray'], refunded: ['환불 완료', 'gray'] };
+async function payView(box, alive) {
+  const [D, st, L] = await Promise.all([read('appSettings', 'payment').catch(() => null), payCall('status').catch(e => ({ err: e.message })), payCall('list').catch(() => ({ items: [] }))]);
+  if (!alive()) return;
+  const C = D || {};
+  const draw = () => set(box, html`${bar('계약금 결제', { back })}<form class="pad ops" id="pf">
+    <p class="muted small">고객 바로구매 마지막 단계에서 계약금을 카드·간편결제로 받습니다. <b>지금은 테스트 결제만</b> 됩니다(실제 돈이 나가지 않음). 실제 결제는 결제대행사 계약 후 키를 바꿔야 합니다.</p>
+    <label class="sw sw--sm"><input type="checkbox" name="enabled" ${C.enabled === true ? raw('checked') : ''}><span><b>고객 화면에서 결제 받기</b></span></label>
+    <label class="f"><span>기본 계약금(만원) <small class="muted">매물별로 바꾸지 않으면 이 금액</small></span><span class="unit"><input name="deposit" inputmode="numeric" value="${C.deposit ?? 100}"><i>만원</i></span></label>
+    <label class="f"><span>환불 조건 안내 <small class="muted">비워 두면 고객에게 '세부 조건 미정'으로 보입니다</small></span><textarea name="refundText" rows="4" maxlength="600" placeholder="예: 실차 확인 후 취소하면 전액 환불해 드려요.">${C.refundText || ''}</textarea></label>
+    <label class="f"><span>클라이언트 키(공개 키) <small class="muted">비우면 토스 문서용 테스트 키</small></span><input name="clientKey" value="${C.clientKey || ''}" placeholder="test_gck_…" autocomplete="off" spellcheck="false"></label>
+    <p class="note small">비밀 키: ${st.err ? `확인 못 함(${st.err})` : st.hasKey ? '등록됨' : '등록 안 됨 — 결제를 받으려면 등록해야 합니다'}${st.test ? ' · 개발 서버(모의 결제사)' : ''}</p>
+    <div class="acts"><button type="button" class="btn" data-key>비밀 키 ${st.hasKey ? '바꾸기' : '등록'}</button></div>
+    <button class="btn btn--main btn--block ops-save">저장</button>
+    <h2 class="ops-h">결제 내역 <small class="muted">최근 50건</small></h2>
+    ${L.items.length ? html`<ul class="list">${L.items.map(p => html`<li><div class="row"><span class="tag tag--${PST[p.status]?.[1] || 'gray'}">${PST[p.status]?.[0] || p.status}</span><span class="row__m"><b>${p.name} · ${num(p.deposit)}만원${p.test ? ' <small class="muted">테스트</small>' : ''}</b><small>${p.vehicleName} · ${p.method || p.failCode || ''} · ${p.createdAt ? new Date(p.createdAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''}${p.refund ? ` · 환불: ${p.refund.reason}` : ''}</small></span>${p.status === 'paid' ? html`<button type="button" class="btn" data-refund="${p.orderId}">환불</button>` : ''}</div></li>`)}</ul>` : html`<p class="muted small">결제 내역이 없습니다.</p>`}
+  </form>`);
+  draw();
+  box.addEventListener('submit', e => {
+    if (e.target.id !== 'pf') return; e.preventDefault(); const F = e.target, dep = +F.deposit.value.trim(), ck = F.clientKey.value.trim();
+    if (!Number.isInteger(dep) || dep < 1 || dep > 1000) return toast('계약금은 1~1,000만원 사이 정수로 입력해 주세요', 'bad');
+    if (ck && !/^test_gck_[A-Za-z0-9_]{6,80}$/.test(ck)) return toast('지금은 테스트 클라이언트 키(test_gck_)만 쓸 수 있습니다', 'bad');
+    const o = { enabled: F.enabled.checked, deposit: dep, refundText: F.refundText.value.trim() }; if (ck) o.clientKey = ck;
+    busy($('.ops-save', F), '저장 중…', async () => { try { await write(['appSettings', 'payment'], o); Object.assign(C, o); toast('저장했습니다'); } catch (err) { toast(api.errText(err), 'bad'); } });
+  });
+  box.addEventListener('click', async e => {
+    if (e.target.closest('[data-key]')) {
+      const d = sheet(html`<h2>토스페이먼츠 비밀 키</h2><p class="muted small">서버 비밀 저장소에만 보관하고 다시 보여 주지 않습니다. 지금은 테스트 키(test_gsk_)만 받습니다.</p>
+        <label class="f"><span>비밀 키</span><input id="psk" type="password" autocomplete="off" placeholder="test_gsk_…"></label>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" data-save>등록</button></div>`);
+      $('[data-save]', d).onclick = ev => busy(ev.target, '등록 중…', async () => { try { await payCall('setKey', { key: $('#psk', d).value.trim() }); $('#psk', d).value = ''; toast('등록했습니다'); d.close(); st.hasKey = true; draw(); } catch (err) { toast(err.message, 'bad'); } });
+      return;
+    }
+    const rb = e.target.closest('[data-refund]'); if (!rb) return;
+    const p = L.items.find(x => x.orderId === rb.dataset.refund); if (!p) return;
+    const d = sheet(html`<h2>계약금 환불</h2><p>${p.name} · ${p.vehicleName} · <b>${num(p.deposit)}만원</b>을 결제 취소합니다. 되돌릴 수 없습니다.</p>
+      <label class="f"><span>환불 사유</span><input id="rfr" maxlength="200" placeholder="예: 실차 확인 후 고객 취소"></label>
+      <label class="sw sw--sm"><input type="checkbox" id="rfo" checked><span><b>차량을 다시 판매 중으로</b></span></label>
+      <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" data-save>환불하기</button></div>`);
+    $('[data-save]', d).onclick = ev => busy(ev.target, '환불 중…', async () => {
+      try { await payCall('refund', { orderId: p.orderId, reason: $('#rfr', d).value.trim(), reopen: $('#rfo', d).checked }); p.status = 'refunded'; p.refund = { reason: $('#rfr', d).value.trim() || '관리자 환불' }; toast('환불했습니다'); d.close(); draw(); }
+      catch (err) { toast(err.message, 'bad'); }
+    });
+  });
 }

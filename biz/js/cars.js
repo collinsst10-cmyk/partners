@@ -110,6 +110,7 @@ async function detail(box, { alive }, id) {
           <label class="sw"><input type="checkbox" name="published" ${v.published ? 'checked' : ''} ${v.status === 'preparing' ? 'disabled' : ''}><span><b>홈페이지 공개</b><small class="muted">${v.status === 'preparing' ? '판매 준비 중에는 공개할 수 없습니다' : '끄면 고객 화면에서 바로 내려갑니다'}</small></span></label>
           <div class="grid2"><label class="f"><span>판매 가격(만원)</span><input name="price" type="number" inputmode="numeric" min="0" step="10" value="${v.price ?? ''}"></label>
             <label class="f"><span>주행거리(km)</span><input name="km" type="number" inputmode="numeric" min="0" value="${v.km ?? ''}"></label></div>
+          <label class="f"><span>계약금(만원) <small class="muted">비우면 기본값</small></span><input name="deposit" type="number" inputmode="numeric" min="1" max="1000" step="1" value="${v.deposit ?? ''}" placeholder="기본값"></label>
           <label class="f" id="why" hidden><span>가격 변경 이유(관리자만 봄)</span><input name="reason" placeholder="예: 시세 하락 반영"></label>
           <button class="btn btn--main btn--block" type="submit">저장</button>
         </form>
@@ -126,7 +127,8 @@ async function detail(box, { alive }, id) {
     f.addEventListener('change', e => { if (e.target.name === 'status') { const p = e.target.value === 'preparing'; f.published.disabled = p; if (p) f.published.checked = false; } });
     f.onsubmit = ev => {
       ev.preventDefault();
-      const patch = { status: f.status.value, published: f.published.checked, price: f.price.value === '' ? null : Math.round(+f.price.value), km: f.km.value === '' ? null : Math.round(+f.km.value) };
+      const patch = { status: f.status.value, published: f.published.checked, price: f.price.value === '' ? null : Math.round(+f.price.value), km: f.km.value === '' ? null : Math.round(+f.km.value), deposit: f.deposit.value === '' ? null : Math.round(+f.deposit.value) };
+      if (patch.deposit != null && (patch.deposit < 1 || patch.deposit > 1000)) return toast('계약금은 1~1,000만원 사이로 입력해 주세요', 'bad');
       if (patch.status === 'sold' && v.status !== 'sold') patch.published = v.published;
       busy($('[type=submit]', f), '저장 중…', async () => {
         if (patch.status === 'sold' && v.status !== 'sold' && !await ask('판매 완료로 바꿀까요?', '추천 차량에서 빠지고 고객 화면에는 판매 완료로 보입니다.', '판매 완료')) return;

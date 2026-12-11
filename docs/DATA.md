@@ -26,6 +26,7 @@
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
 | `aiUsageLogs` | 차단 | AI 사용 기록. 서버 함수만 쓰고 관리자는 읽기만 |
+| `payments`, `payLocks`, `payQuota` | 브라우저 쓰기 차단(`payments`는 관리자 읽기) | 계약금 결제 기록·결제 중 잠금(15분)·하루 시도 수. 서버 함수(`pay`)만 쓴다. 설정은 `appSettings/payment`(`enabled`, 기본 계약금 `deposit` 만원·기본값 100, 환불 안내 `refundText`, 테스트 공개 키 `clientKey`), 매물별 계약금은 `vehicles.deposit`(만원, 비우면 기본값) |
 | `aiQuota`, `aiCache` | 브라우저 전부 차단 | 서버 함수 전용(AI 예산별 사용량·예약, 같은 자료 결과) |
 | `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
 | `marketData/{업체}`(+`parts/{n}`), `marketDaily/{업체}_{YYYY-MM}` | 브라우저 전부 차단 | 외부 API 매물 누적·가격 이력, 날짜별 시세 통계. 서버 함수 전용, 관리자는 `market` 함수로만 읽음 |

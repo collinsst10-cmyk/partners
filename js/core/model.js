@@ -39,7 +39,7 @@ export function newVehicle() {
   const hist = () => ({ v: 'unknown', note: '' });
   return {
     stockNo: '', isTest: false, stage: 'draft', make: 'Tesla', model: '', trim: '', year: null, firstReg: '', km: null,
-    fuel: '전기', drive: '', extColor: '', extColorCode: '', intColor: '', intColorCode: '', price: null, fees: [],
+    fuel: '전기', drive: '', extColor: '', extColorCode: '', intColor: '', intColorCode: '', price: null, deposit: null, fees: [],
     status: 'preparing', published: false, arrival: false, deletedAt: null,
     intro: '', dealerNote: '', publicNotes: '', videoUrl: '', videoTitle: '', videoKind: 'car', videoMore: '',
     purposes: [], related: [], showDrop: false, priceWas: null, priceDropAt: null, priceFirst: null,
