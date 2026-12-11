@@ -25,6 +25,8 @@ export async function getPriceHistory(id) {
 }
 export const getBooking = () => open('homepageSettings', 'booking');
 export const getCostDefaults = () => open('homepageSettings', 'cost');
+// 주요 옵션 공통 실사 이미지(모델|세대|옵션 → 경로)
+export const getOptionArt = () => open('homepageSettings', 'optionArt');
 export const getTaken = async day => (await open('bookingSlots', day))?.taken || [];
 
 /* 방문 예약 가능한 시각 계산(한국 시간) */

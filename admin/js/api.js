@@ -309,8 +309,11 @@ export async function saveBanners(list, removed) {
 
 // 홈페이지 설정 중 일부 값만 바꾼다
 export async function patchHome(p) { const f = await fs(); await f.setDoc(f.doc(f.db, 'homepageSettings', 'main'), { ...p, updatedAt: f.serverTimestamp() }, { merge: true }); }
-export async function uploadSite(name, blob) { const p = `site/${name}_${uid()}.jpg`; await upload(p, blob); return p; }
+export async function uploadSite(name, blob) { const p = `site/${name}_${uid()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`; await upload(p, blob); return p; }
 export const removeSite = removeFile;
+// 주요 옵션 공통 사진(고객 상세 03 화면). 바꾼 사진의 이전 파일은 지운다
+export const getOptionArt = () => one('homepageSettings', 'optionArt');
+export async function saveOptionArt(items, oldPath) { const f = await fs(); await f.setDoc(f.doc(f.db, 'homepageSettings', 'optionArt'), { items, updatedAt: f.serverTimestamp() }); clearCache(); if (oldPath) removeFile(oldPath); }
 export async function listUsers() { const f = await fs(); return (await f.getDocs(f.collection(f.db, 'users'))).docs.map(d => ({ id: d.id, ...d.data() })); }
 
 /* ---------- 설정 ---------- */

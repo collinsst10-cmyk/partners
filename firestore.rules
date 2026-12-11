@@ -211,7 +211,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['t', 'sid', 'vid', 'at', 'page', 'v', 'q', 'n', 'c', 'src', 'dev'])
         && (!('vid' in d) || (d.vid is string && d.vid.size() <= 20))
         && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'unwish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar',
-          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat', 'rs', 'rnext']
+          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat', 'rs', 'rnext', 'sec']
         && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
         && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
         && (!('src' in d) || srcOk(d.src))
