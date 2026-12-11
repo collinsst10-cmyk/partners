@@ -1,6 +1,6 @@
 // 고객용 차량 상세(모바일 우선): 한 화면 = 한 주제. 위아래로 넘기면 다음 주제로 바뀐다.
 // 상단 헤더와 하단 구매 버튼(상담하기·방문예약·바로구매)은 항상 고정. 넘치는 내용은 아래 창(시트)에서 본다.
-import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast } from './util.js';
+import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs } from './util.js';
 import { HISTORY, HW, AP, YN, LIEN, SALETYPE, PURPOSES, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems, menuOn } from './model.js';
 import { EXT_COLORS } from './colors.js';
 import { ytId } from './public-api.js';
@@ -13,7 +13,7 @@ import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce } from './track.js';
 import { valueBox } from './buyflow.js';
-import { evaluate, gauge, priceSteps, stepChart } from './pricecomp.js';
+import { evaluate, gauge, priceSteps, stepChart, mdText } from './pricecomp.js';
 import { questions, answer, similar, normQ } from './askp.js';
 import { payInfo, mountWidget, takeReturn, payCall, errMsg } from './pay.js';
 
@@ -223,14 +223,16 @@ function sAfter(c) {
 
 /* 02 가격 경쟁력 및 가격 변동 이력: 근거가 부족하면 평가를 숨기고 이력만 */
 function sPrice(c) {
-  const e = c.eval, st = c.steps, ok = e.level !== 'none', down = st.diff < 0;
+  const e = c.eval, st = c.steps, ok = e.level !== 'none', down = st.diff < 0, days = Math.floor((Date.now() - st.pts[0].t) / 864e5);
+  const src = ok ? [e.sources || `비교 매물 ${e.n}대`, e.asOf && `${mdText(Date.parse(e.asOf + 'T00:00:00+09:00'))} 기준`].filter(Boolean).join(' · ') : '';
   return html`${head('price', c.n, c.total, !ok ? '가격 변동 이력' : e.level === 'high' ? e.label : `시세 대비 ${e.label}`)}<div class="sx__b pc">
-    ${ok ? html`<div class="pc__mv"><p class="pc__big is-${e.level}"><b>${e.diff > 0 ? '+' : e.diff < 0 ? '−' : ''}${num(Math.abs(e.diff))}</b>만원<small>유사 매물 중앙값 대비 · ${e.n}대 비교</small></p>${gauge(c.v.price, e)}
-      <button type="button" class="pc__lnk" data-sh="value">시세 분석 근거 보기 ${I.next}</button></div>` : ''}
-    <div class="pc__ph"><p class="sx__l"><span>PRICE HISTORY</span></p>
-      <p class="pc__h">${st.changes.length ? html`최초 등록가격 대비 <b class="${down ? 'is-down' : 'is-up'}">${num(Math.abs(st.diff))}만원 ${down ? '인하' : st.diff > 0 ? '인상' : '변동 없음'}</b>` : '최초 등록가격 유지 중'}</p>
-      ${st.changes.length ? stepChart(st) : ''}
-      <div class="sx__two">${st.changes.length ? html`<button type="button" class="sx__more" data-sh="phist">전체 가격 변동 이력</button>` : ''}<button type="button" class="sx__more" data-alert>가격 변동 알림 받기</button></div></div></div>`;
+    ${ok ? html`<div class="pc__mv"><p class="pc__big is-${e.level}"><b>${e.diff > 0 ? '+' : e.diff < 0 ? '−' : ''}${num(Math.abs(e.diff))}</b>만원<small>비슷한 매물 중앙값 대비</small></p>${gauge(c.v.price, e)}
+      <dl class="pc__src"><div><dt>비교 기준</dt><dd>${e.cond || '같은 모델·비슷한 연식'}${e.scope === 'model' ? html`<small>같은 트림 매물이 적어 모델·연식으로 넓혔어요</small>` : ''}</dd></div><div><dt>비교 매물</dt><dd>${num(e.lo)}~${num(e.hi)}만원 · ${src}</dd></div></dl>
+      <button type="button" class="pc__lnk" data-sh="value">시세 분석 자세히 ${I.next}</button></div>` : ''}
+    <div class="pc__ph">${ok ? html`<p class="sx__l"><span>PRICE HISTORY</span></p>` : ''}
+      <p class="pc__h">${st.changes.length ? html`최초 등록가격 대비 <b class="${down ? 'is-down' : 'is-up'}">${num(Math.abs(st.diff))}만원 ${down ? '인하' : st.diff > 0 ? '인상' : '변동 없음'}</b>` : days >= 1 ? html`등록 ${days}일째, <b>처음 가격 그대로</b>` : '처음 등록한 가격이에요'}</p>
+      ${st.changes.length ? html`${stepChart(st)}<ul class="pc__chg" data-fit>${[...st.changes].reverse().map(x => html`<li><span>${mdText(toMs(x.at))}</span><span>${num(x.from)} → <b>${num(x.to)}</b>만원</span><em class="${x.to < x.from ? 'is-down' : 'is-up'}">${x.to < x.from ? '−' : '+'}${num(Math.abs(x.to - x.from))}</em></li>`)}</ul>` : ''}
+      <div class="sx__two">${st.changes.length > 3 ? html`<button type="button" class="sx__more" data-sh="phist">전체 가격 변동 이력</button>` : ''}<button type="button" class="sx__more" data-alert>가격 변동 알림 받기</button></div></div></div>`;
 }
 /* ASK PARTNERS: 데이터로 바로 답하는 질문 + 공개한 답. 자유 질문은 켜 둔 경우에만 AI, 아니면 대표에게 */
 // ASK PARTNERS 처음 화면(창 안): 질문 목록 + 직접 질문

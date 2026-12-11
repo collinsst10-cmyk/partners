@@ -38,3 +38,18 @@ export function diff(prev, cur) {
   return { added: new Set(cur.filter(x => !P.has(k(x))).map(k)), gone: prev.filter(x => !C.has(k(x))), cut: new Map(cur.flatMap(x => { const p = P.get(k(x)); return p && x.price < p.price ? [[k(x), p.price]] : []; })) };
 }
 export const keyOf = x => `${x.provider}:${x.id}`;
+
+// 고객 차량 상세 '가격 경쟁력' 자동 비교(admin/js/mkvalue.js). 같은 모델·트림·연식 ±1년·주행 ±2만 km, 3대 미만이면 같은 모델·연식 ±1년
+const MIN_VALUE = 3;
+const kmText = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만km` : `${n.toLocaleString()}km`;
+export function valueCompare(items, v) {
+  if (!v.model || v.year == null) return null;
+  const near = y => usable(y) && y.model === v.model && y.year != null && Math.abs(y.year - v.year) <= NEAR.year;
+  const byTrim = v.trim ? items.filter(y => near(y) && y.trim === v.trim && (v.km == null || (y.km != null && Math.abs(y.km - v.km) <= NEAR.km))) : [];
+  let list = byTrim, scope = 'trim';
+  if (stats(list).n < MIN_VALUE) { list = items.filter(near); scope = 'model'; }
+  const s = stats(list); if (s.n < MIN_VALUE) return null;
+  const yr = `${v.year - NEAR.year}~${v.year + NEAR.year}년`;
+  const cond = scope === 'trim' ? `${v.model} ${v.trim}, ${yr}${v.km != null ? `, ${kmText(Math.max(0, v.km - NEAR.km))}~${kmText(v.km + NEAR.km)}` : ''}` : `${v.model} 전체 트림, ${yr}`;
+  return { n: s.n, lo: s.min, hi: s.max, med: s.med, avg: Math.round(s.avg), cond, scope };
+}
