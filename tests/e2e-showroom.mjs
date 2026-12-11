@@ -112,7 +112,7 @@ console.log('\n[차량 상세 v3: 주제별 화면]');
 await go(D, '/car/?id=showcar00000'); await shot(D, 's3-car');
 ck('상단은 뒤로, 로고, 관심, 공유만', await D.$$eval('.top button,.top a', e => e.map(x => x.id || 'logo').join()) === 'back,logo,wish,share');
 const secs = await D.$$eval('.sx', e => e.map(x => x.dataset.k)); ck('주제 순서', secs[0] === 'first' && secs.at(-1) === 'after' && secs.indexOf('hist') < secs.indexOf('docs'), secs.join());
-ck('하단 고정 3버튼', await D.$$eval('.cta button', e => e.map(x => x.textContent.trim()).join()) === '상담하기,방문예약,바로구매');
+ck('하단 고정 3버튼', await D.$$eval('.cta button', e => e.map(x => x.textContent.trim()).join()) === '상담하기,방문예약,밀어서 바로구매');
 ck('첫 화면 모델명·가격', /Model/.test(await txt(D, '.f1__m')) && /만원/.test(await txt(D, '.f1__price')));
 const over = await D.$$eval('.sx__b', e => e.filter(x => x.scrollHeight > x.clientHeight + 1).length); ck('모든 주제가 한 화면 안', over === 0, over);
 let t = await D.evaluate(() => document.querySelector('.sx--hist')?.innerText || ''); ck('과거이력: 확인값과 미확인 구분', /보험처리/.test(t) && /미확인|없음/.test(t));

@@ -18,8 +18,7 @@ import { questions, answer, similar, normQ } from './askp.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 const I = {
-  ok: svg('<path d="M5 12.500l4.500 4.500L19 7"/>'),
-  won: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>'), card: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
+  won: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/>'), cal: svg('<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>'), zoom: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), card: svg('<path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H5"/><path d="M16 13.500h.01"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
   toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
@@ -33,9 +32,10 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function slideBuy(b) {
   const k = b.querySelector('.cta__knob'); let x0 = null, max = 0, dx = 0;
   const to = (v, anim) => { k.style.transition = anim ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'; k.style.transform = `translateX(${v}px)`; b.style.setProperty('--p', max ? (v / max).toFixed(3) : 0); };
-  b.addEventListener('pointerdown', e => { if (e.button) return; max = b.clientWidth - k.offsetWidth - 8; x0 = e.clientX; dx = 0; b.setPointerCapture?.(e.pointerId); });
+  b.addEventListener('pointerdown', e => { if (e.button) return; e.stopPropagation(); max = b.clientWidth - k.offsetWidth - 8; x0 = e.clientX; dx = 0; b.setPointerCapture?.(e.pointerId); });
   b.addEventListener('pointermove', e => { if (x0 == null) return; dx = Math.max(0, Math.min(max, e.clientX - x0)); to(dx); });
-  const end = () => { if (x0 == null) return; x0 = null; if (max && dx >= max * .82) { to(max, true); b._t = performance.now(); b.click(); setTimeout(() => to(0, true), 450); } else to(0, true); };
+  const end = () => { if (x0 == null) return; x0 = null; if (max && dx >= max * .82) { to(max, true); navigator.vibrate?.(12); b._t = performance.now(); b.click(); setTimeout(() => to(0, true), 450); } else to(0, true); };
+  addEventListener('pageshow', () => to(0));
   b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
 }
 // 그냥 누르면 밀어 보라는 뜻으로 손잡이가 살짝 움직인다
@@ -75,8 +75,8 @@ function sFirst(c) {
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
       <section class="gal f1__g" aria-label="차량 사진">${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" draggable="false">${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
-        <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
-      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan">월 약 <b>${num(mo)}</b>만원<span class="sr">, 계산 조건 보기</span>${I.next}</button>` : ''}</div>
+        <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}${I.zoom}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
+      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan"><small>예상 월 납입금</small><span>월 약 <b>${num(mo)}</b>만원${I.next}</span><span class="sr">, 계산 조건 보기</span></button>` : ''}</div>
       ${acc ? html`<p class="f1__tags"><span class="f1__acc is-${acc[1]}">${acc[1] === 'ok' ? I.ok : ''}${acc[0]}</span></p>` : ''}
       ${specs.length ? html`<dl class="f1__s">${specs.map(([x, l, t]) => html`<div class="${t ? `is-${t}` : ''}"><dt>${l}</dt><dd>${x}</dd></div>`)}</dl>` : ''}
       ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">${I.won}구매비용</button><button type="button" data-fin="loan">${I.card}대출한도</button><button type="button" data-fin="ins">${I.shield}보험료 조회</button></div>` : ''}
@@ -254,7 +254,7 @@ export function renderSnap(root, data, opt = {}) {
 
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
       ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next>${TOC[keys[i + 1]]}${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
-    <nav class="cta" aria-label="구매 버튼"><button type="button" data-ask="consult">${wait ? '대기 문의' : '상담하기'}</button><button type="button" data-visit ${wait ? raw('disabled') : ''}>방문예약</button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__knob" aria-hidden="true">${I.next}</span><span class="cta__lbl" aria-hidden="true">밀어서 바로구매<i>›››</i></span></button>`}</nav></article>`);
+    <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__knob" aria-hidden="true">${I.next}</span><span class="cta__lbl" aria-hidden="true">밀어서 바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn);
 
   const secs = $$('.sx', root), tr = $('.cd__tr', root), vp = $('.cd__vp', root);
@@ -340,6 +340,7 @@ export function renderSnap(root, data, opt = {}) {
 /* ---------- 사진 ---------- */
 function bindGallery(root, media, v) {
   const tr = $('.gal__track', root); if (!tr) return;
+  const g = tr.closest('.f1__g'); if (g && 'ResizeObserver' in window) new ResizeObserver(() => g.classList.toggle('is-fill', g.clientHeight > g.clientWidth * .76)).observe(g);
   const count = $('.gal__count b', root), groups = photoGroups(media), idx = () => Math.max(0, Math.min(media.length - 1, Math.round(tr.scrollLeft / tr.clientWidth)));
   let cur = 0;
   tr.addEventListener('scroll', () => { const i = idx(); if (i === cur) return; cur = i; count.textContent = i + 1; const n = tr.children[i + 1]?.querySelector('img'); if (n) n.loading = 'eager'; }, { passive: true });
@@ -450,27 +451,43 @@ async function leadIn(box, type, ctx, x = {}) {
 
 /* 바로구매: 비용 확인 → 결제 방식 → 인수 방식 → 연락처. 계약이나 결제가 아니다 */
 const BUYKEY = 'cd-buy';
+// 바로구매(초안): 차 요약 → 결제 방식 → 인수 방식·희망 시기 → 안심 안내·연락처. 결제는 하지 않고 구매 신청만 받는다
+const WHEN = [['week', '이번 주'], ['2w', '2주 안'], ['month', '한 달 안'], ['tbd', '아직 미정']];
+const FLOW = ['대표가 전화로 차량 상태·조건 확인', '계약서 작성(계약금은 이때 안내)', '서류 준비·명의 이전', '차량 인수'];
 function buySheet(ctx, c, form, opt, calc, S) {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:buy', v: v.id });
   let done; try { done = JSON.parse(localStorage.getItem(BUYKEY) || '{}')[v.id]; } catch {}
-  const st = { step: done && Date.now() - done < 30 * 864e5 ? 9 : 0, pay: S.pay === 'cash' ? 'cash' : 'loan', get: '' };
+  const st = { step: done && Date.now() - done < 30 * 864e5 ? 9 : 0, pay: S.pay === 'cash' ? 'cash' : 'loan', get: '', when: '' };
+  const pic = ctx.media?.[0]?.m, soh = v.ev?.soh, d = ctx.dealer, tr = trustItems(ctx.home);
+  const own = tr.find(x => x.k === 'steps')?.text.split(/\n+/).map(x => x.trim()).filter(Boolean), flow = own?.length ? own : FLOW;
+  const head = html`<div class="bf__car">${pic ? html`<img src="${pic}" alt="">` : ''}<p><b>${v.year ? `${v.year} ` : ''}${v.model}</b><small>${[v.km != null && `${num(v.km)}km`, soh != null && `배터리 ${soh}%`].filter(Boolean).join(' · ')}</small></p><strong>${num(v.price)}<i>만원</i></strong></div>`;
   const paint = b => {
     const x = calc();
-    if (st.step === 9) return set(b, html`<div class="bf"><p class="bf__t">이미 구매 신청을 보냈어요</p><p class="fin__p">담당자가 확인하고 연락드려요. 급하시면 바로 연락 주세요.</p>${ways(c, v)}<button type="button" class="bf__link" data-again>다시 신청하기</button></div>`);
-    const dots = html`<p class="bf__dots" aria-label="${st.step + 1} / 4단계">${[0, 1, 2, 3].map(i => html`<i class="${i <= st.step ? 'on' : ''}"></i>`)}</p>`;
-    if (st.step === 0) return set(b, html`<div class="bf">${dots}<p class="bf__t">구매비용 확인</p><dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>총 예상 구매비용</dt><dd><b>${num(x.total)}만원</b></dd></div></dl><p class="sx__fine">확정 비용이 아닌 예상치입니다.</p><button type="button" class="bf__go" data-n>다음</button></div>`);
-    if (st.step === 1) return set(b, html`<div class="bf">${dots}<p class="bf__t">결제 방식</p><div class="bf__opt" role="radiogroup">${Object.entries(PAY).map(([k, l]) => html`<button type="button" role="radio" data-p="${k}" aria-checked="${st.pay === k}"><b>${l}</b><small>${k === 'cash' ? '한 번에 결제' : k === 'loan' ? `월 약 ${num(calc().pay || 0)}만원부터 상담` : '일부 현금 + 할부'}</small></button>`)}</div><button type="button" class="bf__go" data-n>다음</button></div>`);
-    if (st.step === 2) return set(b, html`<div class="bf">${dots}<p class="bf__t">인수 방식</p><div class="bf__opt" role="radiogroup">${[['visit', '방문 인수', '매장에서 직접 받아 가요'], ['ship', '탁송', '원하는 곳으로 보내 드려요(비용 별도 안내)']].map(([k, l, s]) => html`<button type="button" role="radio" data-g="${k}" aria-checked="${st.get === k}"><b>${l}</b><small>${s}</small></button>`)}</div><button type="button" class="bf__go" data-n ${st.get ? '' : raw('disabled')}>다음</button></div>`);
-    return set(b, html`<div class="bf">${dots}<p class="bf__t">연락처</p><p class="fin__p">구매 신청은 계약 확정이 아니에요. 결제도 지금 하지 않아요.</p>${form ? html`<div class="lf" id="cdlf"></div>` : ways(c, v)}</div>`);
+    if (st.step === 9) return set(b, html`<div class="bf">${head}<p class="bf__t">구매 신청을 받았어요</p><p class="fin__p">대표가 확인하고 전화드려요. 이 차는 관심 차량에 담아 두었어요.</p>${ways(c, v)}<button type="button" class="bf__link" data-again>다시 신청하기</button></div>`);
+    const dots = html`<p class="bf__dots" aria-label="${st.step + 1} / 3단계">${[0, 1, 2].map(i => html`<i class="${i <= st.step ? 'on' : ''}"></i>`)}</p>`;
+    if (st.step === 0) return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">결제 방식</p><div class="bf__opt" role="radiogroup">${Object.entries(PAY).map(([k, l]) => html`<button type="button" role="radio" data-p="${k}" aria-checked="${st.pay === k}"><b>${l}</b><small>${k === 'cash' ? '한 번에 결제' : k === 'loan' ? '선수금 + 매달 나눠 내기' : '일부 현금 + 할부'}</small></button>`)}</div>
+      <div class="bf__sum"><span>${st.pay === 'cash' ? '총 예상 구매비용' : `월 예상 납입(${S.down}% 선수, ${S.months}개월)`}</span><b>${st.pay === 'cash' || !x.pay ? html`${num(x.total)}<i>만원</i>` : html`월 약 ${num(x.pay)}<i>만원</i>`}</b></div>
+      <details class="bf__cost"><summary>비용 내역 보기</summary><dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>총 예상 구매비용</dt><dd><b>${num(x.total)}만원</b></dd></div></dl><p class="sx__fine">확정 비용이 아닌 예상치예요. 할부 조건은 구매비용 화면에서 바꿀 수 있어요.</p></details>
+      <button type="button" class="bf__go" data-n>다음</button></div>`);
+    if (st.step === 1) return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">인수 방식</p><div class="bf__opt" role="radiogroup">${[['visit', '방문 인수', '매장에서 직접 받아 가요'], ['ship', '탁송', '원하는 곳으로 보내 드려요. 탁송비는 상담 때 확정']].map(([k, l, t]) => html`<button type="button" role="radio" data-g="${k}" aria-checked="${st.get === k}"><b>${l}</b><small>${t}</small></button>`)}</div>
+      <p class="bf__k">언제쯤 받고 싶으세요?</p><div class="bf__when" role="radiogroup">${WHEN.map(([k, l]) => html`<button type="button" role="radio" data-w="${k}" aria-checked="${st.when === k}">${l}</button>`)}</div>
+      <button type="button" class="bf__go" data-n ${st.get ? '' : raw('disabled')}>다음</button></div>`);
+    return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">신청하면 이렇게 진행돼요</p>
+      <p class="bf__safe">${I.ok}<span><b>지금은 결제되지 않아요.</b> 구매 신청은 계약 확정이 아니에요.</span></p>
+      <ol class="bf__flow">${flow.map((t, i) => html`<li><i>${i + 1}</i><span>${t}</span></li>`)}</ol>
+      ${tr.filter(t => t.k !== 'steps').length ? html`<p class="bf__tags">${tr.filter(t => t.k !== 'steps').slice(0, 3).map(t => html`<span>${I.ok}${t.label}</span>`)}</p>` : ''}
+      ${d?.name ? html`<div class="bf__dl">${d.photoUrl ? html`<img src="${d.photoUrl}" alt="">` : ''}<p><b>${d.name}</b><small>${d.title || '대표'} · 직접 확인하고 연락드려요</small></p></div>` : ''}
+      <p class="bf__t bf__t--s">연락처</p>${form ? html`<div class="lf" id="cdlf"></div>` : ways(c, v)}</div>`);
   };
   const s = open('바로구매', paint, (e, { redraw: r }) => {
     const t = e.target;
     if (t.closest('[data-again]')) { st.step = 0; return r(); }
-    const p = t.closest('[data-p]'); if (p) { st.pay = p.dataset.p; return r(); }
+    const p = t.closest('[data-p]'); if (p) { st.pay = p.dataset.p; S.pay = st.pay === 'cash' ? 'cash' : 'loan'; return r(); }
     const g = t.closest('[data-g]'); if (g) { st.get = g.dataset.g; return r(); }
-    if (t.closest('[data-n]')) { st.step++; r(); if (st.step === 3 && form) {
-      const x = calc(), summary = `결제: ${PAY[st.pay]}${st.pay !== 'cash' ? ` (선수금 ${S.down}%, ${S.months}개월 계산 기준)` : ''} · 인수: ${st.get === 'ship' ? '탁송' : '방문 인수'} · 총 예상 ${num(x.total)}만원`;
-      leadIn($('#cdlf', s.d), 'intent', ctx, { extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: () => { try { const m = JSON.parse(localStorage.getItem(BUYKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(BUYKEY, JSON.stringify(m)); } catch {} } });
+    const w = t.closest('[data-w]'); if (w) { st.when = w.dataset.w; return r(); }
+    if (t.closest('[data-n]')) { st.step++; r(); if (st.step === 2 && form) {
+      const x = calc(), when = WHEN.find(([k]) => k === st.when)?.[1], summary = `결제: ${PAY[st.pay]}${st.pay !== 'cash' ? ` (선수금 ${S.down}%, ${S.months}개월 계산 기준)` : ''} · 인수: ${st.get === 'ship' ? '탁송' : '방문 인수'}${when ? ` · 희망 시기: ${when}` : ''} · 총 예상 ${num(x.total)}만원`;
+      leadIn($('#cdlf', s.d), 'intent', ctx, { extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: () => { try { const m = JSON.parse(localStorage.getItem(BUYKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(BUYKEY, JSON.stringify(m)); } catch {} opt.onWish?.(true); } });
     } }
   });
 }
