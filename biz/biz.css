@@ -636,3 +636,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .so__grid--done span{display:flex;align-items:center;justify-content:center;min-width:0;height:40px;padding:0 4px;border:1px solid #E3E6EC;border-radius:10px;background:#fff;font-size:12.5px;font-weight:600;letter-spacing:-.03em;color:#111B38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .so__edit{margin-left:auto;padding:4px 2px;border:0;background:none;font-family:inherit;font-size:13px;font-weight:600;color:#3B4FC4}
 .so__grid button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.so__one{padding:16px;border:1px solid #E3E6EC;border-radius:14px;background:#fff}
+.so__one__k{margin:0 0 4px;font-size:12px;font-weight:600;color:#737C8D}
+.so__one b{display:block;font-size:17px;color:#111B38}.so__one small{display:block;margin-top:4px;font-size:13px;color:#737C8D}
