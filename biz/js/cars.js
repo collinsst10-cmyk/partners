@@ -4,8 +4,9 @@ import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, sheet } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
+import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
 
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
@@ -177,9 +178,8 @@ async function newStart(box, { alive }) {
     <section class="pad stu">
       <h2 class="stu__h">차량 사진${stepTag(1)}</h2><p class="stu__p">사진으로 차량 등록을 시작하세요.</p>
       <button class="stu__card" type="button" id="stuAdd">${art}<b>차량 사진 추가</b><span>여러 장을 한 번에 선택할 수 있어요</span></button>
-      <div class="stu__chips">${inputs}</div>
-      
-      <a class="stu__skip" href="#/new/info">직접 정보 입력하기</a></section>`);
+      <div class="stu__guide"><b>이렇게 찍어 두세요</b>${[['외관', ['45도', '정면', '옆면', '후면']], ['실내', ['운전석', '앞좌석', '뒷좌석', '트렁크']]].map(([t, l]) => html`<p><em>${t}</em>${l.map(x => html`<i>${x}</i>`)}</p>`)}</div>
+      </section>`);
   const start = async list => {
     const files = [...list].filter(f => f.type.startsWith('image/')); if (!files.length) return;
     set($('.stu', box), html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>차량을 만드는 중…</p></div>`);
@@ -189,8 +189,7 @@ async function newStart(box, { alive }) {
       sh.stash(vid, files); location.hash = `#/car/${vid}/photos`;
     } catch (err) { toast(api.errText(err), 'bad'); newStart(box, { alive }); }
   };
-  aiP.then(ok => { const k = $('.stu__skip', box); if (ok && alive() && k && !$('.stu__ai', box)) k.insertAdjacentHTML('beforebegin', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>`)); });
-  box.addEventListener('change', e => { if (e.target.type === 'file' && e.target.closest('.stu')) start(e.target.files); });
+  aiP.then(ok => { const k = $('#stuAdd', box); if (ok && alive() && k && !$('.stu__ai', box)) $('.stu__guide', box).insertAdjacentHTML('afterend', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>아래 사진도 함께 올리면 다음 단계 정보를 자동으로 채웁니다.<span>${['소프트웨어', '충전 화면', '번호판'].map(x => html`<i>${x}</i>`)}</span></p></div>`)); });
   // 큰 카드: 앨범·촬영 가운데 고르는 창(카메라가 바로 열리지 않는다)
   $('#stuAdd', box).onclick = () => { const d = sheet(html`<h2>차량 사진 추가</h2><div class="stu__chips stu__chips--sheet">${inputs}</div>`); d.addEventListener('change', e => { if (e.target.type !== 'file') return; const f = [...e.target.files]; d.close(); start(f); }); };
 }
@@ -206,13 +205,18 @@ async function editor(box, { alive, parts }, id) {
   const back = id ? `#/car/${id}` : from, last = PAGES.length - 1;
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);
   // 사진으로 채우기는 선택 기능: 읽을 수 있는 화면마다 버튼만 두고, 누르면 찍기·올리기를 고른다
-  const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}</button>` : '';
+  const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}<em class="ai__n" hidden></em></button>` : '';
   if (!id) lastLegal(F);
   // 대표의 생각: 차량 정보와 따로 비공개 문서에 둔다. 쓰는 도중 값은 기기에 자동 저장했다가 다시 열면 되살린다
   const CKEY = `biz.ceo.${id || 'new'}`, CE = { I: { ...newInsight(), ...(P.ceoInsight || {}) }, C: P.ceoCopy || null };
   try { const d = JSON.parse(localStorage.getItem(CKEY) || 'null'); if (d?.I) Object.assign(CE, { I: { ...newInsight(), ...d.I }, C: d.C || CE.C, skip3: !!d.skip3, skip4: !!d.skip4 }); } catch {}
   const keep = () => { try { localStorage.setItem(CKEY, JSON.stringify({ I: CE.I, C: CE.C, skip3: CE.skip3, skip4: CE.skip4 })); } catch {} };
   const forget = () => { try { localStorage.setItem(CKEY, 'null'); } catch {} };
+  loadCheck(F, P, id);
+  // 자동 읽기: 올린 사진(디스플레이·배터리 화면·번호판 외관)을 고르지 않아도 읽어 두고, 버튼에 읽은 개수를 보여 준다. 넣기 확인은 그대로
+  const AUTO = {}; let snapM = null;
+  const autoMark = () => { if (snapM) $$('[data-snap]', box).forEach(b => { const n = snapM.freshCount(AUTO[b.dataset.snap], F, P), e = $('em', b); if (e) { e.hidden = !n; e.textContent = `${n}개 읽음`; } }); const g = $('#optGo span', box), n = snapM ? snapM.freshCount((AUTO.soft || []).filter(x => x.field === 'mcu' || x.field === 'opts'), F, P) : 0; if (g && n) g.textContent = `AI가 ${n}개 읽음`; };
+  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; for (const k of ['soft', 'charge', 'car']) m.autoRead(k, { vid: id, media: r.media }).then(items => { if (items?.length && alive()) { AUTO[k] = items; autoMark(); } }).catch(e => console.warn('자동 읽기 실패', k, e)); }).catch(() => {});
   let iv = F.intro || F.dealerNote ? 'copy' : 'think';
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
@@ -242,6 +246,7 @@ async function editor(box, { alive, parts }, id) {
       <section class="page" data-p="hist"><h2 class="pgh">이력${stepTag(4)}</h2>
         <fieldset class="f"><legend>AP</legend>${pick('ap', [['basic', '기본'], ['eap', 'EAP'], ['fsd', 'FSD']], t.ap, 'segs--3 segs--lg')}</fieldset>
         <fieldset class="f"><legend>하드웨어</legend>${pick('hw', ent(HW).filter(([k]) => k !== 'unknown' && (k !== 'other' || t.hw === 'other')), t.hw, `segs--${t.hw === 'other' ? 4 : 3} segs--lg`)}</fieldset>
+        <button class="optgo" type="button" id="optGo"><b>주요 옵션</b><span>${countYes(P) ? `${countYes(P)}개 확인` : '스마트 옵션 등록'}</span><i aria-hidden="true">›</i></button>
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
         ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).filter(([v]) => v !== 'unknown').map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
@@ -289,7 +294,7 @@ async function editor(box, { alive, parts }, id) {
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };
     // 화면 이동: 넘기기(스와이프)·위 탭·이전/다음. 화면 안에서는 위치를 찾으며 스크롤하지 않는다
-    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = $('#barN', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#toPh', box).setAttribute('aria-current', false); $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
+    const mark = () => { stepSeen(cur + 1); $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = $('#barN', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#toPh', box).setAttribute('aria-current', false); $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
     const go = i => { cur = Math.max(0, Math.min(last, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
     let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });
@@ -299,23 +304,29 @@ async function editor(box, { alive, parts }, id) {
       $('#left', box).innerHTML = L.length ? `<p class="note note--bad small">공개까지 남은 항목: ${L.map(p => p.label).join(', ')}</p>` : '<p class="note small">필수 정보를 모두 채웠습니다. 사진을 확인한 뒤 공개할 수 있습니다.</p>'; };
     f.addEventListener('input', () => { dirty = true; });
     f.addEventListener('change', ev => { const x = ev.target; dirty = true; read(); if (x.name === 'model') F.trim = ''; if (x.type === 'radio') draw(); else counts(); });
-    $$('[data-snap]', box).forEach(b => b.onclick = () => { read(); import('./snap.js').then(m => m.open(b.dataset.snap, F, P, () => { dirty = true; if (F.extColor && !F.extColorCode) F.extColorCode = OTHER_COLOR; draw(); }, id ? { vid: id, media: r.media } : null)); });
+    $$('[data-snap]', box).forEach(b => b.onclick = () => { read(); import('./snap.js').then(m => m.open(b.dataset.snap, F, P, () => { dirty = true; if (F.extColor && !F.extColorCode) F.extColorCode = OTHER_COLOR; draw(); }, id ? { vid: id, media: r.media } : null, AUTO[b.dataset.snap])); });
+    autoMark();
     // 소개 화면: 대표의 생각(4단계) ↔ 소개글(최종 문구) 전환
     const showIv = v => { iv = v; $$('[data-iv]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.iv === v)); $('#ivThink', box).hidden = v !== 'think'; $('#ivCopy', box).hidden = v === 'think'; $('[data-p="intro"]', box).scrollTop = 0; };
     $$('[data-iv]', box).forEach(b => b.onclick = () => showIv(b.dataset.iv));
+    // 스마트 옵션: 1단계에서 올린 차량 화면 사진을 그대로 골라 읽는다(따로 찍는 흐름 없음)
+    const optSnap = () => import('./snap.js').then(m => m.open('soft', F, P, () => { dirty = true; draw(); $('#optGo', box).click(); }, id ? { vid: id, media: r.media } : null, AUTO.soft));
+    const openOpt = () => { read(); const o = openOptions(F, P, { id, aiOk, snap: optSnap, onChange: () => { dirty = true; } }); o.addEventListener('close', () => draw()); };
+    $('#optGo', box).onclick = openOpt;
     if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
       payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
       onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
     const save = (btn, to) => {
       read(); if (CE.I.updatedAt) { P.ceoInsight = CE.I; if (CE.C) P.ceoCopy = CE.C; }
+      syncOptions(F, P);
       if (!F.model) { go(0); return toast('모델을 골라 주세요', 'bad'); }
       if (F.ev.soh != null && (F.ev.soh <= 0 || F.ev.soh > 100)) { go(1); return toast('SOH는 0~100% 사이로 넣어 주세요', 'bad'); }
       try { localStorage.setItem(LAST, JSON.stringify({ saleType: F.legal.saleType, lien: F.legal.lien, showPlate: F.legal.showPlate })); } catch {}
       busy(btn, '저장 중…', async () => {
         try {
-          if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
+          if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
           const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote'];
-          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget();
+          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
           toast('저장했습니다'); location.hash = to || `#/car/${id}`;
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');

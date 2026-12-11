@@ -88,7 +88,7 @@ export const REG = ['차량', '가격·배터리', '이력', '법정 게재', '�
 // 캡슐 단계 메뉴: 한 캡슐 안에 6단계. 지금 단계만 네이비로 넓어지며 이름이 보이고, 나머지는 아이콘만(이름은 aria-label)
 const SI = [
   '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.4"/><path d="M4.5 17l4.5-4.5 3 3 2.5-2.5 5 5"/>',
-  '<path d="M7.2 9.6C8 7.4 9.4 6.6 12 6.6s4 .8 4.8 3"/><path d="M3.6 13.4c0-2 1.3-3.2 3.6-3.8h9.6c2.3.6 3.6 1.8 3.6 3.8v2.2c0 .6-.4 1-1 1H4.6c-.6 0-1-.4-1-1z"/><path d="M5.6 12.7l3.2.8M18.4 12.7l-3.2.8M10.4 15h3.2M5.6 16.6v1.6h2.2v-1.6M16.2 16.6v1.6h2.2v-1.6"/>',
+  '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.3M20.2 10.5h-6.3M12 14v6.3"/>',
   '<rect x="2.8" y="7" width="16.4" height="10" rx="2.6"/><path d="M21.4 10.4v3.2M11.8 9.2l-2.2 3.2h3l-2.2 3.2"/>',
   '<path d="M12.6 20.5H7.2a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h7.2a2 2 0 0 1 2 2V10M8.4 8h5M8.4 11.5h3"/><circle cx="16.8" cy="16.6" r="3.9"/><path d="M16.8 14.8v1.9l1.3.9"/>',
   '<path d="M12 3.4l7 2.5v5.2c0 4.4-2.9 7.5-7 9.5-4.1-2-7-5.1-7-9.5V5.9z"/><path d="M8.9 12l2.2 2.2 4-4.2"/>',
@@ -97,7 +97,15 @@ const SI = [
 const sic = i => raw(`<svg class="cap__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[i]}</svg>`);
 const STEPS = ['사진', ...REG];
 // cur: 0 = 사진, 1~5 = 정보 화면. item(i)로 칸마다 주소·속성·배지를 바꿀 수 있다(정보 채우기 화면)
-export const regCap = (cur, item) => html`<nav class="cap" aria-label="등록 단계">${STEPS.map((n, i) => { const x = item(i); return html`<a href="${x.href}" ${raw(x.attr || '')} aria-label="${n}" aria-current="${i === cur}">${sic(i)}<b>${n}</b>${x.badge != null ? html`<em ${x.badge ? '' : 'hidden'}>${x.badge}</em>` : ''}</a>`; })}</nav>`;
+// 단계 전환 효과: 직전 단계를 기억했다가, 화면이 바뀌면 캡슐은 이전 칸에서 새 칸으로 넓어지고 내용은 가는 방향으로 밀려 들어온다
+let prevStep = -1;
+addEventListener('hashchange', () => { if (!/^#\/(new|car\/[^/]+\/(photos|edit))/.test(location.hash)) prevStep = -1; });
+export const stepSeen = i => { prevStep = i; };
+export const regCap = (cur, item) => {
+  const from = prevStep, move = from >= 0 && from !== cur; prevStep = cur;
+  if (move) requestAnimationFrame(() => requestAnimationFrame(() => { const nav = document.querySelector('.cap[data-to]'); if (!nav) return; [...nav.children].forEach((a, i) => a.setAttribute('aria-current', i === +nav.dataset.to)); nav.removeAttribute('data-to'); }));
+  return html`<nav class="cap" aria-label="등록 단계" ${raw(move ? `data-to="${cur}" data-dir="${cur > from ? 'fwd' : 'back'}"` : '')}>${STEPS.map((n, i) => { const x = item(i); return html`<a href="${x.href}" ${raw(x.attr || '')} aria-label="${n}" aria-current="${i === (move ? from : cur)}">${sic(i)}<b>${n}</b>${x.badge != null ? html`<em ${x.badge ? '' : 'hidden'}>${x.badge}</em>` : ''}</a>`; })}</nav>`;
+};
 export const regSteps = (vid, cur = -1) => regCap(cur + 1, i => ({ href: !i ? (vid ? `#/car/${vid}/photos` : '#/new') : vid ? `#/car/${vid}/edit/${i - 1}` : `#/new/info/${i - 1}` }));
 export const stepN = n => html`<span class="bar__n" id="barN">${n} / ${STEPS.length}</span>`;
 export const stepTag = n => html`<i class="steptag">STEP 0${n}</i>`;
