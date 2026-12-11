@@ -588,3 +588,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @media (max-width:359px){.cap{margin-inline:10px}.cap b{font-size:12px}.cap a[aria-current=true]{padding:0 10px 0 9px}}
 @media (prefers-reduced-motion:reduce){.cap a,.cap b{transition:none}}
 @media (max-width:359px){.phtop{gap:6px}.phtop .btn{min-width:0;padding-inline:10px;font-size:14px}.phsw{padding:0 8px;gap:5px;font-size:13px}}
+.aino ul{margin:8px 0 6px;padding-left:18px;font-size:14px;line-height:1.5}.aino p{margin:6px 0}.aino__h{margin:14px 0 4px;font-size:13px;color:var(--muted);font-weight:600}.aino__q{color:var(--text)}
