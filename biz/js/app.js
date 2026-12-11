@@ -50,6 +50,7 @@ async function watchUnread() {
   let seen = null;
   stopChat = await chat.watchAll(list => {
     if (!list) return;
+    state.chats = list; // HOME이 상담 목록을 다시 구독하지 않고 이것을 쓴다
     const wait = list.filter(c => c.ownerNew && c.status !== 'closed');
     // 앱을 켜 둔 동안 새 상담 요청·새 메시지가 오면 바로 알린다(휴대폰 푸시는 다음 단계)
     if (seen) { const fresh = wait.filter(c => !seen.has(c.id + ':' + (c.lastAt?.seconds || 0))); if (fresh.length && !location.hash.includes(fresh[0].id)) { toast(`새 상담: ${fresh[0].name || '고객'} · ${String(fresh[0].lastText || '').slice(0, 30)}`); navigator.vibrate?.(200); } }

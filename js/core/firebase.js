@@ -28,14 +28,35 @@ export async function namedApp(name) {
   const { initializeApp } = await import(SDK + 'firebase-app.js');
   return named[name] ??= initializeApp(cfg, name);
 }
+// 관리자·업무 앱 읽기 저장본: 메뉴를 옮길 때마다 같은 자료를 서버에서 다시 받지 않게 이 탭 메모리에 잠시 둔다.
+// ttl 안에서는 저장본을 그대로, swr 안에서는 저장본을 먼저 보여 주고 뒤에서 새로 받는다. 같은 요청이 겹치면 한 번만 보낸다.
+// 이 탭에서 저장·삭제가 일어나면(아래 wrapWrites) 모두 비워 고친 내용이 바로 보이게 한다. 로그아웃 때도 비운다(clearCache)
+const C = new Map();
+const copy = v => Array.isArray(v) ? v.map(x => x && typeof x === 'object' && !Array.isArray(x) ? { ...x } : x) : v && typeof v === 'object' ? { ...v } : v;
+export function clearCache() { C.clear(); }
+export function cached(key, fn, { ttl = 60e3, swr = 0 } = {}) {
+  const c = C.get(key), age = c ? Date.now() - c.at : Infinity;
+  const load = () => { const e = { at: Date.now(), p: fn() }; C.set(key, e); e.p.then(() => { e.ok = true; }, () => { if (C.get(key) === e) C.delete(key); }); return e; };
+  let e = c;
+  if (!c || (age >= ttl && !(c.ok && age < swr))) e = load();
+  else if (age >= ttl && !c.bg) { c.bg = true; const n = { at: Date.now(), p: fn() }; n.p.then(() => { n.ok = true; if (C.get(key) === c) C.set(key, n); }, () => { c.bg = false; }); }
+  return e.p.then(copy);
+}
+const wrapWrites = m => {
+  const o = {}, done = p => p.finally(clearCache);
+  for (const k of ['setDoc', 'updateDoc', 'deleteDoc', 'addDoc']) if (m[k]) o[k] = (...a) => done(m[k](...a));
+  if (m.runTransaction) o.runTransaction = (...a) => done(m.runTransaction(...a));
+  if (m.writeBatch) o.writeBatch = (...a) => { const b = m.writeBatch(...a), c = b.commit.bind(b); b.commit = () => done(c()); return b; };
+  return o;
+};
 let fsP;
 export function fs() {
   return fsP ??= (async () => {
-    if (demo) return (await demoStore()).lite;
+    if (demo) { const l = (await demoStore()).lite; return { ...l, ...wrapWrites(l), raw: l }; }
     const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-firestore-lite.js')]);
     const db = m.getFirestore(a);
     if (emulator) m.connectFirestoreEmulator(db, '127.0.0.1', 8080);
-    return { ...m, db };
+    return { ...m, ...wrapWrites(m), raw: m, db };
   })().catch(e => { fsP = null; throw e; });
 }
 

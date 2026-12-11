@@ -5,19 +5,30 @@ import { adminHint } from './track.js';
 
 const val = s => s.exists() ? s.data() : null;
 // 공개 자료를 같은 방문(탭) 안에서 다시 쓴다. 메뉴를 옮길 때마다 서버를 기다리지 않게.
-// 매물·가격은 2분이 지나면 새로 받는다. 화면 설정·연락처·안내 글(swr)은 30분까지 저장본을 바로 쓰고 뒤에서 새로 받아 다음 화면부터 반영한다
-const MEMO_MS = 120e3, SWR_MS = 30 * 60e3;
+// 매물·가격은 2분이 지나면 새로 받는다. 화면 설정·연락처·안내 글(swr)은 하루까지 저장본을 바로 쓰고 뒤에서 새로 받아 다음 화면부터 반영한다
+const MEMO_MS = 120e3, SWR_MS = 24 * 3600e3;
 const memo = (k, fn, swr) => async (...a) => {
   const key = 'partners-c:' + [k, ...a].join(':'), on = configured && !demo && !adminHint(); // 관리자 기기는 늘 새로 받는다(고친 내용이 바로 보이게)
-  let c = null; if (on) try { c = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch {}
-  const get = () => fn(...a).then(v => { if (on) try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch {} return v; });
+  // 화면 설정·연락처(swr)는 다음 방문에도 바로 보이게 기기에(localStorage), 매물·가격은 이번 방문(sessionStorage)에만 둔다
+  const st = swr ? localStorage : sessionStorage;
+  let c = null; if (on) try { c = JSON.parse(st.getItem(key) || 'null'); } catch {}
+  const get = () => fn(...a).then(v => { if (on) try { st.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch {} return v; });
   const age = c ? Date.now() - c.at : Infinity;
   if (age < MEMO_MS) return c.v;
   if (swr && age < SWR_MS) { get().catch(() => {}); return c.v; }
   return get();
 };
+// 판매 목록: 관리자 화면이 만들어 둔 묶음 문서(homepageSettings/listed, 150대당 1건)를 먼저 읽는다. 없거나 맞지 않으면 예전처럼 차량을 직접 조회한다
+async function fromPack(f) {
+  const D = id => f.getDoc(f.doc(f.db, 'homepageSettings', id)).then(val), i = await D('listed').catch(() => null);
+  if (i?.v !== 1 || !Array.isArray(i.cars)) return null;
+  const rest = await Promise.all(Array.from({ length: Math.max(0, (i.parts || 1) - 1) }, (_, k) => D('listed' + (k + 1)).catch(() => null)));
+  if (rest.some(r => !r || r.sig !== i.sig || !Array.isArray(r.cars))) return null;
+  return [i.cars, ...rest.map(r => r.cars)].flat().map(v => withDefaults(v)).filter(isListed);
+}
 export const getListed = memo('listed', async () => {
-  const f = await fs();
+  const f = await fs(), pack = await fromPack(f);
+  if (pack) return pack;
   const s = await f.getDocs(f.query(f.collection(f.db, 'vehicles'), f.where('published', '==', true), f.where('status', 'in', ['available', 'contract'])));
   return s.docs.map(d => ({ ...withDefaults(d.data()), id: d.id })).filter(isListed);
 });

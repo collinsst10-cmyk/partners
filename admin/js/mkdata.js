@@ -1,5 +1,5 @@
 // 시장분석 서버 함수 호출과 조회 결과. 조회 결과는 서버 DB에 누적되며, 화면은 저장 자료를 먼저 읽고 '최신 데이터 불러오기'를 눌렀을 때만 외부 API를 부른다
-import { SDK, getApp, emulator, demo } from '../../js/core/firebase.js';
+import { SDK, getApp, emulator, demo, clearCache } from '../../js/core/firebase.js';
 import { toast } from '../../js/core/util.js';
 import * as api from './api.js';
 import { list } from './data.js';
@@ -14,8 +14,10 @@ const fn = () => fnP ??= (async () => {
 export class MarketFail extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 export async function call(action, args = {}) {
   if (demo) throw new MarketFail('demo', '예시 미리보기에서는 외부 시세를 조회하지 않습니다.');
-  try { return (await (await fn())({ action, ...args })).data; }
+  // 시세 서버가 Firestore에 직접 쓰므로, 끝나면 읽기 저장본을 비워 새 결과가 바로 보이게 한다
+  try { const r = (await (await fn())({ action, ...args })).data; clearCache(); return r; }
   catch (e) {
+    clearCache();
     const c = e?.details?.code; if (c) throw new MarketFail(c, e.message);
     if (/unauthenticated/.test(e?.code)) throw new MarketFail('auth', '로그인이 만료되었습니다. 다시 로그인해 주세요.');
     if (/permission-denied/.test(e?.code)) throw new MarketFail('auth', '관리자만 사용할 수 있습니다.');

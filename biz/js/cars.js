@@ -166,10 +166,10 @@ const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${
 // 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
 const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {} return F; };
 // 차량 등록 첫 화면 = 사진. 사진을 고르면 준비 중 차량을 만들고 사진 화면으로 넘긴다. 사진 없이 정보부터 넣어도 된다
+// AI 설정 확인은 화면을 먼저 그린 뒤 결과가 오면 안내만 덧붙인다(설정 읽기를 기다리느라 첫 화면이 늦지 않게)
+const aiReady = () => demo ? Promise.resolve(false) : import('../../admin/js/ai-service.js').then(async m => m.ready(await m.settings())).catch(() => false);
 async function newStart(box, { alive }) {
-  let aiOk = false;
-  if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
-  if (!alive()) return;
+  const aiP = aiReady();
   // 겹친 사진 카드: 사용자가 올린 테슬라 라인업 사진(검은 배경)을 그대로 쓴다
   const art = html`<span class="stu__art" aria-hidden="true">${['s', '3', 'y'].map(m => html`<img src="../assets/lineup/model-${m}.webp?v=2" alt="" width="480" height="360" decoding="async">`)}<i>+</i></span>`;
   const inputs = html`<label class="stu__chip">${raw('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')}앨범에서 선택<input type="file" accept="image/*" multiple hidden></label><label class="stu__chip">${ic('shoot')}직접 촬영<input type="file" accept="image/*" capture="environment" hidden></label>`;
@@ -178,7 +178,7 @@ async function newStart(box, { alive }) {
       <h2 class="stu__h">차량 사진</h2><p class="stu__p">사진으로 차량 등록을 시작하세요.</p>
       <button class="stu__card" type="button" id="stuAdd">${art}<b>차량 사진 추가</b><span>여러 장을 한 번에 선택할 수 있어요</span></button>
       <div class="stu__chips">${inputs}</div>
-      ${aiOk ? html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>` : ''}
+      
       <a class="stu__skip" href="#/new/info">직접 정보 입력하기</a></section>`);
   const start = async list => {
     const files = [...list].filter(f => f.type.startsWith('image/')); if (!files.length) return;
@@ -189,17 +189,19 @@ async function newStart(box, { alive }) {
       sh.stash(vid, files); location.hash = `#/car/${vid}/photos`;
     } catch (err) { toast(api.errText(err), 'bad'); newStart(box, { alive }); }
   };
+  aiP.then(ok => { const k = $('.stu__skip', box); if (ok && alive() && k && !$('.stu__ai', box)) k.insertAdjacentHTML('beforebegin', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>`)); });
   box.addEventListener('change', e => { if (e.target.type === 'file' && e.target.closest('.stu')) start(e.target.files); });
   // 큰 카드: 앨범·촬영 가운데 고르는 창(카메라가 바로 열리지 않는다)
   $('#stuAdd', box).onclick = () => { const d = sheet(html`<h2>차량 사진 추가</h2><div class="stu__chips stu__chips--sheet">${inputs}</div>`); d.addEventListener('change', e => { if (e.target.type !== 'file') return; const f = [...e.target.files]; d.close(); start(f); }); };
 }
 async function editor(box, { alive, parts }, id) {
   let F = newVehicle(), P = newPrivate(), r = null, aiOk = false, dealer = null, cur = Math.max(0, Math.min(PAGES.length - 1, +parts[id ? 3 : 2] || 0)), dirty = false;
+  // 차량·AI 설정·딜러 정보를 한꺼번에 요청한다(차례로 기다리지 않게)
+  const aiP = aiReady(), dealerP = api.dealerWithUrl().catch(() => null);
   if (id) { r = await api.loadVehicle(id); if (!r) return alive() && set(box, html`${bar('정보 채우기', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`); F = structuredClone(r.vehicle); P = { ...newPrivate(), ...r.priv }; }
   let aiFacts = null;
-  if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
+  [aiOk, dealer] = await Promise.all([aiP, dealerP]);
   if (aiOk) try { aiFacts = (await import('../../admin/js/ai.js')).facts; } catch {}
-  try { dealer = await api.dealerWithUrl(); } catch {}
   if (!alive()) return;
   const back = id ? `#/car/${id}` : from, last = PAGES.length - 1;
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);

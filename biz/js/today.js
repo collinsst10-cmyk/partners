@@ -34,7 +34,7 @@ export default async function (box, { me, alive }) {
   const vsP = api.listVehicles();
   const [vs, L, C, A, cost, cfg, homeTasks, strat, home, chats] = await Promise.all([vsP, listLeads(), soft(list('customers'), '고객 관리'), soft(list('auctionListings'), '매입 후보'),
     read('homepageSettings', 'cost').catch(() => null), read('appSettings', 'bizHome').catch(() => null), read('appSettings', 'homeTasks').catch(() => null), read('appSettings', 'purchaseStrategy').catch(() => null),
-    soft(api.getHome(), '홈페이지 설정'), me.owner ? chatsOnce() : []]);
+    soft(api.getHome(), '홈페이지 설정'), me.owner ? (state.chats || chatsOnce()) : []]);
   if (!alive()) return;
   const G = cfg || {}, O = { ...OPP, ...G.opp }, staleDays = O.staleDays || homeTasks?.staleDays || strat?.targetDays || 60;
   const T = await tasks({ staleDays, data: [vs, L, C || [], A || []] });
