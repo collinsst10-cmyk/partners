@@ -25,7 +25,8 @@ ck('안내 띠', /예시 미리보기/.test(b) && /실제 판매 차량이 아�
 ck('HOME 대표·영상·후기', /예시 딜러/.test(b) && /예시 영상/.test(b) && /예시 후기/.test(b)); await shot(C, 'home');
 await C.evaluate(() => document.querySelector('#inventory').scrollIntoView({ behavior: 'instant' })); await wait(1500); await shot(C, 'home-inv');
 await go(C, '/cars/'); b = await txt(C); ck('페이지를 옮겨도 이어짐, 목록 7대', /예시 미리보기/.test(b) && (await C.$$('.car')).length === 7, (await C.$$('.car')).length); ck('가격 인하·신규 입고·계약 진행 표시', /가격 인하/.test(b) && /신규 입고/.test(b) && /계약 진행/.test(b)); await shot(C, 'cars');
-await go(C, '/car/?id=demo0car00', 1500); b = await txt(C); ck('상세: 총 예상 구매비용, 리포트, 가격 비교, 증빙, 고른 이유', ['총 예상 구매비용', 'PARTNERS REPORT', '가격 비교', '점검·증빙 자료', '대표가 고른 이유', '실제 차량의 흠집'].every(t => b.includes(t)));
+await go(C, '/car/?id=demo0car00', 1500); b = await txt(C); ck('상세: 리포트, 가격 비교, 증빙, 고른 이유', ['PARTNERS REPORT', '가격 비교', '점검·증빙 자료', '대표가 고른 이유', '실제 차량의 흠집'].every(t => b.includes(t)));
+await C.evaluate(() => document.querySelector('[data-sh="cost"]').click()); await wait(500); ck('구매비용 전체 화면', await C.evaluate(() => { const d = document.querySelector('.wsh--full'); return !!d && /총 예상 구매비용/.test(d.textContent) && /별도 비용/.test(d.textContent) && d.getBoundingClientRect().height >= innerHeight - 1; })); await C.keyboard.press('Escape'); await wait(400);
 ck('사진이 열림', await C.$$eval('.gal__item img', a => a[0].complete && a[0].naturalWidth > 0)); await shot(C, 'car'); await shot(C, 'car-full', true);
 await click(C, '[data-cmp]'); await C.evaluate(() => { localStorage.getItem('x'); }); ck('비교 목록은 실제와 따로 저장', await C.evaluate(() => localStorage.getItem('demo-compare')?.includes('demo0car00') && !localStorage.getItem('compare')));
 await go(C, '/contact/?car=demo0car00', 1500); await C.evaluate(() => document.querySelector('#cxsb a[href^="tel:"]').click()); await wait(300); ck('전화를 걸지 않음', /전화나 문자를 실행하지 않습니다/.test(await txt(C)));
