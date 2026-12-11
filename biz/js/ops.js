@@ -19,6 +19,7 @@ const back = '#/ops';
 export default async function (box, { parts, me, alive }) {
   const sub = parts[1] || '';
   if (sub === 'ai') return aiView(box, me, alive);
+  if (sub === 'aiset') return aiSet(box, me, alive, parts[2] || 'conn');
   if (sub === 'consult') return consultView(box, alive);
   if (sub === 'trust') return trustView(box, alive);
   if (sub === 'loan') return loanView(box, alive);
@@ -51,6 +52,7 @@ async function main(box, me, alive) {
     <h2 class="ops-h">AI · 데이터</h2>
     <ul class="dh-list">
       <li><a href="#/ops/ai">${ic('spark')}<span>AI 사용량<small>${AI.ready(A.s) ? (A.spent == null ? '기록을 읽지 못함' : `이번 달 ${won(A.spent)}${A.limit ? ` / 한도 ${won(A.limit)}` : ''}`) : 'AI 꺼짐'}</small>${A.limit && A.spent != null ? html`<i class="ops-meter ${pct(A.spent, A.limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(A.spent, A.limit)}%"></b></i>` : ''}</span>${ic('chev')}</a></li>
+      ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
       <li><button type="button" id="bk">${ic('doc')}<span>데이터 백업<small>차량·고객·손익·설정 파일 내려받기</small></span>${ic('chev')}</button></li>
     </ul>
     <p class="muted small ops-foot">메뉴·배너·콘텐츠·계정은 <a class="ops-link" href="../admin/#/settings">PC 관리자</a>에서 바꿉니다.</p>
@@ -87,7 +89,7 @@ async function aiView(box, me, alive) {
   set(box, html`${bar('AI 사용량', { back, right: me.owner ? html`<button class="bar__btn" type="button" id="lim" aria-label="한도 바꾸기">${ic('edit')}</button>` : '' })}<section class="pad ops">
     <div class="ops-big"><small>${mon}월 AI 비용</small><b>${spent == null ? '미확인' : won(spent)}</b><span class="muted">${L.length}회 요청${errs ? ` · 오류 ${errs}회` : ''}${limit ? ` · 월 한도 ${won(limit)}` : ''}</span>
       ${limit && spent != null ? html`<i class="ops-meter ops-meter--lg ${pct(spent, limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(spent, limit)}%"></b></i>` : ''}</div>
-    ${AI.ready(s) ? '' : html`<p class="note">AI가 꺼져 있습니다. 켜기와 키 등록은 PC 관리자 › AI 서비스 설정에서 합니다.</p>`}
+    ${AI.ready(s) ? '' : html`<p class="note">AI가 꺼져 있습니다. <a class="ops-link" href="#/ops/aiset">AI 설정</a>에서 켜고 키를 등록합니다.</p>`}
     <h2 class="ops-h">작업별</h2>
     ${rows.length ? html`<ul class="dh-list">${rows.map(([k, x]) => html`<li><div class="ops-task"><span>${TASK[k] || k}<small>${x.n}회${x.e ? ` · 오류 ${x.e}` : ''}</small></span><small>${won(x.w)}</small></div></li>`)}</ul>` : html`<p class="note">이번 달 AI 사용 기록이 없습니다.</p>`}
     <h2 class="ops-h">예산별 한도</h2>
@@ -111,6 +113,82 @@ function limitSheet(s) {
   };
 }
 const strip = ({ updatedAt, dailyLimit, monthlyWon, ...x }) => x;
+
+/* ---------- AI 설정(PC 관리자 'AI 서비스 설정'과 같은 값): 연결 · 예산 · API 키, 화면 하나에 한 묶음 ----------
+   예산·고객 AI·ASK 자유 질문은 대표 계정만(보안 규칙도 막는다). 개발자는 연결·모델·단가와 고객용 모델·App Check만 */
+const MODEL_OPTS = cur => { const m = Object.fromEntries(Object.entries(AI.MODELS).map(([k, v]) => [k, v[2].split(' · ')[0]])); if (cur && !m[cur]) m[cur] = cur; return m; };
+const sel = (name, o, cur) => html`<select name="${name}">${Object.entries(o).map(([k, t]) => html`<option value="${k}" ${k === cur ? raw('selected') : ''}>${t}</option>`)}</select>`;
+async function aiSet(box, me, alive, tab) {
+  const [s, home, st] = await Promise.all([AI.settings(), api.getHome(), AI.status().catch(() => null)]);
+  if (!alive()) return;
+  const boss = me.owner === true, lock = boss ? '' : raw('disabled'), on = v => v ? raw('checked') : '';
+  const nv = v => String(v ?? '').trim() === '' ? null : +String(v).replace(/,/g, '');
+  const f = (n, l, v, u, dis = '') => html`<label class="f"><span>${l}</span><span class="unit"><input name="${n}" inputmode="decimal" value="${v ?? ''}" ${dis}><i>${u}</i></span></label>`;
+  const sw = (n, t, sub, v, dis = '') => html`<label class="sw"><input type="checkbox" name="${n}" ${on(v)} ${dis}><span><b>${t}</b>${sub ? html`<small class="muted">${sub}</small>` : ''}</span></label>`;
+  const tabs = html`<div class="seg" role="tablist">${[['conn', '연결'], ['cust', '고객 화면'], ['admin', '관리자'], ['key', 'API 키']].map(([k, t]) => html`<a href="#/ops/aiset${k === 'conn' ? '' : `/${k}`}" role="tab" aria-selected="${tab === k}">${t}</a>`)}</div>`;
+  let body;
+  const foot = html`<p class="muted small ops-foot">${boss ? '예산은 요청마다 서버가 먼저 확인합니다. 넘으면 AI 없이 기존 기능으로 동작합니다.' : '예산·고객 AI·자유 질문은 대표 계정만 바꿀 수 있습니다.'}</p>`;
+  if (tab === 'admin') body = html`<form id="af"><h2 class="ops-h">관리자 작업 예산</h2><div class="grid2">${f('aDay', '하루 요청', s.admin.day, '회', lock)}${f('aMonth', '월 비용', s.admin.monthWon, '원', lock)}</div>${f('aUser', '관리자 1명 하루', s.admin.userDay, '회', lock)}
+      <button class="btn btn--main btn--block">저장</button>${foot}</form>`;
+  else if (tab === 'cust') body = html`<form id="af">
+      ${sw('cOn', '고객 화면 AI 사용', '정해진 횟수·예산 안에서만', s.customer.enabled, lock)}
+      ${sw('cAsk', 'ASK PARTNERS 자유 질문 받기', '고객 화면 AI가 켜져 있을 때만. 끄면 직접 질문은 상담으로 갑니다', home.askLive === true, lock)}
+      <label class="f"><span>고객용 모델</span>${sel('cModel', { '': '기본 모델과 같게', ...MODEL_OPTS(s.customer.model) }, s.customer.model || 'claude-haiku-5-5')}</label>
+      <div class="grid2">${f('cDay', '하루 전체 요청', s.customer.day, '회', lock)}${f('cMonth', '월 비용', s.customer.monthWon, '원', lock)}</div>${f('cSes', '방문 1회 하루', s.customer.sessionDay, '회', lock)}
+      ${sw('cApp', 'App Check 확인된 요청만', 'App Check 설정 후 켜기', s.customer.appCheck)}
+      <button class="btn btn--main btn--block">저장</button>${foot}</form>`;
+  else if (tab === 'key') body = html`<ul class="dh-list">${st ? st.providers.map(p => html`<li><div class="ops-task"><span>${p.name}${p.verified ? '' : html`<small>실제 연결 미확인</small>`}</span><small>${p.hasKey ? '등록됨' : '없음'}</small></div></li>`) : html`<li><div class="ops-task"><span>서버에 연결하지 못해 확인할 수 없습니다</span></div></li>`}</ul>
+      <form id="kf" autocomplete="off"><label class="f"><span>공급자</span>${sel('p', { claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</label>
+      <label class="f"><span>새 API 키</span><input name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="서버 비밀 저장소로만 보냅니다"></label>
+      <button class="btn btn--main btn--block">키 등록·교체</button><div class="sheet__btns"><button class="btn" type="button" id="kd">키 삭제</button><button class="btn" type="button" id="kt">연결 확인</button></div></form>
+      <p class="muted small ops-foot">키는 이 화면·데이터베이스·코드에 남지 않습니다. 대화나 메일에 남기지 마세요. 연결 확인은 짧은 요청 1회(관리자 예산)를 씁니다.</p>`;
+  else body = html`<form id="af">
+      ${sw('enabled', 'AI 사용', AI.ready(s) ? '사용 중' : '모델과 환율이 있어야 켜집니다', s.enabled)}
+      <label class="f"><span>공급자</span>${sel('provider', { claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</label>
+      <label class="f"><span>기본 모델 (관리자 작업)</span>${sel('model', MODEL_OPTS(s.model), s.model || 'claude-sonnet-5-5')}</label>
+      <label class="f"><span>추론 강도</span>${sel('effort', { '': '보내지 않음', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' }, s.effort || '')}</label>
+      <div class="grid2">${f('priceIn', '입력 단가', s.priceIn, '$')}${f('priceOut', '출력 단가', s.priceOut, '$')}</div>
+      ${sw('fxAuto', '환율 자동', '매일 공개 환율', s.fxAuto)}${f('usdKrw', s.fxAuto ? '환율 (자동 실패 때)' : '환율', s.usdKrw, '원')}
+      <button class="btn btn--main btn--block">저장</button>
+      <p class="muted small ops-foot">목록의 Claude 모델은 공식 단가를 서버가 쓰므로 단가 칸은 비워도 됩니다(100만 토큰당 USD). ${st?.fx ? `오늘 환율 ${num(Math.round(st.fx.rate))}원(자동).` : ''}</p></form>`;
+  set(box, html`${bar('AI 설정', { back })}<section class="pad ops">${tabs}${body}</section>`);
+  const reload = () => dispatchEvent(new HashChangeEvent('hashchange'));
+  const af = $('#af', box);
+  if (af) af.onsubmit = async e => {
+    e.preventDefault(); const F = e.target, cur = await AI.settings();
+    // 대표가 아니면 예산 값(옛 필드 포함)을 그대로 둬야 보안 규칙을 통과한다
+    const base = boss ? strip(cur) : (({ updatedAt, ...x }) => x)(cur); let x, askOn = home.askLive === true;
+    if (tab === 'admin') {
+      if (!boss) return toast('대표 계정만 바꿀 수 있습니다', 'bad');
+      x = { ...base, admin: { day: nv(F.aDay.value) ?? 0, monthWon: nv(F.aMonth.value) ?? 0, userDay: nv(F.aUser.value) ?? 0 } };
+      if (Object.values(x.admin).some(v => !(Number.isFinite(v) && v >= 0))) return toast('숫자를 확인해 주세요', 'bad');
+    } else if (tab === 'cust') {
+      x = { ...base, customer: { ...cur.customer, model: F.cModel.value.trim(), appCheck: F.cApp.checked } };
+      if (boss) {
+        Object.assign(x.customer, { enabled: F.cOn.checked, day: nv(F.cDay.value) ?? 0, monthWon: nv(F.cMonth.value) ?? 0, sessionDay: nv(F.cSes.value) ?? 0 });
+        askOn = x.customer.enabled && F.cAsk.checked;
+        if (F.cAsk.checked && !x.customer.enabled) toast('자유 질문은 고객 화면 AI를 켜야 동작합니다', 'bad');
+      }
+      if ([x.customer.day, x.customer.monthWon, x.customer.sessionDay].some(v => !(Number.isFinite(v) && v >= 0))) return toast('숫자를 확인해 주세요', 'bad');
+      if (x.customer.enabled && !cur.customer.enabled && !await ask('고객 화면 AI 사용', '로그인하지 않은 고객도 정해진 횟수 안에서 AI 답을 받습니다. 고객 예산을 확인했나요?', '켜기')) return;
+    } else {
+      x = { ...base, enabled: F.enabled.checked, provider: F.provider.value, model: F.model.value.trim(), effort: F.effort.value, priceIn: nv(F.priceIn.value), priceOut: nv(F.priceOut.value), usdKrw: nv(F.usdKrw.value), fxAuto: F.fxAuto.checked };
+      if ([x.priceIn, x.priceOut, x.usdKrw].some(v => v != null && !(Number.isFinite(v) && v >= 0))) return toast('숫자를 확인해 주세요', 'bad');
+      if (x.enabled && !AI.ready(x)) return toast('AI를 켜려면 모델과 환율(자동 또는 직접)이 필요합니다', 'bad');
+      if (x.enabled && !cur.enabled && !await ask('AI 사용 시작', '요청마다 비용이 생깁니다. 예산 한도를 확인했나요?', '시작')) return;
+    }
+    busy($('button.btn--main', F), '저장 중…', async () => {
+      try { await write(['appSettings', 'ai'], x); if (askOn !== (home.askLive === true)) await api.patchHome({ askLive: askOn }); toast('저장했습니다'); reload(); }
+      catch (err) { toast(api.errText(err), 'bad'); }
+    });
+  };
+  const kf = $('#kf', box);
+  if (kf) {
+    kf.onsubmit = e => { e.preventDefault(); const k = kf.key.value.trim(); if (!k) return toast('키를 입력해 주세요', 'bad'); busy($('button.btn--main', kf), '등록 중…', async () => { try { await AI.setKey(kf.p.value, k); kf.key.value = ''; toast('키를 등록했습니다'); reload(); } catch (err) { kf.key.value = ''; toast(err.message, 'bad'); } }); };
+    $('#kd', box).onclick = async () => { if (!await ask('키 삭제', '서버에 보관한 키를 폐기합니다. AI는 문구 틀로만 동작합니다.', '삭제')) return; try { await AI.removeKey(kf.p.value); toast('키를 삭제했습니다'); reload(); } catch (err) { toast(err.message, 'bad'); } };
+    $('#kt', box).onclick = e => busy(e.currentTarget, '확인 중…', async () => { try { const r = await AI.test(); toast(`연결되었습니다. 비용 ${r.cost ?? 0}원`); } catch (err) { toast(err.message, 'bad'); } });
+  }
+}
 
 /* ---------- 상담 버튼·약속 문구(homepageSettings/main, PC '상담 설정'과 같은 값) ---------- */
 async function consultView(box, alive) {
