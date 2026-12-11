@@ -5,12 +5,12 @@ import * as api from '../../admin/js/api.js';
 
 const P = {
   today: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/>',
-  talk: '<path d="M4 5h16v11H9l-5 4z"/>',
-  cars: '<path d="M3 15.5V12l2.2-5h13.6l2.2 5v3.5"/><path d="M3 15.5h18v2H3z"/><circle cx="7" cy="15.5" r="1.4"/><circle cx="17" cy="15.5" r="1.4"/>',
+  talk: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.4"/>',
+  cars: '<path d="m5 11 1.7-4.3A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.8 1.2L19 11"/><rect x="3.5" y="11" width="17" height="6" rx="2"/><path d="M6 17v2M18 17v2"/><circle cx="7.5" cy="14" r=".9"/><circle cx="16.5" cy="14" r=".9"/>',
   shoot: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
   reg: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M12 10.5v6M9 13.5h6"/>',
-  stats: '<path d="M5 20V11M12 20V5M19 20v-6"/>',
-  ops: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  stats: '<path d="M4 4v16h16"/><path d="m7.5 15 4-4.5 3 2.5 5-6"/><path d="M16 7h3.5v3.5"/>',
+  ops: '<path d="M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L4.1 8.3l1.7-2.9 2.3.9 1.7-.9z"/><circle cx="12" cy="12" r="2.6"/>',
   back: '<path d="M15 5 8 12l7 7"/>',
   call: '<path d="M6.5 3.5 9.5 3l1.5 4.5-2.2 1.4a11 11 0 0 0 6.3 6.3l1.4-2.2L21 14.5l-.5 3A2.5 2.5 0 0 1 18 20 15 15 0 0 1 4 6a2.5 2.5 0 0 1 2.5-2.5z"/>',
   sms: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
