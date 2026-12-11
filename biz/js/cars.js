@@ -4,7 +4,7 @@ import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, sheet } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, sheet } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
 
 export default async function (box, ctx) {
@@ -173,9 +173,9 @@ async function newStart(box, { alive }) {
   // 겹친 사진 카드: 사용자가 올린 테슬라 라인업 사진(검은 배경)을 그대로 쓴다
   const art = html`<span class="stu__art" aria-hidden="true">${['s', '3', 'y'].map(m => html`<img src="../assets/lineup/model-${m}.webp?v=2" alt="" width="480" height="360" decoding="async">`)}<i>+</i></span>`;
   const inputs = html`<label class="stu__chip">${raw('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>')}앨범에서 선택<input type="file" accept="image/*" multiple hidden></label><label class="stu__chip">${ic('shoot')}직접 촬영<input type="file" accept="image/*" capture="environment" hidden></label>`;
-  set(box, html`${bar('차량 등록', { back: from })}${regSteps(null)}
-    <section class="pad stu"><p class="stu__n">1 / ${REG.length + 1}</p>
-      <h2 class="stu__h">차량 사진</h2><p class="stu__p">사진으로 차량 등록을 시작하세요.</p>
+  set(box, html`${bar('차량 등록', { back: from, right: stepN(1) })}${regSteps(null)}
+    <section class="pad stu">
+      <h2 class="stu__h">차량 사진${stepTag(1)}</h2><p class="stu__p">사진으로 차량 등록을 시작하세요.</p>
       <button class="stu__card" type="button" id="stuAdd">${art}<b>차량 사진 추가</b><span>여러 장을 한 번에 선택할 수 있어요</span></button>
       <div class="stu__chips">${inputs}</div>
       ${aiOk ? html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>차량 소프트웨어·충전 화면, 번호판 사진으로 다음 단계 정보를 자동으로 채웁니다.</p></div>` : ''}
@@ -217,16 +217,16 @@ async function editor(box, { alive, parts }, id) {
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
     const years = F.year && !YEARS.includes(F.year) ? [...YEARS, F.year] : YEARS;
     const e = F.ev, t = F.tesla, c = F.condition, l = F.legal, left = leftNow();
-    set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back })}
-      <nav class="steps" aria-label="등록 단계"><a href="${id ? `#/car/${id}/photos` : '#/new'}" id="toPh">사진</a>${PAGES.map(([k, n], i) => html`<a href="#" data-go="${i}" aria-current="${i === cur}">${n}<em ${left.some(p => PAGE_OF[p.key] === k) ? '' : 'hidden'}>${left.filter(p => PAGE_OF[p.key] === k).length}</em></a>`)}</nav>
+    set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back, right: stepN(cur + 2) })}
+      ${regCap(cur + 1, i => !i ? { href: id ? `#/car/${id}/photos` : '#/new', attr: 'id="toPh"' } : { href: '#', attr: `data-go="${i - 1}"`, badge: left.filter(p => PAGE_OF[p.key] === PAGES[i - 1][0]).length })}
       <form id="ef" class="pager" autocomplete="off">
-      <section class="page" data-p="car">
+      <section class="page" data-p="car"><h2 class="pgh">차량${stepTag(2)}</h2>
         ${snapBtn('soft')}
         <fieldset class="f"><legend>모델 ${req}</legend><div class="segs segs--4 mpick">${['Model S', 'Model 3', 'Model X', 'Model Y'].map(m => html`<label><input type="radio" name="model" value="${m}" ${F.model === m ? 'checked' : ''}><span><img src="../assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"><b>${m.toUpperCase()}</b></span></label>`)}</div></fieldset>
         <fieldset class="f"><legend>세부 등급 ${req}</legend>${F.model ? pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(x => [x, x]), F.trim) : html`<p class="muted small">모델을 먼저 고르세요</p>`}</fieldset>
         <fieldset class="f"><legend>연식 ${req}</legend><div class="segs segs--row">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
       </section>
-      <section class="page" data-p="bat">
+      <section class="page" data-p="bat"><h2 class="pgh">가격·배터리${stepTag(3)}</h2>
         ${snapBtn('charge')}
         <div class="grid2"><label class="f"><span>주행거리 ${req}</span><span class="unit"><input name="km" type="number" inputmode="numeric" min="0" value="${F.km ?? ''}" placeholder="42000"><i>km</i></span></label>
           <label class="f"><span>판매가 ${req}</span><span class="unit"><input name="price" type="number" inputmode="numeric" min="0" step="10" value="${F.price ?? ''}" placeholder="3990"><i>만원</i></span></label></div>
@@ -237,7 +237,7 @@ async function editor(box, { alive, parts }, id) {
             <label class="f"><span>완충 주행거리</span><span class="unit"><input name="range" type="number" inputmode="numeric" min="0" max="1000" value="${e.range ?? ''}" placeholder="미확인"><i>km</i></span></label></div>
           <label class="f"><span>SOH 측정일</span><input name="sohDate" type="date" value="${e.sohDate || ''}"></label></div>
       </section>
-      <section class="page" data-p="hist">
+      <section class="page" data-p="hist"><h2 class="pgh">이력${stepTag(4)}</h2>
         <fieldset class="f"><legend>AP</legend>${pick('ap', [['basic', '기본'], ['eap', 'EAP'], ['fsd', 'FSD']], t.ap, 'segs--3 segs--lg')}</fieldset>
         <fieldset class="f"><legend>하드웨어</legend>${pick('hw', ent(HW).filter(([k]) => k !== 'unknown' && (k !== 'other' || t.hw === 'other')), t.hw, `segs--${t.hw === 'other' ? 4 : 3} segs--lg`)}</fieldset>
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
@@ -245,7 +245,7 @@ async function editor(box, { alive, parts }, id) {
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
           <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
       </section>
-      <section class="page" data-p="legal">
+      <section class="page" data-p="legal"><h2 class="pgh">법정 게재${stepTag(5)}</h2>
         ${snapBtn('car')}
         <label class="f"><span>차량번호 ${req}</span><input name="plate" value="${P.plate}" placeholder="12가 3456"></label>
         <label class="sw sw--sm"><input type="checkbox" name="showPlate" ${l.showPlate ? 'checked' : ''}><span><b>차량번호 고객 화면 표시 ${req}</b><small class="muted">판매 완료 시 자동으로 숨김</small></span></label>
@@ -254,7 +254,7 @@ async function editor(box, { alive, parts }, id) {
           <label class="f"><span>점검기록부 번호 ${req}</span><input name="inspectionNo" value="${l.inspectionNo}" placeholder="${l.inspectionUrl ? '링크 등록됨' : ''}"></label></div>
         <fieldset class="f"><legend>매매 유형 ${req}</legend>${pick('saleType', ent(SALETYPE).filter(([k]) => k).map(([k, n]) => [k, n.replace('(자사 소유)', '')]), l.saleType)}</fieldset>
       </section>
-      <section class="page page--intro" data-p="intro">
+      <section class="page page--intro" data-p="intro"><h2 class="pgh">소개${stepTag(6)}</h2>
         ${aiOk ? html`<div class="ivt"><button type="button" data-iv="think" aria-pressed="${iv === 'think'}">대표의 생각</button><button type="button" data-iv="copy" aria-pressed="${iv === 'copy'}">소개글</button></div>` : ''}
         <div class="iv" id="ivThink" ${aiOk && iv === 'think' ? '' : 'hidden'}></div>
         <div class="iv" id="ivCopy" ${aiOk && iv === 'think' ? 'hidden' : ''}>
@@ -287,7 +287,7 @@ async function editor(box, { alive, parts }, id) {
       F.intro = val('intro').trim(); F.dealerNote = val('dealerNote').trim();
     };
     // 화면 이동: 넘기기(스와이프)·위 탭·이전/다음. 화면 안에서는 위치를 찾으며 스크롤하지 않는다
-    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
+    const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = $('#barN', box).textContent = `${cur + 2} / ${PAGES.length + 1}`; $('#toPh', box).setAttribute('aria-current', false); $('#prev', box).disabled = !cur; $('#next', box).textContent = cur < last ? '다음' : id ? '저장' : '만들고 사진 찍기'; const sv0 = $('#save', box); if (sv0) sv0.hidden = cur >= last; $('[data-go][aria-current=true]', box)?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); };
     const go = i => { cur = Math.max(0, Math.min(last, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
     let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });

@@ -294,7 +294,7 @@ button.row{width:100%;border:0;background:none;color:inherit;font:inherit;text-a
 .steps a[aria-current=true]{background:#0F1B3D;color:#FFFFFF}
 .steps em{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;line-height:18px;font-style:normal;text-align:center}
 .steps em[hidden]{display:none}
-.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;height:calc(100dvh - 56px - 48px - env(safe-area-inset-top) - var(--tab) - var(--safe-b) - 74px)}
+.pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;height:calc(100dvh - 56px - 62px - env(safe-area-inset-top) - var(--tab) - var(--safe-b) - 74px)}
 .pager::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:0 20px 12px}
 .page>.f:first-child,.page>fieldset:first-of-type,.page>.grid2:first-child .f{margin-top:0}
@@ -570,3 +570,21 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .stu__ai b{display:block;font-size:14px;color:#0F1B3D}
 .stu__skip{align-self:center;min-height:44px;padding:0 18px;display:flex;align-items:center;font-size:14px;font-weight:600;color:#4B5563;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#C3CBDD}
 @media (max-height:720px){.stu{gap:10px}.stu__n{display:none}.stu__h{font-size:21px}.stu__card{padding:16px 16px 14px;border-radius:24px}.stu__art{transform:scale(.78);margin:-12px 0 -4px}.stu__card b{font-size:16px}}
+
+/* 등록 단계 캡슐 메뉴(다이내믹): 지금 단계만 넓어지며 이름 표시. 가로 스크롤 없음 */
+.cap{display:flex;gap:2px;margin:2px 16px 8px;padding:4px;border-radius:999px;background:#E4E7ED}
+.cap a{position:relative;flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;justify-content:center;gap:0;border-radius:999px;color:#778295;-webkit-tap-highlight-color:transparent;transition:flex-grow .22s ease,background-color .22s ease,color .22s ease,padding .22s ease}
+.cap__ic{flex:none;width:24px;height:24px}
+.cap b{max-width:0;overflow:hidden;opacity:0;white-space:nowrap;font-size:12.5px;font-weight:700;letter-spacing:-.02em;transition:max-width .22s ease,opacity .18s ease,margin .22s ease}
+.cap a[aria-current=true]{flex:0 0 auto;padding:0 13px 0 11px;background:#111B38;color:#fff;box-shadow:0 4px 12px rgba(17,27,56,.25)}
+.cap a[aria-current=true] b{max-width:84px;opacity:1;margin-left:5px}
+.cap em{position:absolute;top:3px;left:calc(50% + 5px);min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;line-height:15px;font-style:normal;text-align:center}
+.cap a[aria-current=true] em{left:26px}
+.cap em[hidden]{display:none}
+.bar__n{flex:none;min-width:44px;padding-right:12px;text-align:right;font-size:14px;font-weight:600;color:#737C8D;white-space:nowrap}
+.steptag{flex:none;margin-left:auto;padding:4px 10px;border-radius:999px;background:#E4E7ED;color:#111B38;font:700 11px/1.3 Montserrat,system-ui,sans-serif;letter-spacing:.04em;font-style:normal}
+.stu__h,.pgh{display:flex;align-items:center;gap:8px}
+.pgh{margin:2px 0 10px;font-size:19px;font-weight:800;letter-spacing:-.02em;color:#111B38}
+@media (max-width:359px){.cap{margin-inline:10px}.cap b{font-size:12px}.cap a[aria-current=true]{padding:0 10px 0 9px}}
+@media (prefers-reduced-motion:reduce){.cap a,.cap b{transition:none}}
+@media (max-width:359px){.phtop{gap:6px}.phtop .btn{min-width:0;padding-inline:10px;font-size:14px}.phsw{padding:0 8px;gap:5px;font-size:13px}}
