@@ -215,8 +215,18 @@ async function editor(box, { alive, parts }, id) {
   loadCheck(F, P, id);
   // 자동 읽기: 올린 사진(디스플레이·배터리 화면·번호판 외관)을 고르지 않아도 읽어 두고, 버튼에 읽은 개수를 보여 준다. 넣기 확인은 그대로
   const AUTO = {}; let snapM = null;
-  const autoMark = () => { if (snapM) $$('[data-snap]', box).forEach(b => { const n = snapM.freshCount(AUTO[b.dataset.snap], F, P), e = $('em', b); if (e) { e.hidden = !n; e.textContent = `${n}개 읽음`; } }); const g = $('#optGo span', box), n = snapM ? snapM.freshCount((AUTO.soft || []).filter(x => x.field === 'mcu' || x.field === 'opts'), F, P) : 0; if (g && n) g.textContent = `AI가 ${n}개 읽음`; };
-  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; for (const k of ['soft', 'charge', 'car']) m.autoRead(k, { vid: id, media: r.media }).then(items => { if (items?.length && alive()) { AUTO[k] = items; autoMark(); } }).catch(e => console.warn('자동 읽기 실패', k, e)); }).catch(() => {});
+  const autoMark = () => { if (snapM) $$('[data-snap]', box).forEach(b => { const n = snapM.freshCount(AUTO[b.dataset.snap], F, P), e = $('em', b); if (e) { e.hidden = !n; e.textContent = n; e.title = `AI가 ${n}개 읽음`; } }); const g = $('#optGo span', box), n = snapM ? snapM.freshCount((AUTO.soft || []).filter(x => x.field === 'mcu' || x.field === 'opts'), F, P) : 0; if (g && n) g.textContent = `AI가 ${n}개 읽음`;
+    const ab = $('#aiRead', box); if (!ab || !snapM) return;
+    const per = ['soft', 'charge', 'car'].map(k => [k, snapM.freshCount(AUTO[k], F, P)]), tot = per.reduce((a, x) => a + x[1], 0), go = per.find(x => x[1]);
+    ab.hidden = !(autoWait || tot || autoNone);
+    set(ab, autoWait && !tot ? html`<span class="spin spin--sm" aria-hidden="true"></span><p>AI가 올린 사진을 읽는 중</p>`
+      : tot ? html`<p>AI가 올린 사진에서 <b>${tot}개</b>를 읽었어요</p><button type="button" data-aigo="${go[0]}">확인하고 넣기</button>`
+      : html`<p>읽을 화면 사진이 없어요. 소프트웨어·충전 화면을 찍어 올리면 모델·주행거리까지 채워져요</p>`);
+    $('[data-aigo]', ab)?.addEventListener('click', e => $(`.btn--ai[data-snap="${e.currentTarget.dataset.aigo}"]`, box)?.click());
+  };
+  // 읽는 중·읽은 결과를 차량 단계 맨 위 한 줄로 알린다(넣기 확인은 그대로)
+  let autoWait = 0, autoNone = false;
+  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }).then(items => { if (items?.length) AUTO[k] = items; }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
   let iv = F.intro || F.dealerNote ? 'copy' : 'think';
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
@@ -227,6 +237,7 @@ async function editor(box, { alive, parts }, id) {
       ${regCap(cur + 1, i => !i ? { href: id ? `#/car/${id}/photos` : '#/new', attr: 'id="toPh"' } : { href: '#', attr: `data-go="${i - 1}"`, badge: left.filter(p => PAGE_OF[p.key] === PAGES[i - 1][0]).length })}
       <form id="ef" class="pager" autocomplete="off">
       <section class="page" data-p="car"><h2 class="pgh">차량${stepTag(2)}</h2>
+        ${aiOk && id ? html`<div class="airead" id="aiRead" role="status" hidden></div>` : ''}
         ${snapBtn('soft')}
         <fieldset class="f"><legend>모델 ${req}</legend><div class="segs segs--4 mpick">${['Model S', 'Model 3', 'Model X', 'Model Y'].map(m => html`<label><input type="radio" name="model" value="${m}" ${F.model === m ? 'checked' : ''}><span><img src="../assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"><b>${m.toUpperCase()}</b></span></label>`)}</div></fieldset>
         <fieldset class="f"><legend>세부 등급 ${req}</legend>${F.model ? pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(x => [x, x]), F.trim) : html`<p class="muted small">모델을 먼저 고르세요</p>`}</fieldset>

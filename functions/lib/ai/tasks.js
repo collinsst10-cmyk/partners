@@ -102,7 +102,7 @@ export const DOC_FIELDS = { model: '모델명', trim: '세부 등급', year: '�
   vin: '차대번호(VIN, 17자)', hw: '오토파일럿 컴퓨터(화면 글자 그대로. 예: 완전 자율 주행 컴퓨터, HW3, HW4)', ap: '포함된 주행 보조 패키지(화면 글자 그대로. 예: 완전 자율 주행 구현 기능, 향상된 오토파일럿)', rangeNow: '지금 표시된 주행가능거리(km, 숫자)', battPct: '지금 배터리 잔량(%, 숫자)',
   mcu: '인포테인먼트 프로세서(화면 글자 그대로. 예: AMD Ryzen, Intel Atom, NVIDIA Tegra)', opts: '화면에 포함·구매한 것으로 적힌 업그레이드와 혜택 이름을 쉼표로 나열(예: 가속 부스트, 프리미엄 커넥티비티, 무료 슈퍼차징). 구독·체험 중이거나 구매 가능하다고만 나온 것은 넣지 않는다' };
 const PAPER = ['model', 'trim', 'year', 'firstReg', 'km', 'plate', 'extColor', 'inspectionNo', 'accident', 'flood', 'soh'];
-const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor'] };
+const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor', 'model'] };
 const docFields = d => { const ks = Array.isArray(d?.kinds) && d.kinds.length ? d.kinds.slice(0, 3) : ['reg']; return [...new Set(ks.flatMap(k => Object.hasOwn(KIND_FIELDS, k) ? KIND_FIELDS[k] : PAPER))]; };
 const PERSONAL = /\d{6}\s*-?\s*[1-4]\d{6}|01[016789]-?\d{3,4}-?\d{4}/;
 const IMG_MAX = 2_000_000;
@@ -116,7 +116,7 @@ TASKS.docs = {
   },
   build(d) {
     const kinds = Array.isArray(d?.kinds) ? d.kinds.slice(0, 3).map(k => Object.hasOwn(DOC_KIND, k) ? DOC_KIND[k] : '기타 서류') : [];
-    return { instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라의 서류 또는 차량 화면·외관 사진이다(종류는 data.docs). data.fields에 있는 항목만 사진에 실제로 적힌 글자에서 읽는다. 외장 색상만은 차체가 분명히 보이면 보이는 색으로 답해도 된다. 읽을 수 없거나 없는 항목은 결과에 넣지 않고 missing에 넣는다. 추측·계산·일반 지식으로 채우지 않는다. evidence에는 근거가 된 원문 글자를 그대로(40자 이내) 쓰고 doc에는 사진 번호를 쓴다. 같은 항목이 서류마다 다르면 각각 따로 넣는다. 사람 이름·주민등록번호·주소·전화번호는 어디에도 쓰지 않는다. ${GUARD}`,
+    return { instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라의 서류 또는 차량 화면·외관 사진이다(종류는 data.docs). data.fields에 있는 항목만 사진에 실제로 적힌 글자에서 읽는다. 외장 색상만은 차체가 분명히 보이면 보이는 색으로 답해도 된다. 차량 외관 사진의 모델명은 차체 모양으로 Model S·Model 3·Model X·Model Y 가운데 분명할 때만 그 이름 그대로 답한다(세부 등급·연식은 외관으로 답하지 않는다). 읽을 수 없거나 없는 항목은 결과에 넣지 않고 missing에 넣는다. 추측·계산·일반 지식으로 채우지 않는다. evidence에는 근거가 된 원문 글자를 그대로(40자 이내) 쓰고 doc에는 사진 번호를 쓴다. 같은 항목이 서류마다 다르면 각각 따로 넣는다. 사람 이름·주민등록번호·주소·전화번호는 어디에도 쓰지 않는다. ${GUARD}`,
       data: { docs: kinds, fields: Object.fromEntries(docFields(d).map(k => [k, DOC_FIELDS[k]])) } };
   },
   json: { name: 'docs', schema: { type: 'object', additionalProperties: false, required: ['items', 'missing'], properties: { items: { type: 'array', items: fieldItem }, missing: { type: 'array', items: { type: 'string' } } } } },

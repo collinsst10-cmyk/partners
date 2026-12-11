@@ -653,3 +653,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .so__list li::before{content:"✓";margin-right:6px;font-weight:800;color:#3B4FC4}
 .so__yn--main #soYes{border-color:#0F1B3D;background:#0F1B3D;color:#fff}
 .so__yn--main #soDiff{border-color:#0F1B3D;background:#fff;color:#0F1B3D}
+/* 차량 단계: AI 자동 읽기 알림 한 줄 */
+.airead{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid #DCE3F7;border-radius:12px;background:#F5F7FD}
+.airead p{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.4;color:#111B38;word-break:keep-all}.airead b{color:#3B4FC4}
+.airead button{flex:none;height:36px;padding:0 12px;border:1px solid #111B38;border-radius:10px;background:#fff;font-family:inherit;font-size:13px;font-weight:700;color:#111B38}
+.ai__n{flex:none;min-width:20px;margin-left:4px;padding:2px 6px;text-align:center}
