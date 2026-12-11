@@ -20,6 +20,8 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--text);outline-offset:2px}
+/* 아래 창은 창 자체에 초점을 둔다(열자마자 닫기 버튼에 흰 테두리가 뜨지 않게). Tab을 누르면 닫기 버튼부터 */
+dialog:focus-visible{outline:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wordmark{font-weight:600;font-size:16px;letter-spacing:.42em;white-space:nowrap;display:inline-flex;align-items:center}
 .wordmark img{max-height:28px;max-width:180px}
