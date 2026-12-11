@@ -387,7 +387,7 @@ function costPage(ctx, c, form, opt, calc, S, D, tab) {
         <h3>별도 비용</h3><ul class="cp__etc"><li><b>탁송비</b><span>받으실 지역에 따라 상담 때 알려 드려요</span></li><li><b>자동차 보험료</b><span>나이·운전 경력에 따라 달라요</span><button type="button" data-fin="ins">보험료 조회</button></li></ul>
         <p class="sx__fine">${x.full ? `${D?.taxNote || '취득세는 지역·감면에 따라 달라질 수 있어요.'} ` : ''}위 금액은 확정 비용이 아닌 예상치입니다.</p>`}
         <a class="sx__more" href="../cost/?id=${v.id}">직접 자세히 계산하기</a></div>
-      <div class="cp__foot"><button type="button" class="cp__ask" data-ask="cost">이 조건으로 상담하기</button></div></div>`);
+      <div class="cp__foot"><p class="cp__sum" aria-live="polite"><small>${T === 'loan' ? `할부 ${S.months}개월 · 월 예상` : '일시불 · 총 예상'}</small><b>${num(T === 'loan' ? x.pay : x.total)}<i>만원</i></b></p><button type="button" class="cp__ask" data-ask="cost">이 조건으로 상담</button></div></div>`);
   };
   const s = open('구매비용', paint, (e, { redraw, close }) => {
     const t = e.target, p = t.closest('[data-tab]'), d = t.closest('[data-dn]'), m = t.closest('[data-mo]');
