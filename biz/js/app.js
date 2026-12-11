@@ -23,7 +23,7 @@ setTimeout(splashDone, 10000);
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}">${ic(k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}">${ic(k === 'cars' ? 'tesla' : k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
 }
 function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.textContent = state.unread > 9 ? '9+' : state.unread || ''; } }
 
