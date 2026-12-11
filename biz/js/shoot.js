@@ -120,7 +120,10 @@ export async function photos(box, { alive }, vid) {
 
   // 일괄 올리기 AI 분류: 작은 사진(긴 변 512px)을 8장씩 보내 구도만 받는다. 틀리면 사진을 눌러 고친다
   const thumb = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .7)); }; im.onerror = no; im.src = src; });
-  async function classify(items) {
+  // 분류가 끝나기 전에 저장하면 구도가 비어 저장돼 다음 단계 AI 자동 읽기가 사진을 못 찾는다. 저장은 분류를 기다린다
+  let sortP = Promise.resolve();
+  const classify = items => (sortP = sortP.then(() => classify0(items)));
+  async function classify0(items) {
     if (!items.length) return;
     if (!aiOk) { if (capOn) { const { c } = await kit(); for (const m of items) { const cap = c.autoCaption({ shot: '', category: m.category }, r.vehicle, S.media[0] === m); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } } } return; }
     const { call } = await import('../../admin/js/ai-service.js'); let n = 0, done = 0;
@@ -215,6 +218,8 @@ export async function photos(box, { alive }, vid) {
 
   async function save() {
     S.saving = true; draw(); const prog = () => $('#prog', box);
+    if (S.sorting) { const p = prog(); if (p) p.textContent = 'AI가 사진 구도를 분류하는 중…'; }
+    await sortP.catch(() => {});
     try {
       const v = r.vehicle;
       await api.saveVehicle({ id: vid, isNew: false, data: v, media: S.media, look: r.look, removed: S.removed, baseRev: v.rev },

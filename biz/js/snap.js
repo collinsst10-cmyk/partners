@@ -49,6 +49,7 @@ async function shrink(file) {
 }
 // 올린 사진 가운데 이 종류로 읽을 후보(구도 우선순위 순)
 const candsOf = (kind, car) => (car?.media || []).filter(m => FROM[kind].includes(m.shot)).sort((a, b) => FROM[kind].indexOf(a.shot) - FROM[kind].indexOf(b.shot)).slice(0, 8);
+export const hasCands = (kind, car) => candsOf(kind, car).length > 0;
 const blobOf = async (vid, m) => { const x = await fetch(await api.adminUrl(mediaPath(vid, m.id, 'l'))); if (!x.ok) throw new Error('사진을 불러오지 못했습니다'); return x.blob(); };
 const CK = vid => `biz.snap.${vid}`;
 // 자동 읽기: 1단계에서 올린 사진을 고르지 않아도 읽어 둔다. 같은 사진은 다시 보내지 않는다(기기에 결과 보관)
