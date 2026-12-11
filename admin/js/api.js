@@ -60,6 +60,21 @@ async function upload(path, blob, cache = 'public,max-age=3600') {
   await s.uploadBytes(s.ref(s.st, path), blob, { contentType: blob.type, cacheControl: cache });
 }
 async function removeFile(path) { try { const s = await storage(); await s.deleteObject(s.ref(s.st, path)); } catch (e) { if (e.code !== 'storage/object-not-found') console.warn('파일 삭제 실패', path, e); } }
+// 예전에 올린 차량 사진(작은·목록·상세 크기)의 브라우저 보관 기간을 새 사진과 같게(30일) 한 번만 맞춘다.
+// 관리자 앱을 열면 뒤에서 조용히 실행하고, 다 끝나면 appSettings/maint.photoCache 에 표시해 다시 하지 않는다. 원본과 다른 폴더는 건드리지 않는다
+export async function fixPhotoCache() {
+  if (demo || !me) return;
+  const f = await fs(), D = f.doc(f.db, 'appSettings', 'maint'), cur = await f.getDoc(D);
+  if (cur.exists() && cur.data().photoCache === 1) return;
+  const s = await storage(), vs = await listVehicles();
+  const ms = await Promise.all(vs.map(v => f.getDocs(f.collection(f.db, 'vehicles', v.id, 'vehicleMedia')).then(r => r.docs.map(d => [v.id, d.id]))));
+  const files = ms.flat().flatMap(([vid, mid]) => ['s', 'm', 'l'].map(z => s.ref(s.st, mediaPath(vid, mid, z))));
+  // 파일이 없는 사진 기록(지운 사진 등)은 건너뛴다. 하나라도 바뀌었으면(또는 사진이 없으면) 끝난 것으로 표시한다
+  let ok = 0, bad = 0;
+  for (let i = 0; i < files.length; i += 6) await Promise.all(files.slice(i, i + 6).map(r => s.updateMetadata(r, { cacheControl: 'private,max-age=2592000,immutable' }).then(() => ok++, () => bad++)));
+  if (ok || !files.length) await f.raw.setDoc(D, { photoCache: 1, photoCacheN: ok, photoCacheAt: f.serverTimestamp() }, { merge: true });
+  return { ok, bad };
+}
 export const removeLeadPhotos = (id, n) => Promise.all(Array.from({ length: n }, (_, i) => removeFile(`leads/${id}/${i}.jpg`)));
 export const removeMediaFiles = (vid, mid) => Promise.all(['s', 'm', 'l'].map(z => removeFile(mediaPath(vid, mid, z))));
 
