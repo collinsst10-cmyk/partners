@@ -603,3 +603,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .stu__ai p{flex:1;min-width:0}
 .stu__ai span{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .stu__ai i{border-color:rgba(59,79,196,.28);background:rgba(255,255,255,.7);color:#3B4FC4}
+.aino ul{margin:8px 0 6px;padding-left:18px;font-size:14px;line-height:1.5}.aino p{margin:6px 0}.aino__h{margin:14px 0 4px;font-size:13px;color:var(--muted);font-weight:600}.aino__q{color:var(--text)}

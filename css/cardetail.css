@@ -49,9 +49,9 @@
 .f1__s{display:flex;gap:14px;flex:none;font-size:14px;color:#C9CDD3;font-variant-numeric:tabular-nums}
 .f1__s .is-ok{color:var(--good)}.f1__s .is-warn{color:var(--warn)}
 /* 정보 메뉴: 테두리 한 줄로 묶은 보조 메뉴. 하단 구매 버튼(채운 버튼)과 모양을 다르게 한다 */
-.f1__a,.cs__fin{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.f1__a button,.cs__fin button{min-height:42px;border:0;border-radius:0;background:none;color:#C9CDD3;font-size:13.5px;font-weight:500}
-.f1__a button+button,.cs__fin button+button{border-left:1px solid var(--line)}
+.f1__a{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;flex:none;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.f1__a button{min-height:42px;border:0;border-radius:0;background:none;color:#C9CDD3;font-size:13.5px;font-weight:500}
+.f1__a button+button{border-left:1px solid var(--line)}
 .f1__wait{flex:none;font-size:13px;color:var(--warn)}
 .is-tight .f1__m{font-size:30px}.is-tight .f1__price b{font-size:26px}
 
@@ -132,25 +132,14 @@
 .sp__l div{padding:9px 0;border-bottom:1px solid #26292D;min-width:0}
 .sp__l dt{font-size:12px;color:var(--muted)}.sp__l dd{font-size:15px;font-weight:600;line-height:1.35}
 
-/* 09 구매비용 및 금융 */
-.cs{gap:10px}
-.cs__tot{display:grid;grid-template-columns:1fr auto;align-items:center;flex:none;width:100%;padding:12px 14px;border:0;border-radius:14px;background:var(--panel);text-align:left}
-.cs__tot span{font-size:13px;color:var(--muted)}.cs__tot b{grid-column:1;font:600 24px/1.2 var(--en);letter-spacing:-.02em}.cs__tot small{grid-column:1;font-size:12px;color:var(--muted)}
-.cs__tot svg{grid-row:1/4;grid-column:2;width:18px;fill:none;stroke:var(--muted);stroke-width:2}
-.cs__seg{display:grid;grid-template-columns:1fr 1fr;flex:none;padding:3px;border-radius:12px;background:var(--panel)}
+/* 구매비용 화면(전체 화면)에서 쓰는 선택 버튼 */
+.cs__seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:var(--panel)}
 .cs__seg button{min-height:40px;border:0;border-radius:10px;background:none;font-size:14px;font-weight:600;color:var(--muted)}
 .cs__seg [aria-checked=true]{background:var(--active);color:var(--text)}
-.cs__loan{flex:none;display:grid;gap:6px}.cs__loan.is-off{opacity:.35}
 .cs__k{font-size:12px;color:var(--muted)}
 .cs__chips{display:flex;gap:6px}
 .cs__chips button{flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:none;font-size:13.5px;font-variant-numeric:tabular-nums;padding:0}
 .cs__chips [aria-checked=true]{border-color:var(--text);background:var(--text);color:#101113;font-weight:650}
-.cs__res{flex:none;display:grid}
-.cs__res span{font-size:13px;color:var(--muted)}.cs__res b{font:600 30px/1.15 var(--en);letter-spacing:-.03em}.cs__res small{font-size:12px;color:var(--muted)}
-.cs__ask{flex:none;min-height:46px;margin-top:auto;border:1px solid var(--text);border-radius:12px;background:none;font-size:15px;font-weight:650}
-.is-tight .cs__fin,.is-tight .cs__k{display:none}
-.is-tight.sx--cost .sx__b{gap:8px}.is-tight .cs__ask{min-height:44px}
-.is-tight .cs__res b{font-size:24px}.is-tight .cs__tot{padding:9px 12px}.is-tight .cs__tot b{font-size:20px}.is-tight .cs__chips button,.is-tight .cs__seg button{min-height:36px}
 
 /* 10 구매 및 사후관리 */
 .af__st{display:grid;gap:0;counter-reset:s;flex:none}
@@ -203,6 +192,7 @@
 .aa__w{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:var(--card)}.aa__w p{font-size:12px;color:var(--warn);margin-bottom:4px}.aa__w li{font-size:14px}
 .aa__cars{display:grid;gap:8px;margin-bottom:10px}.aa__cars a{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-radius:12px;background:var(--card)}.aa__cars small{grid-column:1;font-size:12px;color:var(--muted)}.aa__cars em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:650}
 .aa__go{width:100%;min-height:46px;margin:6px 0 4px;border:0;border-radius:12px;background:var(--text);color:#101113;font-size:15px;font-weight:700}
+.aa__go--sub{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.22)}
 .aa__more{margin:14px 0 6px;font-size:12px;color:var(--muted)}
 .aa__chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.aa__chips button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:none;font-size:13px}
 
@@ -213,7 +203,7 @@
 .cta button:disabled{opacity:.4}
 .cta button:active{background:rgba(255,255,255,.18)}.cta .cta__buy:active{background:#3457B1}
 @media(hover:hover){.cta button:hover{background:rgba(255,255,255,.16)}.cta .cta__buy:hover{background:#3457B1}}
-.f1__a button:active,.cs__fin button:active{background:var(--card)}
+.f1__a button:active{background:var(--card)}
 
 /* 아래 창(관심차량 화면과 같은 모양) */
 .wsh{width:100%;max-width:560px;max-height:86dvh;margin:auto auto 0;padding:0;border:0;border-radius:20px 20px 0 0;background:var(--panel);color:var(--text);overflow:hidden}
@@ -256,3 +246,52 @@
 
 @media(prefers-reduced-motion:reduce){.cd__tr{transition:none!important}}
 @media(min-width:900px){.sx{padding-top:18px}.f1__g{margin:0}.f1__g .gal__view{border-radius:14px;overflow:hidden}}
+.sx__r{position:relative;display:inline-flex;align-items:center;gap:8px}
+.sx__ask{height:30px;padding:0 11px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:15px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);display:inline-flex;align-items:center;gap:5px;font:700 12px/1 Montserrat,Pretendard,sans-serif;letter-spacing:.1em;white-space:nowrap}
+.aiic{flex:none;width:16px;height:16px;filter:drop-shadow(0 0 4px rgba(212,184,122,.35))}
+.sx__ask .aiic{width:14px;height:14px}
+.sx--ask .sx__l>span:first-child{display:inline-flex;align-items:center;gap:6px}.sx--ask .sx__l .aiic{width:15px;height:15px}
+.ak__l .aiic{width:18px;height:18px}
+.sx__tip{position:absolute;top:calc(100% + 10px);right:0;z-index:3;padding:10px 13px;border-radius:12px;background:var(--gold);color:#15130e;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:0;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:tipin .3s ease-out both;transition:opacity .3s}
+.sx__tip::before{content:'';position:absolute;top:-6px;right:calc(var(--tipx,90px));width:12px;height:12px;background:var(--gold);transform:rotate(45deg);border-radius:2px}
+.sx__tip.is-out{opacity:0}
+@keyframes tipin{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.sx__tip{animation:none}}
+
+/* 구매비용 전체 화면: 오른쪽에서 들어오는 새 페이지, 왼쪽 위 ‹ 로 돌아간다 */
+.wsh--full{max-width:560px;max-height:none;height:100dvh;border-radius:0;background:var(--bg)}
+.wsh--full[open]{animation:cdpage .26s cubic-bezier(.2,.7,.2,1)}
+.wsh--full.is-out{transform:translateX(100%)}
+@keyframes cdpage{from{transform:translateX(100%)}}
+.wsh--full .wsh__top{flex-direction:row-reverse;justify-content:flex-end;gap:2px;padding:env(safe-area-inset-top) 16px 0 4px;min-height:52px;border-bottom:1px solid rgba(255,255,255,.06)}
+.wsh--full .wsh__top button{display:grid;place-items:center;color:var(--text)}
+.wsh--cd.wsh--full .wsh__body{flex:1;padding:0 20px}
+.cp{display:grid;gap:10px;padding-top:16px}
+.cp h3{margin-top:16px;font-size:13px;font-weight:600;color:var(--muted)}
+.cp__tot{padding:18px 16px;border-radius:14px;background:var(--panel)}
+.cp__tot p{font-size:13px;color:var(--muted)}
+.cp__tot b{display:block;margin:4px 0 2px;font:600 34px/1.1 var(--en);letter-spacing:-.03em}.cp__tot b small,.cp__res b small{font:500 16px var(--sans);margin-left:2px}
+.cp__tot span{font-size:12.5px;color:var(--muted)}
+.cp__pills{position:sticky;top:0;z-index:1;display:flex;gap:8px;margin:6px -20px 0;padding:10px 20px;background:var(--bg)}
+.cp__pills button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:none;color:#C9CDD3;font-size:14px;font-weight:500}
+.cp__pills [aria-selected=true]{border-color:var(--text);background:var(--text);color:#101113;font-weight:650}
+.cp__panel{display:grid;gap:10px}
+.cp__res{display:grid;margin-top:6px}
+.cp__res span{font-size:13px;color:var(--muted)}.cp__res b{font:600 28px/1.2 var(--en);letter-spacing:-.03em}.cp__res em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.cp__lnk{display:inline-flex;align-items:center;gap:2px;justify-self:start;min-height:40px;padding:0;border:0;background:none;font-size:14px;color:#C9CDD3}
+.cp__lnk svg{width:16px;fill:none;stroke:currentColor;stroke-width:2}
+.cp__etc li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:12px 0;border-bottom:1px solid #26292D}
+.cp__etc b{font-size:14.5px;font-weight:600}.cp__etc span{grid-column:1;font-size:12.5px;color:var(--muted)}
+.cp__etc button{grid-row:1/3;grid-column:2;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:none;font-size:13px}
+.cp .sx__more{margin-top:4px}
+.cp__foot{position:sticky;bottom:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px;margin:12px -20px 0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:rgba(16,17,19,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(255,255,255,.08)}
+.cp__sum{display:grid;min-width:0}
+.cp__sum small{font-size:12px;color:var(--muted);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp__sum b{font:600 20px/1.2 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.cp__sum i{font:500 13px var(--sans);font-style:normal;margin-left:2px;color:#C9CDD3}
+.cp__ask{min-width:148px;min-height:44px;padding:0 22px;border:0;border-radius:4px;background:#3E6AE1;color:#fff;font-size:14px;font-weight:500;letter-spacing:.02em;transition:background .2s}
+.cp__ask:active{background:#3457B1}@media(hover:hover){.cp__ask:hover{background:#3457B1}}
+/* 은은한 효과: 몇 초마다 빛이 한 번 지나가고, 아래로 옅은 블루 광. 움직임 줄이기 설정이면 끈다 */
+.cp__ask{position:relative;overflow:hidden;isolation:isolate;box-shadow:0 8px 22px -10px rgba(62,106,225,.75)}
+.cp__ask::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);transform:translateX(-130%);animation:cpshine 5s ease-in-out 1s infinite}
+@keyframes cpshine{0%,72%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@media(prefers-reduced-motion:reduce){.cp__ask::after{animation:none;opacity:0}}
