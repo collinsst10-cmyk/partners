@@ -70,6 +70,9 @@ export const OPT_DESC = {
 // 등록 화면에서 대표가 직접 확인하는 옵션(주행보조·컴퓨터·휠은 다른 칸에서 다룬다)
 const UNMANAGED = new Set(['fsd', 'eap', 'basic', 'hw3', 'hw4', 'hw25', 'wheel']);
 export const OPT_MANAGED = OPT_CATALOG.filter(o => !UNMANAGED.has(o[0])).map(o => o[0]);
+// 모든 모델 공용 참고 사진(assets/opt/키.webp). 같은 모델·세대 사진이 없을 때만 쓰고 고객 화면엔 '참고 사진'으로 표시
+export const OPT_ART = new Set(['fusc','boost','ryzen','heatpump','mcu2','falcon','autodoor','seat6','seat7','yoke','rearscreen','ambient','white','cream','roof','sunroof','air','audio','heat','vent','heatwheel','ptg','hepa','glass2','ccs']);
+export const optArt = k => OPT_ART.has(k) ? new URL(`../../assets/opt/${k}.webp`, import.meta.url).href : '';
 export const optName = k => OPT_CATALOG.find(o => o[0] === k)?.[1] || k;
 // 기본 사양 추천(후보). 모델·세대·연식·등급으로 고른다. 실제 탑재 확정이 아니라 대표가 확인하기 전까지는 미확인이다
 // std = 그 세대에 기본으로 들어가는 편인 사양(한 번에 확인), ask = 차마다 다른 사양(있음/없음 질문)
