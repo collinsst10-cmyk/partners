@@ -18,6 +18,7 @@ import { questions, answer, similar, normQ } from './askp.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 const I = {
+  won: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h6"/>'), card: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
   toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
@@ -64,7 +65,7 @@ function sFirst(c) {
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
       <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan">월 약 <b>${num(mo)}</b>만원<span class="sr">, 계산 조건 보기</span>${I.next}</button>` : ''}</div>
       ${specs.length || acc ? html`<p class="f1__s">${specs.map(s => html`<span>${s}</span>`)}${acc ? html`<span class="is-${acc[1]}">${acc[0]}</span>` : ''}</p>` : ''}
-      ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">구매비용</button><button type="button" data-fin="loan">대출한도</button><button type="button" data-fin="ins">보험료 조회</button></div>` : ''}
+      ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">${I.won}구매비용</button><button type="button" data-fin="loan">${I.card}대출한도</button><button type="button" data-fin="ins">${I.shield}보험료 조회</button></div>` : ''}
       ${c.wait ? html`<p class="f1__wait">다른 고객과 계약을 협의 중입니다. 대기 문의만 가능해요.</p>` : ''}
     </div>`;
 }
