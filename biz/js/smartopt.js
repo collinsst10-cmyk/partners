@@ -23,7 +23,7 @@ export const countYes = P => OPT_MANAGED.filter(k => P.optCheck?.[k]?.s === 'yes
 export function open(F, P, { id, aiOk, snap, onChange }) {
   const O = loadCheck(F, P, id), sug = suggestOptions(F), rest = OPT_MANAGED.filter(k => !sug.std.includes(k) && !sug.ask.includes(k));
   // 기본 사양 추천: 처음에는 모두 고른 상태(없음으로 답한 것만 빼고). '확인 후 일괄 적용'을 눌러야 확인으로 바뀐다
-  let pick = new Set(sug.std.filter(k => O[k]?.s !== 'no')), stdDone = sug.std.length > 0 && sug.std.every(k => O[k]), open1 = false, editQ = '', more = false;
+  let pick = new Set(sug.std.filter(k => O[k]?.s !== 'no')), stdDone = sug.std.length > 0 && sug.std.every(k => O[k]), open1 = false, peek = false, editQ = '', more = false;
   const d = sheet(html`<div id="so"></div>`); d.classList.add('sheet--tall');
   const B = $('#so', d), save = () => { keepCheck(P, id); onChange?.(); };
   const t = F.tesla, ai = [t.ap && t.ap !== 'unknown' ? AP[t.ap] : '', t.hw && t.hw !== 'unknown' ? HW[t.hw] : '', ...['ryzen', 'atom', 'tegra'].filter(k => O[k]?.s === 'yes').map(optName)].filter(Boolean);
@@ -38,8 +38,9 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
         : open1 ? html`<h3>기본 사양 <small>없는 것만 눌러서 빼세요</small></h3>
           <div class="so__grid">${sug.std.map(k => html`<button type="button" data-std="${k}" aria-pressed="${pick.has(k)}">${optName(k)}</button>`)}</div>
           <button class="btn btn--main btn--block" type="button" id="soAll">확인</button>`
-        : html`<div class="so__one"><p class="so__one__k">${F.model} ${F.year || ''} 기본 사양</p><b>아래 ${sug.std.length}개가 모두 있나요?</b>
-          <div class="so__grid so__grid--done so__grid--in">${sug.std.map(k => html`<span>${optName(k)}</span>`)}</div>
+        : html`<div class="so__one"><p class="so__one__k">${F.model} ${F.year || ''} 기본 사양</p><b>${sug.std.length}개 모두 있나요?</b>
+          <button class="so__peek" type="button" id="soPeek" aria-expanded="${peek}">${peek ? '접기' : `${sug.std.length}개 보기`}</button>
+          ${peek ? html`<div class="so__grid so__grid--done so__grid--in">${sug.std.map(k => html`<span>${optName(k)}</span>`)}</div>` : ''}
           <div class="so__yn"><button type="button" id="soYes">맞아요</button><button type="button" id="soDiff">다른 게 있어요</button></div></div>`}</section>` : ''}
       ${sug.ask.length ? html`<section class="so__sec"><h3>추가 확인 <small>${sug.ask.filter(k => O[k]).length} / ${sug.ask.length}</small></h3>
         ${sug.ask.map(k => k === next ? html`<div class="so__q"><b>${optName(k)}</b>${OPT_DESC[k] ? html`<small>${OPT_DESC[k]}</small>` : ''}
@@ -54,6 +55,7 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
     const b = e.target.closest('button'); if (!b || !B.contains(b)) return;
     if (b.dataset.std) { pick.has(b.dataset.std) ? pick.delete(b.dataset.std) : pick.add(b.dataset.std); return draw(); }
     if (b.id === 'soYes') { for (const k of sug.std) O[k] = { s: 'yes', src: O[k]?.src === 'ai' ? 'ai' : 'rec' }; stdDone = true; save(); return draw(); }
+    if (b.id === 'soPeek') { peek = !peek; return draw(); }
     if (b.id === 'soDiff') { open1 = true; return draw(); }
     if (b.id === 'soAll') { for (const k of sug.std) O[k] = { s: pick.has(k) ? 'yes' : 'no', src: O[k]?.src === 'ai' && pick.has(k) ? 'ai' : 'rec' }; stdDone = true; save(); return draw(); }
     if (b.id === 'soRedo') { stdDone = false; open1 = true; pick = new Set(sug.std.filter(k => O[k]?.s !== 'no')); return draw(); }
