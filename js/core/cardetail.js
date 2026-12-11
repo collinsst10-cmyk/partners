@@ -323,7 +323,7 @@ export function renderSnap(root, data, opt = {}) {
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
-    for (let g = 0; g < 60 && over(); g++) { const l = lists.find(x => [...x.children].filter(y => !y.hidden).length > (x.classList.contains('og') ? 3 : 1)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); vis.at(-1).hidden = true; if (l.classList.contains('og')) { vis.at(-2).hidden = true; vis.at(-3).hidden = true; } }
+    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
     // 옵션은 3열이 꽉 차게 맞춘다
     lists.filter(l => l.classList.contains('og')).forEach(l => { const vis = [...l.children].filter(y => !y.hidden); if (vis.length < l.children.length) { let k = vis.length % 3; while (k-- > 0) vis.pop().hidden = true; } });
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
