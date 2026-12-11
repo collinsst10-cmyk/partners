@@ -170,26 +170,6 @@
 .af__cars{flex:none;align-self:center;min-height:44px;display:grid;place-items:center;margin-top:auto;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 
 /* 02 가격 경쟁력: 낮음 민트, 평균 티타늄 그레이, 높음 앰버 */
-.pc{gap:10px}
-.pc__mv{flex:none;display:grid;gap:8px}
-.pc__big{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 4px;text-align:center;font-size:15px}
-.pc__big b{font:600 40px/1 var(--en);letter-spacing:-.03em}
-.pc__big small{flex-basis:100%;font-size:12px;color:var(--muted)}
-.pc__big.is-great b,.pc__big.is-good b{color:#5FE3C0}.pc__big.is-high b{color:#E2B676}
-.pg{position:relative;padding-top:30px}
-.pg__tip{position:absolute;top:0;transform:translateX(-50%);padding:2px 8px;border-radius:8px;background:var(--text);color:#101113;font-size:12px;white-space:nowrap}
-.pg__tip b{font-weight:700}
-.pg__mk{position:absolute;top:24px;width:2px;height:20px;margin-left:-1px;background:var(--text)}
-.pg__bar{display:flex;gap:3px;height:8px}
-.pg__bar span{border-radius:4px}.pg__bar .is-lo{background:#4FD1B0}.pg__bar .is-mid{background:#7D838C}.pg__bar .is-hi{background:#C9995A}
-.pg__lb{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted)}
-.pc__lnk{justify-self:center;display:inline-flex;align-items:center;gap:2px;min-height:40px;border:0;background:none;font-size:13px;color:#C9CDD3}
-.pc__lnk svg{width:14px;fill:none;stroke:currentColor;stroke-width:2}
-.pc__ph{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid #26292D}
-.pc__h{font-size:16px;font-weight:600}.pc__h .is-down{color:#5FE3C0}.pc__h .is-up{color:#E2B676}
-.ph{flex:1;min-height:56px;max-height:120px;width:100%}
-.ph path{fill:none;stroke:var(--text);stroke-width:2}.ph circle{fill:var(--text)}.ph text{fill:var(--muted);font:500 11px var(--en)}
-.is-tight .pc__big b{font-size:32px}.is-tight .pg__lb{display:none}
 
 /* ASK PARTNERS: 다크 + 골드 포인트 */
 .sx--ask .sx__l span{color:var(--gold)}
@@ -374,14 +354,45 @@
 .aa__home{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:6px 0 4px;padding:0 12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:18px;background:none;color:var(--gold);font-size:13px;font-weight:600}
 .aa__home .aiic{width:13px;height:13px}
 /* 가격 경쟁력: 근거를 화면에 바로, 변동 이력 날짜·목록 */
-.pc__src{display:grid;gap:6px;margin-top:4px;padding:12px 14px;border-radius:12px;background:var(--panel)}
-.pc__src div{display:grid;grid-template-columns:64px 1fr;gap:8px;font-size:13px}
-.pc__src dt{color:var(--muted)}.pc__src dd{color:#DDE0E4}.pc__src small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}
-.ph text.ph__d{font:500 10.5px var(--en)}.ph line{stroke:#3A3E44;stroke-width:1}
-.pc__chg{display:grid;gap:2px}
-.pc__chg li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;min-height:30px;font-size:13.5px;color:#C9CDD3}
-.pc__chg li>span:first-child{font:500 12.5px var(--en);color:var(--muted)}.pc__chg b{color:var(--text)}
-.pc__chg em{font-style:normal;font:600 13px var(--en)}.pc__chg .is-down{color:#5FE3C0}.pc__chg .is-up{color:#E2B676}
-.pc__h b{font-weight:600}
-.is-tight .pc__src{padding:9px 12px}.is-tight .pc__src div:last-child{display:none}
-.pc .ph{max-height:190px}.pc__ph:first-child{border-top:0;padding-top:0}
+
+/* 02 가격 경쟁력 + 가격 이상의 구매 가치 */
+.pc{--mint:#66D1B2;--mgold:#C6A06C;--sil:#8A9099;--card:#1B1D21;--line:#303236;--sub:#A7ABB2;gap:12px}
+.pc__mv{flex:none;display:grid;gap:8px}
+.pc__sub{text-align:center;font-size:13px;color:var(--sub)}
+.pc__big{display:flex;align-items:center;justify-content:center;gap:4px 8px;flex-wrap:wrap;font-size:20px;font-weight:700}
+.pc__big b{font:700 44px/1 var(--en);letter-spacing:-.03em}
+.pc__big.is-lo{color:var(--mint)}.pc__big.is-hi{color:var(--mgold)}.pc__big.is-mid{color:#fff;font-size:24px}
+.pc__big em{display:inline-flex;align-items:center;gap:1px;height:24px;padding:0 8px;border:1px solid currentColor;border-radius:12px;font:600 12.5px var(--en);font-style:normal}
+.pc__big em svg{width:13px;fill:none;stroke:currentColor;stroke-width:2.4}
+.pg{position:relative;padding:30px 0 34px}
+.pg__tip{position:absolute;top:0;transform:translateX(-50%);padding:3px 9px;border-radius:7px;background:#fff;color:#111214;font-size:12.5px;white-space:nowrap}
+.pg__tip b{font:700 13px var(--en)}
+.pg__mk{position:absolute;top:24px;width:2px;height:18px;margin-left:-1px;background:#fff;border-radius:1px}
+.pg__bar{display:flex;gap:2px;height:7px}
+.pg__bar span{border-radius:4px}.pg__bar .is-lo{background:var(--mint)}.pg__bar .is-mid{background:var(--sil)}.pg__bar .is-hi{background:var(--mgold)}
+.pg__lb{position:relative;height:30px;margin-top:6px}
+.pg__lb span{position:absolute;top:0;display:grid;font:600 12px/1.25 var(--en);color:#DDE0E4;white-space:nowrap}
+.pg__lb span:last-child{transform:translateX(-100%);text-align:right}.pg__lb .is-md{transform:translateX(-50%);text-align:center}
+.pg__lb small{font:400 11px Pretendard,sans-serif;color:var(--sub)}
+.pg__out{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:11.5px;color:var(--sub)}
+.pc__src{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border:0;border-radius:12px;background:var(--card);color:#fff;text-align:left}
+.pc__src span{flex:1;display:grid;gap:2px}.pc__src b{font-size:14px;font-weight:600}.pc__src small{font-size:12.5px;color:var(--sub)}
+.pc__src>svg{width:16px;flex:none;fill:none;stroke:var(--sub);stroke-width:2}
+.pc__none{padding:14px;border-radius:12px;background:var(--card);font-size:14px;line-height:1.5;color:var(--sub)}
+.pv{flex:none;display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.pv .sx__l{margin:0}.pv__t{font-size:19px;font-weight:700}
+.pv__g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv__g li{display:flex;align-items:center;gap:10px;min-height:70px;padding:10px 12px;border-radius:12px;background:var(--card)}
+.pv__g i{flex:none;width:26px;height:26px;color:#C9CDD3}.pv__g i svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pv__g span{display:grid;gap:1px;min-width:0}.pv__g small{font-size:11.5px;color:var(--sub)}.pv__g b{font:700 17px/1.2 var(--en);white-space:nowrap}
+.pv__g em{justify-self:start;margin-top:2px;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint);font-size:10.5px;font-style:normal;font-weight:600;white-space:nowrap}
+.pc__cmp{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;color:#fff;font-size:14px;font-weight:600}
+.pc__cmp svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.pc__cmp svg:last-child{width:14px;margin-left:auto;stroke:var(--sub)}.pc__cmp svg:first-child{margin-left:auto}
+.is-tight .pc{gap:6px}.is-tight .pc__mv{gap:4px}.is-tight .pc__big{font-size:17px}.is-tight .pc__big b{font-size:34px}.is-tight .pg{padding:26px 0 0}.is-tight .pg__mk{top:21px;height:15px}.is-tight .pg__lb{height:16px;margin-top:4px}.is-tight .pg__lb small,.is-tight .pc__sub,.is-tight .pv .sx__l,.is-tight .pg__out{display:none}.is-tight .pg__lb span{font-size:11px}
+.is-tight .pc__src{padding:8px 12px}.is-tight .pc__src small:nth-of-type(1){display:none}.is-tight .pv{gap:6px;padding-top:8px}.is-tight .pv__t{font-size:16px}.is-tight .pv__g{gap:6px}.is-tight .pv__g li{min-height:50px;padding:6px 10px;gap:8px}.is-tight .pv__g i{width:20px;height:20px}.is-tight .pv__g b{font-size:15px}.is-tight .pv__g small:not(:first-child){display:none}.is-tight .pc__cmp{min-height:40px}
+/* 유사 매물 비교 표 */
+.vc{display:grid;gap:0;font-size:13px}
+.vc__r{display:grid;grid-template-columns:44px repeat(var(--n),1fr);align-items:center;min-height:40px;border-bottom:1px solid #303236}
+.vc__r>*{padding:6px 4px;text-align:center}.vc__r>span:first-child{text-align:left;color:#A7ABB2;font-size:12px}
+.vc__r .is-me{background:rgba(255,255,255,.06);color:#fff}.vc__h b{font-size:12.5px}.vc__h .is-me{border-radius:10px 10px 0 0}
+.vc .is-u{color:#6E737B}.vc small{font-size:11.5px;line-height:1.3;color:#C9CDD3}.vc .is-best{color:#66D1B2}
