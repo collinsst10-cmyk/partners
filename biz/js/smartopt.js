@@ -33,8 +33,8 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
       <p class="so__car">${F.model ? html`<b>${fullName(F)}</b>${F.year ? ` · ${F.year}` : ''}` : '차량 단계에서 모델을 먼저 고르면 그 차에 맞는 사양을 추천합니다'}</p>
       ${aiOk ? html`<button class="btn btn--block btn--ai" type="button" id="soSnap"><i class="ai__tag">AI</i>차량 화면 사진으로 자동생성</button>` : ''}
       ${ai.length ? html`<p class="so__ai">${ai.join(' · ')}</p>` : ''}
-      ${sug.std.length ? html`<section class="so__sec"><h3>기본 사양 추천 <small>${stdDone ? `${sug.std.filter(k => O[k]?.s === 'yes').length}개 확인` : '실제 차량과 다른 것만 눌러서 빼세요'}</small></h3>
-        ${stdDone ? html`<button class="so__sum" type="button" id="soRedo">${sug.std.filter(k => O[k]?.s === 'yes').map(optName).join(' · ') || '해당 없음'}<i>수정</i></button>`
+      ${sug.std.length ? html`<section class="so__sec"><h3>기본 사양 추천 <small>${stdDone ? `${sug.std.filter(k => O[k]?.s === 'yes').length}개 확인` : '실제 차량과 다른 것만 눌러서 빼세요'}</small>${stdDone ? html`<button class="so__edit" type="button" id="soRedo">수정</button>` : ''}</h3>
+        ${stdDone ? html`<div class="so__grid so__grid--done">${sug.std.filter(k => O[k]?.s === 'yes').map(k => html`<span>${optName(k)}</span>`)}</div>`
           : html`<div class="so__grid">${sug.std.map(k => html`<button type="button" data-std="${k}" aria-pressed="${pick.has(k)}">${optName(k)}</button>`)}</div>
           <button class="btn btn--main btn--block" type="button" id="soAll">확인 후 일괄 적용</button>`}</section>` : ''}
       ${sug.ask.length ? html`<section class="so__sec"><h3>추가 확인 <small>${sug.ask.filter(k => O[k]).length} / ${sug.ask.length}</small></h3>
