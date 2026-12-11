@@ -639,3 +639,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .so__one{padding:16px;border:1px solid #E3E6EC;border-radius:14px;background:#fff}
 .so__one__k{margin:0 0 4px;font-size:12px;font-weight:600;color:#737C8D}
 .so__one b{display:block;font-size:17px;color:#111B38}.so__one small{display:block;margin-top:4px;font-size:13px;color:#737C8D}
+.so__grid--in{margin:12px 0 0}.so__grid--in span{background:#F7F8FA;border-color:#EEF0F4}
