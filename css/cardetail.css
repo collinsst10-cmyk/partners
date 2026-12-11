@@ -257,5 +257,11 @@
 
 @media(prefers-reduced-motion:reduce){.cd__tr{transition:none!important}}
 @media(min-width:900px){.sx{padding-top:18px}.f1__g{margin:0}.f1__g .gal__view{border-radius:14px;overflow:hidden}}
-.sx__r{display:inline-flex;align-items:center;gap:8px}
-.sx__ask{height:30px;padding:0 11px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:15px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);font:700 12px/1 Montserrat,Pretendard,sans-serif;letter-spacing:.08em;white-space:nowrap}
+.sx__r{position:relative;display:inline-flex;align-items:center;gap:8px}
+.sx__ask{height:30px;padding:0 11px;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);border-radius:15px;background:color-mix(in srgb,var(--gold) 8%,transparent);color:var(--gold);display:inline-flex;align-items:center;gap:4px;font:600 13px/1 Pretendard,sans-serif;letter-spacing:0;white-space:nowrap}
+.sx__ask i{font-style:normal;font-size:11px}
+.sx__tip{position:absolute;top:calc(100% + 10px);right:0;z-index:3;padding:10px 13px;border-radius:12px;background:var(--gold);color:#15130e;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:0;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:tipin .3s ease-out both;transition:opacity .3s}
+.sx__tip::before{content:'';position:absolute;top:-6px;right:calc(var(--tipx,90px));width:12px;height:12px;background:var(--gold);transform:rotate(45deg);border-radius:2px}
+.sx__tip.is-out{opacity:0}
+@keyframes tipin{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.sx__tip{animation:none}}

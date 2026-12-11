@@ -48,7 +48,7 @@ const DOWNS = [0, 10, 20, 30, 50];
 const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매 및 사후관리' };
 const EN = { price: 'MARKET VALUE', ask: '✦ ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', cost: 'COST & FINANCE', after: 'AFTER CARE' };
 const TITLE = { price: '가격 변동 이력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${EN[k]}</span><span class="sx__r">${k !== 'ask' ? html`<button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">✦ ASK</button>` : ''}<button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${EN[k]}</span><span class="sx__r">${k !== 'ask' ? html`<button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기"><i aria-hidden="true">✦</i>물어보기</button>` : ''}<button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -56,7 +56,7 @@ function sFirst(c) {
   const acc = cond.accident.v === 'none' ? ['무사고', 'ok'] : cond.accident.v === 'yes' ? ['사고 이력 있음', 'warn'] : null;
   const specs = [v.km != null && `${num(v.km)}km`, v.year && `${v.year}년식`, v.drive && driveShort(v.drive)].filter(Boolean);
   const mo = c.monthly();
-  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">✦ ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>01</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p>
+  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기"><i aria-hidden="true">✦</i>물어보기</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>01</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p>
       <h1 class="f1__m">${v.model}</h1><p class="f1__t"><span>${v.trim}</span>${v.extColor ? html`<span class="f1__c"><i style="background:${col ? (col.hex[1] ? `linear-gradient(90deg,${col.hex[0]} 50%,${col.hex[1]} 50%)` : col.hex[0]) : '#777'}"></i>${v.extColor}</span>` : ''}</p>
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
@@ -267,6 +267,8 @@ export function renderSnap(root, data, opt = {}) {
     load(n); if (!opt.preview && keys[n] === 'ask') trackOnce('ask', `${v.id}:open`, { page: 'ask:open', v: v.id }); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
   root._go = go;
+  // 처음 온 기기에서 한 번만: '물어보기' 버튼 아래 말풍선(4초, 누르면 바로 닫힘)
+  try { const r0 = $('.sx--first .sx__r', root); if (r0 && !opt.preview && !localStorage.getItem('cd-asktip')) { localStorage.setItem('cd-asktip', '1'); const tip = document.createElement('span'); tip.className = 'sx__tip'; tip.setAttribute('role', 'status'); tip.textContent = '이 차, 궁금한 건 바로 물어보세요'; r0.append(tip); const ab = $('.sx__ask', r0); if (ab) tip.style.setProperty('--tipx', `${r0.offsetWidth - ab.offsetLeft - ab.offsetWidth / 2 - 6}px`); const bye = () => { tip.classList.add('is-out'); setTimeout(() => tip.remove(), 300); document.removeEventListener('pointerdown', bye, true); }; setTimeout(bye, 4000); document.addEventListener('pointerdown', bye, true); } } catch {}
   secs.forEach((s, k) => { s.inert = k !== cur; s.setAttribute('aria-hidden', k !== cur); });
   place(false); load(cur);
   vp.addEventListener('scroll', () => { vp.scrollTop = 0; });
