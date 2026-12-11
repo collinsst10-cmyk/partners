@@ -32,13 +32,20 @@ const row = (k, v) => v === '' || v == null || v === false ? '' : html`<div><dt>
 const unk = x => x === 'unknown';
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 바로구매: 손잡이를 끝까지 밀면 열린다(실수로 눌리지 않게). 키보드는 Enter/Space로 바로 열림(e.detail 0)
+// 미는 동안 지나간 자리에 PARTNERS 레터링이 드러나고, 끝까지 가면 체크·빛 효과 뒤 바로구매 창이 열린다
 function slideBuy(b) {
-  const k = b.querySelector('.cta__knob'); let x0 = null, max = 0, dx = 0;
-  const to = (v, anim) => { k.style.transition = anim ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'; k.style.transform = `translateX(${v}px)`; b.style.setProperty('--p', max ? (v / max).toFixed(3) : 0); };
-  b.addEventListener('pointerdown', e => { if (e.button) return; e.stopPropagation(); max = b.clientWidth - k.offsetWidth - 8; x0 = e.clientX; dx = 0; b.setPointerCapture?.(e.pointerId); });
+  const k = b.querySelector('.cta__knob'); let x0 = null, max = 0, dx = 0, busy = false;
+  const to = (v, anim) => { k.style.transition = anim ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'; k.style.transform = `translateX(${v}px)`; b.classList.toggle('is-anim', !!anim); b.style.setProperty('--x', `${v}px`); b.style.setProperty('--p', max ? (v / max).toFixed(3) : 0); };
+  b.addEventListener('pointerdown', e => { if (e.button || busy) return; e.stopPropagation(); max = b.clientWidth - k.offsetWidth - 8; x0 = e.clientX; dx = 0; b.setPointerCapture?.(e.pointerId); });
   b.addEventListener('pointermove', e => { if (x0 == null) return; dx = Math.max(0, Math.min(max, e.clientX - x0)); to(dx); });
-  const end = () => { if (x0 == null) return; x0 = null; if (max && dx >= max * .82) { to(max, true); navigator.vibrate?.(12); b._t = performance.now(); b.click(); setTimeout(() => to(0, true), 450); } else to(0, true); };
-  addEventListener('pageshow', () => to(0));
+  const end = () => {
+    if (x0 == null) return; x0 = null;
+    if (!(max && dx >= max * .82)) return to(0, true);
+    busy = true; b._t = performance.now(); to(max, true); b.classList.add('is-done'); navigator.vibrate?.([10, 40, 16]);
+    setTimeout(() => { b._t = performance.now(); b.click(); }, calm() ? 0 : 300);
+    setTimeout(() => { b.classList.remove('is-done'); to(0, true); busy = false; }, 900);
+  };
+  addEventListener('pageshow', () => { b.classList.remove('is-done'); busy = false; to(0); });
   b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
 }
 // 그냥 누르면 밀어 보라는 뜻으로 손잡이가 살짝 움직인다
@@ -257,7 +264,7 @@ export function renderSnap(root, data, opt = {}) {
 
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
       ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next>${TOC[keys[i + 1]]}${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
-    <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__knob" aria-hidden="true">${I.next}</span><span class="cta__lbl" aria-hidden="true">밀어서 바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
+    <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">밀어서 바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn);
 
   const secs = $$('.sx', root), tr = $('.cd__tr', root), vp = $('.cd__vp', root);
@@ -436,11 +443,13 @@ async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:consult', v: v.id });
   const msg = ask ? `[질문] ${ask}` : calcX ? (calcX.cash ? `현금 구매, 총 예상 ${num(calcX.total)}만원 기준으로 상담 원해요.` : `선수금 ${S.down}%, ${S.months}개월(연 ${calcX.rate}%) 조건으로 상담 원해요.`) : '';
   const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="wsh__hint">${fullName(v)}${v.stockNo ? ` · 관리번호 ${v.stockNo}` : ''} 정보가 함께 전달돼요.</p>${ways(c, v)}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
+  s.d.classList.add('wsh--cta');
   if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg });
 }
 async function visitSheet(ctx, c, form, opt) {
   if (!opt.preview) track('cta', { page: 'car:visit', v: ctx.v.id });
-  const s = open('방문예약', b => set(b, html`<p class="wsh__hint">날짜와 시간을 고르면 예약 요청이 접수돼요. 확인 전화로 확정합니다.</p>${form ? html`<div class="lf" id="cdlf"></div>` : html`<p class="fin__p">전화나 카카오톡으로 편한 시간을 알려 주세요.</p>${ways(c, ctx.v)}`}`));
+  const s = open('방문예약', b => set(b, form ? html`<p class="wsh__hint">날짜와 시간을 고르면 예약 요청이 접수돼요. 확인 전화로 확정합니다.</p><div class="lf" id="cdlf"></div>` : html`<p class="wsh__hint">${c.kakao ? '전화나 카카오톡으로' : '전화로'} 편한 날짜와 시간을 알려 주세요. 대표가 확인 후 확정해 드려요.</p>${ways(c, ctx.v)}`));
+  s.d.classList.add('wsh--cta');
   if (form) await leadIn($('#cdlf', s.d), 'visit', ctx);
 }
 // 이 기기·이 탭에서 이 차량에 대해 ASK PARTNERS로 물어본 것. 신청할 때 대표가 볼 수 있게 함께 보낸다(관리자만 열람)
