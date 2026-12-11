@@ -164,6 +164,8 @@ async function commit0({ id, isNew, change, privChange, media, look, featuredWis
       tx.set(D('vehicles', id, 'priceHistory', `r${v.rev}`), { from: old.price, to: v.price, at: now });
       tx.set(D('auditLogs', uid(20)), { kind: 'price', vehicleId: id, stockNo: v.stockNo, text: `${old.price} → ${v.price}만원`, reason: reason || '', by: me.uid, at: now });
     }
+    // 최초 등록가격: 처음 가격을 넣은 저장에서 한 번만 정한다(이전 값을 모르는 기존 차량은 이번 저장 전 가격)
+    v.priceFirst = old?.priceFirst > 0 ? old.priceFirst : old?.price > 0 ? old.price : v.price > 0 ? v.price : null;
     if (isNew) v.published = false;
     tx.set(D('vehicles', id), strip(v));
     if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);

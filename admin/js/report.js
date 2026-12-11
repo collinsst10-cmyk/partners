@@ -81,4 +81,5 @@ async function editor(box, { q, alive }) {
     await act(async () => { await S.saveReport(id, R); dirty = false; $('#dirty', box).hidden = true; }, R.published ? '저장했습니다. 고객 화면에 반영됩니다' : '비공개로 저장했습니다');
   });
   dg(); fl(); dl(); vs();
+  const qb = document.createElement('div'); box.append(qb); import('./askqa.js').then(m => m.qaPanel(qb, v, id)).catch(e => console.error(e));
 }

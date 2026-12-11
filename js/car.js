@@ -3,6 +3,7 @@ import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
 import { renderDetail, renderMissing, shareLink, carShareUrl } from './core/detail.js';
 import * as S from './core/suite-api.js';
+import { askCar } from './core/ai.js';
 import { fullName, relatedCars } from './core/model.js';
 import { adminBar, wish, setWish, compare } from './core/site.js';
 import { miniCard } from './core/showcard.js';
@@ -76,14 +77,16 @@ async function main() {
   addEventListener('pageshow', e => { if (e.persisted && Date.now() - opened > 3e5) location.reload(); });
   try {
     const opt = p => p.catch(e => { console.error(e); return null; });
-    const [d, dealer, home, hot, cost, report, docs, art, faq, value] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest(), api.getCost().catch(() => null),
-      opt(S.getReport(id)), opt(S.getDocs(id)), opt(S.getOptionArt()), opt(api.getContents('faq')), opt(S.getValue(id))]);
+    const [d, dealer, home, hot, cost, report, docs, art, faq, value, hist] = await Promise.all([api.getVehicle(id, preloadCover), api.getDealer().catch(() => null), api.getHome().catch(() => null), api.getInterest(), api.getCost().catch(() => null),
+      opt(S.getReport(id)), opt(S.getDocs(id)), opt(S.getOptionArt()), opt(api.getContents('faq')), opt(S.getValue(id)), opt(S.getPriceHistory(id))]);
     brand(home);
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
     const faqs = (faq || []).filter(x => String(x.title || '').trim() && String(x.body || '').trim()).slice(0, 5);
-    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost, report, docs: docs || [], art: art?.items, faq: faqs, value: value?.published ? value : null }, { onCompare: cmp });
+    renderDetail(root, { ...d, dealer, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost, report, docs: docs || [], art: art?.items, faq: faqs, value: value?.published ? value : null, hist: hist || [] }, {
+      onCompare: cmp, loadQa: () => S.getQa(id), loadListed: () => api.getListed(), askLive: (vid, q) => askCar(vid, q),
+      isWished: () => wish.has(id), onWish: () => { if (!wish.has(id)) { setWish(id, true, d.vehicle); trackWish(id, true, 'car'); $('#wish').setAttribute('aria-pressed', true); } } });
     enhance(root, { vehicle: v, dealer, home: home || {} }); toTop();
     startTracking(home, 'car', id); trackView(id);
     const w = $('#wish'); w.hidden = sold; w.setAttribute('aria-pressed', wish.has(id));

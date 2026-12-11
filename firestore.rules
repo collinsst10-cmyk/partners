@@ -99,11 +99,11 @@ service cloud.firestore {
         let v = get(/databases/$(database)/documents/vehicles/$(vid)).data;
         return v.published == true && v.status in ['available', 'contract'];
       }
-      // PARTNERS REPORT(main)와 시세 비교(value): 공개를 켠 것만, 판매 중인 차량에서만
+      // PARTNERS REPORT(main), 시세 비교(value), ASK PARTNERS 검토 답변(qa): 공개를 켠 것만, 판매 중인 차량에서만
       match /report/{doc} {
         allow get: if isAdmin() || (resource.data.published == true && onSale());
         allow list: if isAdmin();
-        allow create, update: if isAdmin() && doc in ['main', 'value'] && request.resource.data.published is bool
+        allow create, update: if isAdmin() && doc in ['main', 'value', 'qa'] && request.resource.data.published is bool
           // 비교 자료가 3건 미만이면 시세를 공개할 수 없다
           && (doc != 'value' || request.resource.data.published == false || request.resource.data.n >= 3);
         allow delete: if isAdmin();
@@ -211,7 +211,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['t', 'sid', 'vid', 'at', 'page', 'v', 'q', 'n', 'c', 'src', 'dev'])
         && (!('vid' in d) || (d.vid is string && d.vid.size() <= 20))
         && d.t in ['visit', 'view', 'search', 'empty', 'wish', 'unwish', 'compare', 'tel', 'kakao', 'form', 'lead', 'video', 'home', 'cta', 'model', 'consult', 'vcar',
-          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat', 'rs', 'rnext', 'sec']
+          'gallery', 'share', 'calc', 'proposal', 'report', 'find', 'intent', 'chat', 'rs', 'rnext', 'sec', 'ask']
         && d.sid is string && d.sid.size() <= 20 && d.at == request.time && d.dev in ['m', 'pc']
         && str(d, 'page', 40) && str(d, 'v', 40) && (!('n' in d) || d.n is int)
         && (!('src' in d) || srcOk(d.src))

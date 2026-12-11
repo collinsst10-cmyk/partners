@@ -13,12 +13,14 @@ import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce } from './track.js';
 import { valueBox } from './buyflow.js';
+import { evaluate, gauge, priceSteps, stepChart } from './pricecomp.js';
+import { questions, answer, similar, normQ } from './askp.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 const I = {
   toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
-  play: svg('<path d="M8 5l11 7-11 7z"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
+  play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
   chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'), form: svg('<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
 };
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
@@ -43,10 +45,10 @@ const PAY = { cash: '현금', loan: '할부', mix: '혼합' };
 const DOWNS = [0, 10, 20, 30, 50];
 
 /* ---------- 섹션 정의 ---------- */
-const TOC = { first: '차량 첫인상', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매 및 사후관리' };
-const EN = { why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', cost: 'COST & FINANCE', after: 'AFTER CARE' };
-const TITLE = { why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total) => html`<header class="sx__h"><p class="sx__l"><span>${EN[k]}</span><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></p><h2>${TITLE[k]}</h2></header>`;
+const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매 및 사후관리' };
+const EN = { price: 'MARKET VALUE', ask: '✦ ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', cost: 'COST & FINANCE', after: 'AFTER CARE' };
+const TITLE = { price: '가격 변동 이력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매가 끝이 아닙니다.' };
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${EN[k]}</span><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -204,7 +206,27 @@ function sAfter(c) {
     <a class="af__cars" href="../cars/">다른 차량 둘러보기</a></div>`;
 }
 
-const BUILD = { first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec, cost: sCost, after: sAfter };
+/* 02 가격 경쟁력 및 가격 변동 이력: 근거가 부족하면 평가를 숨기고 이력만 */
+function sPrice(c) {
+  const e = c.eval, st = c.steps, ok = e.level !== 'none', down = st.diff < 0;
+  return html`${head('price', c.n, c.total, !ok ? '가격 변동 이력' : e.level === 'high' ? e.label : `시세 대비 ${e.label}`)}<div class="sx__b pc">
+    ${ok ? html`<div class="pc__mv"><p class="pc__big is-${e.level}"><b>${e.diff > 0 ? '+' : e.diff < 0 ? '−' : ''}${num(Math.abs(e.diff))}</b>만원<small>유사 매물 중앙값 대비 · ${e.n}대 비교</small></p>${gauge(c.v.price, e)}
+      <button type="button" class="pc__lnk" data-sh="value">시세 분석 근거 보기 ${I.next}</button></div>` : ''}
+    <div class="pc__ph"><p class="sx__l"><span>PRICE HISTORY</span></p>
+      <p class="pc__h">${st.changes.length ? html`최초 등록가격 대비 <b class="${down ? 'is-down' : 'is-up'}">${num(Math.abs(st.diff))}만원 ${down ? '인하' : st.diff > 0 ? '인상' : '변동 없음'}</b>` : '최초 등록가격 유지 중'}</p>
+      ${st.changes.length ? stepChart(st) : ''}
+      <div class="sx__two">${st.changes.length ? html`<button type="button" class="sx__more" data-sh="phist">전체 가격 변동 이력</button>` : ''}<button type="button" class="sx__more" data-alert>가격 변동 알림 받기</button></div></div></div>`;
+}
+/* ASK PARTNERS: 데이터로 바로 답하는 질문 + 공개한 답. 자유 질문은 켜 둔 경우에만 AI, 아니면 대표에게 */
+function sAsk(c) {
+  return html`${head('ask', c.n, c.total)}<div class="sx__b ak"><p class="ak__sub">테슬라 구매에 필요한 정보를 확인하세요.</p>
+    <ul class="ak__l" data-fit>${askItems(c)}</ul>
+    <form class="ak__f" data-askf><input name="q" maxlength="200" placeholder="${c.live ? '궁금한 내용을 직접 질문하세요' : '대표에게 직접 질문하세요'}" aria-label="직접 질문" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="질문 보내기">${I.up}</button></form>
+    <p class="sx__fine">${c.live ? 'AI 답변은 등록된 데이터를 기준으로 하며, 확인되지 않은 내용은 답하지 않아요.' : '답변은 등록된 데이터로 바로 보여 드려요. 직접 질문은 대표가 답해요.'}</p></div>`;
+}
+const askItems = c => questions(c).map(x => html`<li><button type="button" data-q="${x.k}"><i>✦</i><span>${x.q}</span>${I.next}</button></li>`);
+
+const BUILD = { price: sPrice, ask: sAsk, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec, cost: sCost, after: sAfter };
 
 /* ---------- 그리기 ---------- */
 export function renderSnap(root, data, opt = {}) {
@@ -219,10 +241,11 @@ export function renderSnap(root, data, opt = {}) {
     const p = cash ? null : loanPlan({ price: v.price, down: v.price * S.down / 100, rate, months: S.months });
     return { ...ci, rate, cash, pay: p ? Math.round(p.pay) : 0, principal: p ? Math.round(p.principal) : 0, interest: p ? Math.round(p.interest) : 0 };
   };
-  const ctx = { v, media, dealer, home, art, faq, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v) };
+  const ctx = { v, media, dealer, home, art, faq, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), steps: priceSteps(v, data.hist), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
-  const keys = ['first', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', v.price && 'cost', 'after'].filter(Boolean);
+  const keys = ['first', v.price && (ctx.eval.level !== 'none' || ctx.steps.changes.length) && 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'ask', v.price && 'cost', 'after'].filter(Boolean);
+  ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
 
@@ -234,12 +257,14 @@ export function renderSnap(root, data, opt = {}) {
   let cur = Math.min(+root.dataset.sec || 0, keys.length - 1), lock = 0;
   const place = anim => { tr.style.transition = anim && !calm() ? 'transform .38s cubic-bezier(.22,.7,.2,1)' : 'none'; tr.style.transform = `translate3d(0,${-cur * vp.clientHeight}px,0)`; };
   // 다음 화면의 사진만 미리 받는다
-  const load = i => [i, i + 1].forEach(k => secs[k] && $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }));
+  const load = i => [i, i + 1].forEach(k => { if (!secs[k]) return; $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+    // 질문 화면에 가까워지면 공개한 답을 받는다
+    if (keys[k] === 'ask' && !ctx.qaAsked && opt.loadQa) { ctx.qaAsked = true; opt.loadQa().then(q => { if (!q?.items?.length) return; ctx.qa = q; set($('.ak__l', secs[k]), html`${askItems(ctx)}`); fit(); }).catch(() => {}); } });
   const go = (n, how) => {
     n = Math.max(0, Math.min(keys.length - 1, n)); if (n === cur) return;
     cur = n; root.dataset.sec = n; lock = Date.now(); place(how !== 'jump');
     secs.forEach((s, k) => { s.inert = k !== n; s.setAttribute('aria-hidden', k !== n); });
-    load(n); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
+    load(n); if (!opt.preview && keys[n] === 'ask') trackOnce('ask', `${v.id}:open`, { page: 'ask:open', v: v.id }); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
   root._go = go;
   secs.forEach((s, k) => { s.inert = k !== cur; s.setAttribute('aria-hidden', k !== cur); });
@@ -302,7 +327,7 @@ export function renderSnap(root, data, opt = {}) {
   const SH = { why: () => whySheet(ctx), opts: () => listSheet('주요 옵션', ctx.opts.map(o => html`<li><figure>${o.img ? html`<img src="${o.img}" alt="" loading="lazy">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`), 'og og--all', ctx.opts.some(o => o.ref) ? '참고 사진은 같은 모델·세대의 공통 사진이며 이 차량을 찍은 것이 아닙니다.' : ''),
     video: () => listSheet('전체 영상', ctx.videos.map((x, i) => html`<li><button type="button" data-vid="${i}"><span>${thumb(x) ? html`<img src="${thumb(x)}" alt="" loading="lazy">` : ''}<i>${I.play}</i></span><b>${x.title || '차량 소개 영상'}</b></button></li>`), 'vd__l vd__l--all'),
     check: () => checkSheet(ctx), hist: () => histSheet(ctx), ins: () => insSheet(ctx), docs: () => listSheet('공식 증빙자료', docRows(ctx).map(r => { const d = r.list[0]; return html`<li class="${d || r.url ? '' : 'is-none'}"><span class="dc__i">${I.doc}</span><span><b>${r.t}</b><small>${d ? d.date || '' : r.url ? '외부 열람' : '아직 등록되지 않았어요'}</small></span>${d ? html`<button type="button" data-doc="${d.id}">열람</button>` : r.url ? html`<a href="${r.url}" target="_blank" rel="noopener">열람</a>` : ''}</li>`; }), 'dc__l'),
-    spec: () => specSheet(ctx, dealer), cost: () => costSheet(v, calc(), cost, data.value) };
+    spec: () => specSheet(ctx, dealer), cost: () => costSheet(v, calc(), cost, data.value), value: () => valueSheet(v, ctx.eval, data.value), phist: () => phistSheet(ctx.steps) };
   onSheet = e => { const vd = e.target.closest('[data-vid]'), dc = e.target.closest('[data-doc]'); if (vd) playVideo(ctx.videos[+vd.dataset.vid], v, opt); if (dc) openDoc(docs.find(d => d.id === dc.dataset.doc), v, opt); };
   root.onclick = e => {
     const t = e.target;
@@ -318,8 +343,11 @@ export function renderSnap(root, data, opt = {}) {
     if (t.closest('[data-buy]')) return buySheet(ctx, c, form, opt, calc, S, draw);
     const af = t.closest('[data-af]'); if (af) return afterSheet(af.dataset.af, ctx);
     if (t.closest('[data-cmp]')) return opt.onCompare?.(t.closest('[data-cmp]'));
+    if (t.closest('[data-alert]')) return alertSheet(ctx, c, form, opt);
+    const q = t.closest('[data-q]'); if (q) return askSheet(ctx, c, form, opt, { k: q.dataset.q }, calc, go);
   };
   opt.onCompare?.($('[data-cmp]', root), true);
+  $('[data-askf]', root)?.addEventListener('submit', e => { e.preventDefault(); const q = normQ(e.target.q.value); if (q.length < 2) return; e.target.q.value = ''; e.target.q.blur(); askSheet(ctx, c, form, opt, { free: q }, calc, go); });
 }
 
 /* ---------- 사진 ---------- */
@@ -383,9 +411,9 @@ function ways(c, v) {
 }
 
 /* 상담하기: 전화·카카오톡·상담 신청. 이 차량 정보가 함께 간다 */
-async function consultSheet(ctx, c, form, opt, calcX, S) {
+async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:consult', v: v.id });
-  const msg = calcX ? (calcX.cash ? `현금 구매, 총 예상 ${num(calcX.total)}만원 기준으로 상담 원해요.` : `선수금 ${S.down}%, ${S.months}개월(연 ${calcX.rate}%) 조건으로 상담 원해요.`) : '';
+  const msg = ask ? `[질문] ${ask}` : calcX ? (calcX.cash ? `현금 구매, 총 예상 ${num(calcX.total)}만원 기준으로 상담 원해요.` : `선수금 ${S.down}%, ${S.months}개월(연 ${calcX.rate}%) 조건으로 상담 원해요.`) : '';
   const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="wsh__hint">${fullName(v)}${v.stockNo ? ` · 관리번호 ${v.stockNo}` : ''} 정보가 함께 전달돼요.</p>${ways(c, v)}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
   if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg });
 }
@@ -452,6 +480,67 @@ function openDoc(d, v, opt) {
   if (!d) return; if (!opt.preview) trackOnce('report', `${v.id}:doc:${d.id}`, { page: 'car:doc', v: v.id });
   if (d.pdf || /\.pdf($|\?)/i.test(d.path || '')) return window.open(d.url, '_blank', 'noopener');
   openViewer([{ src: d.url, low: d.url, label: d.title }], 0);
+}
+function valueSheet(v, e, val) {
+  if (!val) return;
+  open('시세 분석 근거', b => set(b, html`${e.level !== 'none' ? html`<p class="fin__p"><b>${e.label}</b> · 중앙값 대비 ${e.pct > 0 ? '+' : ''}${e.pct}%</p>` : ''}${valueBox(v, val)}<p class="sx__fine">평가 기준: 중앙값 대비 −5% 이하 매우 매력적, −2% 이하 매력적, +3% 미만 합리적, 그 이상 높음. 비교 매물 3대 미만이거나 60일이 지난 자료는 평가하지 않아요. 내부 보유 매물은 비교에 넣지 않아요.</p>`));
+}
+function phistSheet(st) {
+  open('전체 가격 변동 이력', b => set(b, html`<dl class="rows"><div><dt>최초 등록가격</dt><dd>${num(st.first)}만원</dd></div>${[...st.changes].reverse().map(x => html`<div><dt>${dateText(x.at)}</dt><dd>${num(x.from)} → <b>${num(x.to)}</b>만원<small>${x.to < x.from ? '−' : '+'}${num(Math.abs(x.to - x.from))}만원</small></dd></div>`)}<div class="is-sum"><dt>현재</dt><dd><b>${num(st.now)}만원</b> (${st.pct > 0 ? '+' : ''}${st.pct}%)</dd></div></dl><p class="sx__fine">판매 가격을 바꿀 때 자동으로 기록한 값만 보여 드려요.</p>`));
+}
+/* 가격 변동 알림: 자동 발송 서비스는 아직 없다. 관심 차량에 담기 + 담당자 연락 요청으로 정직하게 안내 */
+const ALERTKEY = 'cd-alert';
+function alertSheet(ctx, c, form, opt) {
+  const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:alert', v: v.id });
+  let sent; try { sent = JSON.parse(localStorage.getItem(ALERTKEY) || '{}')[v.id]; } catch {}
+  const s = open('가격 변동 알림', b => set(b, html`<p class="fin__p">${sent ? '이미 알림을 신청하셨어요. 가격이 바뀌면 담당자가 문자로 알려 드려요.' : '아직 자동 알림 발송은 하지 않아요. 연락처를 남기시면 가격이 바뀔 때 담당자가 문자로 직접 알려 드려요. 그만 받으려면 그 문자에 답해 주세요.'}</p>
+    <button type="button" class="sx__more" data-wishit>${opt.isWished?.() ? '관심 차량에 담겨 있어요' : '관심 차량에 담기 (이 기기에서 가격 확인)'}</button>${!sent && form ? html`<div class="lf" id="cdlf" style="margin-top:14px"></div>` : ''}`),
+    e => { if (e.target.closest('[data-wishit]')) { opt.onWish?.(true); e.target.closest('[data-wishit]').textContent = '관심 차량에 담겨 있어요'; } });
+  if (!sent && form) leadIn($('#cdlf', s.d), 'buy', ctx, { extra: { purpose: '가격 변동 알림', summary: `가격 변동 시 문자 요청 · 신청 당시 ${num(v.price)}만원` }, message: '가격이 바뀌면 알려 주세요.', onDone: () => { if (!opt.preview) track('cta', { page: 'car:alert-done', v: v.id }); try { const m = JSON.parse(localStorage.getItem(ALERTKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(ALERTKEY, JSON.stringify(m)); } catch {} } });
+}
+
+/* ASK PARTNERS 답변 창: 결론 → 근거 → 고려할 점 → 출처·기준일 → 관련 화면/버튼. 후속 질문 가능 */
+const GO = { price: ['시세 분석 보기', 'sec'], why: ['대표가 고른 이유', 'sec'], opts: ['주요 옵션 보기', 'sec'], check: ['대표 점검 보기', 'sec'], hist: ['과거이력 보기', 'sec'], docs: ['증빙자료 보기', 'sec'], spec: ['상세정보 보기', 'sec'], cost: ['구매비용 계산하기', 'sec'], visit: ['방문예약', 'cta'], buy: ['바로구매', 'cta'], consult: ['대표에게 물어보기', 'cta'], cars: ['다른 차량 보기', 'link'] };
+async function askSheet(ctx, c, form, opt, q, calc, go) {
+  const { v } = ctx, id = v.id, T = (page, x = {}) => !opt.preview && track('ask', { page, v: id, ...x });
+  const paint = (b, st) => {
+    const a = st.a, more = questions(ctx).filter(x => x.k !== st.k).slice(0, 3);
+    const g = a?.go && GO[a.go] && (a.go !== 'buy' || !ctx.wait) && (GO[a.go][1] !== 'sec' || ctx.keys.includes(a.go)) ? a.go : '';
+    set(b, html`<div class="aa"><p class="aa__q">${st.q}</p>
+      ${st.wait ? html`<p class="aa__ld" role="status">답변을 준비하고 있어요</p>` : a ? html`<p class="aa__c">${a.c}</p>${a.r?.length ? html`<ul class="aa__r">${a.r.map(x => html`<li>${x}</li>`)}</ul>` : ''}${a.cars?.length ? html`<ul class="aa__cars">${a.cars.map(x => html`<li><a href="../car/?id=${x.id}"><b>${x.name}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`].filter(Boolean).join(' · ')}</small><em>${num(x.price)}만원</em></a></li>`)}</ul>` : ''}
+        ${a.w?.length ? html`<div class="aa__w"><p>구매 시 고려할 점</p><ul>${a.w.map(x => html`<li>${x}</li>`)}</ul></div>` : ''}${a.src ? html`<p class="sx__fine">출처: ${a.src}</p>` : ''}
+        ${g ? html`<button type="button" class="aa__go" data-aago="${g}">${GO[g][0]}</button>` : ''}` : html`<p class="aa__c">${st.err || '지금은 답하기 어려워요.'}</p>${ways(c, v)}${form ? html`<button type="button" class="aa__go" data-aago="consult">대표에게 질문 보내기</button>` : ''}`}
+      ${more.length ? html`<p class="aa__more">다른 질문</p><div class="aa__chips">${more.map(x => html`<button type="button" data-q="${x.k}">${x.q}</button>`)}</div>` : ''}
+      ${ctx.live ? html`<form class="ak__f" data-askf2><input name="q" maxlength="200" placeholder="이어서 질문하기" aria-label="이어서 질문하기" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="보내기">${I.up}</button></form>` : ''}</div>`);
+  };
+  const st = { k: '', q: '', a: null, wait: false, err: '' };
+  const s = open('ASK PARTNERS', b => paint(b, st), async (e, { redraw, close }) => {
+    const x = e.target.closest('[data-q]'); if (x) { await resolve({ k: x.dataset.q }); return; }
+    const gb = e.target.closest('[data-aago]'); if (!gb) return; const k = gb.dataset.aago; T(`ask:go-${k}`);
+    close(); setTimeout(() => {
+      if (k === 'visit') return visitSheet(ctx, c, form, opt); if (k === 'buy') return $('[data-buy]')?.click(); if (k === 'cars') return location.assign('../cars/');
+      if (k === 'consult') return consultSheet(ctx, c, form, opt, null, {}, st.q);
+      go(ctx.keys.indexOf(k), 'jump');
+    }, 220);
+  });
+  s.d.addEventListener('submit', e => { if (!e.target.matches('[data-askf2]')) return; e.preventDefault(); const qq = normQ(e.target.q.value); if (qq.length >= 2) resolve({ free: qq }); });
+  async function resolve(x) {
+    Object.assign(st, { k: x.k || '', a: null, err: '', wait: false });
+    if (x.free) {
+      st.q = x.free; T('ask:custom');
+      if (!ctx.live) { s.close(); return setTimeout(() => consultSheet(ctx, c, form, opt, null, {}, x.free), 220); }
+      st.wait = true; s.redraw();
+      const r = await opt.askLive?.(id, x.free).catch(() => null); st.wait = false;
+      if (r) { st.a = r; T('ask:answer'); } else st.err = '지금은 AI가 답하기 어려워요. 대표가 직접 답해 드릴게요.';
+      return s.redraw();
+    }
+    const item = questions(ctx).find(y => y.k === x.k); if (!item) return; st.q = item.q; T(`ask:q-${x.k.replace(/\d+$/, '')}`);
+    if (item.pre) st.a = { c: item.pre.c, r: item.pre.r, w: item.pre.w, go: item.pre.go, src: item.pre.src || 'PARTNERS 검토 답변' };
+    else if (x.k === 'similar') { st.wait = true; s.redraw(); const list = await opt.loadListed?.().catch(() => null); st.wait = false; const cars = similar(v, list); st.a = cars.length ? { c: `비슷한 가격대 매물이 ${cars.length}대 있어요.`, cars, go: 'cars', src: '현재 판매 중 매물' } : { c: '지금은 비슷한 가격대(±15%) 매물이 없어요.', go: 'consult' }; }
+    else st.a = answer(x.k, { ...ctx, calc });
+    T('ask:answer'); s.redraw();
+  }
+  await resolve(q);
 }
 export { TOC as SECTION_NAMES };
 // 지금 보고 있는 화면 번호(관리자 미리보기에서 다시 그려도 유지)

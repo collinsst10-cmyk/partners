@@ -42,7 +42,7 @@ export function newVehicle() {
     fuel: '전기', drive: '', extColor: '', extColorCode: '', intColor: '', intColorCode: '', price: null, fees: [],
     status: 'preparing', published: false, arrival: false, deletedAt: null,
     intro: '', dealerNote: '', publicNotes: '', videoUrl: '', videoTitle: '', videoKind: 'car', videoMore: '',
-    purposes: [], related: [], showDrop: false, priceWas: null, priceDropAt: null,
+    purposes: [], related: [], showDrop: false, priceWas: null, priceDropAt: null, priceFirst: null,
     condition: { accident: hist(), frame: hist(), flood: hist(), total: hist(), insurance: hist(), usage: hist(),
       maintenance: '', exterior: '', interior: '', options: '', features: '', flaws: '' },
     ev: { soh: null, range: null, sohDate: '', sohMethod: '', warranty: '', charging: '' },
