@@ -12,7 +12,7 @@
 .sx__h h2{font-size:23px;line-height:1.3;font-weight:650;letter-spacing:-.03em}
 .sx__b{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .sx__nx{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:#8E939B;font-size:12px;letter-spacing:-.01em}
-.sx__nx svg{width:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sx__nx svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sx__nx--end{height:12px}
 .sx__more{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;width:100%;min-height:44px;margin-top:auto;border:1px solid var(--line);border-radius:12px;background:none;font-size:14px;font-weight:600;color:var(--text)}
 .sx__more span{color:var(--muted);font-weight:500}
@@ -25,7 +25,13 @@
 .sx--first{padding:6px 0 0}
 .sx--first .sx__h,.sx--first .f1>:not(.f1__g),.sx--first .sx__nx{margin-left:24px;margin-right:24px}
 .sx--first .sx__nx{width:auto}
-.sx__h--first{margin-bottom:10px}
+.sx__h--first{margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+/* ASK: 브랜드·모델명 두 줄의 가운데에 맞춰 혼자 위로 튀지 않게 */
+.sx__h--first .sx__l{display:contents}
+.sx__h--first .sx__l>span:first-child{grid-column:1;grid-row:1;padding:6px 0 2px}
+.sx__h--first .sx__r{grid-column:2;grid-row:1/3;align-self:center}
+.sx__h--first .f1__m{grid-column:1;grid-row:2}
+.sx__h--first .f1__t,.sx__h--first .f1__st{grid-column:1/-1}
 .sx__h--first .sx__l{font-size:10.5px;letter-spacing:.18em;color:#A7ABB2}
 .f1{gap:clamp(10px,1.6vh,16px);justify-content:space-between}
 .f1__m{font:700 28px/1.05 var(--en);letter-spacing:-.03em}
@@ -44,8 +50,8 @@
 .f1__g .gal__count svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* 가격·월 납입: 같은 세로 중심 */
 .f1__p{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
-.f1__price{font:500 13px/1 var(--sans)}
-.f1__price b{font:700 28px/1 var(--en);letter-spacing:-.03em;margin-right:2px}
+.f1__price{font:500 14px/1 var(--sans)}
+.f1__price b{font:700 32px/1 var(--en);letter-spacing:-.03em;margin-right:2px}
 .f1__price s{display:block;margin-bottom:4px;font-size:12px;color:#A7ABB2}
 .f1__mo{display:grid;justify-items:end;gap:3px;min-height:44px;padding:0 0 0 14px;border:0;border-left:1px solid #303236;background:none;text-align:right}
 .f1__mo small{font-size:11px;color:#A7ABB2}
@@ -67,7 +73,7 @@
 .f1__a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:54px;padding:0 4px;border:0;border-radius:12px;background:#212327;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;transition:background .2s}
 .f1__a svg{width:19px;height:19px;flex:none;fill:none;stroke:#E4E6EA;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sx--first .sx__nx{height:44px;color:#A7ABB2;font-size:11px}
-@media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l{min-height:28px}.f1{gap:8px}.f1__m{font-size:24px}.f1__t{margin-top:2px;font-size:13px}.f1__price b{font-size:24px}.f1__mo{min-height:38px}.f1__mo span{font-size:13px}.f1__tags{margin-top:-2px}.f1__s{padding:7px 0}.f1__s dd{font-size:17px}.f1__s dt{font-size:10.5px}.f1__a button{height:46px;gap:3px}.f1__a svg{width:17px;height:17px}.sx--first .sx__nx{height:36px}}
+@media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l>span:first-child{padding-top:2px}.f1{gap:8px}.f1__m{font-size:24px}.f1__t{margin-top:2px;font-size:13px}.f1__price b{font-size:28px}.f1__mo{min-height:38px}.f1__mo span{font-size:13px}.f1__tags{margin-top:-2px}.f1__s{padding:7px 0}.f1__s dd{font-size:17px}.f1__s dt{font-size:10.5px}.f1__a button{height:46px;gap:3px}.f1__a svg{width:17px;height:17px}.sx--first .sx__nx{height:36px}}
 .f1__wait{flex:none;font-size:13px;color:var(--warn)}
 
 /* 02 대표가 고른 이유: 골드는 대표 영역에만 */
