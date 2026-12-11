@@ -17,7 +17,10 @@ import { evaluate, gauge, priceSteps, stepChart } from './pricecomp.js';
 import { questions, answer, similar, normQ } from './askp.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
+// AI 표시(ASK PARTNERS): 곡선 네 꼭지 별 + 작은 별, 샴페인 골드 그라디언트(정의는 문서에 한 번)
+const AI_SVG = raw(`<svg class="aiic" viewBox="0 0 24 24" aria-hidden="true"><path fill="url(#cd-ai-g)" d="M10 4.5c.9 5 2.6 6.9 8 8.5-5.4 1.6-7.1 3.5-8 8.5-.9-5-2.6-6.9-8-8.5 5.4-1.6 7.1-3.5 8-8.5z"/><path fill="url(#cd-ai-g)" opacity=".85" d="M18.6 2c.35 2 .95 2.7 3.4 3.4-2.45.7-3.05 1.4-3.4 3.4-.35-2-.95-2.7-3.4-3.4 2.45-.7 3.05-1.4 3.4-3.4z"/></svg>`);
 const I = {
+  ai: AI_SVG,
   toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
@@ -46,9 +49,9 @@ const DOWNS = [0, 10, 20, 30, 50];
 
 /* ---------- 섹션 정의 ---------- */
 const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매 및 사후관리' };
-const EN = { price: 'MARKET VALUE', ask: '✦ ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', cost: 'COST & FINANCE', after: 'AFTER CARE' };
+const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', cost: 'COST & FINANCE', after: 'AFTER CARE' };
 const TITLE = { price: '가격 변동 이력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', cost: '구매비용 및 금융', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${EN[k]}</span><span class="sx__r">${k !== 'ask' ? html`<button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기"><i aria-hidden="true">✦</i>물어보기</button>` : ''}<button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r">${k !== 'ask' ? html`<button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button>` : ''}<button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -56,7 +59,7 @@ function sFirst(c) {
   const acc = cond.accident.v === 'none' ? ['무사고', 'ok'] : cond.accident.v === 'yes' ? ['사고 이력 있음', 'warn'] : null;
   const specs = [v.km != null && `${num(v.km)}km`, v.year && `${v.year}년식`, v.drive && driveShort(v.drive)].filter(Boolean);
   const mo = c.monthly();
-  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기"><i aria-hidden="true">✦</i>물어보기</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>01</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p>
+  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>01</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p>
       <h1 class="f1__m">${v.model}</h1><p class="f1__t"><span>${v.trim}</span>${v.extColor ? html`<span class="f1__c"><i style="background:${col ? (col.hex[1] ? `linear-gradient(90deg,${col.hex[0]} 50%,${col.hex[1]} 50%)` : col.hex[0]) : '#777'}"></i>${v.extColor}</span>` : ''}</p>
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
@@ -224,7 +227,7 @@ function sAsk(c) {
     <form class="ak__f" data-askf><input name="q" maxlength="200" placeholder="${c.live ? '궁금한 내용을 직접 질문하세요' : '대표에게 직접 질문하세요'}" aria-label="직접 질문" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="질문 보내기">${I.up}</button></form>
     <p class="sx__fine">${c.live ? 'AI 답변은 등록된 데이터를 기준으로 하며, 확인되지 않은 내용은 답하지 않아요.' : '답변은 등록된 데이터로 바로 보여 드려요. 직접 질문은 대표가 답해요.'}</p></div>`;
 }
-const askItems = c => questions(c).map(x => html`<li><button type="button" data-q="${x.k}"><i>✦</i><span>${x.q}</span>${I.next}</button></li>`);
+const askItems = c => questions(c).map(x => html`<li><button type="button" data-q="${x.k}">${I.ai}<span>${x.q}</span>${I.next}</button></li>`);
 
 const BUILD = { price: sPrice, ask: sAsk, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec, cost: sCost, after: sAfter };
 
@@ -267,6 +270,7 @@ export function renderSnap(root, data, opt = {}) {
     load(n); if (!opt.preview && keys[n] === 'ask') trackOnce('ask', `${v.id}:open`, { page: 'ask:open', v: v.id }); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
   root._go = go;
+  if (!document.getElementById('cd-ai-g')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cd-ai-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E6C2"/><stop offset=".55" stop-color="#D4B87A"/><stop offset="1" stop-color="#A8884E"/></linearGradient></defs></svg>');
   // 처음 온 기기에서 한 번만: '물어보기' 버튼 아래 말풍선(4초, 누르면 바로 닫힘)
   try { const r0 = $('.sx--first .sx__r', root); if (r0 && !opt.preview && !localStorage.getItem('cd-asktip')) { localStorage.setItem('cd-asktip', '1'); const tip = document.createElement('span'); tip.className = 'sx__tip'; tip.setAttribute('role', 'status'); tip.textContent = '이 차, 궁금한 건 바로 물어보세요'; r0.append(tip); const ab = $('.sx__ask', r0); if (ab) tip.style.setProperty('--tipx', `${r0.offsetWidth - ab.offsetLeft - ab.offsetWidth / 2 - 6}px`); const bye = () => { tip.classList.add('is-out'); setTimeout(() => tip.remove(), 300); document.removeEventListener('pointerdown', bye, true); }; setTimeout(bye, 4000); document.addEventListener('pointerdown', bye, true); } } catch {}
   secs.forEach((s, k) => { s.inert = k !== cur; s.setAttribute('aria-hidden', k !== cur); });
