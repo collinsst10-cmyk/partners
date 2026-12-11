@@ -7,7 +7,7 @@ import { fullName } from '../../js/core/model.js';
 import { SHOTS, SHOT_GROUPS, recommended } from '../../js/core/shots.js';
 import * as api from '../../admin/js/api.js';
 import { capOld } from '../../admin/js/caption.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, sheet, ask, regSteps } from './ui.js';
 
 /* ---------- 차량 고르기 ---------- */
 export default async function (box) {
@@ -25,6 +25,9 @@ export default async function (box) {
 const GUIDE = ['f45', 'front', 'left', 'right', 'r45', 'rear', 'wheel', 'dash', 'steer', 'display', 'battery', 'seatf', 'seatr', 'roof', 'trunk', 'frunk', 'charge'];
 const KEY = ['f45', 'front', 'left', 'rear', 'dash', 'display', 'battery', 'seatr'];
 
+// 차량 등록 첫 화면에서 고른 사진을 사진 화면으로 넘긴다(같은 화면 안 이동이라 파일이 그대로 남는다)
+let pend = null;
+export const stash = (vid, files) => { pend = { vid, files }; };
 export async function photos(box, { alive }, vid) {
   let r = await api.loadVehicle(vid); if (!alive()) return;
   if (!r) return set(box, html`${bar('사진', { back: '#/shoot' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
@@ -73,8 +76,8 @@ export async function photos(box, { alive }, vid) {
     const shown = groups.filter(([g]) => !S.grp || S.grp === g);
     if (S.sel) for (const m of [...S.sel]) if (!S.media.includes(m)) S.sel.delete(m);
     const tab = S.tab, capTxt = m => (m.ed?.tx || []).filter(l => l.g === 'cap' && l.kind !== 'box').map(l => l.text).join(' · ');
-    set(box, html`${bar('사진', { back: `#/car/${vid}`, right: html`<a class="bar__btn bar__txt" href="#/car/${vid}/edit">정보 채우기</a>` })}
-    <nav class="steps" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
+    set(box, html`${bar('사진', { back: `#/car/${vid}` })}${regSteps(vid)}
+    <nav class="subtabs" aria-label="사진 단계"><a href="#" data-tab="list" aria-current="${tab === 'list'}">사진 정리 ${S.media.length}</a><a href="#" data-tab="shoot" aria-current="${tab === 'shoot'}">구도별 촬영 ${done}/${KEY.length}</a></nav>
     <section class="pad">
       <p class="sub"><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</p>
       ${tab === 'list' ? html`
@@ -218,6 +221,8 @@ export async function photos(box, { alive }, vid) {
         (done, total) => { const p = prog(); if (p) p.textContent = total ? `사진 올리는 중 ${done}/${total}` : '저장 중…'; });
       toast('사진을 저장했습니다');
       r = await api.loadVehicle(vid); S.media = await api.mediaWithUrls(vid, r.media); S.removed = []; S.dirty = false; S.sel = null;
+      // 사진부터 올린 새 차량은 저장하면 다음 단계(차량 정보)로 넘어간다
+      if (!r.vehicle.model && alive()) { S.saving = false; location.hash = `#/car/${vid}/edit`; return; }
     } catch (e) {
       console.error(e);
       // 공개 중인 차량은 모든 사진의 개인정보(번호판·얼굴) 확인이 필요하다(PC와 같은 규칙)
@@ -246,6 +251,7 @@ export async function photos(box, { alive }, vid) {
   const warn = e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } };
   addEventListener('beforeunload', warn); document.addEventListener('click', leave, true);
   draw();
+  if (pend?.vid === vid) { const f = pend.files; pend = null; add(f, '', true).then(classify); } else pend = null;
   // 예전 작은 글자로 넣은 문구는 지금 크기로 다시 만든다(저장하면 반영)
   if (S.media.some(m => m.ed && capOld(m.ed))) kit().then(async ({ c }) => { for (const m of S.media) { if (!m.ed || !c.capOld(m.ed)) continue; const cap = c.capOf(m.ed); await c.capFonts(cap.text); c.setCaption(mk.edit(m), cap.text, cap.ai ? 'ai' : cap.auto); mk.queue(m); S.dirty = true; } if (alive()) { draw(); toast('사진 문구를 더 크게 바꿨습니다. 저장하면 반영됩니다'); } });
   return () => { removeEventListener('beforeunload', warn); document.removeEventListener('click', leave, true); };

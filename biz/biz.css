@@ -534,3 +534,15 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .grid--3 button[aria-pressed=true] .grid__img{outline:3px solid #2F5BD3;outline-offset:-3px}
 .is-selecting .badge{left:auto;right:4px;top:auto;bottom:4px}
 .savebar--sel{padding-left:8px}.savebar--sel .btn{flex:1;min-width:0}
+
+/* 등록 단계(사진이 맨 앞) 아래의 사진 화면 안쪽 탭, 새 차량 첫 화면, 올린 사진에서 고르기 */
+.subtabs{display:flex;gap:18px;padding:0 20px;border-bottom:1px solid rgba(15,27,61,.08)}
+.subtabs a{padding:8px 0;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:14px;font-weight:600;color:#6B7280}
+.subtabs a[aria-current=true]{color:#0F1B3D;border-color:#0F1B3D}
+.subtabs+.pad{padding-top:12px}
+.newph{display:grid;gap:12px}
+.snapc__t{margin:14px 0 6px;font-size:13px;font-weight:600;color:#4B5563}
+.snapc{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.snapc button{flex:none;width:84px;height:63px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#EEF1F6}
+.snapc button[aria-pressed=true]{border-color:#2F5BD3}
+.snapc img{width:100%;height:100%;object-fit:cover;display:block}

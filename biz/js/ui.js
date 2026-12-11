@@ -83,4 +83,7 @@ export function fillCovers(box, vehicles) {
 export const coverImg = v => v.cover ? html`<img data-cover="${v.id}" alt="" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'사진을 불러오지 못함'}))">` : html`<span class="noimg">사진 없음</span>`;
 
 // 진행 중 버튼 잠금
+// 매물 등록 단계: 사진이 맨 앞. 사진 화면·새 차량 첫 화면·정보 채우기가 같은 줄을 쓴다
+export const REG = ['차량', '가격·배터리', '이력', '법정 게재', '소개'];
+export const regSteps = (vid, cur = -1) => html`<nav class="steps" aria-label="등록 단계"><a href="${vid ? `#/car/${vid}/photos` : '#/new'}" aria-current="${cur < 0}">사진</a>${REG.map((n, i) => html`<a href="${vid ? `#/car/${vid}/edit/${i}` : `#/new/info/${i}`}" aria-current="${i === cur}">${n}</a>`)}</nav>`;
 export async function busy(btn, label, fn) { const t = btn.innerHTML; btn.disabled = true; btn.textContent = label; try { return await fn(); } finally { if (btn.isConnected) { btn.disabled = false; btn.innerHTML = t; } } }

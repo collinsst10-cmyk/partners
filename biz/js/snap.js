@@ -4,6 +4,8 @@ import { $, $$, html, set, setPath, toast } from '../../js/core/util.js';
 import { TESLA, HW, AP } from '../../js/core/model.js';
 import { EXT_COLORS } from '../../js/core/colors.js';
 import { sheet, ic } from './ui.js';
+import * as api from '../../admin/js/api.js';
+import { mediaPath } from '../../js/core/firebase.js';
 import { toField, vinInfo, fullRange, matchTrim } from '../../admin/js/docmap.js';
 
 export const KINDS = {
@@ -11,6 +13,8 @@ export const KINDS = {
   charge: { title: '충전 화면', guide: '터치스크린 충전 화면이나 테슬라 앱 첫 화면. 배터리 %와 주행가능거리(km)가 보이게. 80% 이상 충전된 상태에서 정확합니다.' },
   car: { title: '번호판 사진', guide: '번호판이 또렷하게 보이는 차량 앞이나 뒤 사진.' },
 };
+// 이미 올린 차량 사진 가운데 읽을 만한 구도(사진 화면에서 분류한 값)
+const FROM = { soft: ['display'], charge: ['battery', 'display'], car: ['front', 'rear', 'f45', 'r45'] };
 const LABEL = { model: '모델', trim: '세부 등급', year: '연식', km: '주행거리', 'P.plate': '차량번호', extColor: '외장 색상', 'tesla.hw': '하드웨어', 'tesla.ap': 'AP', 'ev.range': '완충 주행거리' };
 const MAX = 1600, LIMIT = 1_900_000;
 const show = (k, v) => k === 'km' || k === 'ev.range' ? `${Number(v).toLocaleString()}km` : k === 'tesla.hw' ? HW[v] : k === 'tesla.ap' ? AP[v] : String(v);
@@ -33,22 +37,25 @@ export function toRows(items, F) {
   return { rows, low: X.rangeNow && !full };
 }
 async function shrink(file) {
-  const img = await createImageBitmap(file), k = Math.min(1, MAX / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  // 올린 사진(주소에서 받은 것)도 읽도록, 바로 열리지 않는 형식은 img 요소로 한 번 더 연다
+  const img = await createImageBitmap(file).catch(() => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error('사진을 열지 못했습니다')); }; im.src = u; }));
+  const k = Math.min(1, MAX / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   let q = .85, u; do { u = c.toDataURL('image/jpeg', q); q -= .15; } while (u.length > LIMIT && q > .3);
   return u;
 }
-export function open(kind, F, P, onApply) {
-  const K = KINDS[kind];
+export function open(kind, F, P, onApply, car) {
+  const K = KINDS[kind], cands = (car?.media || []).filter(m => FROM[kind].includes(m.shot)).slice(0, 8);
   const d = sheet(html`<h2>${K.title}</h2><p class="muted small">${K.guide}</p>
     <div class="sheet__grid"><label class="btn btn--main">${ic('shoot')} 찍기<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn">올리기<input type="file" accept="image/*" hidden></label></div>
+    ${cands.length ? html`<p class="snapc__t">올린 사진에서 고르기</p><div class="snapc">${cands.map((m, i) => html`<button type="button" data-c="${i}" aria-label="올린 사진 ${i + 1}"><img data-ci="${i}" alt="" decoding="async"></button>`)}</div>` : ''}
     <div id="snapR" aria-live="polite"></div>`);
+  cands.forEach((m, i) => api.adminUrl(mediaPath(car.vid, m.id, 's')).then(u => { const im = $(`[data-ci="${i}"]`, d); if (im) im.src = u; }).catch(() => {}));
   const R = $('#snapR', d); let rows = [];
-  d.addEventListener('change', async e => {
-    const file = e.target.files?.[0]; if (!file || e.target.type !== 'file') return; e.target.value = '';
+  const run = async get => {
     set(R, html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>사진을 읽는 중…</p></div>`);
     try {
-      const url = await shrink(file); if (url.length > LIMIT) throw new Error('사진이 너무 큽니다');
+      const url = await shrink(await get()); if (url.length > LIMIT) throw new Error('사진이 너무 큽니다');
       const { call } = await import('../../admin/js/ai-service.js');
       const r = (await call('run', { task: 'docs', data: { kinds: [kind] }, images: [url] })).text;
       const out = toRows(r.items, F); rows = out.rows;
@@ -57,8 +64,11 @@ export function open(kind, F, P, onApply) {
         ${out.low ? html`<p class="muted small">완충 주행거리는 배터리 80% 이상일 때 계산합니다.</p>` : ''}
         <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" id="snapOk">넣기</button></div>`);
     } catch (err) { set(R, html`<p class="note note--bad small">${err.message || '사진을 읽지 못했습니다'}</p>`); }
-  });
+  };
+  d.addEventListener('change', e => { const file = e.target.files?.[0]; if (!file || e.target.type !== 'file') return; e.target.value = ''; run(() => file); });
   d.addEventListener('click', e => {
+    const c = e.target.closest('[data-c]');
+    if (c) { $$('[data-c]', d).forEach(b => b.setAttribute('aria-pressed', b === c)); return run(async () => { const x = await fetch(await api.adminUrl(mediaPath(car.vid, cands[+c.dataset.c].id, 'l'))); if (!x.ok) throw new Error('사진을 불러오지 못했습니다'); return x.blob(); }); }
     if (!e.target.closest('#snapOk')) return;
     const pick = $$('input:checked', R).map(i => rows[+i.dataset.n]);
     for (const x of pick) {
