@@ -19,6 +19,15 @@ const back = '#/ops';
 
 export default async function (box, { parts, me, alive }) {
   const sub = parts[1] || '';
+  if (sub === 'dev-preview') {
+    const { default: preview } = await import('../../admin/js/dev-preview.js');
+    if (!alive()) return;
+    const panel = document.createElement('div');
+    panel.className = 'biz-dev-preview';
+    set(box, bar('개발 미리보기', { back }));
+    box.append(panel);
+    return preview(panel, { alive });
+  }
   if (sub === 'profile') return (await import('./profile.js')).profile(box, { parts, me, alive });
   if (sub === 'ai') return aiView(box, me, alive);
   if (sub === 'aiset') return aiSet(box, me, alive, parts[2] || 'conn');
@@ -47,6 +56,7 @@ async function main(box, me, alive) {
   set(box, html`${bar('운영관리')}<section class="pad ops">
     <h2 class="ops-h">홈페이지</h2>
     <ul class="dh-list">
+      ${row('#/ops/dev-preview', 'eye', '개발 미리보기', '매물 상세조회 · 가상 차량')}
       ${row('#/ops/profile', 'userplus', '대표 프로필', '소개 · 판매 철학 · AI 페르소나')}
       ${sw('formsOpen', 'userplus', '온라인 접수', '상담·판매·방문 신청 받기')}
       ${sw('analytics', 'trend', '이용 통계', '조회·검색·클릭 기록')}

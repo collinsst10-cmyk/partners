@@ -6,7 +6,7 @@ const SIZES = { small: [360, 640], standard: [390, 844], large: [430, 932] };
 const SECTIONS = [['first', 'HOME'], ['why', '대표 추천'], ['opts', '주요 옵션'], ['price', 'MARKET VALUE'], ['video', '차량 영상'], ['check', '대표 직접 점검'], ['hist', '차량 과거 이력'], ['docs', '성능·상태점검'], ['spec', '차량 상세정보']];
 
 export default function (box, { alive }) {
-  set(box, html`<link rel="stylesheet" href="dev-preview.css"><div class="devpv">
+  set(box, html`<link rel="stylesheet" href="${new URL('../dev-preview.css', import.meta.url).href}"><div class="devpv">
     <aside class="devpv__settings" aria-label="테스트 설정"><h1>개발 미리보기</h1><p>가상 자료 · 실제 접수 없음</p>
       <label>화면<select name="screen">${Object.entries(SCREENS).map(([key, x]) => html`<option value="${key}">${x.label}</option>`)}</select></label>
       <label>테스트 차량<select name="vehicle"><option value="${SAMPLE_ID}">Model 3 Highland Long Range</option></select></label>
@@ -60,9 +60,7 @@ export default function (box, { alive }) {
   addEventListener('message', ready);
   const resize = new ResizeObserver(fit);
   resize.observe(stage);
-  const detach = new MutationObserver(() => {
-    if (!box.isConnected) { detach.disconnect(); resize.disconnect(); sections?.disconnect(); removeEventListener('message', ready); }
-  });
-  detach.observe($('#page'), { childList: true });
+
   frame.src = SCREENS.car.path;
+  return () => { resize.disconnect(); sections?.disconnect(); removeEventListener('message', ready); };
 }
