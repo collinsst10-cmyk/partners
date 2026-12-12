@@ -2,7 +2,14 @@
 // appSettings/ai: 관리자가 화면에서 정한 설정(서버는 읽기만), aiQuota/{admin|customer}: 사용량·예약, aiCache/{hash}: 같은 자료 결과
 export function createAiStore(db, FieldValue) {
   const q = b => db.doc(`aiQuota/${b}`), c = h => db.doc(`aiCache/${h}`);
+  let style, styleAt = 0;
   return {
+    representativeStyle() {
+      const now = Date.now();
+      if (style && now - styleAt < 30000) return style;
+      styleAt = now;
+      return style = db.doc('representativeProfiles/private').get().then(d => d.data()?.fields || {}).catch(() => { style = null; return {}; });
+    },
     settings: async () => (await db.doc('appSettings/ai').get()).data() || {},
     quota: async b => (await q(b).get()).data() || {},
     updateQuota: (b, fn) => db.runTransaction(async t => { const cur = (await t.get(q(b))).data() || {}, next = await fn(structuredClone(cur)); if (next) t.set(q(b), next); return next || cur; }),

@@ -360,5 +360,38 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 결제 설정 저장(테스트 키)', ok(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 100, refundText: '실차 확인 후 취소 시 환불', clientKey: 'test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm', updatedAt: serverTimestamp() })));
   await t('관리자: 실결제 키·범위 밖 금액·모르는 항목 차단', Promise.all([no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 100, refundText: '', clientKey: 'live_gck_abcdefgh' })), no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 0, refundText: '' })), no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 1001, refundText: '' })), no(setDoc(doc(D, 'appSettings/payment'), { enabled: true, deposit: 100, refundText: '', secretKey: 'test_gsk_x' }))]));
 }
+// 대표 프로필의 비공개 원본, 공개 항목과 공개 이미지 축소본을 같은 작업으로 저장한다.
+{
+  const source = 'representativeProfiles/private', exposed = 'representativeProfiles/public';
+  const path = 'representativeProfile/photo_12345678901234567890.jpg';
+  const fields = { name: '대표', phone: '010-0000-0000', tone: '담백하게', photoPath: path };
+  const publish = (db, visible, publicFields, images = {}) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, source), { fields, visible, updatedAt: serverTimestamp() });
+    batch.set(doc(db, exposed), { fields: publicFields, images, updatedAt: serverTimestamp() });
+    return batch.commit();
+  };
+  await t('대표 프로필: 원본과 공개본 동시 저장', ok(publish(D, ['name'], { name: fields.name })));
+  await t('대표 프로필: 비회원·고객은 공개 항목만 조회', Promise.all([A, env.authenticatedContext('cust').firestore()].map(async db => {
+    await no(getDoc(doc(db, source)));
+    assert.deepStrictEqual((await getDoc(doc(db, exposed))).data().fields, { name: fields.name });
+    await no(publish(db, ['name'], { name: fields.name }));
+  })));
+  await t('대표 프로필: AI 전용 말투·선택하지 않은 연락처 공개 차단', (async () => {
+    await no(publish(D, ['name', 'tone'], { name: fields.name, tone: fields.tone }));
+    await no(publish(D, ['name'], { name: fields.name, phone: fields.phone }));
+  })());
+  await t('대표 프로필: 공개 사진의 원본은 관리자만 조회', (async () => {
+    const image = { path, contentType: 'image/jpeg', data: Buffer.from(img).toString('base64') };
+    await ok(uploadBytes(ref(adm.storage(), path), img, { contentType: 'image/jpeg' }));
+    await no(publish(D, ['photoPath'], { photoPath: path }));
+    await ok(publish(D, ['photoPath'], { photoPath: path }, { photoPath: image }));
+    await ok(getBytes(ref(adm.storage(), path)));
+    await no(getBytes(ref(anon.storage(), path)));
+    assert.deepStrictEqual((await getDoc(doc(A, exposed))).data().images.photoPath, image);
+    await ok(publish(D, [], {}));
+    assert.deepStrictEqual((await getDoc(doc(A, exposed))).data().images, {});
+  })());
+}
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();

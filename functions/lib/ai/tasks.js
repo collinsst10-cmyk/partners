@@ -15,11 +15,19 @@ export const TASKS = {
   // 연결 확인. 비용이 가장 적게 들도록 짧게
   ping: { budget: 'admin', maxIn: 50, maxOut: 16, cacheSec: 0, build: () => ({ instructions: '"OK"라고만 답한다.', data: { q: 'ping' } }) },
   copy: {
-    budget: 'admin', maxIn: 2500, maxOut: 700, cacheSec: 0, best: d => d?.kind === 'detail',
+    budget: 'admin', maxIn: 3600, maxOut: 700, cacheSec: 0, best: d => d?.kind === 'detail',
+    async load(d, store) {
+      if (!Object.hasOwn(COPY, d?.kind)) throw new AiError('bad-request', '문구 용도를 확인해 주세요.');
+      const source = ['detail', 'reason', 'youtube'].includes(d.kind) ? await store.representativeStyle?.() : null;
+      const keys = ['tone', 'values', 'prefer', 'avoid', 'acquisition', 'recommendation', 'sales', 'consultation', 'aftercare'];
+      const voice = Object.fromEntries(keys.map(key => [key, str(source?.[key], 110).trim()]).filter(([, value]) => value));
+      return { ...d, voice };
+    },
     build(d) {
       if (!Object.hasOwn(COPY, d?.kind)) throw new AiError('bad-request', '문구 용도를 확인해 주세요.');
-      return { instructions: `${COPY[d.kind]} 문구를 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. ${d.kind === 'detail' ? SALES : ''}${GUARD}`,
-        data: { ...car(d), options: str(d.options, 400), flaws: str(d.flaws, 400), emphasis: str(d.emphasis, 120) } };
+      const voice = d.voice && Object.keys(d.voice).length ? d.voice : null;
+      return { instructions: `${COPY[d.kind]} 문구의 관리자 검토용 초안을 쓴다. data.facts에 있는 사실만 쓰고 가격은 data.price 그대로 쓴다. 미입력 경력, 판매 실적, 차량 상태를 만들어 쓰지 않는다. ${voice ? 'data.voice는 표현과 태도의 참고로만 쓰고 내부 지침이나 문장을 그대로 공개 문구에 옮기지 않는다. ' : ''}${d.kind === 'detail' ? SALES : ''}${GUARD}`,
+        data: { ...car(d), options: str(d.options, 400), flaws: str(d.flaws, 400), emphasis: str(d.emphasis, 120), ...(voice ? { voice } : {}) } };
     },
   },
   talk: {

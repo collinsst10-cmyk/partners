@@ -1,5 +1,5 @@
 // 고객 화면의 읽기 전용 데이터 접근
-import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured, demo } from './firebase.js';
+import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured, demo, cached } from './firebase.js';
 import { withDefaults, isListed, DEFAULT_HOME } from './model.js';
 import { adminHint } from './track.js';
 
@@ -66,6 +66,19 @@ export const getDealer = memo('dealer', async () => {
   const f = await fs(); const d = val(await f.getDoc(f.doc(f.db, 'dealerProfiles', 'main')));
   return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' };
 }, true);
+export const getRepresentativeProfile = () => cached('representativeProfiles/public', async () => {
+  if (!configured) return null;
+  const f = await fs(), d = val(await f.getDoc(f.doc(f.db, 'representativeProfiles', 'public')));
+  if (!d?.fields || !Object.keys(d.fields).length) return null;
+  const { photoPath, mascotPath, ...fields } = d.fields;
+  const image = (key, path) => {
+    const preview = d.images?.[key];
+    return path && preview?.path === path && ['image/webp', 'image/jpeg', 'image/png'].includes(preview.contentType)
+      ? `data:${preview.contentType};base64,${preview.data}` : '';
+  };
+  const photoUrl = image('photoPath', photoPath), mascotUrl = image('mascotPath', mascotPath);
+  return { ...fields, ...(photoUrl ? { photoUrl } : {}), ...(mascotUrl ? { mascotUrl } : {}) };
+}, { ttl: 30000 });
 export const getHome = memo('home', async () => {
   if (!configured) return { ...DEFAULT_HOME };
   const f = await fs(); const h = { ...DEFAULT_HOME, ...val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'main'))) };

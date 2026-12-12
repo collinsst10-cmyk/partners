@@ -141,6 +141,52 @@ service cloud.firestore {
       allow get: if true;
       allow list, write: if isAdmin();
     }
+    function profileKeys() {
+      return ['name', 'title', 'phone', 'photoPath', 'mascotPath', 'usedCarYears', 'teslaYears',
+        'specialty', 'totalSales', 'teslaSales', 'intro', 'greeting', 'acquisition', 'recommendation',
+        'sales', 'consultation', 'aftercare', 'youtube', 'instagram', 'otherSns'];
+    }
+    function profileCount(m, k, max) { return !(k in m) || (m[k] is int && m[k] >= 0 && m[k] <= max); }
+    function profileLink(m, k) { return !(k in m) || (m[k] is string && m[k].size() <= 300 && m[k].matches('^https://[^ ]+$')); }
+    function profileImage(m, k, kind) {
+      let ext = kind == 'photo' ? '(webp|jpg)' : '(webp|png)';
+      return !(k in m) || (m[k] is string && m[k].matches('^representativeProfile/' + kind + '_[a-z0-9]{20}[.]' + ext + '$'));
+    }
+    function privateProfile(d) {
+      let m = d.fields;
+      let ai = ['tone', 'values', 'prefer', 'avoid'];
+      return d.keys().hasOnly(['fields', 'visible', 'updatedAt']) && d.updatedAt == request.time
+        && m is map && d.visible is list && d.visible.size() == d.visible.toSet().size()
+        && d.visible.hasOnly(profileKeys()) && m.keys().hasAll(d.visible) && m.keys().hasOnly(profileKeys().concat(ai))
+        && profileImage(m, 'photoPath', 'photo') && profileImage(m, 'mascotPath', 'mascot')
+        && profileCount(m, 'usedCarYears', 100) && profileCount(m, 'teslaYears', 100)
+        && profileCount(m, 'totalSales', 1000000) && profileCount(m, 'teslaSales', 1000000)
+        && profileLink(m, 'youtube') && profileLink(m, 'instagram') && profileLink(m, 'otherSns');
+    }
+    function profilePreview(p, key) {
+      let image = p.images.get(key, null);
+      return (!(key in p.fields) && !(key in p.images)) || (key in p.fields && image is map
+        && image.keys().hasOnly(['path', 'contentType', 'data'])
+        && image.path == p.fields[key] && image.contentType in ['image/webp', 'image/jpeg', 'image/png']
+        && image.data is string && image.data.size() > 0 && image.data.size() <= 350000
+        && image.data.matches('^[A-Za-z0-9+/]+={0,2}$'));
+    }
+    function publicProfile(p, d) {
+      return p.keys().hasOnly(['fields', 'images', 'updatedAt']) && p.updatedAt == request.time && p.fields is map && p.images is map
+        && p.fields.keys().hasOnly(profileKeys()) && p.fields.keys().toSet() == d.visible.toSet()
+        && p.images.keys().hasOnly(['photoPath', 'mascotPath'])
+        && profilePreview(p, 'photoPath') && profilePreview(p, 'mascotPath')
+        && p.fields.diff(d.fields).affectedKeys().hasOnly(d.fields.keys().removeAll(p.fields.keys()));
+    }
+    match /representativeProfiles/{view} {
+      function source() { return /databases/$(database)/documents/representativeProfiles/private; }
+      function publication() { return /databases/$(database)/documents/representativeProfiles/public; }
+      allow get: if view == 'public' || (view == 'private' && isAdmin());
+      allow create, update: if isAdmin() && ((view == 'private'
+        && privateProfile(request.resource.data) && publicProfile(getAfter(publication()).data, request.resource.data))
+        || (view == 'public' && publicProfile(request.resource.data, getAfter(source()).data)));
+      allow delete: if isAdmin() && ((view == 'private' && !existsAfter(publication())) || (view == 'public' && !existsAfter(source())));
+    }
     match /homepageSettings/{id} {
       allow get: if true;
       allow list: if isAdmin();

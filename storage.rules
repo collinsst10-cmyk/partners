@@ -50,6 +50,14 @@ service firebase.storage {
       allow create, update: if isAdmin() && file.matches('^[a-z0-9]{12}[.](pdf|jpg|png|webp)$') && request.resource.size < 10 * 1024 * 1024
         && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
     }
+    match /representativeProfile/{file} {
+      // 원본은 항상 관리자 전용. 고객용 축소본은 공개 프로필에 포함한다.
+      allow get, list, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.size < 2 * 1024 * 1024
+        && ((file.matches('^(photo|mascot)_[a-z0-9]{20}[.]webp$') && request.resource.contentType == 'image/webp')
+          || (file.matches('^photo_[a-z0-9]{20}[.]jpg$') && request.resource.contentType == 'image/jpeg')
+          || (file.matches('^mascot_[a-z0-9]{20}[.]png$') && request.resource.contentType == 'image/png'));
+    }
     // 로고, 배너, 딜러 프로필
     match /site/{file} {
       allow get: if true;
