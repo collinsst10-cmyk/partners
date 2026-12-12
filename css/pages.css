@@ -72,8 +72,6 @@
 
 /* 하위 화면 */
 .sub main{padding-top:calc(64px + var(--bar));min-height:70vh}
-.boot{padding:96px 20px;text-align:center;color:var(--muted);visibility:hidden;animation:boot-show 0s .8s forwards} /* 금방 열리는 화면에서는 '불러오는 중'을 보이지 않는다 */
-@keyframes boot-show{to{visibility:visible}}
 .pg{max-width:1440px;margin:0 auto;padding:20px var(--pad) 56px}
 .pg--form{max-width:760px}
 .pg__head{margin-bottom:18px}

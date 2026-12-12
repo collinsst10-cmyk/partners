@@ -83,8 +83,6 @@ input[type=search]{padding-left:36px;background-image:url("data:image/svg+xml,%3
 .page{padding-top:20px}
 .view{max-width:1480px}
 .ph{margin-bottom:16px}
-.boot{animation:boot .2s .25s both}
-@keyframes boot{from{opacity:0}}
 
 /* ---------- 카드 ---------- */
 .sec,.dash{padding:14px 18px 16px;border-color:var(--line);border-radius:var(--r-card);margin-bottom:var(--gap)}

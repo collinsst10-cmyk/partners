@@ -24,7 +24,6 @@ input:hover,select:hover,textarea:hover{border-color:#9aa3b1}
 input:disabled{color:var(--muted);background:transparent}
 input[type=file].sr{width:1px;min-height:0;padding:0;border:0}
 input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
-.boot{padding:80px 20px;text-align:center;color:var(--muted)}
 .note{padding:14px 16px;background:var(--panel);border-left:3px solid var(--warn);margin:16px 0}
 .note--bad{border-color:var(--bad)}
 .note .btn{margin-top:10px}

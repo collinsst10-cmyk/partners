@@ -1,3 +1,4 @@
+import { withPageDeadline } from '../../js/core/page-loading.js';
 import { $, $$, set, html, toast } from '../../js/core/util.js';
 import { configured, emulator, demo, demoStore } from '../../js/core/firebase.js';
 import * as api from './api.js';
@@ -73,19 +74,31 @@ async function route() {
   // 다음 화면이 준비될 때까지 이전 화면을 조작할 수 없는 상태로 남겨 깜빡임을 막는다
   const prev = page.querySelector('.view');
   if (prev) { prev.className = 'view-prev'; prev.inert = true; page.setAttribute('aria-busy', 'true'); }
-  else if (!page.querySelector('.view-prev')) set(page, html`<p class="boot" role="status">불러오는 중입니다</p>`);
+  else if (!page.querySelector('.view-prev')) set(page, html`<partners-loading layout="admin" route="${performance.now()}"></partners-loading>`);
   try {
-    const mod = await import(`./${r.mod}.js`); if (my !== seq) return;
+    const alive = () => my === seq && page.isConnected;
     const box = document.createElement('div'); box.className = 'view';
-    await mod.default(box, { id: r.id, q: r.q, p: r.p, label: r.label, alive: () => my === seq });
-    if (my === seq) { page.removeAttribute('aria-busy'); page.replaceChildren(box); scrollTo(0, 0); }
-  } catch (e) { console.error(e); if (my === seq) page.removeAttribute('aria-busy'), set(page, html`<div class="note note--bad"><b>화면을 불러오지 못했습니다</b><p>${api.errText(e)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`); }
+    await withPageDeadline((async () => {
+      const mod = await import(`./${r.mod}.js`);
+      if (alive()) await mod.default(box, { id: r.id, q: r.q, p: r.p, label: r.label, alive });
+    })());
+    if (!alive()) return;
+    page.removeAttribute('aria-busy');
+    page.replaceChildren(box);
+    scrollTo(0, 0);
+  } catch (e) {
+    console.error(e);
+    if (my !== seq || !page.isConnected) return;
+    ++seq;
+    page.removeAttribute('aria-busy');
+    set(page, html`<div class="note note--bad" role="alert"><b>화면을 불러오지 못했습니다</b><p>${api.errText(e)}</p><button class="btn" type="button" onclick="location.reload()">다시 시도</button></div>`);
+  }
 }
 addEventListener('hashchange', () => { if (api.currentUser()) route(); });
 
 if (!configured) set(app, html`<main class="login"><p class="wordmark">PARTNERS</p><h1>서버 연결이 필요합니다</h1><p class="muted">Firebase 프로젝트를 만든 뒤 js/config.js 에 웹 앱 설정을 입력하면 관리자 기능을 사용할 수 있습니다. 순서는 프로젝트의 SETUP.md 에 있습니다.</p></main>`);
 else api.watchUser(u => {
-  if (!u) { guard.dirty = null; shown = ''; return loginView(); }
+  if (!u) { ++seq; guard.dirty = null; shown = ''; return loginView(); }
   if (u.error) return set(app, html`<main class="login"><h1>연결하지 못했습니다</h1><p class="muted">인터넷 연결을 확인해 주세요.</p><button class="btn btn--main" onclick="location.reload()">다시 시도</button></main>`);
   if (u.denied) { set(app, html`<main class="login"><p class="wordmark">PARTNERS</p><h1>관리자 권한이 없습니다</h1><p class="muted">${u.email} 계정은 관리자로 등록되어 있지 않습니다.</p><p class="muted">사용자 UID: ${u.uid}</p><p class="muted">대표에게 이 UID를 알려 주면 계정 및 권한 화면에서 추가할 수 있습니다.</p><button class="btn btn--main" id="o">다른 계정으로 로그인</button></main>`); $('#o').onclick = () => api.logout(); return; }
   shell(u); route();

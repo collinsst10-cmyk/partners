@@ -3,7 +3,8 @@
 import { $, html, set, toast } from '../../js/core/util.js';
 import { configured, demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
-import { loading, fail } from './ui.js';
+import { fail } from './ui.js';
+import { withPageDeadline } from '../../js/core/page-loading.js';
 
 const app = $('#app');
 const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js'), ops: () => import('./ops.js') };
@@ -18,10 +19,6 @@ const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars' };
 export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null;
-
-// 시작 화면: 로그인 화면이나 첫 화면 자료가 준비되면 바로 걷는다(인위적 대기 없음). 서버가 늦어도 10초 뒤엔 걷는다
-function splashDone() { const s = $('#splash'); if (!s || s.dataset.out) return; s.dataset.out = 1; s.classList.add('splash--out'); setTimeout(() => s.remove(), 400); }
-setTimeout(splashDone, 10000);
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
@@ -41,17 +38,35 @@ async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
   const name = VIEWS[parts[0]] ? parts[0] : 'today', tab = TAB_OF[name] || name;
   document.querySelectorAll('.tabbar a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  try { cleanup?.(); } catch {} cleanup = null;
-  // 화면마다 새 상자를 써서 이전 화면의 이벤트가 남지 않게 한다
-  const old = $('#view'), box = old.cloneNode(false); old.replaceWith(box); set(box, loading()); box.className = 'view view--' + name; scrollTo(0, 0);
-  splashDone();
+  const old = $('#view'), started = performance.now();
+  if (!old.children.length || old.querySelector('partners-loading')) {
+    set(old, html`<partners-loading layout="business" route="${started}"></partners-loading>`);
+  }
+  let box = old;
   try {
-    const m = await VIEWS[name]();
+    const m = await withPageDeadline(VIEWS[name]());
     if (my !== token) return;
-    const r = await m.default(box, { parts, name, me: state.me, alive: () => my === token });
-    if (my === token) cleanup = typeof r === 'function' ? r : null; else if (typeof r === 'function') r();
-  } catch (e) { console.error(e); if (my === token) set(box, fail(e)); }
-  if (my === token) splashDone();
+    try { cleanup?.(); } catch {} cleanup = null;
+    box = old.cloneNode(false);
+    box.className = 'view view--' + name;
+    set(box, html`<partners-loading layout="business" route="${started}"></partners-loading>`);
+    old.replaceWith(box);
+    scrollTo(0, 0);
+    const r = await withPageDeadline(m.default(box, { parts, name, me: state.me, alive: () => my === token }));
+    if (my === token) {
+      box.querySelector('partners-loading')?.remove();
+      cleanup = typeof r === 'function' ? r : null;
+    } else if (typeof r === 'function') r();
+  } catch (e) {
+    console.error(e);
+    if (my !== token) return;
+    ++token;
+    try { cleanup?.(); } catch {} cleanup = null;
+    // Detach the failed view so a late response cannot overwrite the retry screen.
+    const error = box.cloneNode(false);
+    box.replaceWith(error);
+    set(error, fail(e));
+  }
 }
 
 // 새 상담 채팅 수(대표 계정만 읽을 수 있다)
@@ -85,7 +100,6 @@ function login(msg = '') {
       <button class="btn btn--main btn--block" type="submit">로그인</button>
       <button class="btn btn--text" type="button" id="reset">비밀번호를 잊었어요</button></form>` : html`<p class="note note--bad">서버 설정 전입니다.</p>`}
   </section>`);
-  splashDone();
   const f = $('#lf'); if (!f) return;
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('button[type=submit]', f); b.disabled = true; b.textContent = '확인 중…';

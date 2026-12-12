@@ -4,6 +4,10 @@ try {
   sessionStorage.removeItem('car-pic');
   if (p && p.id === id && /^https?:/.test(p.src)) {
     var im = new Image(); im.alt = ''; im.src = p.src;
-    document.querySelector('.skel i').appendChild(im);
+    var frame = document.querySelector('.skel');
+    im.onload = function () {
+      if (frame.isConnected) frame.hidden = false;
+    };
+    frame.firstElementChild.appendChild(im);
   }
 } catch (e) {}

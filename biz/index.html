@@ -18,16 +18,11 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="biz.css">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="../css/page-loading.css">
+  <script type="module" src="../js/core/page-loading.js"></script>
 </head>
 <body>
-  <div id="app" class="app"></div>
-  <!-- 앱을 켤 때 로그인·첫 화면 자료가 준비될 때까지만 보이는 시작 화면. 버전은 CHANGELOG.md 현재 버전과 맞춘다 -->
-  <div class="splash" id="splash" role="status" aria-live="polite">
-    <div class="splash__mark"><b>PARTNERS</b><small>BUSINESS</small></div>
-    <i class="splash__bar" aria-hidden="true"></i>
-    <p class="splash__msg">불러오는 중</p>
-    <em class="splash__ver">v3.17</em>
-  </div>
+  <div id="app" class="app"><partners-loading layout="startup"></partners-loading></div>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

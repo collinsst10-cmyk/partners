@@ -35,9 +35,11 @@
   <link rel="stylesheet" href="css/home.css">
   <link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="assets/hero/hero-car-900.avif 900w, assets/hero/hero-car-1710.avif 1710w" imagesizes="(min-width:981px) 66vw, 102vw">
   <script src="js/intro.js"></script>
+  <link rel="stylesheet" href="css/page-loading.css">
+  <script type="module" src="js/core/page-loading.js"></script>
 </head>
 <body class="has-tabbar home">
-<div class="splash" id="splash" role="status" aria-label="불러오는 중"><b>PARTNERS</b><span>TESLA ONLY</span><i></i><p class="splash__msg">불러오는 중</p><em class="splash__ver">v3.17</em></div>
+<partners-loading id="splash" layout="customer"></partners-loading>
 <a class="skip" href="#main">본문 바로가기</a>
 
 <header class="nav" id="nav"><a class="wordmark" href="./" data-brand>PARTNERS</a></header>

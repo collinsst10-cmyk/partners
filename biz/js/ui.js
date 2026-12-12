@@ -52,7 +52,6 @@ export const bar = (title, { back, right } = {}) => back
     <div class="view-title"><h1 class="title">${title}</h1>${right || ''}</div>`;
 export const chip = s => html`<span class="chip chip--${s}">${STATUS[s] || s}</span>`;
 export const empty = (t, sub = '') => html`<div class="empty"><b>${t}</b>${sub ? html`<p>${sub}</p>` : ''}</div>`;
-export const loading = () => html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>불러오는 중…</p></div>`;
 export const fail = e => html`<div class="empty"><b>불러오지 못했습니다</b><p>${api.errText(e)}</p><button class="btn" type="button" onclick="location.reload()">다시 시도</button></div>`;
 
 export function ago(t) {

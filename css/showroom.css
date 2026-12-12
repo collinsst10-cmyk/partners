@@ -131,9 +131,6 @@
 .car__note{margin-top:6px;font-size:16px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .car__cmp{position:relative;z-index:1;flex:none;min-width:44px;min-height:44px;margin:-4px -8px -8px 0;padding:0 8px;border:0;background:none;color:var(--muted);font-size:14px}
 .car__cmp[aria-pressed=true]{color:var(--text);font-weight:600}
-.carskel i,.carskel b{display:block;background:var(--panel);animation:skel 1.2s infinite alternate}
-.carskel i{aspect-ratio:16/10}.carskel b{height:22px;width:52%;margin:16px var(--pad) 0;border-radius:4px}.carskel b+b{width:34%;margin-top:10px}
-@keyframes skel{to{opacity:.5}}
 .cars .empty{margin:8px var(--pad)}
 .want{display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:center;margin:56px var(--pad) 0;padding-top:28px;border-top:1px solid var(--line)}
 .want h2{font-size:21px}
@@ -167,7 +164,6 @@
   .cars{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 24px;padding:0 var(--pad)}
   .car__img{border-radius:6px}
   .car__body{padding-inline:2px}
-  .carskel b{margin-inline:2px}
   .cars .empty{margin:0}
   .fs{width:min(560px,100%);height:min(760px,88dvh);margin:auto;border-radius:14px}
   .fs[open]{animation-name:fspop}
@@ -191,7 +187,6 @@
   .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line)}
   .cars--feed .car__img{flex:1 1 auto;min-height:0;aspect-ratio:auto}
   .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(104px + env(safe-area-inset-bottom))}
-  .cars--feed .carskel{height:var(--feed-h)}
 }
 
 /* 2026-12-05 UI 정리(스마트폰): 위쪽은 한 줄로 얇게, 차 정보는 크고 또렷하게, 하단 메뉴에 가리지 않게 */

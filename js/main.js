@@ -1,3 +1,4 @@
+import './core/page-loading.js';
 // 고객용 HOME. HOME은 첫 화면(히어로)만 둔다. 매물·내 차 판매·상담 등은 각 메뉴 화면에서 본다
 import { $, $$, set, html, num } from './core/util.js';
 import { configured } from './core/firebase.js';
@@ -124,10 +125,8 @@ watchRig();
   // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();
-  hideSplash();
-})();
-/* 로딩 화면: 버전과 진행 막대를 약 3초 보여 준 뒤 걷어 낸다(세션당 한 번) */
-function hideSplash() {
-  const s = $('#splash'); if (!s || document.documentElement.classList.contains('nosplash')) return s?.remove();
-  setTimeout(() => { s.classList.add('is-out'); setTimeout(() => s.remove(), 500); }, Math.max(0, 3000 - performance.now()));
-}
+  $('#splash')?.remove();
+})().catch(e => {
+  console.error(e);
+  $('#splash')?.fail();
+});
