@@ -67,7 +67,7 @@ export default async function (root, ctx) {
     </div>
     ${legacy ? html`<div class="cx__form"><div class="chips chips--type" role="group" aria-label="상담 종류">${Object.entries(T).map(([k, l]) => html`<button type="button" data-t="${k}">${l}</button>`)}${menuOn(home, 'sell') ? html`<a href="${to('sell/')}">내 차 판매</a>` : ''}</div></div>` : ''}
     <div id="lf"></div>
-    <button type="button" class="infolink" data-info>사업자 정보 · 앱 설치 방법</button>
+    <button type="button" class="infolink" data-info>사업자 정보</button>
   </section>
   <div class="cx__sheet" id="cxs" hidden><div class="cx__dim" data-close></div><div class="cx__panel" role="dialog" aria-modal="true" aria-labelledby="cxst"><span class="cx__grip" aria-hidden="true"></span><div id="cxsb"></div></div></div>`);
 
