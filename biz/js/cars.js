@@ -21,6 +21,8 @@ export default async function (box, ctx) {
 /* ---------- 매물등록: 새 차량 등록 + 등록 중인 차량(공개 전) ---------- */
 // 매물관리 안의 두 화면: 매물 등록 / 매물조회
 const seg = cur => html`<nav class="steps" aria-label="매물관리">${[['reg', '매물 등록'], ['cars', '매물조회']].map(([k, n]) => html`<a href="#/${k}" aria-current="${k === cur}">${n}</a>`)}</nav>`;
+const carBar = () => bar('매물관리', { right: html`<a class="btn btn--main car-add" href="#/new">${ic('plus')}차량 등록</a>` });
+const carMeta = v => [v.stockNo, v.year ? `${v.year}년식` : '연식 미입력'].filter(Boolean).join(' · ');
 // 차량 화면의 뒤로: 들어온 목록(매물 등록·매물조회)으로 돌아간다(사용자 요청 2026-12-10)
 let from = '#/reg';
 async function regHome(box, { alive }) {
@@ -39,9 +41,9 @@ async function regHome(box, { alive }) {
   let pick = null, running = false;
   const row = v => { const n = left(v).length, body = html`
       <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
-      <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
-        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : pick ? '공개 준비 완료' : '공개 준비 완료 · 눌러서 공개'}</small>`}</span>`;
-    return pick ? html`<li><label class="car car--pick"><input type="checkbox" data-pick="${v.id}" ${pick.has(v.id) ? 'checked' : ''}>${body}</label></li>` : html`<li><a class="car" href="#/reg/${v.id}">${body}</a></li>`; };
+      <span class="car__m"><b>${fullName(v)}</b><small class="muted">${carMeta(v)}</small>
+        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'car__pending' : 'muted'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료'}</small>`}</span>`;
+    return pick ? html`<li><label class="car car--pick"><input type="checkbox" data-pick="${v.id}" aria-label="${fullName(v)} 선택" ${pick.has(v.id) ? 'checked' : ''}>${body}</label></li>` : html`<li><a class="car" href="#/reg/${v.id}">${body}<span class="car__arrow">${ic('chev')}</span></a></li>`; };
   const publish = async () => {
     const ids = G.wait.filter(v => pick.has(v.id)).map(v => v.id), N = ids.length, names = new Map(G.wait.map(v => [v.id, fullName(v)]));
     if (!N || running || !await ask(`${N}대를 홈페이지에 공개할까요?`, '고객 화면에 바로 보입니다. 판매 준비 중 차량은 판매 가능으로 바뀝니다.', `${N}대 공개`) || !alive()) return;
@@ -56,9 +58,8 @@ async function regHome(box, { alive }) {
   };
   const EMPTY = { wait: '공개 대기 차량이 없습니다', fix: '수정 필요 차량이 없습니다', pub: '최근 7일 공개 차량이 없습니다' };
   const draw = () => {
-    set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
-    <a class="bulk" href="#/new">${ic('plus')}<span><b>차량 등록</b></span></a>
-    <div class="filters">${P.map(([k, t]) => html`<button type="button" data-g="${k}" aria-pressed="${regTab === k}">${t} <small>${G[k].length}</small></button>`)}</div>
+    set(box, html`${carBar()}${seg('reg')}<section class="pad">
+    <div class="reg-totals" role="group" aria-label="공개 상태">${P.map(([k, t]) => html`<button type="button" data-g="${k}" aria-pressed="${regTab === k}"><b>${num(G[k].length)}</b><span>${t}</span></button>`)}</div>
     ${regTab === 'wait' && G.wait.length ? html`<div class="pickbar">${pick ? html`<label><input type="checkbox" id="pickAll"><b>전체 선택</b></label><button type="button" id="pickOff">취소</button>` : html`<button type="button" id="pickOn">선택해서 한꺼번에 공개</button>`}</div>` : ''}
     ${G[regTab].length ? html`<ul class="cars">${G[regTab].map(row)}</ul>` : empty(EMPTY[regTab], '')}
   </section>${pick ? html`<div class="savebar"><span id="pickN" role="status"></span><button class="btn btn--main" type="button" id="pubAll"></button></div>` : ''}`);
@@ -152,12 +153,12 @@ async function list(box, { parts = [] } = {}) {
     const q = st.q.toLowerCase(), show = vs.filter(v => pass(v, st.f, od) && (!q || `${fullName(v)} ${v.stockNo} ${v.year || ''} ${v.extColor}`.toLowerCase().includes(q)));
     set($('#res', box), show.length ? html`<ul class="cars">${show.map(v => html`<li><a class="car" href="#/car/${v.id}">
         <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
-        <span class="car__m"><span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}</span>
-          <b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'} · ${km(v.km)}</small>
-          ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span></span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
+        <span class="car__m"><b>${fullName(v)}</b><small class="muted">${carMeta(v)} · ${km(v.km)}</small>
+          <span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}</span>
+          ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span></span><span class="car__arrow">${ic('chev')}</span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
     fillCovers(box, show);
   };
-  set(box, html`${bar('매물관리', { right: html`<a class="bar__btn" href="#/new" aria-label="차량 등록">${ic('plus')}</a>` })}${seg('cars')}<section class="pad">
+  set(box, html`${carBar()}${seg('cars')}<section class="pad">
     <input class="search" type="search" placeholder="모델, 재고번호, 색상 검색" aria-label="검색" id="q">
     <div class="filters">${[...(parts[1] === 'old' ? [['old', `장기 재고 ${od}일+`]] : []), ...FILTERS].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k, od)).length}</small></button>`)}</div>
     <div id="res"></div></section>`);
@@ -275,7 +276,7 @@ async function newStart(box, { alive }) {
       sh.stash(vid, files); location.hash = `#/car/${vid}/photos`;
     } catch (err) { toast(api.errText(err), 'bad'); newStart(box, { alive }); }
   };
-  aiP.then(ok => { const k = $('#stuAdd', box); if (ok && alive() && k && !$('.stu__ai', box)) $('.stu__guide', box).insertAdjacentHTML('afterend', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#stg)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>아래 사진도 함께 올리면 다음 단계 정보를 자동으로 채웁니다.<span>${['소프트웨어', '충전 화면', '번호판'].map(x => html`<i>${x}</i>`)}</span></p></div>`)); });
+  aiP.then(ok => { const k = $('#stuAdd', box); if (ok && alive() && k && !$('.stu__ai', box)) $('.stu__guide', box).insertAdjacentHTML('afterend', String(html`<div class="stu__ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><p><b>AI 차량 정보 인식</b>아래 사진도 함께 올리면 다음 단계 정보를 자동으로 채웁니다.<span>${['소프트웨어', '충전 화면', '번호판'].map(x => html`<i>${x}</i>`)}</span></p></div>`)); });
   // 큰 카드: 앨범·촬영 가운데 고르는 창(카메라가 바로 열리지 않는다)
   $('#stuAdd', box).onclick = () => { const d = sheet(html`<h2>차량 사진 추가</h2><div class="stu__chips stu__chips--sheet">${inputs}</div>`); d.addEventListener('change', e => { if (e.target.type !== 'file') return; const f = [...e.target.files]; d.close(); start(f); }); };
 }
@@ -291,7 +292,7 @@ async function editor(box, { alive, parts }, id) {
   const back = id ? carHome(id) : from, last = PAGES.length - 1;
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);
   // 사진으로 채우기는 선택 기능: 읽을 수 있는 화면마다 버튼만 두고, 누르면 찍기·올리기를 고른다
-  const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}<em class="ai__n" hidden></em></button>` : '';
+  const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}<em class="ai__n" hidden></em></button>` : '';
   if (!id) lastLegal(F);
   // 대표의 생각: 차량 정보와 따로 비공개 문서에 둔다. 쓰는 도중 값은 기기에 자동 저장했다가 다시 열면 되살린다
   const CKEY = `biz.ceo.${id || 'new'}`, CE = { I: { ...newInsight(), ...(P.ceoInsight || {}) }, C: P.ceoCopy || null };

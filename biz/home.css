@@ -1,14 +1,19 @@
+.tab-dock {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  padding: 6px var(--page-gutter) calc(6px + var(--safe-b));
+  background: var(--ink);
+}
 .tabbar {
-  --pill: #DCEBA8;
-  inset: auto 16px max(10px, env(safe-area-inset-bottom));
-  width: min(400px, calc(100% - 32px));
-  max-width: none;
+  display: flex;
+  width: min(400px, 100%);
+  margin: 0 auto;
   gap: 2px;
   padding: 5px;
   border-radius: 32px;
-  background: #191919;
+  background: var(--dark);
 }
-.tabbar::before { content: none; }
 .tabbar a {
   flex: 1 1 0;
   flex-direction: row;
@@ -20,26 +25,25 @@
 }
 .tabbar svg { width: 24px; height: 24px; }
 .tabbar span { max-width: 0; overflow: hidden; opacity: 0; transition: max-width 300ms ease, opacity 200ms ease; }
-.tabbar [aria-current="page"] { flex-grow: 2.2; gap: 4px; color: #171717; background: var(--pill); }
+.tabbar [aria-current="page"] { flex-grow: 2.2; gap: 4px; color: var(--text); background: var(--accent); }
 .tabbar [aria-current="page"] span { max-width: 5em; opacity: 1; }
 .tabbar b { top: 2px; left: calc(50% + 5px); background: #E82229; }
 .tabbar [aria-current="page"] b { left: auto; right: 0; }
-.tabbar a:focus-visible { outline: 2px solid #DCEBA8; outline-offset: 2px; }
+.tabbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tabbar [aria-current="page"]:focus-visible { outline-color: white; }
 
 .view--today { padding-bottom: 0; }
-body:has(.business-home) { background: #F5F4EF; }
-.business-home, .bh-scroller, .bh-page, .view--today + .tabbar { touch-action: manipulation; }
+.business-home, .bh-scroller, .bh-page, .view--today + .tab-dock { touch-action: manipulation; }
 .business-home {
-  --bh-bg: #F5F4EF;
-  --bh-text: #171717;
-  --bh-muted: #66685f;
-  --bh-accent: #DCEBA8;
+  --bh-bg: var(--ink);
+  --bh-text: var(--text);
+  --bh-muted: var(--muted);
+  --bh-accent: var(--accent);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   max-width: 560px;
-  height: calc(100vh - 70px - env(safe-area-inset-bottom));
-  height: calc(100dvh - 70px - env(safe-area-inset-bottom));
+  height: calc(100vh - var(--dock-space));
+  height: calc(100dvh - var(--dock-space));
   margin: auto;
   background: var(--bh-bg);
   color: var(--bh-text);

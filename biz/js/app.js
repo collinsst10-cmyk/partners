@@ -25,7 +25,7 @@ setTimeout(splashDone, 10000);
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t, d]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span aria-hidden="true">${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+    <div class="tab-dock"><nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t, d]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span aria-hidden="true">${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav></div>`);
   $('.tabbar').addEventListener('click', e => {
     const home = e.target.closest('[data-tab="today"][aria-current]');
     if (!home || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

@@ -1,6 +1,7 @@
 // PARTNERS Business 공통 화면 부품
 import { html, raw, set, $, $$, toMs } from '../../js/core/util.js';
 import { STATUS } from '../../js/core/model.js';
+import { demo, fs, mediaPath } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 
 const P = {
@@ -47,7 +48,8 @@ export const ic = n => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="tru
 // 첫 화면(탭)은 고객 사이트처럼 PARTNERS 글자 로고 + 큰 제목, 하위 화면은 뒤로 + 제목
 export const bar = (title, { back, right } = {}) => back
   ? html`<header class="bar"><a class="bar__btn" href="${back}" aria-label="뒤로">${ic('back')}</a><h1 class="bar__t">${title}</h1>${right || html`<span class="bar__sp"></span>`}</header>`
-  : html`<header class="bar bar--top"><span class="wordmark">PARTNERS<small>BUSINESS</small></span>${right || ''}</header><h1 class="title">${title}</h1>`;
+  : html`<header class="bar bar--top"><span class="wordmark">PARTNERS<small>BUSINESS</small></span></header>
+    <div class="view-title"><h1 class="title">${title}</h1>${right || ''}</div>`;
 export const chip = s => html`<span class="chip chip--${s}">${STATUS[s] || s}</span>`;
 export const empty = (t, sub = '') => html`<div class="empty"><b>${t}</b>${sub ? html`<p>${sub}</p>` : ''}</div>`;
 export const loading = () => html`<div class="empty"><span class="spin" aria-hidden="true"></span><p>불러오는 중…</p></div>`;
@@ -83,10 +85,39 @@ export const ask = (title, text, ok = '확인', danger = false) => new Promise(r
 // 대표 사진은 관리자 주소로 나중에 채운다(비공개 차량도 보이게)
 export function fillCovers(box, vehicles) {
   const M = new Map(vehicles.map(v => [v.id, v]));
-  $$('img[data-cover]', box).forEach(img => { const v = M.get(img.dataset.cover), p = v && api.coverUrl(v); if (p) p.then(u => { img.src = u; }).catch(e => { console.error(e); img.dispatchEvent(new Event('error')); }); });
+  $$('img[data-cover]', box).forEach(img => {
+    const v = M.get(img.dataset.cover);
+    if (v) fillCover(img, v);
+  });
 }
-// 대표 사진. 주소를 받은 뒤 넣고, 못 불러오면 '사진 없음' 대신 다시 시도 안내를 보인다
-export const coverImg = v => v.cover ? html`<img data-cover="${v.id}" alt="" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'사진을 불러오지 못함'}))">` : html`<span class="noimg">사진 없음</span>`;
+async function fillCover(img, v) {
+  const show = async mid => {
+    for (const size of ['s', 'm', 'l']) {
+      const url = await api.adminUrl(mediaPath(v.id, mid, size)).catch(() => '');
+      if (!img.isConnected) return true;
+      if (!url) continue;
+      try {
+        img.src = url;
+        await img.decode();
+        return true;
+      } catch { img.removeAttribute('src'); }
+    }
+    return false;
+  };
+  const mid = v.cover?.mid;
+  if ((mid && await show(mid)) || !img.isConnected) return;
+  // 대표 번호가 예전 사진을 가리키거나 비어 있으면, 같은 매물의 등록 사진만 확인한다.
+  try {
+    const f = await fs();
+    const ref = f.collection(f.db, 'vehicles', v.id, 'vehicleMedia');
+    const media = await f.getDocs(demo ? ref : f.query(ref, f.orderBy('order'), f.limit(4)));
+    for (const photo of media.docs) if (photo.id !== mid && await show(photo.id)) return;
+  } catch {}
+  if (img.isConnected) img.replaceWith(Object.assign(document.createElement('span'), { className: 'noimg', textContent: '사진을 불러오지 못함' }));
+}
+export const coverImg = v => v.cover?.mid || v.photoCount > 0
+  ? html`<img data-cover="${v.id}" alt="" decoding="async">`
+  : html`<span class="noimg">사진 없음</span>`;
 
 // 진행 중 버튼 잠금
 // 매물 등록 단계: 사진이 맨 앞. 사진 화면·새 차량 첫 화면·정보 채우기가 같은 줄을 쓴다
