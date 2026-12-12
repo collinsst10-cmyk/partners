@@ -5,7 +5,7 @@ import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
 import { list, listLeads, listEvents, median, count } from '../../admin/js/data.js';
 import { aggregate, hotOf } from '../../admin/js/interest-calc.js';
-import { bar, empty, ago, busy } from './ui.js';
+import { bar, empty, ago, busy, ic } from './ui.js';
 import * as D from '../../admin/js/mkdata.js';
 import { priceLine, RANGES } from '../../admin/js/mkchart.js';
 
@@ -37,18 +37,21 @@ export default async function (box, { alive }) {
   const W = ['wish', 'compare'], wf = [['관심 해제', e => e.t === 'unwish'], ['비교', e => e.t === 'compare'], ['공유', e => e.t === 'share' && W.includes(e.page)],
     ['상담 클릭', e => e.t === 'cta' && e.page === 'wish' && ['ask', 'wish-car'].includes(e.v) || e.t === 'cta' && e.page === 'compare' && e.v === 'ask'], ['문구 보내기', e => e.t === 'consult' && W.includes(e.page)], ['알림 신청', e => e.t === 'cta' && e.v === 'alert']].map(([l, f]) => [l, ev.filter(f).length]);
 
-  set(box, html`${bar('시장분석')}<section class="pad">
-    <p class="muted small">최근 30일 기준</p>
-    <div class="kpis">
-      <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div>
-      <div class="kpi"><b>${sold30.length}</b><span>판매 완료</span></div>
-      <div class="kpi"><b>${num(views)}</b><span>차량 조회</span></div>
-      <div class="kpi"><b>${num(wishes)}</b><span>관심 추가</span></div>
+  set(box, html`${bar('시장분석', { right: html`<span class="market-mobile muted small">최근 30일 기준</span>` })}<section class="pad market-dashboard">
+    <p class="market-desktop muted small">최근 30일 기준</p>
+    <div class="kpis market-kpis">
+      <div class="kpi market-kpis__inquiries"><span class="market-mobile">${ic('talk')}</span><b>${L30.length}</b><span><span class="market-mobile">상담 </span>문의 <small class="market-desktop">(7일 ${L7.length})</small></span></div>
+      <div class="kpi market-kpis__sold"><span class="market-mobile">${ic('check')}</span><b>${sold30.length}</b><span>판매 완료</span></div>
+      <div class="kpi market-kpis__views"><span class="market-mobile">${ic('eye')}</span><b>${num(views)}</b><span>차량 조회</span></div>
+      <div class="kpi market-kpis__wishes"><span class="market-mobile">${ic('plus')}</span><b>${num(wishes)}</b><span>관심 추가</span></div>
     </div>
-    <h2 class="h">시세 차트 <small class="muted">엔카 판매 희망가 중앙값</small></h2>
-    <button id="mk-refresh" class="btn btn--main btn--block" type="button">시세 조회</button>
+    <div class="market-quote-head"><h2 class="h"><span class="market-mobile">테슬라 시세</span><span class="market-desktop">시세 차트 <small class="muted">엔카 판매 희망가 중앙값</small></span></h2>
+    <button id="mk-refresh" class="btn btn--main btn--block" type="button"><svg class="market-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><span>시세 조회</span></button></div>
     <p id="mk-status" class="muted small" role="status"></p>
     <div id="mkc"></div>
+    <button class="market-mobile market-more-toggle" type="button" aria-expanded="false" aria-controls="market-more">상세 분석 보기</button>
+    <div id="market-more">
+    <p class="market-mobile muted small">최근 7일 문의 ${L7.length}건</p>
     <h2 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h2>
     <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>
     <h2 class="h">관심 많은 차량</h2>
@@ -59,18 +62,20 @@ export default async function (box, { alive }) {
     ${mkt.length ? html`<table class="tbl"><thead><tr><th>모델</th><th>시장 호가</th><th>우리 가격</th></tr></thead><tbody>${mkt.map(x => html`<tr><td>${x.m}</td><td>${x.med != null ? man(Math.round(x.med)) : '-'} <small class="muted">${x.n}건</small></td><td>${x.mine != null ? man(Math.round(x.mine)) : '-'} <small class="muted">${x.k}대</small></td></tr>`)}</tbody></table>` : empty('최근 30일 시세 자료가 없습니다', 'PC 관리자 › 중고차 시장분석에서 입력하거나 불러옵니다.')}
     <h2 class="h">AI 전략 분석</h2>
     ${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
-    <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a>
+    <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a></div>
   </section>`);
   const chartBox = $('#mkc', box);
   const button = $('#mk-refresh', box);
   const status = $('#mk-status', box);
-  chart(chartBox, cars);
+  const more = $('.market-more-toggle', box);
+  more.onclick = () => more.setAttribute('aria-expanded', String(more.getAttribute('aria-expanded') !== 'true'));
+  const updateChart = chart(chartBox, cars);
   button.onclick = () => busy(button, '조회 중…', async () => {
     status.textContent = '';
     try {
       const result = await D.refresh();
       if (!button.isConnected) return;
-      chart(chartBox, cars);
+      updateChart();
       status.textContent = result.cached ? '최근 조회 자료를 표시했습니다.' : '시세를 조회하고 저장했습니다.';
     } catch (error) {
       status.textContent = error.message || '시세를 조회하지 못했습니다. 다시 눌러 주세요.';
@@ -81,24 +86,42 @@ export default async function (box, { alive }) {
 /* 시세 차트: 시장분석 서버에 날마다 쌓인 기록(불러온 날만)으로 그린 선 차트. 외부 API는 부르지 않는다(저장 자료만 읽음) */
 const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'];
 function chart(el, cars) {
-  const daily = D.S.snap?.daily || [], min = D.conf.min;
-  if (!daily.length) return set(el, empty(D.S.serverErr || !D.active()?.hasKey ? '시세 자료가 아직 없습니다' : '쌓인 시세 기록이 없습니다', '시세를 조회한 날마다 차트에 기록이 쌓입니다.'));
-  const has = m => daily.some(r => r.models?.[m]), st = { m: MODELS.find(m => cars.some(v => v.model === m && v.status === 'available') && has(m)) || MODELS.find(has) || 'Model Y', t: '', d: 90 };
+  const dailyRows = () => D.S.snap?.daily || [];
+  const available = m => dailyRows().some(r => r.models?.[m]);
+  const preferred = () => MODELS.find(m => cars.some(v => v.model === m && v.status === 'available') && available(m)) || MODELS.find(available) || 'Model Y';
+  const st = { m: preferred(), t: '', d: 90 };
   const draw = () => {
+    const daily = dailyRows(), min = D.conf.min;
     const trims = [...new Set(daily.flatMap(r => Object.keys(r.trims || {})).filter(k => k.startsWith(st.m + '|')).map(k => k.split('|')[1]))].sort();
+    if (st.t && !trims.includes(st.t)) st.t = '';
     const cut = new Date(Date.now() + 9 * 36e5 - (st.d - 1) * 864e5).toISOString().slice(0, 10), pk = r => st.t ? r.trims?.[`${st.m}|${st.t}`] : r.models?.[st.m];
-    const rows = daily.filter(r => r.day >= cut && pk(r)).map(r => ({ day: r.day, ...pk(r) })), mine = cars.filter(v => v.model === st.m && (!st.t || v.trim === st.t) && v.status === 'available' && v.price > 0);
-    set(el, html`<div class="mkc__p">${MODELS.map(m => html`<button type="button" data-mm="${m}" aria-pressed="${st.m === m}" ${has(m) ? '' : 'disabled'}>${m}</button>`)}</div>
-      ${trims.length ? html`<select class="mkc__t" data-mt aria-label="트림"><option value="">전체 트림</option>${trims.map(t => html`<option value="${t}" ${st.t === t ? 'selected' : ''}>${t}</option>`)}</select>` : ''}
-      <div class="mkc__c">${rows.length ? priceLine(rows, { label: `${st.m} ${st.t}`, min, W: 360, L: 42, R: 56, PH: 170 }) : empty('이 기간에 기록이 없습니다')}<p class="mkc__tip muted small" aria-live="polite">점을 누르면 그날 값을 보여 줘요</p></div>
+    const rows = daily.filter(r => r.day >= cut && Number.isFinite(pk(r)?.med) && pk(r).med > 0).map(r => ({ day: r.day, ...pk(r) })).sort((a, b) => a.day.localeCompare(b.day));
+    const mine = cars.filter(v => v.model === st.m && (!st.t || v.trim === st.t) && v.status === 'available' && v.price > 0);
+    const last = rows.at(-1), first = rows[0], pct = rows.length > 1 ? (last.med / first.med - 1) * 100 : null;
+    const noHistory = empty(D.S.serverErr || !D.active()?.hasKey ? '시세 자료가 아직 없습니다' : '쌓인 시세 기록이 없습니다', '시세를 조회한 날마다 차트에 기록이 쌓입니다.');
+    set(el, html`${daily.length ? '' : html`<div class="market-desktop">${noHistory}</div>`}<div class="market-chart" data-empty="${!daily.length}">
+      <div class="mkc__p">${MODELS.map(m => html`<button type="button" data-mm="${m}" aria-pressed="${st.m === m}" ${!daily.length || available(m) ? '' : 'disabled'}>${m}</button>`)}</div>
+      <div class="market-filters"><select class="mkc__t${trims.length ? '' : ' market-mobile'}" data-mt aria-label="트림" ${trims.length ? '' : 'disabled'}><option value="">전체 트림</option>${trims.map(t => html`<option value="${t}" ${st.t === t ? 'selected' : ''}>${t}</option>`)}</select>
+      <select class="market-mobile mkc__t" data-range aria-label="차트 기간">${RANGES.map(([d, l]) => html`<option value="${d}" ${st.d === d ? 'selected' : ''}>최근 ${l}</option>`)}</select></div>
+      <div class="market-mobile market-value">${last ? html`<div><b>${num(Math.round(last.med))}</b> <span>만원</span>${pct !== null ? html` <small class="market-delta" data-direction="${Math.sign(pct)}">${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}% <span>기간 대비</span></small>` : ''}</div>` : ''}<small>엔카 판매 희망가 중앙값${last ? ` · ${last.day.slice(5).replace('-', '/')} 기준` : ''}</small></div>
+      <div class="mkc__c">${last ? priceLine(rows, { label: `${st.m} ${st.t}`, min, W: 360, L: 42, R: 56, PH: 170 }) : daily.length ? empty('이 기간에 기록이 없습니다') : noHistory}<p class="mkc__tip muted small" aria-live="polite"><span class="market-desktop">점을 누르면 그날 값을 보여 줘요</span></p></div>
       <div class="mkc__p mkc__p--r">${RANGES.map(([d, l]) => html`<button type="button" data-md="${d}" aria-pressed="${st.d === d}">${l}</button>`)}</div>
-      ${mine.length && rows.length ? html`<p class="muted small">우리 판매 중 ${mine.length}대 · 중앙값 ${man(Math.round(median(mine.map(v => v.price))))} (차트 최근 ${man(Math.round(rows.at(-1).med))})</p>` : ''}`);
+      ${mine.length && last ? html`<p class="market-own muted small">우리 판매 중 ${mine.length}대 · 중앙값 ${man(Math.round(median(mine.map(v => v.price))))} <span class="market-desktop">(차트 최근 ${man(Math.round(last.med))})</span></p>` : ''}</div>`);
   };
   el.onclick = e => {
     const b = e.target.closest('button'), pt = e.target.closest('.pt');
     if (pt) { $('.mkc__tip', el).textContent = pt.dataset.tip; el.querySelectorAll('.pt.is-on').forEach(x => x.classList.remove('is-on')); return pt.classList.add('is-on'); }
-    if (!b) return; if (b.dataset.mm) { st.m = b.dataset.mm; st.t = ''; } else if (b.dataset.md) st.d = +b.dataset.md; else return; draw();
+    if (!b) return; if (b.dataset.mm) { st.m = b.dataset.mm; st.t = ''; } else if (b.dataset.md) st.d = +b.dataset.md; else return;
+    draw();
+    $(b.dataset.mm ? `[data-mm="${st.m}"]` : `[data-md="${st.d}"]`, el)?.focus({ preventScroll: true });
   };
-  el.onchange = e => { if (e.target.matches('[data-mt]')) { st.t = e.target.value; draw(); } };
+  el.onchange = e => {
+    const filter = e.target.matches('[data-mt]') ? '[data-mt]' : '[data-range]';
+    if (filter === '[data-mt]') st.t = e.target.value;
+    else st.d = +e.target.value;
+    draw();
+    $(filter, el)?.focus({ preventScroll: true });
+  };
   draw();
+  return () => { if (!available(st.m)) st.m = preferred(); draw(); };
 }
