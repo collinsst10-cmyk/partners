@@ -1,16 +1,16 @@
 // 매물: 목록, 빠른 수정(상태·공개·가격·주행거리·메모), 등록·정보 채우기(공개에 필요한 정보 전부). 세밀한 사진 보정·딜러 정보는 PC 관리자에서.
 import { html, raw, set, $, $$, man, km, num, uid, toast, copyText, toMs } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
-import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, publishProblems } from '../../js/core/model.js';
+import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
-import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet } from './ui.js';
+import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet, setCarHome, carHome } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
 import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
 
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
-  if (name === 'reg') return regHome(box, ctx);
+  if (name === 'reg') return id ? done(box, ctx, id) : regHome(box, ctx);
   if (name === 'new') return id === 'info' ? editor(box, ctx, null) : newStart(box, ctx);
   if (name === 'car' && id && sub === 'edit') return editor(box, ctx, id);
   if (name === 'car' && id && sub === 'photos') return (await import('./shoot.js')).photos(box, ctx, id);
@@ -24,7 +24,7 @@ const seg = cur => html`<nav class="steps" aria-label="매물관리">${[['reg', 
 // 차량 화면의 뒤로: 들어온 목록(매물 등록·매물조회)으로 돌아간다(사용자 요청 2026-12-10)
 let from = '#/reg';
 async function regHome(box, { alive }) {
-  from = '#/reg';
+  from = '#/reg'; setCarHome('reg');
   const [all, dealer] = await Promise.all([api.listVehicles(), api.dealerWithUrl().catch(() => null)]); if (!alive()) return;
   const live = all.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold').sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const vs = live.filter(v => !v.published);
@@ -35,23 +35,105 @@ async function regHome(box, { alive }) {
   const G = { wait: vs.filter(v => !left(v).length), fix: vs.filter(v => left(v).length), pub };
   const P = [['wait', '공개 대기'], ['fix', '수정 필요'], ['pub', '공개 완료']];
   if (!G[regTab]?.length) regTab = P.find(([k]) => G[k].length)?.[0] || 'wait';
-  const row = v => { const n = left(v).length; return html`<li><a class="car" href="#/car/${v.id}">
+  // 공개 대기에서 '선택'을 누르면 여러 대를 골라 한 번에 공개한다. pick: 고른 차량(null이면 평소 목록)
+  let pick = null, running = false;
+  const row = v => { const n = left(v).length, body = html`
       <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
       <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
-        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small>`}</span></a></li>`; };
+        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : pick ? '공개 준비 완료' : '공개 준비 완료 · 눌러서 공개'}</small>`}</span>`;
+    return pick ? html`<li><label class="car car--pick"><input type="checkbox" data-pick="${v.id}" ${pick.has(v.id) ? 'checked' : ''}>${body}</label></li>` : html`<li><a class="car" href="#/reg/${v.id}">${body}</a></li>`; };
+  const publish = async () => {
+    const ids = G.wait.filter(v => pick.has(v.id)).map(v => v.id), N = ids.length, names = new Map(G.wait.map(v => [v.id, fullName(v)]));
+    if (!N || running || !await ask(`${N}대를 홈페이지에 공개할까요?`, '고객 화면에 바로 보입니다. 판매 준비 중 차량은 판매 가능으로 바뀝니다.', `${N}대 공개`) || !alive()) return;
+    running = true; box.querySelectorAll('.pickbar button,.pickbar input,[data-pick],[data-g],#pubAll').forEach(x => { x.disabled = true; });
+    const { done: ok, failed } = await api.publishMany(ids, (i, n) => { const b = $('#pubAll', box); if (b) b.textContent = `공개 중 ${i}/${n}`; });
+    if (ok.length) toast(`${ok.length}대를 홈페이지에 공개했습니다`);
+    if (!alive()) { if (failed.length) toast(`${failed.length}대는 공개하지 못했습니다. 공개 대기에서 확인해 주세요`, 'bad'); return; }
+    if (ok.length === G.wait.length) regTab = 'pub';
+    if (failed.length) sheet(html`<h2>${failed.length}대는 공개하지 못했습니다</h2><p class="muted">누르면 차량 화면으로 이동합니다.</p>
+      <ul class="rgd__miss">${failed.map(({ id, error }) => html`<li><a href="#/reg/${id}" data-close><span>${names.get(id)}<small class="bad">${error instanceof api.PublishError ? `부족한 항목: ${error.problems.map(p => p.label).join(', ')}` : error.code === 'unavailable' ? '인터넷 연결을 확인해 주세요' : api.errText(error)}</small></span>${ic('chev')}</a></li>`)}</ul>`);
+    await regHome(box, { alive });
+  };
   const EMPTY = { wait: '공개 대기 차량이 없습니다', fix: '수정 필요 차량이 없습니다', pub: '최근 7일 공개 차량이 없습니다' };
   const draw = () => {
     set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
     <a class="bulk" href="#/new">${ic('plus')}<span><b>차량 등록</b></span></a>
     <div class="filters">${P.map(([k, t]) => html`<button type="button" data-g="${k}" aria-pressed="${regTab === k}">${t} <small>${G[k].length}</small></button>`)}</div>
+    ${regTab === 'wait' && G.wait.length ? html`<div class="pickbar">${pick ? html`<label><input type="checkbox" id="pickAll"><b>전체 선택</b></label><button type="button" id="pickOff">취소</button>` : html`<button type="button" id="pickOn">선택해서 한꺼번에 공개</button>`}</div>` : ''}
     ${G[regTab].length ? html`<ul class="cars">${G[regTab].map(row)}</ul>` : empty(EMPTY[regTab], '')}
-  </section>`);
-    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { regTab = b.dataset.g; draw(); });
+  </section>${pick ? html`<div class="savebar"><span id="pickN" role="status"></span><button class="btn btn--main" type="button" id="pubAll"></button></div>` : ''}`);
+    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { regTab = b.dataset.g; pick = null; draw(); });
+    const on = $('#pickOn', box); if (on) on.onclick = () => { pick = new Set(); draw(); };
+    if (pick) {
+      const all = $('#pickAll', box), go = $('#pubAll', box), boxes = [...box.querySelectorAll('[data-pick]')];
+      const sync = () => { const n = pick.size; all.checked = n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; $('#pickN', box).textContent = n ? `${n}대 선택` : '차량을 선택하세요'; go.textContent = '홈페이지 공개'; go.disabled = !n; };
+      boxes.forEach(c => c.onchange = () => { c.checked ? pick.add(c.dataset.pick) : pick.delete(c.dataset.pick); sync(); });
+      all.onchange = () => { const v = all.checked; boxes.forEach(c => { c.checked = v; v ? pick.add(c.dataset.pick) : pick.delete(c.dataset.pick); }); sync(); };
+      $('#pickOff', box).onclick = () => { pick = null; draw(); }; go.onclick = publish; sync();
+    }
     fillCovers(box, G[regTab]);
   };
   draw();
 }
 let regTab = '';
+
+/* ---------- 등록 완료: 홈페이지 공개 여부 결정 + 수정·미리보기(판매 상태·가격·메모·링크는 매물조회의 차량 화면) ---------- */
+async function done(box, { alive }, id) {
+  from = '#/reg'; setCarHome('reg');
+  const top = bar('매물등록', { back: '#/reg' });
+  let [r, dealer] = await Promise.all([api.loadVehicle(id), api.dealerWithUrl().catch(() => null)]); if (!alive()) return;
+  if (!r || r.vehicle.deletedAt) return set(box, html`${top}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
+  // 판매 준비 중 차량은 공개할 때 판매 가능으로 함께 바꾼다. 딜러 정보를 못 읽었으면 그 항목은 저장할 때 서버 자료로 다시 확인한다
+  const live = v => v.status === 'preparing' ? { ...v, status: 'available' } : v;
+  const missing = () => publishProblems(live(r.vehicle), dealer, null, r.priv).filter(p => dealer || p.tab !== 'dealer');
+  const fixUrl = p => p.tab === 'photo' ? `#/car/${id}/photos` : PAGE_OF[p.key] ? `#/car/${id}/edit/${PAGES.findIndex(x => x[0] === PAGE_OF[p.key])}` : p.tab === 'dealer' ? '../admin/#/dealer' : '';
+  const showMissing = list => sheet(html`<h2>공개 전에 채워 주세요</h2><p class="muted">누르면 입력 화면으로 이동합니다.</p>
+    <ul class="rgd__miss">${list.map(p => { const u = fixUrl(p); return html`<li>${u ? html`<a href="${u}" data-close><span>${p.label}${p.tab === 'dealer' ? html` <small class="muted">딜러 정보</small>` : ''}</span>${ic('chev')}</a>` : html`<p>${p.label}</p>`}</li>`; })}</ul>`);
+  const draw = () => {
+    const v = r.vehicle, left = missing(), basic = !basicProblems(v).length;
+    set(box, html`${top}<section class="pad rgd">
+      <div class="rgd__img">${coverImg(v)}</div>
+      <div class="rgd__sum"><h2>${fullName(v)}</h2><p class="muted">${v.stockNo} · ${v.year ? `${v.year}년식` : '연식 미입력'} · 사진 ${v.photoCount || 0}장</p></div>
+      <div class="card rgd__card">
+        <div class="rgd__ok"><i class="${basic ? '' : 'is-left'}">${ic(basic ? 'check' : 'alert')}</i><span><b>${basic ? '매물등록 완료' : '차량 정보 입력 중'}</b>${left.length ? html`<small class="bad">공개 필수 정보 ${left.length}개 남음</small>` : html`<small class="muted">공개 필수 정보 입력 완료</small>`}</span>
+          ${left.length ? html`<button class="rgd__see" type="button" id="miss">항목 보기</button>` : ''}</div>
+        <label class="sw rgd__sw ${v.published ? 'is-on' : ''}"><span><b>홈페이지 공개</b><small role="status">${v.published ? '고객에게 공개 중' : '현재 비공개 상태'}</small></span><input type="checkbox" role="switch" id="pub" ${v.published ? 'checked' : ''}></label>
+      </div>
+      <div class="rgd__two"><a class="btn" href="#/car/${id}/edit">${ic('edit')}매물 정보 수정</a><button class="btn" type="button" id="pv">${ic('eye')}고객 화면 미리보기</button></div>
+      <a class="btn btn--main btn--block rgd__end" href="#/reg">완료</a></section>`);
+    fillCovers(box, [v]);
+    const ms = $('#miss', box); if (ms) ms.onclick = () => showMissing(left);
+    const sw = $('#pub', box);
+    sw.onchange = async () => {
+      const on = sw.checked;
+      if (on && left.length) { sw.checked = false; return showMissing(left); }
+      sw.disabled = true; $('.rgd__sw small', box).textContent = '저장 중…';
+      try {
+        await api.quick(id, { published: on, ...(on && v.status === 'preparing' ? { status: 'available' } : {}) });
+        // 저장은 끝났으므로, 다시 읽기에 실패해도 저장한 상태를 그대로 보여 준다
+        r = await api.loadVehicle(id).catch(() => null) || { ...r, vehicle: { ...live(v), published: on } };
+        toast(on ? '홈페이지에 공개했습니다' : '비공개로 바꿨습니다');
+        if (alive()) draw();
+      } catch (e) {
+        if (!alive()) return toast(api.errText(e), 'bad');
+        draw(); // 저장 전 상태로 되돌린다
+        if (e instanceof api.PublishError) showMissing(e.problems); else toast(`${on ? '공개' : '비공개'} 상태를 저장하지 못했습니다. ${api.errText(e)}`, 'bad');
+      }
+    };
+    const pv = $('#pv', box);
+    // PC 관리자의 고객 화면 미리보기를 그대로 쓴다. 로그인한 관리자가 읽은 자료만 넘기므로 비공개 차량도 주소로는 열리지 않는다
+    pv.onclick = async () => {
+      pv.disabled = true;
+      try {
+        const [U, home, media] = await Promise.all([import('../../admin/js/ui.js'), api.getHome(), api.mediaWithUrls(id, r.media)]); if (!alive()) return;
+        const d = U.modal(html`<div class="pvm__top"><h2>고객 화면 미리보기</h2><button class="bar__btn" type="button" data-close aria-label="닫기">✕</button></div><div class="pvm__body"></div>`, 'pvm');
+        U.previewFrame($('.pvm__body', d), d, () => ({ vehicle: live(r.vehicle), media, dealer, home }), { mode: 'phone' });
+        addEventListener('hashchange', () => d.close(), { once: true });
+      } catch (e) { console.error(e); toast(api.errText(e), 'bad'); } finally { pv.disabled = false; }
+    };
+  };
+  draw();
+}
 
 /* ---------- 목록 ---------- */
 const evText = v => [v.ev?.soh != null && `SOH ${v.ev.soh}%`, v.ev?.range != null && `완충 ${num(v.ev.range)}km`].filter(Boolean).join(' · ');
@@ -94,6 +176,7 @@ export async function shareCar(v) {
 }
 
 async function detail(box, { alive }, id) {
+  setCarHome('car');
   let r = await api.loadVehicle(id); if (!alive()) return;
   if (!r) return set(box, html`${bar('매물', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
   let dealer = null; try { dealer = await api.dealerWithUrl(); } catch {} if (!alive()) return;
@@ -172,6 +255,7 @@ const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) |
 // AI 설정 확인은 화면을 먼저 그린 뒤 결과가 오면 안내만 덧붙인다(설정 읽기를 기다리느라 첫 화면이 늦지 않게)
 const aiReady = () => demo ? Promise.resolve(false) : import('../../admin/js/ai-service.js').then(async m => m.ready(await m.settings())).catch(() => false);
 async function newStart(box, { alive }) {
+  setCarHome('reg');
   const aiP = aiReady();
   // 겹친 사진 카드: 사용자가 올린 테슬라 라인업 사진(검은 배경)을 그대로 쓴다
   const art = html`<span class="stu__art" aria-hidden="true">${['s', '3', 'y'].map(m => html`<img src="../assets/lineup/model-${m}.webp?v=2" alt="" width="480" height="360" decoding="async">`)}<i>+</i></span>`;
@@ -204,7 +288,7 @@ async function editor(box, { alive, parts }, id) {
   [aiOk, dealer] = await Promise.all([aiP, dealerP]);
   if (aiOk) try { aiFacts = (await import('../../admin/js/ai.js')).facts; } catch {}
   if (!alive()) return;
-  const back = id ? `#/car/${id}` : from, last = PAGES.length - 1;
+  const back = id ? carHome(id) : from, last = PAGES.length - 1;
   const leftNow = () => publishProblems({ ...F, status: 'available' }, dealer, null, P).filter(p => PAGE_OF[p.key]);
   // 사진으로 채우기는 선택 기능: 읽을 수 있는 화면마다 버튼만 두고, 누르면 찍기·올리기를 고른다
   const snapBtn = k => aiOk ? html`<button class="btn btn--block btn--ai" type="button" data-snap="${k}"><svg class="ai__ic" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="aig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F5BD3"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><path fill="url(#aig)" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/></svg><i class="ai__tag">AI</i>${SNAP[k]}<em class="ai__n" hidden></em></button>` : '';
@@ -340,7 +424,7 @@ async function editor(box, { alive, parts }, id) {
           if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
           const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote'];
           await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
-          toast('저장했습니다'); location.hash = to || `#/car/${id}`;
+          toast('저장했습니다'); location.hash = to || carHome(id);
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');
           else toast(api.errText(err), 'bad');

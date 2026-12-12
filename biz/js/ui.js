@@ -27,6 +27,7 @@ const P = {
   carf: '<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.6 5H8.4a2 2 0 0 0-1.9 1.3L5 10 3 8"/><path d="M7 14h.01M17 14h.01"/><rect x="3" y="10" width="18" height="8" rx="2"/><path d="M5 18v2M19 18v2"/>',
   userplus: '<path d="M2 21a8 8 0 0 1 13.3-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6M22 19h-6"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   trend: '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
@@ -61,6 +62,11 @@ export function ago(t) {
 }
 // 'YYYY-MM-DD' 문자열이나 시간 값을 날짜 문자열로
 export const dayKey = x => { if (!x) return ''; if (typeof x === 'string') return x.slice(0, 10); const m = toMs(x); if (!m) return ''; const d = new Date(m); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// 수정·사진 화면에서 돌아갈 차량 화면: 매물등록에서 왔으면 등록 완료(#/reg/…), 매물조회 등에서 왔으면 차량 관리(#/car/…)
+let base = 'reg';
+export const setCarHome = k => { base = k; };
+export const carHome = id => `#/${base}/${id}`;
 
 // 아래에서 올라오는 시트. 닫히면 지운다
 export function sheet(content) {
