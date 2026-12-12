@@ -70,7 +70,7 @@ export default function (box, { me, alive }) {
     <header class="bh-header"><p class="wordmark">PARTNERS <small>BUSINESS</small></p><time datetime="${date}">${date.replaceAll('-', '.')}</time><button type="button" class="bh-account" aria-label="계정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></button></header>
     <div class="bh-scroller" tabindex="0" role="region" aria-label="HOME 페이지">
       ${TITLES.map((title, i) => html`<section class="bh-page" aria-labelledby="bh-title-${i}">
-        <header class="bh-title"><small>0${i + 1} / 04</small><h2 id="bh-title-${i}">${title}.</h2>
+        <header class="bh-title"><h2 id="bh-title-${i}">${title}.</h2>
           <p>${['오늘의 운영 현황', '매물 현황', '고객 방문과 반응', '채널 및 홍보 현황'][i]}</p></header><div class="bh-content"></div>
       </section>`)}
     </div>
