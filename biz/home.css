@@ -50,9 +50,9 @@ body:has(.business-home) { background: #F5F4EF; }
 .bh-account { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; background: transparent; border-radius: 50%; }
 .bh-account svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 
-.bh-scroller { position: relative; overflow: auto; overflow-anchor: none; overscroll-behavior-y: contain; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.bh-scroller { position: relative; display: flex; overflow-x: auto; overflow-y: hidden; overflow-anchor: none; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .bh-scroller::-webkit-scrollbar { display: none; }
-.bh-page { min-height: 100%; min-width: 0; padding: 2px 16px 10px; scroll-snap-align: start; scroll-snap-stop: always; }
+.bh-page { flex: 0 0 100%; min-width: 0; overflow-y: auto; padding: 2px 16px 10px; scroll-snap-align: start; scroll-snap-stop: always; }
 .bh-title { margin-bottom: clamp(6px, 1.2dvh, 12px); }
 .bh-title > small { color: var(--bh-muted); font-size: .65rem; font-weight: 700; letter-spacing: .09em; }
 .bh-title h2 { font-size: clamp(2.1rem, 5.6dvh, 3.4rem); font-weight: 830; line-height: 1; letter-spacing: -.065em; margin: 1px 0 3px; }

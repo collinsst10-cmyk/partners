@@ -145,19 +145,20 @@ export default function (box, { me, alive }) {
     if (active) $(`[data-period="${days}"]`, contents[2])?.focus({ preventScroll: true });
   }
 
-  const go = i => {
-    if (i < 0 || i >= pages.length) return;
-    scroller.scrollTo({ top: pages[i].offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  };
-  function onScroll() {
-    const middle = scroller.scrollTop + scroller.clientHeight / 2;
-    const i = pages.reduce((index, p, n) => p.offsetTop <= middle ? n : index, 0);
-    if (i < 0 || current === i) return;
+  function markPage(i) {
+    if (current === i) return;
     dots[current].setAttribute('aria-current', 'false');
     dots[i].setAttribute('aria-current', 'true');
     current = i;
   }
-  scroller.addEventListener('scroll', onScroll, { passive: true });
+  const go = i => {
+    scroller.scrollLeft = pages[i].offsetLeft;
+    markPage(i);
+  };
+  scroller.addEventListener('scroll', () => {
+    const middle = scroller.scrollLeft + scroller.clientWidth / 2;
+    markPage(pages.reduce((index, p, n) => p.offsetLeft <= middle ? n : index, 0));
+  }, { passive: true });
   root.addEventListener('reset-home', () => go(0));
   root.addEventListener('click', e => {
     const dot = e.target.closest('[data-page]'), period = e.target.closest('[data-period]');
