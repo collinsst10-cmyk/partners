@@ -42,8 +42,9 @@
 .f1__g .tag{top:auto;left:24px;bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(16,17,19,.72);color:#E4E6EA;font-weight:500}
 .f1__g .gal__count{right:24px;bottom:10px;gap:6px;padding:3px 9px;font-size:12px;font-weight:600}
 .f1__g .gal__count svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-/* 가격·월 납입: 같은 세로 중심 */
-.f1__p{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+/* 가격·월 납입: 같은 줄. 배지 줄은 그 아래 화면 너비 전체를 쓰고 넘치면 다음 줄로 */
+.f1__p{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:8px;flex:none}
+.f1__price{grid-column:1;grid-row:1}.f1__mo{grid-column:2;grid-row:1}
 .f1__price{font:500 14px/1 var(--sans)}
 .f1__price b{font:700 32px/1 var(--en);letter-spacing:-.03em;margin-right:2px}
 .f1__price s{display:block;margin-bottom:4px;font-size:12px;color:#A7ABB2}
@@ -53,9 +54,9 @@
 .f1__mo span{display:inline-flex;align-items:center;font-size:13.5px;color:#E4E6EA}
 .f1__mo b{margin:0 1px 0 4px;font-weight:700;color:#fff}
 .f1__mo svg{width:14px;fill:none;stroke:#A7ABB2;stroke-width:2}
-/* 무사고는 가격 바로 아래(같은 묶음), 월 납입금은 두 줄의 세로 가운데 */
-.f1__pl{display:grid;gap:8px;min-width:0}
-.f1__tags{display:flex;gap:6px;flex:none}
+/* 무사고 등 배지는 가격 아래 줄, 월 납입금 아래까지 넓게 쓰고 줄바꿈 */
+.f1__pl{display:contents}
+.f1__tags{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px}
 .f1__acc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 8px;border-radius:99px;font:600 11.5px/1.2 var(--sans)}.f1__acc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.f1__acc.is-ok{color:#5BC5A2;background:rgba(91,197,162,.13)}.f1__acc.is-warn{color:var(--warn);background:rgba(255,176,32,.12)}
 /* 주요 제원: 균등 3열, 얇은 세로 구분선, 카드 없음 */
 .f1__s{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;flex:none;padding:10px 0;border-top:1px solid #303236;border-bottom:1px solid #303236}
@@ -70,7 +71,7 @@
 .f1__a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:54px;padding:0 4px;border:0;border-radius:12px;background:#212327;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;transition:background .2s}
 .f1__a svg{width:19px;height:19px;flex:none;fill:none;stroke:#E4E6EA;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sx--first .sx__nx{height:44px;color:#A7ABB2;font-size:11px}
-@media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l{min-height:28px}.f1{gap:8px}.f1__m{font-size:24px}.f1__t{margin-top:2px;font-size:13px}.f1__price b{font-size:28px}.f1__mo{min-height:38px}.f1__mo span{font-size:13px}.f1__pl{gap:6px}.f1__s{padding:7px 0}.f1__s dd{font-size:17px}.f1__s dt{font-size:10.5px}.f1__a button{height:46px;gap:3px}.f1__a svg{width:17px;height:17px}.sx--first .sx__nx{height:36px}}
+@media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l{min-height:28px}.f1{gap:8px}.f1__m{font-size:24px}.f1__t{margin-top:2px;font-size:13px}.f1__price b{font-size:28px}.f1__mo{min-height:38px}.f1__mo span{font-size:13px}.f1__p{row-gap:6px}.f1__s{padding:7px 0}.f1__s dd{font-size:17px}.f1__s dt{font-size:10.5px}.f1__a button{height:46px;gap:3px}.f1__a svg{width:17px;height:17px}.sx--first .sx__nx{height:36px}}
 .f1__wait{flex:none;font-size:13px;color:var(--warn)}
 
 /* 02 대표가 고른 이유: 골드는 대표 영역에만 */
