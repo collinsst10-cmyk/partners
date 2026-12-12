@@ -1,5 +1,5 @@
 // 판매 차량: 구매할 수 있는 차를 발견하는 디지털 쇼룸
-import { $, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
+import { $, $$, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { TESLA, STATUS, HISTORY, HV, HW, AP, PURPOSES, fullName, confirmedOptions } from '../core/model.js';
@@ -107,7 +107,41 @@ export default async function (root) {
 
   // 카드는 한 번만 만들어 다시 쓴다. 조건을 바꿔도 사진을 새로 그리지 않아 반응이 빠르다
   const nodes = new Map();
-  const node = (v, i) => { if (!nodes.has(v.id)) { const d = document.createElement('div'); set(d, showCard(v, { eager: i < 1, featured: rank.has(v.id), hot: hot[v.id], rate })); nodes.set(v.id, d.firstElementChild); } return nodes.get(v.id); };
+  const showBackground = card => card.style.setProperty('--bg', `url("${card.dataset.photoBackground}")`);
+  const backgrounds = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !feedMode()) continue;
+      showBackground(target);
+      backgrounds.unobserve(target);
+    }
+  }, { rootMargin: '300px 0px' }) : null;
+  const mobile = matchMedia('(max-width:980px)');
+  const node = v => {
+    if (!nodes.has(v.id)) {
+      const d = document.createElement('div');
+      set(d, showCard(v, { featured: rank.has(v.id), hot: hot[v.id], rate }));
+      nodes.set(v.id, d.firstElementChild);
+    }
+    return nodes.get(v.id);
+  };
+  function renderCards(list) {
+    const grid = $('#cards'), cards = list.map(node);
+    if (grid.children.length !== cards.length || cards.some((card, i) => card !== grid.children[i])) grid.replaceChildren(...cards);
+    prioritizeCards(cards);
+  }
+  function prioritizeCards(cards = $$('#cards .car')) {
+    backgrounds?.disconnect();
+    cards.forEach((card, i) => {
+      const img = $('.car__img img', card), rect = img.getBoundingClientRect();
+      const visible = rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+      img.fetchPriority = i === 0 && (!pickOn || !mobile.matches) ? 'high' : 'auto';
+      img.loading = visible || img.fetchPriority === 'high' ? 'eager' : 'lazy';
+      if (card.style.getPropertyValue('--bg')) return;
+      if (feedMode() && (visible || !backgrounds)) showBackground(card);
+      else backgrounds?.observe(card);
+    });
+  }
+  mobile.addEventListener?.('change', () => prioritizeCards());
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
   // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래 가운데에 '다음 차량'과 화살표(마지막 차는 없음)
   function nexts(list) {
@@ -131,6 +165,10 @@ export default async function (root) {
       ${news.length ? html`<div class="pick__more"><div class="pick__sec"><h2 class="pick__h">새롭게 만나는 테슬라</h2><button type="button" data-more>더 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <ul class="pick__new">${news.map(c => html`<li><a href="${go(c)}"><span class="pick__img">${img(c)}</span><span class="pick__nm"><b>${c.model}</b><span>${man(c.price)}</span></span></a></li>`)}</ul></div>` : ''}</section>`);
     fitPick();
+    $$('#pick .pick__new img').forEach(image => {
+      const rect = image.getBoundingClientRect();
+      if (rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight) image.loading = 'eager';
+    });
   }
   // 첫 화면은 하단 메뉴 위 남은 높이에 딱 맞춘다(아무것도 메뉴에 가리지 않게). 큰 사진이 남는 높이를 채운다
   const fitPick = () => { const p = $('.pick'); if (p) p.style.setProperty('--pick-top', `${Math.round(p.getBoundingClientRect().top + scrollY)}px`); };
@@ -168,7 +206,7 @@ export default async function (root) {
     const act = st.wish ? [] : active(st); $('.show').classList.toggle('is-wish', st.wish);
     set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
     $('#sort').value = st.sort;
-    drawPick(failed ? [] : list); if (list.length && !failed) { $('#cards').replaceChildren(...list.map(node)); marks(); nexts(list); }
+    drawPick(failed ? [] : list); if (list.length && !failed) { renderCards(list); marks(); nexts(list); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
       : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '아직 담아 둔 차가 없습니다' : '조건에 맞는 차가 없습니다'}</b>${st.wish && any ? html`<span class="empty__p">마음에 드는 차의 ♡를 누르면 이곳에 모입니다.</span>` : ''}${any ? html`<button type="button" data-reset>${st.wish ? '매물 보러 가기' : '전체 차량 보기'}</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
@@ -239,7 +277,7 @@ export default async function (root) {
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'fopen') openFilter();
-    else if (d.view) { view = d.view; try { localStorage.setItem(VK, view); } catch {} drawView(); }
+    else if (d.view) { view = d.view; try { localStorage.setItem(VK, view); } catch {} drawView(); prioritizeCards(); }
     else if ('model' in d) { const x = $('#models').scrollLeft; st.model = d.model; st.trim = []; draw(1); $('#models').scrollLeft = x; $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
     else if (d.purpose) { const x = $('.purp').scrollLeft; st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); if ($('.purp')) $('.purp').scrollLeft = x; $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
     else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = ''; draw(1); }
