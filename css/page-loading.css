@@ -73,3 +73,9 @@ partners-loading[layout="business"][data-state], .app > partners-loading[layout=
 }
 
 .skel:not([hidden]) + partners-loading .page-loading__status { visibility: hidden; }
+
+/* Customer mobile pages use their own content and error states. */
+@media (width < 981px) {
+  partners-loading:is([layout="customer"], [layout="detail"])[data-state="loading"],
+  .skel:has(+ partners-loading[layout="detail"]) { display: none; }
+}
