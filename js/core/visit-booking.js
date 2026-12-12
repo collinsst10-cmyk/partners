@@ -20,8 +20,9 @@ const seoulTime = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(11, 
 const disabled = when => when ? raw('disabled') : '';
 const title = ['언제 방문하시겠어요?', '연락처를 알려주세요.', '예약 내용을 확인해 주세요.'];
 
-export function visitBooking(root, { v, media, contact, summary, close }) {
-  const name = fullName(v), registeredPhoto = media.find(m => m.actual), photo = registeredPhoto?.s || registeredPhoto?.m;
+export function visitBooking(root, { v, media, contact, summary, close, fixture }) {
+  const takenFor = fixture ? async () => [] : getTaken;
+  const name = fullName(v), registeredPhoto = media.find(m => m.actual) || (fixture ? media[0] : null), photo = registeredPhoto?.s || registeredPhoto?.m;
   const started = Date.now();
   let step = 0, month = '', booking, settings = 'loading', date = '', time = '', slots = [], times = 'idle';
   let customer = '', phone = '', message = '', consent = false, website = '', kind = '실차 확인';
@@ -83,7 +84,7 @@ export function visitBooking(root, { v, media, contact, summary, close }) {
   async function loadSettings() {
     settings = 'loading'; draw();
     try {
-      booking = await getBooking();
+      booking = fixture ? fixture.booking : await getBooking();
       operatingDays = new Set(booking?.on ? bookingDays(booking) : []);
       settings = 'ready';
     }
@@ -97,7 +98,7 @@ export function visitBooking(root, { v, media, contact, summary, close }) {
     date = day; time = ''; month = ''; times = 'loading';
     draw(`[data-act="date:${day}"]`);
     try {
-      const taken = booking?.on ? await getTaken(day) : [];
+      const taken = booking?.on ? await takenFor(day) : [];
       if (request !== version) return;
       const now = seoulTime();
       slots = (booking?.on ? bookingTimes(booking) : ['오전', '점심', '오후', '저녁']).map(label => ({ label, blocked: taken.includes(label) || (booking?.on && day === seoulToday() && label <= now) }));
@@ -112,7 +113,7 @@ export function visitBooking(root, { v, media, contact, summary, close }) {
     sending = true; error = ''; draw('h3');
     try {
       const timed = booking?.on && time !== FLEX;
-      const unavailable = timed && ((await getTaken(date)).includes(time) || (date === seoulToday() && time <= seoulTime()));
+      const unavailable = timed && ((await takenFor(date)).includes(time) || (date === seoulToday() && time <= seoulTime()));
       if (!dateAllowed(date) || unavailable) {
         step = 0; time = ''; error = '선택한 일정이 마감되었습니다. 다른 일정을 선택해 주세요.';
         if (dateAllowed(date)) await selectDate(date);
@@ -122,7 +123,7 @@ export function visitBooking(root, { v, media, contact, summary, close }) {
       const detail = { visitDate: date, visitTime: time };
       if (booking?.on) detail.kind = kind;
       if (summary) detail.summary = summary;
-      await createLead(sentId ??= uid(20), { type: 'visit', name: customer.trim(), phone, message: message.trim(), detail, consent: true, consentVer: CONSENT.ver, sid, src, vehicleId: v.id, vehicleName: name.slice(0, 80) });
+      if (!fixture) await createLead(sentId ??= uid(20), { type: 'visit', name: customer.trim(), phone, message: message.trim(), detail, consent: true, consentVer: CONSENT.ver, sid, src, vehicleId: v.id, vehicleName: name.slice(0, 80) });
       step = 3;
       track('lead', { page: 'visit', v: v.id });
     } catch (e) {

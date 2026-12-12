@@ -15,6 +15,7 @@ import { loanTerms } from './core/calc.js';
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
 const toTop = startAtTop(); // 상세는 항상 맨 위(사진·가격 화면)에서 시작
 const preview = q.has('preview') && window.parent !== window;
+const devPreview = preview && q.has('dev-preview');
 
 $('#back').onclick = goBack;
 function brand(h) {
@@ -39,8 +40,13 @@ if (preview) {
     if (e.origin !== location.origin || e.source !== parent || e.data?.type !== 'partners-preview') return;
     const now = JSON.stringify(e.data); if (now === last) return; last = now;
     // 다시 그려도 보던 화면(주제 번호)을 그대로 둔다
-    brand(e.data.home); renderDetail(root, e.data, { preview: true }); enhance(root, { ...e.data, preview: true });
-    if (e.data.vehicle?.status === 'sold' && configured) related(e.data.vehicle);
+    if (devPreview && !e.data.vehicle) { root._go = null; return renderMissing(root); }
+    const onCompare = devPreview ? (button, init) => {
+      if (!init) button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+      button.textContent = button.getAttribute('aria-pressed') === 'true' ? '비교에 담김' : '비교 담기';
+    } : null;
+    brand(e.data.home); renderDetail(root, e.data, { preview: true, fixture: devPreview ? e.data.fixture : null, onCompare }); enhance(root, { ...e.data, preview: true });
+    if (!devPreview && e.data.vehicle?.status === 'sold' && configured) related(e.data.vehicle);
   });
   // 미리보기 안에서는 다른 페이지로 이동하지 않는다
   // 전화, 카카오톡, 접수도 실행하지 않는다. 이용 기록은 startTracking 을 부르지 않으므로 남지 않는다
@@ -48,9 +54,16 @@ if (preview) {
   const block = e => {
     const a = e.target.closest('a[href]');
     if (a) { stop(e); const h = a.getAttribute('href'); return toast(/^tel:/.test(h) ? '미리보기에서는 전화를 걸지 않습니다' : /kakao|kko\.to/.test(h) ? '미리보기에서는 카카오톡을 열지 않습니다' : /contact\//.test(h) ? '미리보기에서는 상담을 접수하지 않습니다' : '미리보기에서는 이동하지 않습니다'); }
-    if (e.target.closest('#back,#share,#wish')) stop(e);
+    const control = e.target.closest('#back,#share,#wish');
+    if (!control) return;
+    stop(e);
+    if (!devPreview) return;
+    if (control.id === 'wish') control.setAttribute('aria-pressed', String(control.getAttribute('aria-pressed') !== 'true'));
+    if (control.id === 'share') toast('개발 미리보기에서는 링크를 공유하지 않습니다');
+    if (control.id === 'back') root._go?.(0);
   };
-  document.addEventListener('click', block, true); document.addEventListener('auxclick', block, true); document.addEventListener('submit', stop, true);
+  document.addEventListener('click', block, true); document.addEventListener('auxclick', block, true);
+  document.addEventListener('submit', devPreview ? e => e.preventDefault() : stop, true);
   window.open = () => null;
   parent.postMessage({ type: 'partners-preview-ready' }, location.origin);
 } else main();

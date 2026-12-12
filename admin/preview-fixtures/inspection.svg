@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" role="img" aria-labelledby="title">
+  <title id="title">가상 성능·상태점검 기록</title>
+  <rect width="640" height="500" rx="16" fill="#f5f4ef"/>
+  <g font-family="sans-serif" fill="#171819">
+    <text x="44" y="72" font-size="32" font-weight="bold">가상 성능·상태점검</text>
+    <text x="44" y="115" font-size="20">Model 3 Highland Long Range · 24,500km</text>
+    <path d="M44 145h552" stroke="#c3c3bd"/>
+    <text x="44" y="200" font-size="23">사고 및 침수 이력 없음</text>
+    <text x="44" y="252" font-size="23">외관 · 앞 범퍼 하단 생활 흠집</text>
+    <text x="44" y="304" font-size="23">충전 · 주행 상태 양호</text>
+    <text x="44" y="425" font-size="20" fill="#555">개발 미리보기용 · 실제 발급 문서가 아닙니다</text>
+  </g>
+</svg>

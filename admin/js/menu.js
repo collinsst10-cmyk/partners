@@ -16,6 +16,7 @@ export const MENU = [
 // 메뉴에는 없지만 열 수 있는 화면
 // 예전 '오늘의 업무' 주소는 통합된 HOME으로 연결한다
 const HOME_ALIAS = [['HOME', 'today', 'dashboard', {}]];
+MENU.find(group => group.label === '홈페이지 관리').items.push(['개발 미리보기', 'site/dev-preview', 'dev-preview']);
 const EXTRA = [['방문 예약 접수', 'customers/visit', 'customers', { type: 'visit' }], ['딜러 정보 관리', 'dealer', 'dealer', {}], ['홈페이지 미리보기', 'preview', 'preview', {}]];
 const all = MENU.flatMap(g => g.items.map(i => ({ group: g.label, label: i[0], path: i[1], mod: i[2], p: i[3] || {} })));
 export const ROUTES = [...all, ...HOME_ALIAS.map(i => ({ group: 'HOME', label: i[0], path: i[1], mod: i[2], p: i[3], home: true })), ...EXTRA.map(i => ({ group: '사업 설정', label: i[0], path: i[1], mod: i[2], p: i[3] }))];

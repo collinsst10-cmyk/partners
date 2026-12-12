@@ -34,8 +34,8 @@ export async function shrink(file) {
   return new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error()), 'image/jpeg', .82));
 }
 
-export function leadForm(root, type, { home, dealer, vehicle, booking, topic, prefill = {}, extra = null, onDone = null }) {
-  if (!configured || home.formsOpen !== true) {
+export function leadForm(root, type, { home, dealer, vehicle, booking, topic, prefill = {}, extra = null, onDone = null, fixture = null }) {
+  if ((!configured && !fixture) || home.formsOpen !== true) {
     return set(root, noContact(dealer, home) ? html`<p class="empty"><b>상담 준비 중입니다</b>연락처가 등록되면 이곳에서 안내합니다.</p>`
       : html`<div class="formoff"><p>${type === 'sell' ? '모델, 연식, 주행거리와 차량 사진을 보내주시면 담당자가 직접 안내해 드립니다.' : type === 'want' ? `원하시는 차량${prefill.model && TESLA[prefill.model] ? `(${prefill.model})` : ''}과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.` : '원하시는 내용을 남겨주시면 담당자가 직접 답변합니다.'}</p><div class="ctas">${ctaButtons(dealer, home)}</div></div>`);
   }
@@ -88,9 +88,9 @@ export function leadForm(root, type, { home, dealer, vehicle, booking, topic, pr
     if (vehicle) { lead.vehicleId = vehicle.id; lead.vehicleName = vehicle.name.slice(0, 80); }
     const b = $('.lead__go', root); b.disabled = true; b.textContent = '보내는 중';
     try {
-      await api.createLead(id, lead); track('lead', { page: type, v: vehicle?.id }); if (type === 'intent') track('intent', { page: type, v: vehicle?.id }); onDone?.(id);
+      if (!fixture) { await api.createLead(id, lead); track('lead', { page: type, v: vehicle?.id }); if (type === 'intent') track('intent', { page: type, v: vehicle?.id }); onDone?.(id); }
       let failed = 0;
-      for (let i = 0; i < photos.length; i++) { b.textContent = `사진 보내는 중 ${i + 1}/${photos.length}`; try { await api.uploadLeadPhoto(id, i, photos[i].blob); } catch (x) { console.error(x); failed++; } }
+      for (let i = 0; !fixture && i < photos.length; i++) { b.textContent = `사진 보내는 중 ${i + 1}/${photos.length}`; try { await api.uploadLeadPhoto(id, i, photos[i].blob); } catch (x) { console.error(x); failed++; } }
       set(root, html`<div class="done" role="status" tabindex="-1"><h2>${DONE[type]}</h2><dl class="rows done__d"><div><dt>신청 번호</dt><dd>${S.leadNo(id)}</dd></div>${vehicle ? html`<div><dt>관심 차량</dt><dd>${vehicle.name}</dd></div>` : ''}${detail.topic ? html`<div><dt>신청 내용</dt><dd>${detail.topic}</dd></div>` : ''}${detail.visitDate ? html`<div><dt>희망 일정</dt><dd>${[detail.kind, detail.visitDate, detail.visitTime].filter(Boolean).join(' ')}</dd></div>` : ''}<div><dt>상태</dt><dd>${type === 'visit' ? '예약 요청 접수 (확정 전)' : '접수됨'}</dd></div></dl><p>${NEXT[type]}</p>${failed ? html`<p class="warn">사진 ${failed}장은 전송하지 못했습니다. 연락드릴 때 다시 요청하겠습니다.</p>` : ''}<div class="ctas">${ctaButtons(dealer, home, ['전화하기', '카카오톡 하기'])}</div></div>`);
       $('.done', root).focus(); if (!root.closest('dialog')) root.scrollIntoView({ block: 'center' });
     } catch (x) { console.error(x); if (x.code === 'permission-denied' && b.dataset.tried) { b.disabled = true; b.textContent = '확인 필요'; return bad(null, '이미 접수되었을 수 있습니다. 전화나 카카오톡으로 확인해 주세요.'); } b.dataset.tried = 1; b.disabled = false; b.textContent = GO[type]; bad(null, '접수하지 못했습니다. 인터넷 연결을 확인하시거나 전화로 문의해 주세요.'); }

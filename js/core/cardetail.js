@@ -162,7 +162,7 @@ export function videoList(v) {
   const more = String(v.videoMore || '').split(/\n+/).map(s => { const [a, b] = s.includes('|') ? s.split('|') : ['', s]; return { url: safeUrl(b.trim()), title: a.trim(), model: false }; }).filter(x => x.url);
   return [...first, ...more].map(x => ({ ...x, yt: ytId(x.url) }));
 }
-const thumb = x => x.yt ? `https://i.ytimg.com/vi/${x.yt}/hqdefault.jpg` : '';
+const thumb = x => x.poster || (x.yt ? `https://i.ytimg.com/vi/${x.yt}/hqdefault.jpg` : '');
 function sVideo(c) {
   const [main, ...rest] = c.videos, name = x => x.title || (x.model ? `${c.v.model} 모델 소개` : '차량 소개 영상');
   return html`${head('video', c.n, c.total)}<div class="sx__b vd">
@@ -285,7 +285,9 @@ export function renderSnap(root, data, opt = {}) {
   const ctx = { v, media, dealer, home, art, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
-  const keys = ['first', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'price'].filter(Boolean);
+  ctx.fixture = opt.preview ? opt.fixture : null;
+  if (ctx.fixture) ctx.videos.forEach(video => { video.poster = media[0]?.s; });
+  const keys = ['first', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.fixture && 'price', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', !ctx.fixture && 'price'].filter(Boolean);
   ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
@@ -510,7 +512,7 @@ async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
 async function visitSheet(ctx, c, form, opt) {
   if (!opt.preview) track('cta', { page: 'car:visit', v: ctx.v.id });
   const contact = ways(c, ctx.v);
-  if (!form || !configured || ctx.home.formsOpen !== true || opt.preview) {
+  if (!form || (!configured && !ctx.fixture) || ctx.home.formsOpen !== true || (opt.preview && !ctx.fixture)) {
     const s = open('방문예약', b => set(b, html`<p class="wsh__hint">편한 날짜와 시간을 알려 주세요. 대표가 확인 후 확정해 드려요.</p>${contact}`));
     s.d.classList.add('wsh--cta');
     return;
@@ -553,7 +555,7 @@ async function leadIn(box, type, ctx, x = {}) {
   if (!document.querySelector('link[data-lead-css]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/pages.css'; l.dataset.leadCss = ''; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
   const [{ leadForm }, S] = await Promise.all([import('./leadform.js'), import('./suite-api.js')]);
   const booking = type === 'visit' ? await S.getBooking().catch(() => null) : null;
-  leadForm(box, type, { home: ctx.home, dealer: ctx.dealer, booking, topic: x.topic ? S.TOPICS.find(t => t[0] === x.topic)?.[1] : null, vehicle: { id: ctx.v.id, name: fullName(ctx.v) }, extra: x.extra, onDone: x.onDone });
+  leadForm(box, type, { home: ctx.home, dealer: ctx.dealer, booking, topic: x.topic ? S.TOPICS.find(t => t[0] === x.topic)?.[1] : null, vehicle: { id: ctx.v.id, name: fullName(ctx.v) }, extra: x.extra, onDone: x.onDone, fixture: ctx.fixture });
   if (x.message && box.querySelector('[name=message]')) box.querySelector('[name=message]').value = x.message;
 }
 
@@ -672,6 +674,11 @@ async function payResult(ctx, c, r, opt, root) {
 /* 영상: 누른 뒤에만 재생기를 만들고, 창을 닫으면 멈춘다(동시 재생 없음) */
 function playVideo(x, v, opt) {
   if (!x) return;
+  if (opt.preview && opt.fixture && x.url === opt.fixture.video) {
+    const s = open(x.title, b => set(b, html`<div class="vd__play"><video src="${x.url}" controls playsinline preload="metadata" style="width:100%;height:100%"></video></div>`));
+    s.d.classList.add('wsh--video');
+    return;
+  }
   if (!opt.preview) track('video', { page: 'car', v: x.yt || v.id });
   if (!x.yt) return window.open(x.url, '_blank', 'noopener');
   const s = open(x.title || '차량 영상', b => set(b, html`<div class="vd__play ${/\/shorts\//.test(x.url) ? 'is-tall' : ''}"><iframe src="https://www.youtube-nocookie.com/embed/${x.yt}?autoplay=1&playsinline=1&rel=0" title="${x.title || '차량 영상'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${x.model ? html`<p class="sx__fine">다른 차량을 촬영한 모델 소개 영상입니다.</p>` : ''}`));
@@ -732,7 +739,8 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
     if (e.target.closest('[data-akhome]')) { Object.assign(st, { k: '', q: '', a: null, err: '', ai: false }); redraw(); s.d.querySelector('.wsh__body')?.scrollTo(0, 0); return; }
     const gb = e.target.closest('[data-aago]'); if (!gb) return; const k = gb.dataset.aago; T(`ask:go-${k}`);
     close(); setTimeout(() => {
-      if (k === 'visit') return visitSheet(ctx, c, form, opt); if (k === 'buy') return $('[data-buy]')?.click(); if (k === 'cars') return location.assign('../cars/');
+      if (k === 'visit') return visitSheet(ctx, c, form, opt); if (k === 'buy') return $('[data-buy]')?.click();
+      if (k === 'cars') return opt.fixture ? toast('개발 미리보기에서는 다른 화면으로 이동하지 않습니다') : location.assign('../cars/');
       if (k === 'consult') return consultSheet(ctx, c, form, opt, null, {}, st.q);
       if (k === 'cost') return ctx.openCost?.();
       go(ctx.keys.indexOf(k), 'jump');
@@ -750,7 +758,7 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
     Object.assign(st, { k: x.k || '', a: null, err: '', wait: false, ai: false });
     if (x.free) {
       st.q = x.free; T('ask:custom');
-      logAsk(id, x.free);
+      if (!opt.fixture) logAsk(id, x.free);
       if (!ctx.live) { s.close(); return setTimeout(() => consultSheet(ctx, c, form, opt, null, {}, x.free), 220); }
       st.wait = true; s.redraw();
       const r = await opt.askLive?.(id, x.free).catch(() => null); st.wait = false;
@@ -761,7 +769,7 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
     if (item.pre) st.a = { c: item.pre.c, r: item.pre.r, w: item.pre.w, go: item.pre.go, src: item.pre.src || 'PARTNERS 검토 답변' };
     else if (x.k === 'similar') { st.wait = true; s.redraw(); const list = await opt.loadListed?.().catch(() => null); st.wait = false; const cars = similar(v, list); st.a = cars.length ? { c: `비슷한 가격대 매물이 ${cars.length}대 있어요.`, cars, go: 'cars', src: '현재 판매 중 매물' } : { c: '지금은 비슷한 가격대(±15%) 매물이 없어요.', go: 'consult' }; }
     else st.a = answer(x.k, { ...ctx, calc });
-    if (st.a?.c) logAsk(id, st.q, st.a.c);
+    if (st.a?.c && !opt.fixture) logAsk(id, st.q, st.a.c);
     T('ask:answer'); s.redraw();
   }
   await resolve(q);
