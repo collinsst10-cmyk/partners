@@ -236,12 +236,12 @@ function sPrice(c) {
   const yr = val?.years ? `${val.years[0]}~${val.years[1]}년식` : '', kms = val?.kms ? `${kmShort(val.kms[0])}~${kmShort(val.kms[1])}` : '';
   return html`${head('price', c.n, c.total, ok ? d.title : '가격 대비 차량 조건')}<div class="sx__b pc">
     ${ok ? html`<div class="pc__mv">${d.small ? '' : html`<p class="pc__sub">유사 매물 중앙값 대비</p>`}
-      ${d.small ? html`<p class="pc__mid">${d.small}</p>` : html`<p class="pc__big is-${d.k}">${d.big ? html`<b>${d.big}</b>` : ''}<span>${d.unit}</span>${d.big ? html`<em>${e.pct < 0 ? I.adown : I.up}${Math.abs(e.pct)}%</em>` : ''}</p>`}
+      ${d.why && v.priceWhy ? html`<p class="pc__why"><span>대표</span>${v.priceWhy}</p>` : ''}${d.small ? html`<p class="pc__mid">${d.small}</p>` : html`<p class="pc__big is-${d.k}">${d.big ? html`<b>${d.big}</b>` : ''}<span>${d.unit}</span>${d.big ? html`<em>${e.pct < 0 ? I.adown : I.up}${Math.abs(e.pct)}%</em>` : ''}</p>`}
       ${gauge(v.price, e)}
       <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span><b>${val?.model ? `${val.model}${val.trim ? ` ${val.trim}` : ' 전체 트림'}` : e.cond || '같은 모델·비슷한 연식'}</b><small>${[yr, kms].filter(Boolean).join(' · ')}</small><small>${e.kind === 'deal' ? '실거래가' : '매물 호가'} ${e.n}대 · ${asOf}</small></span>${I.next}</button></div>`
     : html`<p class="pc__none">비교할 매물이 아직 부족해 시세 비교를 준비하고 있어요. 차량 조건을 먼저 확인해 보세요.</p>`}
     ${cards.length ? html`<div class="pv"><p class="sx__l"><span>VALUE FOR MONEY</span></p><h3 class="pv__t">${d?.why ? '확인된 장점' : '가격 이상의 구매 가치'}</h3>
-      <ul class="pv__g">${cards.map(x => html`<li><i>${I['v' + x.k]}</i><span><small>${x.l}</small><b>${x.t}</b>${x.tag ? html`<em>${x.tag}</em>` : x.sub ? html`<small>${x.sub}</small>` : ''}</span></li>`)}</ul></div>` : ''}
+      <ul class="pv__g" data-fit>${cards.map(x => html`<li><i>${I['v' + x.k]}</i><span><small>${x.l}</small><b>${x.t}</b>${x.tag ? html`<em>${x.tag}</em>` : x.sub ? html`<small>${x.sub}</small>` : ''}</span></li>`)}</ul></div>` : ''}
     <button type="button" class="pc__cmp" data-sh="vcmp">${I.scale}유사 매물 비교하기${I.next}</button></div>`;
 }
 const kmShort = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만km` : `${num(n)}km`;
@@ -322,7 +322,7 @@ export function renderSnap(root, data, opt = {}) {
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
-    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
+    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') || x.classList.contains('pv__g') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
     // 옵션은 3열이 꽉 차게 맞춘다
     lists.filter(l => l.classList.contains('og')).forEach(l => { const vis = [...l.children].filter(y => !y.hidden); if (vis.length < l.children.length) { let k = vis.length % 3; while (k-- > 0) vis.pop().hidden = true; } });
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);

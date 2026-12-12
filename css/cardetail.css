@@ -401,3 +401,4 @@
 .vc .is-u{color:#6E737B}.vc small{font-size:11.5px;line-height:1.3;color:#C9CDD3}.vc .is-best{color:#66D1B2}.is-tight .vd{gap:8px}.is-tight .vd__t{display:none}.is-tight .vd__l b{margin-top:2px;font-size:12px}
 .pc__mid{text-align:center;font-size:16px;font-weight:600;color:#DDE0E4}
 .is-tight .pc__mid{font-size:14px}.is-tight .pv__g em{margin-top:0;padding:0 5px;font-size:10px}.is-tight .pv__g li{min-height:48px}
+.pc__why{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-left:2px solid var(--gold);background:rgba(205,181,126,.06);border-radius:0 10px 10px 0;font-size:14.5px;font-weight:600;line-height:1.45;color:#fff}.pc__why span{flex:none;padding:1px 6px;border-radius:5px;background:var(--gold);color:#15130e;font-size:11px;font-weight:700;margin-top:2px}.is-tight .pc__why{padding:7px 10px;font-size:13.5px}
