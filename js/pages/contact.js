@@ -56,7 +56,7 @@ export default async function (root, ctx) {
         </picture>
         ${d?.photoUrl ? '' : I.user}
       </span>
-      <h1>대표가 직접 상담합니다.</h1><p>TESLA SPECIALIST</p>
+      <h1>대표가 직접 상담합니다.</h1><p>TESLA ONLY</p>
     </div>
     <a class="cx__resume" id="cxr" hidden></a>
     <div class="cx__goals" role="group" aria-label="상담 목적">${Object.entries(GOALS).map(([k, [ic, l]]) => html`<button type="button" class="cx__goal" data-goal="${k}">${ic}<b>${l}</b></button>`)}</div>
