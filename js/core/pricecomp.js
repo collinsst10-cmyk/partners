@@ -17,7 +17,8 @@ export function evaluate(price, val, now = Date.now()) {
 /* 시세 차이 한 줄: 1% 미만이면 '비슷한 가격'. 색은 저렴(민트)·비슷(화이트)·높음(골드) */
 export function diffText(e) {
   if (e.pct <= -1) return { k: 'lo', big: `${num(Math.abs(e.diff))}`, unit: '만원 저렴', title: '시세보다 낮은 가격' };
-  if (e.pct >= 1) return { k: 'hi', big: `${num(e.diff)}`, unit: '만원 높음', title: '시세보다 높은 가격' };
+  // 비쌀 때(사용자 결정 2026-12-12): 숨기지 않고 보통 크기 문장으로, 제목은 '이 가격인 이유'. 아래 카드는 확인된 장점(이유)을 먼저
+  if (e.pct >= 1) return { k: 'hi', big: '', unit: '', small: `유사 매물 중앙값보다 ${num(e.diff)}만원 높아요`, why: true, title: '이 가격인 이유' };
   return { k: 'mid', big: '', unit: '시세와 비슷한 가격', title: '시세와 비슷한 가격대' };
 }
 /* 가로 게이지: 모든 위치는 실제 가격에 비례. 구간 = 중앙값 −2% 아래 민트, ±까지 실버, +3% 위 골드. 최저·중앙값·최고 라벨, 이 차는 흰 라벨+선 */
@@ -32,16 +33,19 @@ export function gauge(price, e) {
     ${out ? html`<p class="pg__out">${out}</p>` : ''}</div>`;
 }
 /* 가격 이상의 구매 가치: 확인된 값만. 강조 문구는 비교 매물 중앙값이 있을 때만(짧은 주행·최근 연식), 유료 옵션은 사실 */
-export function valueCards(v, val) {
+export function valueCards(v, val, { rep = null, why = false } = {}) {
   const kmMed = val?.kmMed, yMed = val?.yearMed, ap = v.tesla?.ap, applied = v.tesla?.applied === 'yes', soh = v.ev?.soh;
   const c = [
     v.km != null && { k: 'km', l: '주행거리', t: `${num(v.km)}km`, tag: kmMed > 0 && v.km <= kmMed * .8 ? '비교 매물보다 짧은 주행' : '' },
     v.year && { k: 'year', l: '연식', t: `${v.year}년식`, tag: yMed > 0 && v.year > yMed ? '비교 매물보다 최근 연식' : '' },
-    soh != null && { k: 'bat', l: '배터리 상태', t: `${soh}% SOH`, tag: '', sub: v.ev.sohDate ? `${v.ev.sohDate.slice(2).replace(/-/g, '.')} 측정` : '' },
+    soh != null && { k: 'bat', l: '배터리 상태', t: `${soh}% SOH`, tag: why && v.ev.sohDate ? '진단으로 확인' : '', sub: v.ev.sohDate ? `${v.ev.sohDate.slice(2).replace(/-/g, '.')} 측정` : '' },
     ['fsd', 'eap'].includes(ap) && applied && { k: 'opt', l: '주요 옵션', t: ap === 'fsd' ? 'FSD 포함' : 'EAP 포함', tag: '유료 옵션' },
-    v.condition?.accident?.v === 'none' && { k: 'ok', l: '사고 이력', t: '무사고', tag: '' },
+    v.condition?.accident?.v === 'none' && { k: 'ok', l: '사고 이력', t: '무사고', tag: why ? '이력 확인' : '' },
+    why && rep && { k: 'ok', l: '대표 점검', t: '직접 점검 완료', tag: '' },
     ['HW3', 'HW4'].includes(v.tesla?.hw) && { k: 'hw', l: '자율주행 컴퓨터', t: v.tesla.hw, tag: '' },
   ].filter(Boolean);
+  // 비쌀 때는 비교 근거가 있는 장점(태그)을 먼저
+  if (why) c.sort((a, b) => !!b.tag - !!a.tag);
   return c.slice(0, 4);
 }
 /* 가격 변동: 실제 기록만. 첫 가격 = 가장 오래된 기록의 이전 가격(없으면 등록 시 저장한 값) */
