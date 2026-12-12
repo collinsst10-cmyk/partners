@@ -328,9 +328,9 @@ export function renderSnap(root, data, opt = {}) {
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
     if (more) { more.hidden = !hid; $('span', more).textContent = hid ? `+${hid}` : ''; }
   });
-  fit(); requestAnimationFrame(fit);
+  fitTags(root); fit(); requestAnimationFrame(fit); document.fonts?.ready.then(() => { fitTags(root); fit(); });
   $$('img', root).forEach(im => im.complete || im.addEventListener('load', () => fit(), { once: true }));
-  let rz; new ResizeObserver(() => { clearTimeout(rz); place(false); rz = setTimeout(fit, 80); }).observe(vp);
+  let rz; new ResizeObserver(() => { clearTimeout(rz); place(false); rz = setTimeout(() => { fitTags(root); fit(); }, 80); }).observe(vp);
 
   /* 사진 */
   bindGallery(root, media, v);
@@ -364,6 +364,23 @@ export function renderSnap(root, data, opt = {}) {
 }
 
 /* ---------- 사진 ---------- */
+/* 가격 아래 배지: 버튼은 글자 길이 그대로, 줄바꿈 대신 글자를 줄여 한 줄에 맞춘다.
+   가장 작은 글자로도 안 되면 그때만 줄을 나누되, 줄마다 남는 자리가 적게 순서를 바꾼다 */
+function fitTags(root) {
+  const w = $('.f1__tags', root); if (!w || !w.offsetParent) return;
+  const tags = [...w.children], over = () => w.scrollWidth > w.clientWidth + 1;
+  w.classList.remove('is-wrap'); w.style.removeProperty('--tg'); tags.forEach(t => t.style.removeProperty('order'));
+  for (let f = 11; f >= 9.5 && over(); f -= .5) w.style.setProperty('--tg', `${f}px`);
+  if (!over()) return;
+  const gap = parseFloat(getComputedStyle(w).columnGap) || 0, max = w.clientWidth, rows = [{ w: tags[0].offsetWidth, t: [tags[0]] }];
+  // 첫 배지(사고 여부)는 맨 앞에 두고, 나머지는 긴 것부터 빈자리에 채운다
+  tags.slice(1).map(t => [t, t.offsetWidth]).sort((a, b) => b[1] - a[1]).forEach(([t, wd]) => {
+    const r = rows.find(r => r.w + gap + wd <= max); if (r) { r.w += gap + wd; r.t.push(t); } else rows.push({ w: wd, t: [t] });
+  });
+  let o = 0; rows.forEach(r => r.t.forEach(t => { t.style.order = o++; }));
+  w.classList.add('is-wrap');
+}
+
 function bindGallery(root, media, v) {
   const tr = $('.gal__track', root); if (!tr) return;
   const count = $('.gal__count b', root), groups = photoGroups(media), idx = () => Math.max(0, Math.min(media.length - 1, Math.round(tr.scrollLeft / tr.clientWidth)));
