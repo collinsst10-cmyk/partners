@@ -359,9 +359,6 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 body[data-page="contact"] {
   --cx-clearance: calc(104px + env(safe-area-inset-bottom, 0px));
 }
-body[data-page="contact"] #root {
-  min-height: 0;
-}
 .pg--cx {
   --cx-space: 10px;
   --cx-card: 84px;
@@ -375,6 +372,9 @@ body[data-page="contact"] #root {
 }
 @media (max-width: 980px) {
   body[data-page="contact"].has-tabbar { padding-bottom: var(--cx-clearance); }
+  body.sub[data-page="contact"] > #root {
+    min-height: calc(100dvh - var(--cx-clearance));
+  }
   .pg--cx {
     --cx-space: clamp(8px, calc(2dvh - 5px), 12px);
     --cx-card: clamp(76px, calc(10dvh + 8px), 90px);
