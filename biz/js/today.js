@@ -151,9 +151,14 @@ export default function (box, { me, alive }) {
     dots[i].setAttribute('aria-current', 'true');
     current = i;
   }
-  const go = i => {
-    scroller.scrollLeft = pages[i].offsetLeft;
-    markPage(i);
+  const go = (i, animate = false) => {
+    const left = pages[i].offsetLeft;
+    if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scroller.scrollTo({ left, behavior: 'smooth' });
+    } else {
+      scroller.scrollLeft = left;
+      markPage(i);
+    }
   };
   scroller.addEventListener('scroll', () => {
     const middle = scroller.scrollLeft + scroller.clientWidth / 2;
@@ -162,7 +167,7 @@ export default function (box, { me, alive }) {
   root.addEventListener('reset-home', () => go(0));
   root.addEventListener('click', e => {
     const dot = e.target.closest('[data-page]'), period = e.target.closest('[data-period]');
-    if (dot) go(+dot.dataset.page);
+    if (dot) go(+dot.dataset.page, true);
     if (period && days !== +period.dataset.period) { days = +period.dataset.period; renderAudience(); }
     if (e.target.closest('.bh-account')) {
       const s = sheet(html`<h2>${me.name || me.email}</h2><p class="muted">${me.email}${me.owner ? ' · 대표' : ''}</p>

@@ -29,6 +29,7 @@
 
 .view--today { padding-bottom: 0; }
 body:has(.business-home) { background: #F5F4EF; }
+.business-home, .bh-scroller, .bh-page, .view--today + .tabbar { touch-action: manipulation; }
 .business-home {
   --bh-bg: #F5F4EF;
   --bh-text: #171717;
