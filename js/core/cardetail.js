@@ -8,7 +8,7 @@ import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
 import { rankOptions, genOf, optArt } from './options.js';
-import { fileUrl } from './firebase.js';
+import { configured, fileUrl } from './firebase.js';
 import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce } from './track.js';
@@ -467,9 +467,34 @@ async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
 }
 async function visitSheet(ctx, c, form, opt) {
   if (!opt.preview) track('cta', { page: 'car:visit', v: ctx.v.id });
-  const s = open('방문예약', b => set(b, form ? html`<p class="wsh__hint">날짜와 시간을 고르면 예약 요청이 접수돼요. 확인 전화로 확정합니다.</p><div class="lf" id="cdlf"></div>` : html`<p class="wsh__hint">${c.kakao ? '전화나 카카오톡으로' : '전화로'} 편한 날짜와 시간을 알려 주세요. 대표가 확인 후 확정해 드려요.</p>${ways(c, ctx.v)}`));
-  s.d.classList.add('wsh--cta');
-  if (form) await leadIn($('#cdlf', s.d), 'visit', ctx);
+  const contact = ways(c, ctx.v);
+  if (!form || !configured || ctx.home.formsOpen !== true || opt.preview) {
+    const s = open('방문예약', b => set(b, html`<p class="wsh__hint">편한 날짜와 시간을 알려 주세요. 대표가 확인 후 확정해 드려요.</p>${contact}`));
+    s.d.classList.add('wsh--cta');
+    return;
+  }
+  const s = open('방문예약', b => set(b, html`<p role="status">예약 화면을 불러오는 중입니다.</p>`));
+  s.d.classList.add('visit-sheet');
+  const viewport = window.visualViewport;
+  const fitViewport = () => {
+    const keyboard = viewport?.scale === 1 && viewport.height < window.innerHeight - 80;
+    s.d.style.setProperty('--visit-height', keyboard ? `${viewport.height}px` : '100dvh');
+    s.d.style.setProperty('--visit-top', keyboard ? `${viewport.offsetTop}px` : '0px');
+  };
+  viewport?.addEventListener('resize', fitViewport);
+  viewport?.addEventListener('scroll', fitViewport);
+  s.d.addEventListener('close', () => {
+    viewport?.removeEventListener('resize', fitViewport);
+    viewport?.removeEventListener('scroll', fitViewport);
+  }, { once: true });
+  fitViewport();
+  const box = $('.wsh__body', s.d);
+  try {
+    const { visitBooking } = await import('./visit-booking.js');
+    if (s.d.open) visitBooking(box, { ...ctx, contact, summary: askSum(ctx.v.id), close: s.close });
+  } catch {
+    set(box, html`<p role="alert">예약 화면을 열지 못했습니다. 다시 열거나 아래로 문의해 주세요.</p>${contact}`);
+  }
 }
 // 이 기기·이 탭에서 이 차량에 대해 ASK PARTNERS로 물어본 것. 신청할 때 대표가 볼 수 있게 함께 보낸다(관리자만 열람)
 const ASKLOG = 'cd-ask';
