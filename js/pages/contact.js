@@ -49,7 +49,13 @@ export default async function (root, ctx) {
 
   set(root, html`<section class="pg pg--cx">
     <div class="cx__me" id="cxme">
-      <span class="cx__ava">${d?.photoUrl ? html`<img src="${d.photoUrl}" alt="${d?.name ? `${d.name} 대표` : '대표'}" width="88" height="88">` : I.user}</span>
+      <span class="cx__ava">
+        <picture class="cx__portrait${d?.photoUrl ? '' : ' cx__portrait--mobile'}">
+          <source media="(max-width:600px)" srcset="${to('assets/brand/partners-mascot.webp')}" type="image/webp">
+          <img${d?.photoUrl ? html` src="${d.photoUrl}"` : ''} alt="${d?.name ? `${d.name} 대표` : '대표'}" width="88" height="88" decoding="async">
+        </picture>
+        ${d?.photoUrl ? '' : I.user}
+      </span>
       <h1>대표가 직접 상담합니다.</h1><p>TESLA SPECIALIST</p>
     </div>
     <a class="cx__resume" id="cxr" hidden></a>
