@@ -237,6 +237,25 @@ export async function saveVehicle({ id, isNew, data, priv, media, look, removed,
 export function quick(id, patch, featuredWish, reason, privChange) {
   return commit({ id, change: v => Object.assign(v, patch), featuredWish, reason, privChange });
 }
+// 여러 대를 차례로 공개한다(판매 준비 중은 판매 가능으로). 한 대가 안 되어도 나머지는 계속하고, 목록 갱신은 끝에 한 번만 한다
+export async function publishMany(ids, onStep) {
+  const done = [], failed = [];
+  for (const id of ids) {
+    onStep?.(done.length + failed.length + 1, ids.length);
+    try {
+      await commit0({ id, change: v => {
+        if (v.status === 'sold' || v.deletedAt) throw new ConflictError('이미 판매 완료되었거나 삭제된 차량입니다.');
+        v.published = true; if (v.status === 'preparing') v.status = 'available'; return v;
+      } });
+      done.push(id);
+    } catch (error) {
+      console.error(error); failed.push({ id, error });
+      if (error.code === 'unavailable') { for (const x of ids.slice(done.length + failed.length)) failed.push({ id: x, error }); break; } // 연결이 끊기면 나머지는 시도하지 않는다
+    }
+  }
+  if (done.length) afterVehicleWrite();
+  return { done, failed };
+}
 export const trash = id => fs().then(f => quick(id, { deletedAt: f.serverTimestamp(), published: false }));
 export const restore = id => quick(id, { deletedAt: null, published: false });
 export async function destroy(id) {

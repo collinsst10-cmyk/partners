@@ -676,6 +676,15 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .mk-line figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:4px}.mk-line figcaption b{font:700 18px var(--en)}.mk-line figcaption .up{color:#C8333B}.mk-line figcaption .down{color:#2560A8}.mk-line figcaption small{flex-basis:100%;color:var(--muted);font-size:12px}
 .mkc__tip{margin-top:4px;min-height:1.3em}
 
+/* 공개 대기: 여러 대 골라 한꺼번에 공개 */
+.pickbar{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:-6px 0 8px}
+.pickbar button{min-height:44px;padding:0 4px;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#0F1B3D}.pickbar #pickOn{margin-left:auto;text-decoration:underline;text-underline-offset:3px}
+.pickbar label{display:flex;align-items:center;gap:10px;min-height:44px;padding-left:11px;font-size:15px}
+.pickbar input,.car--pick input{flex:none;width:24px;height:24px;margin:0;accent-color:#0F1B3D}
+.car--pick{align-items:center;gap:10px}.car--pick .car__img{width:100px;height:78px}.car--pick:has(:checked){border-color:#0F1B3D;box-shadow:inset 0 0 0 1px #0F1B3D}
+.view--reg:has(>.savebar){padding-bottom:calc(var(--tab) + var(--safe-b) + 90px)}
+.rgd__miss a small{display:block;margin-top:2px;font-weight:500}.rgd__miss .bad{color:var(--bad)}
+
 /* 등록 완료 화면(#/reg/차량): 한 화면에 모두. 높이가 모자라면 사진부터 줄고, 글자를 키운 경우 등에만 넘쳐서 스크롤된다 */
 .view:has(>.rgd){display:flex;flex-direction:column;min-height:100dvh;padding-bottom:calc(var(--tab) + var(--safe-b) + 8px)}
 .rgd{flex:1 0 auto;display:flex;flex-direction:column;gap:12px;padding-top:6px}
