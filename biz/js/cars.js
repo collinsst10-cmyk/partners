@@ -35,18 +35,42 @@ async function regHome(box, { alive }) {
   const G = { wait: vs.filter(v => !left(v).length), fix: vs.filter(v => left(v).length), pub };
   const P = [['wait', '공개 대기'], ['fix', '수정 필요'], ['pub', '공개 완료']];
   if (!G[regTab]?.length) regTab = P.find(([k]) => G[k].length)?.[0] || 'wait';
-  const row = v => { const n = left(v).length; return html`<li><a class="car" href="#/reg/${v.id}">
+  // 공개 대기에서 '선택'을 누르면 여러 대를 골라 한 번에 공개한다. pick: 고른 차량(null이면 평소 목록)
+  let pick = null, running = false;
+  const row = v => { const n = left(v).length, body = html`
       <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
       <span class="car__m"><span class="car__top">${chip(v.status)}</span><b>${fullName(v)}</b><small class="muted">${v.stockNo} · ${v.year || '연식 미입력'}</small>
-        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : '공개 준비 완료 · 눌러서 공개'}</small>`}</span></a></li>`; };
+        ${v.published ? html`<small class="muted">홈페이지 공개 중</small>` : html`<small class="${n ? 'bad' : 'ok'}">${n ? `공개까지 ${n}개 남음` : pick ? '공개 준비 완료' : '공개 준비 완료 · 눌러서 공개'}</small>`}</span>`;
+    return pick ? html`<li><label class="car car--pick"><input type="checkbox" data-pick="${v.id}" ${pick.has(v.id) ? 'checked' : ''}>${body}</label></li>` : html`<li><a class="car" href="#/reg/${v.id}">${body}</a></li>`; };
+  const publish = async () => {
+    const ids = G.wait.filter(v => pick.has(v.id)).map(v => v.id), N = ids.length, names = new Map(G.wait.map(v => [v.id, fullName(v)]));
+    if (!N || running || !await ask(`${N}대를 홈페이지에 공개할까요?`, '고객 화면에 바로 보입니다. 판매 준비 중 차량은 판매 가능으로 바뀝니다.', `${N}대 공개`) || !alive()) return;
+    running = true; box.querySelectorAll('.pickbar button,.pickbar input,[data-pick],[data-g],#pubAll').forEach(x => { x.disabled = true; });
+    const { done: ok, failed } = await api.publishMany(ids, (i, n) => { const b = $('#pubAll', box); if (b) b.textContent = `공개 중 ${i}/${n}`; });
+    if (ok.length) toast(`${ok.length}대를 홈페이지에 공개했습니다`);
+    if (!alive()) { if (failed.length) toast(`${failed.length}대는 공개하지 못했습니다. 공개 대기에서 확인해 주세요`, 'bad'); return; }
+    if (ok.length === G.wait.length) regTab = 'pub';
+    if (failed.length) sheet(html`<h2>${failed.length}대는 공개하지 못했습니다</h2><p class="muted">누르면 차량 화면으로 이동합니다.</p>
+      <ul class="rgd__miss">${failed.map(({ id, error }) => html`<li><a href="#/reg/${id}" data-close><span>${names.get(id)}<small class="bad">${error instanceof api.PublishError ? `부족한 항목: ${error.problems.map(p => p.label).join(', ')}` : error.code === 'unavailable' ? '인터넷 연결을 확인해 주세요' : api.errText(error)}</small></span>${ic('chev')}</a></li>`)}</ul>`);
+    await regHome(box, { alive });
+  };
   const EMPTY = { wait: '공개 대기 차량이 없습니다', fix: '수정 필요 차량이 없습니다', pub: '최근 7일 공개 차량이 없습니다' };
   const draw = () => {
     set(box, html`${bar('매물관리')}${seg('reg')}<section class="pad">
     <a class="bulk" href="#/new">${ic('plus')}<span><b>차량 등록</b></span></a>
     <div class="filters">${P.map(([k, t]) => html`<button type="button" data-g="${k}" aria-pressed="${regTab === k}">${t} <small>${G[k].length}</small></button>`)}</div>
+    ${regTab === 'wait' && G.wait.length ? html`<div class="pickbar">${pick ? html`<label><input type="checkbox" id="pickAll"><b>전체 선택</b></label><button type="button" id="pickOff">취소</button>` : html`<button type="button" id="pickOn">선택해서 한꺼번에 공개</button>`}</div>` : ''}
     ${G[regTab].length ? html`<ul class="cars">${G[regTab].map(row)}</ul>` : empty(EMPTY[regTab], '')}
-  </section>`);
-    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { regTab = b.dataset.g; draw(); });
+  </section>${pick ? html`<div class="savebar"><span id="pickN" role="status"></span><button class="btn btn--main" type="button" id="pubAll"></button></div>` : ''}`);
+    box.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { regTab = b.dataset.g; pick = null; draw(); });
+    const on = $('#pickOn', box); if (on) on.onclick = () => { pick = new Set(); draw(); };
+    if (pick) {
+      const all = $('#pickAll', box), go = $('#pubAll', box), boxes = [...box.querySelectorAll('[data-pick]')];
+      const sync = () => { const n = pick.size; all.checked = n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; $('#pickN', box).textContent = n ? `${n}대 선택` : '차량을 선택하세요'; go.textContent = '홈페이지 공개'; go.disabled = !n; };
+      boxes.forEach(c => c.onchange = () => { c.checked ? pick.add(c.dataset.pick) : pick.delete(c.dataset.pick); sync(); });
+      all.onchange = () => { const v = all.checked; boxes.forEach(c => { c.checked = v; v ? pick.add(c.dataset.pick) : pick.delete(c.dataset.pick); }); sync(); };
+      $('#pickOff', box).onclick = () => { pick = null; draw(); }; go.onclick = publish; sync();
+    }
     fillCovers(box, G[regTab]);
   };
   draw();
