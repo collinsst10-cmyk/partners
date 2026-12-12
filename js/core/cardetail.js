@@ -231,17 +231,17 @@ function sAfter(c) {
 
 /* 02 가격 경쟁력 및 가격 변동 이력: 근거가 부족하면 평가를 숨기고 이력만 */
 function sPrice(c) {
-  const e = c.eval, v = c.v, ok = e.level !== 'none', d = ok ? diffText(e) : null, val = e.val, cards = valueCards(v, val);
+  const e = c.eval, v = c.v, ok = e.level !== 'none', d = ok ? diffText(e) : null, val = e.val, cards = valueCards(v, val, { rep: c.rep, why: !!d?.why });
   const asOf = ok && e.asOf ? `${mdText(Date.parse(e.asOf + 'T00:00:00+09:00'))} 기준` : '';
   const yr = val?.years ? `${val.years[0]}~${val.years[1]}년식` : '', kms = val?.kms ? `${kmShort(val.kms[0])}~${kmShort(val.kms[1])}` : '';
   return html`${head('price', c.n, c.total, ok ? d.title : '가격 대비 차량 조건')}<div class="sx__b pc">
-    ${ok ? html`<div class="pc__mv"><p class="pc__sub">유사 매물 중앙값 대비</p>
-      <p class="pc__big is-${d.k}">${d.big ? html`<b>${d.big}</b>` : ''}<span>${d.unit}</span>${d.big ? html`<em>${e.pct < 0 ? I.adown : I.up}${Math.abs(e.pct)}%</em>` : ''}</p>
+    ${ok ? html`<div class="pc__mv">${d.small ? '' : html`<p class="pc__sub">유사 매물 중앙값 대비</p>`}
+      ${d.why && v.priceWhy ? html`<p class="pc__why"><span>대표</span>${v.priceWhy}</p>` : ''}${d.small ? html`<p class="pc__mid">${d.small}</p>` : html`<p class="pc__big is-${d.k}">${d.big ? html`<b>${d.big}</b>` : ''}<span>${d.unit}</span>${d.big ? html`<em>${e.pct < 0 ? I.adown : I.up}${Math.abs(e.pct)}%</em>` : ''}</p>`}
       ${gauge(v.price, e)}
       <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span><b>${val?.model ? `${val.model}${val.trim ? ` ${val.trim}` : ' 전체 트림'}` : e.cond || '같은 모델·비슷한 연식'}</b><small>${[yr, kms].filter(Boolean).join(' · ')}</small><small>${e.kind === 'deal' ? '실거래가' : '매물 호가'} ${e.n}대 · ${asOf}</small></span>${I.next}</button></div>`
     : html`<p class="pc__none">비교할 매물이 아직 부족해 시세 비교를 준비하고 있어요. 차량 조건을 먼저 확인해 보세요.</p>`}
-    ${cards.length ? html`<div class="pv"><p class="sx__l"><span>VALUE FOR MONEY</span></p><h3 class="pv__t">가격 이상의 구매 가치</h3>
-      <ul class="pv__g">${cards.map(x => html`<li><i>${I['v' + x.k]}</i><span><small>${x.l}</small><b>${x.t}</b>${x.tag ? html`<em>${x.tag}</em>` : x.sub ? html`<small>${x.sub}</small>` : ''}</span></li>`)}</ul></div>` : ''}
+    ${cards.length ? html`<div class="pv"><p class="sx__l"><span>VALUE FOR MONEY</span></p><h3 class="pv__t">${d?.why ? '확인된 장점' : '가격 이상의 구매 가치'}</h3>
+      <ul class="pv__g" data-fit>${cards.map(x => html`<li><i>${I['v' + x.k]}</i><span><small>${x.l}</small><b>${x.t}</b>${x.tag ? html`<em>${x.tag}</em>` : x.sub ? html`<small>${x.sub}</small>` : ''}</span></li>`)}</ul></div>` : ''}
     <button type="button" class="pc__cmp" data-sh="vcmp">${I.scale}유사 매물 비교하기${I.next}</button></div>`;
 }
 const kmShort = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만km` : `${num(n)}km`;
@@ -322,7 +322,7 @@ export function renderSnap(root, data, opt = {}) {
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
-    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
+    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') || x.classList.contains('pv__g') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
     // 옵션은 3열이 꽉 차게 맞춘다
     lists.filter(l => l.classList.contains('og')).forEach(l => { const vis = [...l.children].filter(y => !y.hidden); if (vis.length < l.children.length) { let k = vis.length % 3; while (k-- > 0) vis.pop().hidden = true; } });
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
@@ -636,7 +636,7 @@ function valueSheet(v, e, val, opt) {
   if (!val) return;
   if (!opt.preview) track('cta', { page: 'car', v: 'market_detail_open' });
   const ask = val.kind !== 'deal';
-  open('시세 분석 근거', b => set(b, html`${e.level !== 'none' ? html`<p class="fin__p"><b>${diffText(e).big ? `${diffText(e).big}${diffText(e).unit}` : diffText(e).unit}</b> · 중앙값 대비 ${e.pct > 0 ? '+' : ''}${e.pct}%</p>` : ''}
+  open('시세 분석 근거', b => set(b, html`${e.level !== 'none' ? html`<p class="fin__p"><b>${diffText(e).big ? `${diffText(e).big}${diffText(e).unit}` : diffText(e).unit || diffText(e).title}</b> · 중앙값 대비 ${e.pct > 0 ? '+' : ''}${e.pct}%</p>` : ''}
     <dl class="rows">${row('비교 모델', val.model ? `${val.model} ${val.trim || '전체 트림'}` : val.cond)}${row('비교 연식', val.years && `${val.years[0]}~${val.years[1]}년식`)}${row('주행거리 범위', val.kms ? `${num(val.kms[0])}~${num(val.kms[1])}km` : val.model ? '제한 없음' : '')}
     ${row('분석 기간', ask ? `${val.asOf} 기준 판매 중인 매물` : val.asOf)}${row('비교 매물 수', `${val.n}대`)}${row('가격 종류', ask ? '판매 희망가(호가)' : '실거래가')}${row('최저 · 중앙값 · 최고', `${num(val.lo)} · ${num(Math.round(val.med))} · ${num(val.hi)}만원`)}${row('출처', val.sources)}${row('데이터 기준일', val.asOf)}</dl>
     <p class="sx__fine">${ask ? '매물 호가는 판매자가 올린 희망 가격이라 실제 거래 가격과 다를 수 있어요. ' : ''}중앙값은 가격을 순서대로 세웠을 때 가운데 값이에요. 같은 트림 매물이 3대보다 적으면 같은 모델·연식으로 넓혀 비교해요. 비교 매물이 3대 미만이거나 60일이 지난 자료는 평가하지 않아요.</p>`));

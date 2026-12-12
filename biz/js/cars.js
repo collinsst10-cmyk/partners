@@ -333,6 +333,7 @@ async function editor(box, { alive, parts }, id) {
         ${snapBtn('charge')}
         <div class="grid2"><label class="f"><span>주행거리 ${req}</span><span class="unit"><input name="km" type="number" inputmode="numeric" min="0" value="${F.km ?? ''}" placeholder="42000"><i>km</i></span></label>
           <label class="f"><span>판매가 ${req}</span><span class="unit"><input name="price" type="number" inputmode="numeric" min="0" step="10" value="${F.price ?? ''}" placeholder="3990"><i>만원</i></span></label></div>
+        <label class="f"><span>이 가격인 이유 <small class="muted">시세보다 비쌀 때 고객 화면 맨 위에 보여요</small></span><input name="priceWhy" maxlength="60" value="${F.priceWhy || ''}" placeholder="예: 타이어 4개 신품 교체, 정비 이력 전부 보유"></label>
         <fieldset class="f"><legend>외장 색상</legend>${pick('color', [...EXT_COLORS.map(x => [x.code, x.name, x.hex.length > 1 ? `linear-gradient(90deg,${x.hex[0]} 50%,${x.hex[1]} 50%)` : x.hex[0]]), [OTHER_COLOR, '기타']], other ? OTHER_COLOR : F.extColorCode, 'segs--4 segs--sm')}
           ${other ? html`<input name="extColor" value="${F.extColor}" placeholder="색상 이름" class="mt8">` : ''}</fieldset>
         <div class="bat"><p class="bat__h">배터리 <small>고객이 가장 먼저 묻는 정보 · 확인한 값만</small></p>
@@ -379,7 +380,7 @@ async function editor(box, { alive, parts }, id) {
     const val = n => f.elements[n]?.value ?? '', on = n => f.querySelector(`[name="${n}"]:checked`)?.value, numOr = (x, rd = Math.round) => x === '' ? null : rd(+x);
     const read = () => {
       F.model = on('model') || ''; F.trim = on('trim') || ''; F.year = on('year') ? +on('year') : F.year;
-      F.km = numOr(val('km')); F.price = numOr(val('price'));
+      F.km = numOr(val('km')); F.price = numOr(val('price')); F.priceWhy = val('priceWhy').trim().slice(0, 60);
       const cc = on('color') || ''; F.extColorCode = cc; F.extColor = cc === OTHER_COLOR ? val('extColor').trim() : (EXT_COLORS.find(x => x.code === cc)?.name || F.extColor);
       Object.assign(F.ev, { soh: numOr(val('soh'), x => Math.round(x * 10) / 10), range: numOr(val('range')), sohDate: val('sohDate') });
       if (F.ev.soh != null && !F.ev.sohDate) f.sohDate.value = F.ev.sohDate = dayKey(Date.now());
@@ -422,7 +423,7 @@ async function editor(box, { alive, parts }, id) {
       busy(btn, '저장 중…', async () => {
         try {
           if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
-          const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote'];
+          const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote', 'priceWhy'];
           await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
           toast('저장했습니다'); location.hash = to || carHome(id);
         } catch (err) {
