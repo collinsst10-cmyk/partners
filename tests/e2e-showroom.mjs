@@ -118,8 +118,7 @@ const over = await D.$$eval('.sx__b', e => e.filter(x => x.scrollHeight > x.clie
 let t = await D.evaluate(() => document.querySelector('.sx--hist')?.innerText || ''); ck('과거이력: 확인값과 미확인 구분', /보험처리/.test(t) && /미확인|없음/.test(t));
 ck('내부 메모 노출 없음', !/비밀메모/.test(await D.content()));
 await D.evaluate(() => document.querySelector('#root')._go(1)); await wait(600); ck('다음 주제로 이동', await D.evaluate(() => document.querySelector('#root').dataset.sec) === '1');
-await click(D, '.sx:not([inert]) [data-toc]'); await wait(300); ck('전체 목차', (await D.$$eval('.toc li', e => e.length)) === secs.length);
-await D.keyboard.press('Escape'); await wait(300);
+ck('ASK 옆 목차 버튼 없음', !(await D.$('[data-toc]')));
 await go(D, '/car/?id=showcar00002'); ck('영상과 고른 이유가 없으면 화면도 없음', !(await D.$('.sx--video')) && !(await D.$('.sx--why')));
 await go(D, '/car/?id=showcar00003'); ck('계약 진행: 대기 문의, 바로구매 막힘', /대기 문의/.test(await txt(D, '.cta')) && await D.$eval('[data-buy]', b => b.disabled)); await shot(D, 's3-wait');
 await go(D, '/?calc=3490#finance'); ck('할부 계산에 가격 연결', await D.$eval('#finForm', f => f.price.value) === '3490');

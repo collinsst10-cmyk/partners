@@ -23,7 +23,7 @@ const AI_SVG = raw(`<svg class="aiic" viewBox="0 0 24 24" aria-hidden="true"><pa
 const I = {
   ai: AI_SVG,
   won: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/>'), cal: svg('<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>'), zoom: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), card: svg('<path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H5"/><path d="M16 13.500h.01"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
-  toc: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
+  down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
   chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
@@ -81,7 +81,7 @@ const DOWNS = [0, 10, 20, 30, 50];
 const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매 및 사후관리' };
 const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', after: 'AFTER CARE' };
 const TITLE = { price: '가격 경쟁력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>${String(n).padStart(2, '0')}</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p><h2>${title}</h2></header>`;
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button></span></p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -90,14 +90,13 @@ function sFirst(c) {
   // 핵심 수치 세 칸: 주행거리·연식·배터리 SOH. SOH가 없으면 추정하지 않고 '점검 예정'
   const soh = v.ev?.soh, specs = [v.km != null && [html`${num(v.km)}<i>km</i>`, '주행거리'], v.year && [`${v.year}`, '연식'], v.fuel === '전기' && [soh != null ? html`${soh}<i>%</i>` : '점검 예정', '배터리 SOH', soh != null ? '' : 'none']].filter(Boolean);
   const mo = c.monthly();
-  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button><button type="button" class="sx__toc" data-toc aria-label="전체 목차, ${n} / ${total}"><b>01</b> / ${String(total).padStart(2, '0')}${I.toc}</button></span></p>
+  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button></span></p>
       <h1 class="f1__m">${v.model}</h1><p class="f1__t"><span>${v.trim}</span>${v.extColor ? html`<span class="f1__c"><i style="background:${col ? (col.hex[1] ? `linear-gradient(90deg,${col.hex[0]} 50%,${col.hex[1]} 50%)` : col.hex[0]) : '#777'}"></i>${v.extColor}</span>` : ''}</p>
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
       <section class="gal f1__g" aria-label="차량 사진">${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" draggable="false">${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}${I.zoom}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
-      <div class="f1__p"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan"><small>예상 월 납입금</small><span>월 약 <b>${num(mo)}</b>만원${I.next}</span><span class="sr">, 계산 조건 보기</span></button>` : ''}</div>
-      ${acc ? html`<p class="f1__tags"><span class="f1__acc is-${acc[1]}">${acc[1] === 'ok' ? I.ok : ''}${acc[0]}</span></p>` : ''}
+      <div class="f1__p"><div class="f1__pl"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${acc ? html`<p class="f1__tags"><span class="f1__acc is-${acc[1]}">${acc[1] === 'ok' ? I.ok : ''}${acc[0]}</span></p>` : ''}</div>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan"><small>예상 월 납입금</small><span>월 약 <b>${num(mo)}</b>만원${I.next}</span><span class="sr">, 계산 조건 보기</span></button>` : ''}</div>
       ${specs.length ? html`<dl class="f1__s">${specs.map(([x, l, t]) => html`<div class="${t ? `is-${t}` : ''}"><dt>${l}</dt><dd>${x}</dd></div>`)}</dl>` : ''}
       ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">${I.won}구매비용</button><button type="button" data-fin="loan">${I.card}대출한도</button><button type="button" data-fin="ins">${I.shield}보험료 조회</button></div>` : ''}
       ${c.wait ? html`<p class="f1__wait">다른 고객과 계약을 협의 중입니다. 대기 문의만 가능해요.</p>` : ''}
@@ -278,7 +277,7 @@ export function renderSnap(root, data, opt = {}) {
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
 
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
-      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next>${TOC[keys[i + 1]]}${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
+      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
     <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">밀어서 바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn);
 
@@ -329,9 +328,9 @@ export function renderSnap(root, data, opt = {}) {
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
     if (more) { more.hidden = !hid; $('span', more).textContent = hid ? `+${hid}` : ''; }
   });
-  fit(); requestAnimationFrame(fit);
+  fitTags(root); fit(); requestAnimationFrame(fit); document.fonts?.ready.then(() => { fitTags(root); fit(); });
   $$('img', root).forEach(im => im.complete || im.addEventListener('load', () => fit(), { once: true }));
-  let rz; new ResizeObserver(() => { clearTimeout(rz); place(false); rz = setTimeout(fit, 80); }).observe(vp);
+  let rz; new ResizeObserver(() => { clearTimeout(rz); place(false); rz = setTimeout(() => { fitTags(root); fit(); }, 80); }).observe(vp);
 
   /* 사진 */
   bindGallery(root, media, v);
@@ -345,7 +344,6 @@ export function renderSnap(root, data, opt = {}) {
   root.onclick = e => {
     const t = e.target;
     if (t.closest('[data-next]')) return go(cur + 1);
-    if (t.closest('[data-toc]')) return tocSheet(keys, cur, go);
     if (t.closest('[data-askgo]')) { if (!opt.preview) track('ask', { page: 'ask:header', v: v.id }); return askSheet(ctx, c, form, opt, null, calc, go); }
     const g = t.closest('[data-go]'); if (g) return go(keys.indexOf(g.dataset.go));
     const sh = t.closest('[data-sh]'); if (sh) { const k = sh.dataset.sh; if (!opt.preview) trackOnce('report', `${v.id}:${k}`, { page: `car:${k}`, v: v.id }); return SH[k]?.(sh.dataset.tab); }
@@ -366,9 +364,25 @@ export function renderSnap(root, data, opt = {}) {
 }
 
 /* ---------- 사진 ---------- */
+/* 가격 아래 배지: 버튼은 글자 길이 그대로, 줄바꿈 대신 글자를 줄여 한 줄에 맞춘다.
+   가장 작은 글자로도 안 되면 그때만 줄을 나누되, 줄마다 남는 자리가 적게 순서를 바꾼다 */
+function fitTags(root) {
+  const w = $('.f1__tags', root); if (!w || !w.offsetParent) return;
+  const tags = [...w.children], over = () => w.scrollWidth > w.clientWidth + 1;
+  w.classList.remove('is-wrap'); w.style.removeProperty('--tg'); tags.forEach(t => t.style.removeProperty('order'));
+  for (let f = 11; f >= 9.5 && over(); f -= .5) w.style.setProperty('--tg', `${f}px`);
+  if (!over()) return;
+  const gap = parseFloat(getComputedStyle(w).columnGap) || 0, max = w.clientWidth, rows = [{ w: tags[0].offsetWidth, t: [tags[0]] }];
+  // 첫 배지(사고 여부)는 맨 앞에 두고, 나머지는 긴 것부터 빈자리에 채운다
+  tags.slice(1).map(t => [t, t.offsetWidth]).sort((a, b) => b[1] - a[1]).forEach(([t, wd]) => {
+    const r = rows.find(r => r.w + gap + wd <= max); if (r) { r.w += gap + wd; r.t.push(t); } else rows.push({ w: wd, t: [t] });
+  });
+  let o = 0; rows.forEach(r => r.t.forEach(t => { t.style.order = o++; }));
+  w.classList.add('is-wrap');
+}
+
 function bindGallery(root, media, v) {
   const tr = $('.gal__track', root); if (!tr) return;
-  const g = tr.closest('.f1__g'); if (g && 'ResizeObserver' in window) new ResizeObserver(() => g.classList.toggle('is-fill', g.clientHeight > g.clientWidth * .76)).observe(g);
   const count = $('.gal__count b', root), groups = photoGroups(media), idx = () => Math.max(0, Math.min(media.length - 1, Math.round(tr.scrollLeft / tr.clientWidth)));
   let cur = 0;
   tr.addEventListener('scroll', () => { const i = idx(); if (i === cur) return; cur = i; count.textContent = i + 1; const n = tr.children[i + 1]?.querySelector('img'); if (n) n.loading = 'eager'; }, { passive: true });
@@ -385,10 +399,6 @@ function open(title, paint, onClick) {
   const pop = () => s.close(); addEventListener('popstate', pop, { once: true });
   s.d.addEventListener('close', () => { removeEventListener('popstate', pop); if (history.state?.cdSheet) history.back(); }, { once: true });
   return s;
-}
-function tocSheet(keys, cur, go) {
-  open('전체 목차', b => set(b, html`<ol class="toc">${keys.map((k, i) => html`<li><button type="button" data-n="${i}" ${i === cur ? raw('aria-current="true"') : ''}><i>${String(i + 1).padStart(2, '0')}</i>${TOC[k]}</button></li>`)}</ol>`),
-    (e, s) => { const b = e.target.closest('[data-n]'); if (b) { s.close(); setTimeout(() => go(+b.dataset.n, 'jump'), 60); } });
 }
 let onSheet = null;
 const listSheet = (title, items, cls, note = '') => open(title, b => set(b, html`${note ? html`<p class="wsh__hint">${note}</p>` : ''}<ul class="${cls}">${items}</ul>`), e => onSheet?.(e));
