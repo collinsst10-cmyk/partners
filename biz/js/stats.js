@@ -1,11 +1,11 @@
-// 분석(보기 전용): 최근 30일 문의·조회·관심, 관심 많은 차량, 문의 많은 모델, 시세 비교, AI 전략 분석 요약.
+// 시장분석: 최근 30일 문의·조회·관심, 관심 많은 차량, 문의 많은 모델, 시세 비교, AI 전략 분석 요약.
 // 자세한 분석과 자료 입력은 PC 관리자의 수요분석·중고차 시장분석·차량별 관심도에서 한다.
 import { html, set, $, toMs, man, num } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
 import { list, listLeads, listEvents, median, count } from '../../admin/js/data.js';
 import { aggregate, hotOf } from '../../admin/js/interest-calc.js';
-import { bar, empty, ago } from './ui.js';
+import { bar, empty, ago, busy } from './ui.js';
 import * as D from '../../admin/js/mkdata.js';
 import { priceLine, RANGES } from '../../admin/js/mkchart.js';
 
@@ -38,7 +38,7 @@ export default async function (box, { alive }) {
     ['상담 클릭', e => e.t === 'cta' && e.page === 'wish' && ['ask', 'wish-car'].includes(e.v) || e.t === 'cta' && e.page === 'compare' && e.v === 'ask'], ['문구 보내기', e => e.t === 'consult' && W.includes(e.page)], ['알림 신청', e => e.t === 'cta' && e.v === 'alert']].map(([l, f]) => [l, ev.filter(f).length]);
 
   set(box, html`${bar('시장분석')}<section class="pad">
-    <p class="muted small">최근 30일 기준 · 보기 전용</p>
+    <p class="muted small">최근 30일 기준</p>
     <div class="kpis">
       <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div>
       <div class="kpi"><b>${sold30.length}</b><span>판매 완료</span></div>
@@ -46,6 +46,8 @@ export default async function (box, { alive }) {
       <div class="kpi"><b>${num(wishes)}</b><span>관심 추가</span></div>
     </div>
     <h2 class="h">시세 차트 <small class="muted">엔카 판매 희망가 중앙값</small></h2>
+    <button id="mk-refresh" class="btn btn--main btn--block" type="button">시세 조회</button>
+    <p id="mk-status" class="muted small" role="status"></p>
     <div id="mkc"></div>
     <h2 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h2>
     <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>
@@ -59,14 +61,28 @@ export default async function (box, { alive }) {
     ${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
     <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a>
   </section>`);
-  chart($('#mkc', box), cars);
+  const chartBox = $('#mkc', box);
+  const button = $('#mk-refresh', box);
+  const status = $('#mk-status', box);
+  chart(chartBox, cars);
+  button.onclick = () => busy(button, '조회 중…', async () => {
+    status.textContent = '';
+    try {
+      const result = await D.refresh();
+      if (!button.isConnected) return;
+      chart(chartBox, cars);
+      status.textContent = result.cached ? '최근 조회 자료를 표시했습니다.' : '시세를 조회하고 저장했습니다.';
+    } catch (error) {
+      status.textContent = error.message || '시세를 조회하지 못했습니다. 다시 눌러 주세요.';
+    }
+  });
 }
 
 /* 시세 차트: 시장분석 서버에 날마다 쌓인 기록(불러온 날만)으로 그린 선 차트. 외부 API는 부르지 않는다(저장 자료만 읽음) */
 const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'];
 function chart(el, cars) {
   const daily = D.S.snap?.daily || [], min = D.conf.min;
-  if (!daily.length) return set(el, empty(D.S.serverErr || !D.active()?.hasKey ? '시세 자료가 아직 없습니다' : '쌓인 시세 기록이 없습니다', 'PC 관리자 › 중고차 시장분석에서 최신 데이터를 불러온 날마다 하루 한 칸씩 쌓입니다.'));
+  if (!daily.length) return set(el, empty(D.S.serverErr || !D.active()?.hasKey ? '시세 자료가 아직 없습니다' : '쌓인 시세 기록이 없습니다', '시세를 조회한 날마다 차트에 기록이 쌓입니다.'));
   const has = m => daily.some(r => r.models?.[m]), st = { m: MODELS.find(m => cars.some(v => v.model === m && v.status === 'available') && has(m)) || MODELS.find(has) || 'Model Y', t: '', d: 90 };
   const draw = () => {
     const trims = [...new Set(daily.flatMap(r => Object.keys(r.trims || {})).filter(k => k.startsWith(st.m + '|')).map(k => k.split('|')[1]))].sort();
