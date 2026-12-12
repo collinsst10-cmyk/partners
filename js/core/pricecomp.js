@@ -8,45 +8,41 @@ export const EVAL_LABEL = { great: '매우 매력적인 가격', good: '매력�
 
 export function evaluate(price, val, now = Date.now()) {
   const E = PRICE_EVAL, age = val?.asOf ? (now - Date.parse(val.asOf + 'T00:00:00+09:00')) / 864e5 : Infinity;
-  if (!(price > 0) || !val || !(val.n >= E.minComps) || !(val.med > 0) || !(age <= E.maxAgeDays)) return { level: 'none', label: EVAL_LABEL.none };
-  const ref = val.med, diff = Math.round(price - ref), pct = Math.round((price - ref) / ref * 1000) / 10;
+  const selling = Number(price), ref = Number(val?.med);
+  if (!Number.isFinite(selling) || !(selling > 0) || !Number.isFinite(ref) || !(ref > 0) || !(val?.n >= E.minComps) || !(age <= E.maxAgeDays)) return { level: 'none', label: EVAL_LABEL.none };
+  const delta = selling - ref, diff = Math.round(delta), pct = Math.round(delta / ref * 1000) / 10;
   const level = pct <= E.great ? 'great' : pct <= E.good ? 'good' : pct < E.high ? 'fair' : 'high';
-  return { level, label: EVAL_LABEL[level], diff, pct, ref, lo: val.lo, hi: val.hi, n: val.n, asOf: val.asOf, kind: val.kind, sources: val.sources, cond: val.cond, scope: val.scope, val };
+  return { level, label: EVAL_LABEL[level], delta, diff, pct, ref, lo: val.lo, hi: val.hi, n: val.n, asOf: val.asOf, kind: val.kind, sources: val.sources, cond: val.cond, scope: val.scope, val };
 }
 
-/* 시세 차이 한 줄: 1% 미만이면 '비슷한 가격'. 색은 저렴(민트)·비슷(화이트)·높음(골드) */
+/* 경계 판정에는 표시용으로 반올림한 비율을 쓰지 않는다. */
 export function diffText(e) {
-  if (e.pct <= -1) return { k: 'lo', big: `${num(Math.abs(e.diff))}`, unit: '만원 저렴', title: '시세보다 낮은 가격' };
-  // 비쌀 때(사용자 결정 2026-12-12): 숨기지 않고 보통 크기 문장으로, 제목은 '이 가격인 이유'. 아래 카드는 확인된 장점(이유)을 먼저
-  if (e.pct >= 1) return { k: 'hi', big: '', unit: '', small: `유사 매물 중앙값보다 ${num(e.diff)}만원 높아요`, why: true, title: '이 가격인 이유' };
-  return { k: 'mid', big: '', unit: '시세와 비슷한 가격', title: '시세와 비슷한 가격대' };
+  const { delta, ref } = e;
+  const same = Math.abs(delta) * 100 <= ref;
+  const sign = delta < 0 ? '−' : delta > 0 ? '+' : '';
+  const pct = Math.round(Math.abs(delta) / ref * 10000) / 100;
+  return {
+    k: same ? 'mid' : delta < 0 ? 'lo' : 'hi',
+    text: same ? '유사 매물 중앙값과 비슷한 가격이에요.' : `유사 매물 중앙값보다 ${num(Math.abs(delta))}만원 ${delta < 0 ? '낮아요' : '높아요'}.`,
+    detail: `중앙값 대비 ${sign}${num(Math.abs(delta))}만원 (${sign}${num(pct)}%)`,
+  };
 }
-/* 가로 게이지: 모든 위치는 실제 가격에 비례. 구간 = 중앙값 −2% 아래 민트, ±까지 실버, +3% 위 골드. 최저·중앙값·최고 라벨, 이 차는 흰 라벨+선 */
+/* 최저·중앙·최고와 이 차량을 같은 가격 축 위에 표시한다. */
 export function gauge(price, e) {
-  const lo = Math.min(e.lo, price), hi = Math.max(e.hi, price), span = hi - lo || 1, x = p => (p - lo) / span * 100, cl = (v, a, b) => Math.max(a, Math.min(b, v));
-  const a = cl(x(e.ref * (1 + PRICE_EVAL.good / 100)), 0, 100), b = cl(x(e.ref * (1 + PRICE_EVAL.high / 100)), a, 100), m = x(price), md = x(e.ref);
-  const out = price < e.lo ? '비교 매물 최저가보다 낮아요' : price > e.hi ? '비교 매물 최고가보다 높아요' : '';
-  return html`<div class="pg" role="img" aria-label="비교 매물 최저 ${num(e.lo)}만원, 중앙값 ${num(Math.round(e.ref))}만원, 최고 ${num(e.hi)}만원, 이 차량 ${num(price)}만원">
-    <p class="pg__tip" style="left:${cl(m, 9, 91)}%"><b>${num(price)}</b>만원</p><i class="pg__mk" style="left:${cl(m, .5, 99.5)}%"></i>
-    <div class="pg__bar"><span class="is-lo" style="width:${a}%"></span><span class="is-mid" style="width:${b - a}%"></span><span class="is-hi" style="width:${100 - b}%"></span></div>
-    <p class="pg__lb"><span style="left:${x(e.lo)}%">${num(e.lo)}만원<small>최저</small></span><span class="is-md" style="left:${cl(md, 30, 70)}%">${num(Math.round(e.ref))}만원<small>중앙값</small></span><span style="left:${x(e.hi)}%">${num(e.hi)}만원<small>최고</small></span></p>
-    ${out ? html`<p class="pg__out">${out}</p>` : ''}</div>`;
-}
-/* 가격 이상의 구매 가치: 확인된 값만. 강조 문구는 비교 매물 중앙값이 있을 때만(짧은 주행·최근 연식), 유료 옵션은 사실 */
-export function valueCards(v, val, { rep = null, why = false } = {}) {
-  const kmMed = val?.kmMed, yMed = val?.yearMed, ap = v.tesla?.ap, applied = v.tesla?.applied === 'yes', soh = v.ev?.soh;
-  const c = [
-    v.km != null && { k: 'km', l: '주행거리', t: `${num(v.km)}km`, tag: kmMed > 0 && v.km <= kmMed * .8 ? '비교 매물보다 짧은 주행' : '' },
-    v.year && { k: 'year', l: '연식', t: `${v.year}년식`, tag: yMed > 0 && v.year > yMed ? '비교 매물보다 최근 연식' : '' },
-    soh != null && { k: 'bat', l: '배터리 상태', t: `${soh}% SOH`, tag: why && v.ev.sohDate ? '진단으로 확인' : '', sub: v.ev.sohDate ? `${v.ev.sohDate.slice(2).replace(/-/g, '.')} 측정` : '' },
-    ['fsd', 'eap'].includes(ap) && applied && { k: 'opt', l: '주요 옵션', t: ap === 'fsd' ? 'FSD 포함' : 'EAP 포함', tag: '유료 옵션' },
-    v.condition?.accident?.v === 'none' && { k: 'ok', l: '사고 이력', t: '무사고', tag: why ? '이력 확인' : '' },
-    why && rep && { k: 'ok', l: '대표 점검', t: '직접 점검 완료', tag: '' },
-    ['HW3', 'HW4'].includes(v.tesla?.hw) && { k: 'hw', l: '자율주행 컴퓨터', t: v.tesla.hw, tag: '' },
-  ].filter(Boolean);
-  // 비쌀 때는 비교 근거가 있는 장점(태그)을 먼저
-  if (why) c.sort((a, b) => !!b.tag - !!a.tag);
-  return c.slice(0, 4);
+  const low = Number(e.lo), high = Number(e.hi), mid = e.ref;
+  if (!Number.isFinite(low) || !Number.isFinite(high) || !(low > 0 && low <= mid && mid <= high)) return '';
+  const min = Math.min(low, price), span = Math.max(high, price) - min;
+  const x = p => span > 0 ? (p - min) / span * 100 : 50;
+  const unit = e.kind === 'deal' ? '거래가' : '호가';
+  const refs = [[`최저 ${unit}`, low], ['중앙값', mid], [`최고 ${unit}`, high]];
+  return html`<div class="pc-gauge">
+    <div class="pc-gauge__track" role="img" aria-label="가격 분포, 이 차량 ${num(price)}만원">
+      <i class="pc-gauge__range" style="left:${x(low)}%;width:${x(high) - x(low)}%" aria-hidden="true"></i>
+      ${refs.map(([, value], i) => html`<i class="pc-gauge__tick pc-gauge__tick--${i}" style="left:${x(value)}%" aria-hidden="true"></i>`)}
+      <i class="pc-gauge__car" style="left:${x(price)}%" aria-hidden="true"></i>
+    </div>
+    <dl class="pc-gauge__labels">${refs.map(([label, value]) => html`<div><dt>${label}</dt><dd>${num(value)}<small>만원</small></dd></div>`)}</dl>
+  </div>`;
 }
 /* 가격 변동: 실제 기록만. 첫 가격 = 가장 오래된 기록의 이전 가격(없으면 등록 시 저장한 값) */
 export function priceSteps(v, hist) {

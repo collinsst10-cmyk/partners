@@ -1,7 +1,7 @@
 // 고객용 차량 상세(모바일 우선): 한 화면 = 한 주제. 위아래로 넘기면 다음 주제로 바뀐다.
 // 상단 헤더와 하단 구매 버튼(상담하기·방문예약·바로구매)은 항상 고정. 넘치는 내용은 아래 창(시트)에서 본다.
 import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs } from './util.js';
-import { HISTORY, HW, AP, YN, LIEN, SALETYPE, PURPOSES, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems, menuOn } from './model.js';
+import { HISTORY, HW, AP, YN, LIEN, SALETYPE, PURPOSES, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
 import { EXT_COLORS } from './colors.js';
 import { ytId } from './public-api.js';
 import { openViewer } from './viewer.js';
@@ -13,7 +13,7 @@ import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce } from './track.js';
 import { valueBox } from './buyflow.js';
-import { evaluate, gauge, diffText, valueCards, mdText } from './pricecomp.js';
+import { evaluate, gauge, diffText } from './pricecomp.js';
 import { questions, answer, similar, normQ } from './askp.js';
 import { payInfo, mountWidget, takeReturn, payCall, errMsg } from './pay.js';
 
@@ -30,11 +30,7 @@ const I = {
   // 가격 이상의 구매 가치 아이콘(Gauge·Calendar·BatteryCharging·Sparkles·Shield·Chip) + 비교(저울)
   vkm: svg('<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="14" r="1.2"/>'),
   vyear: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'),
-  vbat: svg('<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3M11.5 9l-2 3h3l-2 3"/>'),
-  vopt: svg('<path d="M10 4c.7 3.6 2 5 6 6-4 1-5.3 2.4-6 6-.7-3.6-2-5-6-6 4-1 5.3-2.4 6-6zM18 3.5c.3 1.3.8 1.8 2 2.1-1.2.3-1.7.8-2 2.1-.3-1.3-.8-1.8-2-2.1 1.2-.3 1.7-.8 2-2.1z"/>'),
   vok: svg('<path d="M12 3.5l7 2.8v5.2c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6.3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>'),
-  vhw: svg('<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>'),
-  adown: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   scale: svg('<path d="M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2.5 0 0 0 5 0zM19 7l-2.5 6a2.5 2.5 0 0 0 5 0z"/>'), form: svg('<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
 };
 const para = t => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => html`<p>${s}</p>`);
@@ -79,10 +75,11 @@ const PAY = { cash: '현금', loan: '할부', mix: '혼합' };
 const DOWNS = [0, 10, 20, 30, 50];
 
 /* ---------- 섹션 정의 ---------- */
-const TOC = { first: '차량 첫인상', price: '가격 경쟁력', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매 및 사후관리' };
-const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS', after: 'AFTER CARE' };
-const TITLE = { price: '가격 경쟁력', ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보', after: '구매가 끝이 아닙니다.' };
-const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button></span></p><h2>${title}</h2></header>`;
+const TOC = { first: '차량 첫인상', price: '한눈에 보는 시세', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보' };
+const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS' };
+const TITLE = { price: TOC.price, ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보' };
+const askButton = (first = false) => html`<span class="sx__r"><button type="button" class="sx__ask${first ? '' : ' sx__ask--icon'}" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}${first ? 'ASK' : ''}</button></span>`;
+const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span>${askButton()}</p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
 function sFirst(c) {
@@ -91,7 +88,7 @@ function sFirst(c) {
   // 핵심 수치 세 칸: 주행거리·연식·배터리 SOH. SOH가 없으면 추정하지 않고 '점검 예정'
   const soh = v.ev?.soh, specs = [v.km != null && [html`${num(v.km)}<i>km</i>`, '주행거리'], v.year && [`${v.year}`, '연식'], v.fuel === '전기' && [soh != null ? html`${soh}<i>%</i>` : '점검 예정', '배터리 SOH', soh != null ? '' : 'none']].filter(Boolean);
   const mo = c.monthly();
-  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span><span class="sx__r"><button type="button" class="sx__ask" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}ASK</button></span></p>
+  return html`<header class="sx__h sx__h--first"><p class="sx__l"><span>${v.make === 'Tesla' ? 'TESLA' : v.make}${v.year ? ` / ${v.year}` : ''}</span>${askButton(true)}</p>
       <h1 class="f1__m">${v.model}</h1><p class="f1__t"><span>${v.trim}</span>${v.extColor ? html`<span class="f1__c"><i style="background:${col ? (col.hex[1] ? `linear-gradient(90deg,${col.hex[0]} 50%,${col.hex[1]} 50%)` : col.hex[0]) : '#777'}"></i>${v.extColor}</span>` : ''}</p>
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
@@ -214,38 +211,29 @@ function sSpec(c) {
 }
 
 /* 10 구매 및 사후관리: 관리자가 켠 안내와 실제 있는 메뉴만 */
-function afterRows(c) {
-  const t = trustItems(c.home), steps = t.find(x => x.k === 'steps'), rest = t.filter(x => x.k !== 'steps');
-  const r = [...(steps ? [['steps', '계약 절차', steps.text.split(/\n+/)[0]]] : []), ...rest.map(x => [x.k, x.label, x.text.split(/\n+/)[0]])];
-  if (menuOn(c.home, 'club')) r.push(['club', '구매 고객 전용 MEMBERS', '관리·혜택을 한곳에서']);
-  if (menuOn(c.home, 'sell')) r.push(['sell', '다음 차 교체·매입 상담', '타던 차는 직접 매입해요']);
-  if (c.faq?.length) r.push(['faq', '자주 묻는 질문', c.faq[0].title]);
-  return r;
-}
-function sAfter(c) {
-  const steps = trustItems(c.home).find(x => x.k === 'steps'), st = steps ? steps.text.split(/\n+/).map(s => s.trim()).filter(Boolean) : [];
-  return html`${head('after', c.n, c.total)}<div class="sx__b af">
-    ${st.length > 1 ? html`<ol class="af__st">${st.slice(0, 5).map((s, i) => html`<li><i>${i + 1}</i><span>${s}</span></li>`)}</ol>` : ''}
-    <ul class="af__l" data-fit>${afterRows(c).filter(r => !(r[0] === 'steps' && st.length > 1)).map(([k, l, s]) => html`<li><button type="button" data-af="${k}"><b>${l}</b><small>${s}</small>${I.next}</button></li>`)}</ul>
-    <a class="af__cars" href="../cars/">다른 차량 둘러보기</a></div>`;
-}
-
-/* 02 가격 경쟁력 및 가격 변동 이력: 근거가 부족하면 평가를 숨기고 이력만 */
+/* 마지막 화면의 시세는 공개된 비교 자료만 사용한다. */
 function sPrice(c) {
-  const e = c.eval, v = c.v, ok = e.level !== 'none', d = ok ? diffText(e) : null, val = e.val, cards = valueCards(v, val, { rep: c.rep, why: !!d?.why });
-  const asOf = ok && e.asOf ? `${mdText(Date.parse(e.asOf + 'T00:00:00+09:00'))} 기준` : '';
-  const yr = val?.years ? `${val.years[0]}~${val.years[1]}년식` : '', kms = val?.kms ? `${kmShort(val.kms[0])}~${kmShort(val.kms[1])}` : '';
-  return html`${head('price', c.n, c.total, ok ? d.title : '가격 대비 차량 조건')}<div class="sx__b pc">
-    ${ok ? html`<div class="pc__mv">${d.small ? '' : html`<p class="pc__sub">유사 매물 중앙값 대비</p>`}
-      ${d.why && v.priceWhy ? html`<p class="pc__why"><span>대표</span>${v.priceWhy}</p>` : ''}${d.small ? html`<p class="pc__mid">${d.small}</p>` : html`<p class="pc__big is-${d.k}">${d.big ? html`<b>${d.big}</b>` : ''}<span>${d.unit}</span>${d.big ? html`<em>${e.pct < 0 ? I.adown : I.up}${Math.abs(e.pct)}%</em>` : ''}</p>`}
-      ${gauge(v.price, e)}
-      <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span><b>${val?.model ? `${val.model}${val.trim ? ` ${val.trim}` : ' 전체 트림'}` : e.cond || '같은 모델·비슷한 연식'}</b><small>${[yr, kms].filter(Boolean).join(' · ')}</small><small>${e.kind === 'deal' ? '실거래가' : '매물 호가'} ${e.n}대 · ${asOf}</small></span>${I.next}</button></div>`
-    : html`<p class="pc__none">비교할 매물이 아직 부족해 시세 비교를 준비하고 있어요. 차량 조건을 먼저 확인해 보세요.</p>`}
-    ${cards.length ? html`<div class="pv"><p class="sx__l"><span>VALUE FOR MONEY</span></p><h3 class="pv__t">${d?.why ? '확인된 장점' : '가격 이상의 구매 가치'}</h3>
-      <ul class="pv__g" data-fit>${cards.map(x => html`<li><i>${I['v' + x.k]}</i><span><small>${x.l}</small><b>${x.t}</b>${x.tag ? html`<em>${x.tag}</em>` : x.sub ? html`<small>${x.sub}</small>` : ''}</span></li>`)}</ul></div>` : ''}
+  const { v, eval: e } = c, d = e.level === 'none' ? null : diffText(e);
+  const accident = v.condition?.accident?.v;
+  const { ap, applied } = v.tesla || {};
+  const facts = [applied === 'yes' && ['fsd', 'eap'].includes(ap) && `${ap.toUpperCase()} 포함`,
+    v.ev?.sohDate && v.ev.soh != null && `배터리 SOH ${num(v.ev.soh)}% 측정`].filter(Boolean);
+  return html`${head('price', c.n, c.total)}<div class="sx__b pc">
+    <div class="pc__mv"><p class="pc__label">현재 판매 가격</p>
+      <p class="pc__price">${v.price > 0 ? html`<b>${num(v.price)}</b><span>만원</span>` : html`<b>가격 문의</b>`}</p>
+      ${d ? html`<p class="pc__delta is-${d.k}">${d.text}</p><p class="pc__note">${d.detail}</p>
+        ${gauge(v.price, e)}
+        <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span>비교 ${num(e.n)}대 · ${e.asOf} 조사 · ${e.kind === 'deal' ? '실거래가' : '매물 호가'} 기준</span>${I.next}</button>`
+        : html`<p class="pc__note">시세를 비교할 자료가 아직 충분하지 않아요.</p>`}
+    </div>
+    <div class="pc__facts"><h3>차량 핵심 정보</h3><dl>
+      <div><dt>${I.vok}사고 이력</dt><dd>${accident === 'none' ? '무사고' : accident === 'yes' ? '이력 있음' : '미확인'}
+        <button class="pc__history" type="button" data-sh="hist" aria-label="사고 이력 확인">${I.next}</button></dd></div>
+      <div><dt>${I.vkm}주행거리</dt><dd>${v.km == null ? '미확인' : html`${num(v.km)}<small>km</small>`}</dd></div>
+      <div><dt>${I.vyear}연식</dt><dd>${v.year ? html`${v.year}<small>년식</small>` : '미확인'}</dd></div>
+    </dl>${facts.length ? html`<p class="pc__note">${facts.join(' · ')}</p>` : ''}</div>
     <button type="button" class="pc__cmp" data-sh="vcmp">${I.scale}유사 매물 비교하기${I.next}</button></div>`;
 }
-const kmShort = n => n >= 10000 ? `${Math.round(n / 1000) / 10}만km` : `${num(n)}km`;
 /* ASK PARTNERS: 데이터로 바로 답하는 질문 + 공개한 답. 자유 질문은 켜 둔 경우에만 AI, 아니면 대표에게 */
 // ASK PARTNERS 처음 화면(창 안): 질문 목록 + 직접 질문
 const askHome = c => html`<p class="ak__sub">테슬라 구매에 필요한 정보를 확인하세요.</p>
@@ -254,11 +242,11 @@ const askHome = c => html`<p class="ak__sub">테슬라 구매에 필요한 정�
     <p class="sx__fine">${c.live ? 'AI 답변은 등록된 데이터를 기준으로 하며, 확인되지 않은 내용은 답하지 않아요.' : '답변은 등록된 데이터로 바로 보여 드려요. 직접 질문은 대표가 답해요.'}</p>`;
 const askItems = c => questions(c).map(x => html`<li><button type="button" data-q="${x.k}">${I.ai}<span>${x.q}</span>${I.next}</button></li>`);
 
-const BUILD = { price: sPrice, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec, after: sAfter };
+const BUILD = { price: sPrice, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, docs: sDocs, spec: sSpec };
 
 /* ---------- 그리기 ---------- */
 export function renderSnap(root, data, opt = {}) {
-  const { vehicle: v, media, dealer, home = {}, hot, cost, report, docs = [], art, faq } = data;
+  const { vehicle: v, media, dealer, home = {}, hot, cost, report, docs = [], art } = data;
   const wait = v.status === 'contract', LT = data.rate && typeof data.rate === 'object' ? data.rate : loanTerms(cost);
   const tag = [wait ? '계약 진행 중' : '', !wait && hot === 'rising' && '관심 증가', !wait && hot === 'steady' && '꾸준한 관심'].filter(Boolean).join(' · ');
   const S = root._cs ||= { pay: 'loan', down: LT.down, months: LT.months };
@@ -269,23 +257,25 @@ export function renderSnap(root, data, opt = {}) {
     const p = cash ? null : loanPlan({ price: v.price, down: v.price * S.down / 100, rate, months: S.months });
     return { ...ci, rate, cash, pay: p ? Math.round(p.pay) : 0, principal: p ? Math.round(p.principal) : 0, interest: p ? Math.round(p.interest) : 0 };
   };
-  const ctx = { v, media, dealer, home, art, faq, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
+  const ctx = { v, media, dealer, home, art, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
-  const keys = ['first', v.price && 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'after'].filter(Boolean);
+  const keys = ['first', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', 'price'].filter(Boolean);
   ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
 
+  const previous = keys.indexOf($('.sx:not([inert])', root)?.dataset.k);
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
-      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
+      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${I.down}</button>` : ''}</section>`)}</div></div>
     <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn, () => {
     if (!opt.preview) track('cta', { page: 'purchase_slider_complete', v: v.id });
   });
 
   const secs = $$('.sx', root), tr = $('.cd__tr', root), vp = $('.cd__vp', root);
-  let cur = Math.min(+root.dataset.sec || 0, keys.length - 1), lock = 0;
+  let cur = previous >= 0 ? previous : Math.min(+root.dataset.sec || 0, keys.length - 1), lock = 0;
+  root.dataset.sec = cur;
   const place = anim => { tr.style.transition = anim && !calm() ? 'transform .38s cubic-bezier(.22,.7,.2,1)' : 'none'; tr.style.transform = `translate3d(0,${-cur * vp.clientHeight}px,0)`; };
   // 다음 화면의 사진만 미리 받는다
   const load = i => [i, i + 1].forEach(k => { if (!secs[k]) return; $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }); });
@@ -325,7 +315,7 @@ export function renderSnap(root, data, opt = {}) {
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
-    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') || x.classList.contains('pv__g') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
+    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
     // 옵션은 3열이 꽉 차게 맞춘다
     lists.filter(l => l.classList.contains('og')).forEach(l => { const vis = [...l.children].filter(y => !y.hidden); if (vis.length < l.children.length) { let k = vis.length % 3; while (k-- > 0) vis.pop().hidden = true; } });
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
@@ -356,7 +346,6 @@ export function renderSnap(root, data, opt = {}) {
     const ask = t.closest('[data-ask]'); if (ask) return consultSheet(ctx, c, form, opt, ask.dataset.ask === 'cost' ? calc() : null, S);
     if (t.closest('[data-visit]')) return visitSheet(ctx, c, form, opt);
     const bb = t.closest('[data-buy]'); if (bb) { if (e.detail) { if (performance.now() - (bb._t || 0) > 600) nudge(bb); return; } return buySheet(ctx, c, form, opt, calc, S); }
-    const af = t.closest('[data-af]'); if (af) return afterSheet(af.dataset.af, ctx);
     if (t.closest('[data-cmp]')) return opt.onCompare?.(t.closest('[data-cmp]'));
     const q = t.closest('[data-q]'); if (q) return askSheet(ctx, c, form, opt, { k: q.dataset.q }, calc, go);
   };
@@ -613,14 +602,6 @@ async function payResult(ctx, c, r, opt, root) {
   s.redraw();
 }
 
-function afterSheet(k, ctx) {
-  if (k === 'club') return location.assign('../club/');
-  if (k === 'sell') return location.assign(`../sell/?car=${ctx.v.id}`);
-  if (k === 'faq') return open('자주 묻는 질문', b => set(b, html`${ctx.faq.map(x => html`<details class="faq__i"><summary>${x.title}</summary><div class="faq__a">${para(x.body)}</div></details>`)}<a class="sx__more" href="../guide/#faq">질문 모두 보기</a>`));
-  const t = trustItems(ctx.home).find(x => x.k === k); if (!t) return;
-  open(t.label, b => set(b, html`${k === 'steps' && /\n/.test(t.text) ? html`<ol class="af__st">${t.text.split(/\n+/).map(s => s.trim()).filter(Boolean).map((s, i) => html`<li><i>${i + 1}</i><span>${s}</span></li>`)}</ol>` : html`<div class="shx">${para(t.text)}</div>`}`));
-}
-
 /* 영상: 누른 뒤에만 재생기를 만들고, 창을 닫으면 멈춘다(동시 재생 없음) */
 function playVideo(x, v, opt) {
   if (!x) return;
@@ -639,9 +620,12 @@ function valueSheet(v, e, val, opt) {
   if (!val) return;
   if (!opt.preview) track('cta', { page: 'car', v: 'market_detail_open' });
   const ask = val.kind !== 'deal';
-  open('시세 분석 근거', b => set(b, html`${e.level !== 'none' ? html`<p class="fin__p"><b>${diffText(e).big ? `${diffText(e).big}${diffText(e).unit}` : diffText(e).unit || diffText(e).title}</b> · 중앙값 대비 ${e.pct > 0 ? '+' : ''}${e.pct}%</p>` : ''}
+  const summary = e.level === 'none' ? null : diffText(e);
+  const range = [val.lo, val.med, val.hi].every(p => Number.isFinite(Number(p)) && p > 0)
+    ? `${num(val.lo)} · ${num(val.med)} · ${num(val.hi)}만원` : '';
+  open('시세 분석 근거', b => set(b, html`${summary ? html`<p class="fin__p"><b>${summary.text}</b><br>${summary.detail}</p>` : ''}
     <dl class="rows">${row('비교 모델', val.model ? `${val.model} ${val.trim || '전체 트림'}` : val.cond)}${row('비교 연식', val.years && `${val.years[0]}~${val.years[1]}년식`)}${row('주행거리 범위', val.kms ? `${num(val.kms[0])}~${num(val.kms[1])}km` : val.model ? '제한 없음' : '')}
-    ${row('분석 기간', ask ? `${val.asOf} 기준 판매 중인 매물` : val.asOf)}${row('비교 매물 수', `${val.n}대`)}${row('가격 종류', ask ? '판매 희망가(호가)' : '실거래가')}${row('최저 · 중앙값 · 최고', `${num(val.lo)} · ${num(Math.round(val.med))} · ${num(val.hi)}만원`)}${row('출처', val.sources)}${row('데이터 기준일', val.asOf)}</dl>
+    ${row('분석 기간', ask ? `${val.asOf} 기준 판매 중인 매물` : val.asOf)}${row('비교 매물 수', `${val.n}대`)}${row('가격 종류', ask ? '판매 희망가(호가)' : '실거래가')}${row('최저 · 중앙값 · 최고', range)}${row('출처', val.sources)}${row('데이터 기준일', val.asOf)}</dl>
     <p class="sx__fine">${ask ? '매물 호가는 판매자가 올린 희망 가격이라 실제 거래 가격과 다를 수 있어요. ' : ''}중앙값은 가격을 순서대로 세웠을 때 가운데 값이에요. 같은 트림 매물이 3대보다 적으면 같은 모델·연식으로 넓혀 비교해요. 비교 매물이 3대 미만이거나 60일이 지난 자료는 평가하지 않아요.</p>`));
 }
 /* 유사 매물 비교: 이 차 + 조건이 가장 가까운 실제 매물 2~3대(가격으로 고르지 않음). 없는 값은 '미확인'. 비교 매물이 유리한 항목도 그대로 */
@@ -656,7 +640,7 @@ function cmpSheet(ctx, opt) {
   const R = [['가격', x => x.price ? html`<b class="${x.price === lowP ? 'is-best' : ''}">${num(x.price)}만원</b>` : U], ['연식', x => x.year ? html`<span class="${x.year === newY ? 'is-best' : ''}">${x.year}년</span>` : U], ['주행거리', x => x.km != null ? html`<span class="${x.km === lowK ? 'is-best' : ''}">${num(x.km)}km</span>` : U], ['트림', x => x.trim ? html`<small>${x.trim}</small>` : U], ['배터리', x => x.soh], ['옵션', x => x.opt], ['사고', x => x.acc]];
   open('유사 매물 비교', b => set(b, html`<div class="vc" style="--n:${cols.length}"><div class="vc__r vc__h"><span></span>${cols.map(x => html`<b class="${x.me ? 'is-me' : ''}">${x.h}</b>`)}</div>
     ${R.map(([l, f]) => html`<div class="vc__r"><span>${l}</span>${cols.map(x => html`<span class="${x.me ? 'is-me' : ''} ${f(x) === U ? 'is-u' : ''}">${f(x)}</span>`)}</div>`)}</div>
-    <p class="sx__fine">비교 매물은 ${val.sources || '외부 매물 자료'}에서 연식·주행거리·트림이 이 차와 가장 가까운 순으로 골랐어요(가격으로 고르지 않아요). 가격은 판매 희망가(호가)이고, 외부 매물의 배터리·옵션·사고 정보는 확인하지 못해 미확인으로 표시해요. ${val.asOf} 기준.</p>`));
+    <p class="sx__fine">비교 매물은 ${val.sources || '외부 매물 자료'}에서 연식·주행거리·트림이 이 차와 가장 가까운 순으로 골랐어요. 가격은 ${val.kind === 'deal' ? '실거래가' : '판매 희망가(호가)'} 기준이에요. 확인할 수 없는 외부 매물의 배터리·옵션·사고 정보는 미확인으로 표시해요. ${val.asOf} 기준.</p>`));
 }
 
 /* ASK PARTNERS 답변 창: 결론 → 근거 → 고려할 점 → 출처·기준일 → 관련 화면/버튼. 후속 질문 가능 */
