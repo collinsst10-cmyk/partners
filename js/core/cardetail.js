@@ -1,7 +1,7 @@
 // 고객용 차량 상세(모바일 우선): 한 화면 = 한 주제. 위아래로 넘기면 다음 주제로 바뀐다.
 // 상단 헤더와 하단 구매 버튼(상담하기·방문예약·바로구매)은 항상 고정. 넘치는 내용은 아래 창(시트)에서 본다.
 import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs } from './util.js';
-import { HISTORY, HW, AP, YN, LIEN, SALETYPE, PURPOSES, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
+import { HISTORY, HW, AP, YN, LIEN, SALETYPE, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
 import { EXT_COLORS } from './colors.js';
 import { ytId } from './public-api.js';
 import { openViewer } from './viewer.js';
@@ -101,17 +101,42 @@ function sFirst(c) {
     </div>`;
 }
 
-/* 02 대표가 고른 이유: 대표가 저장한 소개 문구만 쓴다(AI가 새 사실을 만들지 않는다) */
+/* 02 대표가 고른 이유: 저장된 추천 문구와 등록 차량 데이터 */
+const dealerMascot = new URL('../../assets/brand/partners-mascot.webp', import.meta.url).href;
 function sWhy(c) {
-  const { v, dealer: d } = c, note = String(v.dealerNote || '').split(/\n+/).map(s => s.trim()).filter(Boolean), intro = String(v.intro || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
-  const lead = note[0] || intro[0] || '', story = note.slice(1).join(' '), points = intro.filter(s => s !== lead).flatMap(s => s.split(/\s*·\s*/)).map(s => s.trim()).filter(Boolean);
-  const who = (v.purposes || []).filter(k => PURPOSES[k]);
-  return html`${head('why', c.n, c.total)}<div class="sx__b why2">
-    ${d?.name ? html`<p class="why2__by">${d.photoUrl ? html`<img src="${d.photoUrl}" alt="" width="52" height="52" loading="lazy">` : ''}<span><b>${d.name}</b>${d.title ? html`<small>${d.title}</small>` : ''}</span></p>` : ''}
-    <blockquote class="why2__q"><p>${lead}</p>${story ? html`<p class="why2__s">${story}</p>` : ''}</blockquote>
-    ${points.length ? html`<ul class="why2__pt" data-fit>${points.slice(0, 4).map(p => html`<li>${p}</li>`)}</ul>` : ''}
-    ${who.length ? html`<div class="why2__who"><p>이런 분께 잘 맞아요</p><ul>${who.map(k => html`<li>${PURPOSES[k][0]}</li>`)}</ul></div>` : ''}
-    <button type="button" class="sx__more" data-sh="why">전체 보기</button></div>`;
+  const { v, dealer } = c;
+  const lines = text => String(text || '').split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const note = lines(v.dealerNote), intro = lines(v.intro).filter(line => !/^[·•]/.test(line));
+  const lead = note[0] || intro[0] || '';
+  const story = [...new Set([...note, ...intro])].filter(line => line !== lead).join(' ');
+  const copy = `${lead} ${story}`.replace(/\s+/g, '');
+  const facts = [
+    ...c.opts.map(o => o.name),
+    v.condition?.accident?.v === 'none' && '무사고',
+    v.ev?.soh != null && `배터리 SOH ${v.ev.soh}%`,
+    v.km != null && `주행 ${num(v.km)}km`,
+    v.year && `${v.year}년식`,
+    v.extColor && `외장 ${v.extColor}`,
+  ];
+  const points = [...new Set(facts.filter(Boolean))].filter(point => !copy.includes(point.replace(/\s+/g, ''))).slice(0, 4);
+  const name = String(dealer?.name || '').trim();
+  const photo = safeUrl(dealer?.photoUrl) || dealerMascot;
+  return html`<header class="sx__h"><p class="sx__l">${EN.why}</p><h2>${TITLE.why}</h2></header>
+    <div class="sx__b why2">
+      <div class="why2__hero">
+        <div class="why2__identity">
+          <p class="why2__label">TESLA ONLY</p>
+          ${name ? html`<p class="why2__name">${name}</p>` : ''}
+          ${lead ? html`<p class="why2__lead">${lead}</p>` : ''}
+        </div>
+        <img class="why2__portrait" data-src="${photo}" alt="" width="108" height="135" decoding="async">
+      </div>
+      ${lead || story ? html`<div class="why2__story">
+        ${lead ? html`<p class="why2__full" hidden>${lead}</p>` : ''}
+        ${story ? html`<p>${story}</p>` : ''}
+      </div>` : ''}
+      ${points.length ? html`<div class="why2__facts"><h3>이 차량의 추천 포인트</h3><ul class="why2__pt">${points.map(point => html`<li>${I.ok}<span>${point}</span></li>`)}</ul></div>` : ''}
+    </div>`;
 }
 
 /* 03 주요 옵션: 확인된 옵션만. 이 차 사진 > 같은 모델·세대 공통 사진 > 전 모델 공용 사진(둘 다 참고 사진 표시) > 사진 없이 이름 */
@@ -267,7 +292,7 @@ export function renderSnap(root, data, opt = {}) {
 
   const previous = keys.indexOf($('.sx:not([inert])', root)?.dataset.k);
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
-      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${I.down}</button>` : ''}</section>`)}</div></div>
+      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${k === 'why' ? html`<span>${TOC[keys[i + 1]]}</span>` : ''}${I.down}</button>` : ''}</section>`)}</div></div>
     <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn, () => {
     if (!opt.preview) track('cta', { page: 'purchase_slider_complete', v: v.id });
@@ -290,14 +315,23 @@ export function renderSnap(root, data, opt = {}) {
   // 처음 온 기기에서 한 번만: '물어보기' 버튼 아래 말풍선(4초, 누르면 바로 닫힘)
   try { const r0 = $('.sx--first .sx__r', root); if (r0 && !opt.preview && !localStorage.getItem('cd-asktip')) { localStorage.setItem('cd-asktip', '1'); const tip = document.createElement('span'); tip.className = 'sx__tip'; tip.setAttribute('role', 'status'); tip.textContent = '궁금한 건 바로 물어보세요'; r0.append(tip); const ab = $('.sx__ask', r0); if (ab) tip.style.setProperty('--tipx', `${r0.offsetWidth - ab.offsetLeft - ab.offsetWidth / 2 - 6}px`); const bye = () => { tip.classList.add('is-out'); setTimeout(() => tip.remove(), 300); document.removeEventListener('pointerdown', bye, true); }; setTimeout(bye, 4000); document.addEventListener('pointerdown', bye, true); } } catch {}
   secs.forEach((s, k) => { s.inert = k !== cur; s.setAttribute('aria-hidden', k !== cur); });
+  const portrait = $('.why2__portrait', root);
+  if (portrait && portrait.dataset.src !== dealerMascot) portrait.addEventListener('error', () => { portrait.src = dealerMascot; }, { once: true });
   place(false); load(cur);
   vp.addEventListener('scroll', () => { vp.scrollTop = 0; });
 
   // 입력: 휠·스와이프·키보드. 한 번에 한 화면, 이동 중 추가 입력은 무시
   const busy = () => Date.now() - lock < 650 || document.querySelector('dialog[open]');
-  vp.addEventListener('wheel', e => { e.preventDefault(); if (busy() || Math.abs(e.deltaY) < 12) return; go(cur + Math.sign(e.deltaY)); }, { passive: false });
+  const scrollableWhy = target => {
+    const body = target.closest?.('.why2');
+    return body && body.scrollHeight > body.clientHeight + 1 ? body : null;
+  };
+  vp.addEventListener('wheel', e => {
+    const scroll = scrollableWhy(e.target);
+    if (scroll && (e.deltaY < 0 ? scroll.scrollTop > 0 : scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 1)) return;
+    e.preventDefault(); if (busy() || Math.abs(e.deltaY) < 12) return; go(cur + Math.sign(e.deltaY)); }, { passive: false });
   let t0 = null;
-  vp.addEventListener('touchstart', e => { const p = e.touches[0]; t0 = e.touches.length === 1 ? { x: p.clientX, y: p.clientY, h: !!e.target.closest('.gal__track') } : null; }, { passive: true });
+  vp.addEventListener('touchstart', e => { const p = e.touches[0]; t0 = e.touches.length === 1 && !scrollableWhy(e.target) ? { x: p.clientX, y: p.clientY, h: !!e.target.closest('.gal__track') } : null; }, { passive: true });
   vp.addEventListener('touchmove', e => { if (t0 && !(t0.h && Math.abs(e.touches[0].clientX - t0.x) > Math.abs(e.touches[0].clientY - t0.y))) e.preventDefault(); }, { passive: false });
   vp.addEventListener('touchend', e => {
     if (!t0) return; const p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y; t0 = null;
@@ -305,6 +339,7 @@ export function renderSnap(root, data, opt = {}) {
   });
   if (!root._keys) { root._keys = true; addEventListener('keydown', e => {
     if (!root._go || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,.gal__track')) return;
+    if (scrollableWhy(e.target) && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(e.key)) return;
     const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key]; const n = +root.dataset.sec || 0;
     if (d) { e.preventDefault(); if (!busy()) root._go(n + d); } else if (e.key === 'Home') root._go(0); else if (e.key === 'End') root._go(99);
   }); }
@@ -312,6 +347,16 @@ export function renderSnap(root, data, opt = {}) {
   // 한 화면에 들어가도록: 목록은 뒤에서부터 숨기고 '+N'으로 나머지를 연다
   const fit = () => secs.forEach(s => {
     const b = $('.sx__b', s); if (!b) return; s.classList.remove('is-tight');
+    if (s.dataset.k === 'why') {
+      const lead = $('.why2__lead', s), full = $('.why2__full', s);
+      if (full) {
+        full.hidden = lead.scrollHeight <= lead.clientHeight + 1;
+        if (full.hidden) lead.removeAttribute('aria-hidden');
+        else lead.setAttribute('aria-hidden', 'true');
+      }
+      b.tabIndex = b.scrollHeight > b.clientHeight + 1 ? 0 : -1;
+      return;
+    }
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
@@ -328,7 +373,7 @@ export function renderSnap(root, data, opt = {}) {
   /* 사진 */
   bindGallery(root, media, v);
   /* 누름 처리 */
-  const SH = { why: () => whySheet(ctx), opts: () => listSheet('주요 옵션', ctx.opts.map(o => html`<li><figure>${o.img ? html`<img src="${o.img}" alt="" loading="lazy">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`), 'og og--all', ctx.opts.some(o => o.ref) ? '참고 사진은 같은 모델·세대의 공통 사진이며 이 차량을 찍은 것이 아닙니다.' : ''),
+  const SH = { opts: () => listSheet('주요 옵션', ctx.opts.map(o => html`<li><figure>${o.img ? html`<img src="${o.img}" alt="" loading="lazy">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`), 'og og--all', ctx.opts.some(o => o.ref) ? '참고 사진은 같은 모델·세대의 공통 사진이며 이 차량을 찍은 것이 아닙니다.' : ''),
     video: () => listSheet('전체 영상', ctx.videos.map((x, i) => html`<li><button type="button" data-vid="${i}"><span>${thumb(x) ? html`<img src="${thumb(x)}" alt="" loading="lazy">` : ''}<i>${I.play}</i></span><b>${x.title || '차량 소개 영상'}</b></button></li>`), 'vd__l vd__l--all'),
     check: () => checkSheet(ctx), hist: () => histSheet(ctx), ins: () => insSheet(ctx), docs: () => listSheet('공식 증빙자료', docRows(ctx).map(r => { const d = r.list[0]; return html`<li class="${d || r.url ? '' : 'is-none'}"><span class="dc__i">${I.doc}</span><span><b>${r.t}</b><small>${d ? d.date || '' : r.url ? '외부 열람' : '아직 등록되지 않았어요'}</small></span>${d ? html`<button type="button" data-doc="${d.id}">열람</button>` : r.url ? html`<a href="${r.url}" target="_blank" rel="noopener">열람</a>` : ''}</li>`; }), 'dc__l'),
     spec: () => specSheet(ctx, dealer), cost: tab => costPage(ctx, c, form, opt, calc, S, cost, tab), value: () => valueSheet(v, ctx.eval, data.value, opt), vcmp: () => cmpSheet(ctx, opt) };
@@ -394,9 +439,6 @@ function open(title, paint, onClick) {
 }
 let onSheet = null;
 const listSheet = (title, items, cls, note = '') => open(title, b => set(b, html`${note ? html`<p class="wsh__hint">${note}</p>` : ''}<ul class="${cls}">${items}</ul>`), e => onSheet?.(e));
-function whySheet({ v, dealer: d }) {
-  open('대표가 고른 이유', b => set(b, html`${d?.name ? html`<p class="why2__by">${d.photoUrl ? html`<img src="${d.photoUrl}" alt="" width="44" height="44">` : ''}<span><b>${d.name}</b>${d.title ? html`<small>${d.title}</small>` : ''}</span></p>` : ''}<div class="shx">${para(v.dealerNote)}${v.intro ? html`<h3>차량 소개</h3>${para(v.intro)}` : ''}${(v.purposes || []).filter(k => PURPOSES[k]).map(k => html`<h3>${PURPOSES[k][0]}</h3><p>${PURPOSES[k][1]}</p>`)}</div>`));
-}
 function checkSheet({ rep: R, v }) {
   const it = R.items || {}, names = { battery: '배터리', charging: '충전', exterior: '외관', interior: '실내', driving: '주행', electronics: '전자장치', tire: '소모품(타이어·휠·브레이크)', software: '소프트웨어', history: '사고 및 보험 이력', frame: '주요 골격', flood: '침수 및 전손', maintenance: '주요 정비', warranty: '보증' };
   open('전체 점검 결과', b => set(b, html`<p class="wsh__hint">${[R.checker, R.checkedAt && `${R.checkedAt} 점검`].filter(Boolean).join(' · ')}</p><ul class="ck2__g ck2__g--all">${Object.keys(names).filter(k => it[k]).map(k => { const [t, tone, ic] = stOf(it[k].s); return html`<li class="is-${tone}"><span>${ic}</span><b>${names[k]}</b><em>${t}</em>${it[k].note ? html`<small>${it[k].note}</small>` : ''}</li>`; })}</ul>
