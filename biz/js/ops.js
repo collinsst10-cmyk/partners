@@ -9,6 +9,7 @@ import * as AI from '../../admin/js/ai-service.js';
 import { read, write } from '../../admin/js/suite.js';
 import { today } from '../../admin/js/data.js';
 import { bar, ic, sheet, ask, busy } from './ui.js';
+import { youtubeSettings } from './youtube.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름
 const TASK = { copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', ping: '연결 확인' };
@@ -24,6 +25,7 @@ export default async function (box, { parts, me, alive }) {
   if (sub === 'trust') return trustView(box, alive);
   if (sub === 'loan') return loanView(box, alive);
   if (sub === 'pay') return payView(box, alive);
+  if (sub === 'youtube') return youtubeSettings(box, me, alive);
   return main(box, me, alive);
 }
 
@@ -53,6 +55,7 @@ async function main(box, me, alive) {
     </ul>
     <h2 class="ops-h">AI · 데이터</h2>
     <ul class="dh-list">
+      ${row('#/ops/youtube', 'shoot', '외부 서비스 연동', 'YouTube 공개 데이터 · 채널 소유자 승인')}
       <li><a href="#/ops/ai">${ic('spark')}<span>AI 사용량<small>${AI.ready(A.s) ? (A.spent == null ? '기록을 읽지 못함' : `이번 달 ${won(A.spent)}${A.limit ? ` / 한도 ${won(A.limit)}` : ''}`) : 'AI 꺼짐'}</small>${A.limit && A.spent != null ? html`<i class="ops-meter ${pct(A.spent, A.limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(A.spent, A.limit)}%"></b></i>` : ''}</span>${ic('chev')}</a></li>
       ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
       <li><button type="button" id="bk">${ic('doc')}<span>데이터 백업<small>차량·고객·손익·설정 파일 내려받기</small></span>${ic('chev')}</button></li>

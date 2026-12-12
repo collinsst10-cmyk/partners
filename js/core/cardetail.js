@@ -43,14 +43,15 @@ const unk = x => x === 'unknown';
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 바로구매: 손잡이를 끝까지 밀면 열린다(실수로 눌리지 않게). 키보드는 Enter/Space로 바로 열림(e.detail 0)
 // 미는 동안 지나간 자리에 PARTNERS 레터링이 드러나고, 끝까지 가면 체크·빛 효과 뒤 바로구매 창이 열린다
-function slideBuy(b) {
+function slideBuy(b, complete) {
   const k = b.querySelector('.cta__knob'); let x0 = null, max = 0, dx = 0, busy = false;
   const to = (v, anim) => { k.style.transition = anim ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none'; k.style.transform = `translateX(${v}px)`; b.classList.toggle('is-anim', !!anim); b.style.setProperty('--x', `${v}px`); b.style.setProperty('--p', max ? (v / max).toFixed(3) : 0); };
   b.addEventListener('pointerdown', e => { if (e.button || busy) return; e.stopPropagation(); max = b.clientWidth - k.offsetWidth - 8; x0 = e.clientX; dx = 0; b.setPointerCapture?.(e.pointerId); });
   b.addEventListener('pointermove', e => { if (x0 == null) return; dx = Math.max(0, Math.min(max, e.clientX - x0)); to(dx); });
-  const end = () => {
+  const end = e => {
     if (x0 == null) return; x0 = null;
-    if (!(max && dx >= max * .82)) return to(0, true);
+    if (e.type === 'pointercancel' || !(max && dx >= max * .82)) return to(0, true);
+    complete();
     busy = true; b._t = performance.now(); to(max, true); b.classList.add('is-done'); navigator.vibrate?.([10, 40, 16]);
     setTimeout(() => { b._t = performance.now(); b.click(); }, calm() ? 0 : 300);
     setTimeout(() => { b.classList.remove('is-done'); to(0, true); busy = false; }, 900);
@@ -279,7 +280,9 @@ export function renderSnap(root, data, opt = {}) {
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
       ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${I.down}</button>` : html`<span class="sx__nx sx__nx--end" aria-hidden="true"></span>`}</section>`)}</div></div>
     <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
-  const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn);
+  const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn, () => {
+    if (!opt.preview) track('cta', { page: 'purchase_slider_complete', v: v.id });
+  });
 
   const secs = $$('.sx', root), tr = $('.cd__tr', root), vp = $('.cd__vp', root);
   let cur = Math.min(+root.dataset.sec || 0, keys.length - 1), lock = 0;

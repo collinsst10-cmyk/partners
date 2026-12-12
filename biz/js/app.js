@@ -3,15 +3,17 @@
 import { $, html, set, toast } from '../../js/core/util.js';
 import { configured, demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
-import { ic, loading, fail } from './ui.js';
+import { loading, fail } from './ui.js';
 
 const app = $('#app');
 const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js'), ops: () => import('./ops.js') };
-// 고객 사이트와 같은 하단 메뉴 모양. 업무 앱에는 가운데 빨간 버튼 없이 다섯 칸이 같은 크기(사용자 요청)
-// 하단 메뉴 넷(사용자 요청 2026-12-09): HOME·매물관리(안에서 매물 등록·매물조회를 고른다)·상담문의·시장분석
-// 매물관리 탭은 매물 등록 화면부터 연다(사용자 요청 2026-12-10)
-// 다섯째 운영관리(사용자 요청 2026-12-09): 홈페이지 기반 설정·데이터·AI 사용량
-const TABS = [['today', 'HOME'], ['cars', '매물관리'], ['talk', '상담문의'], ['stats', '시장분석'], ['ops', '운영관리']];
+const TABS = [
+  ['today', 'HOME', 'M3 10l9-7 9 7v10H3z'],
+  ['cars', '매물관리', 'M2 16v-4l4-1 3-4h7l4 4 2 1v4h-3m-4 0H9m-4 0H2m7 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0m10 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0'],
+  ['talk', '상담문의', 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5z'],
+  ['stats', '시장분석', 'M4 4v16h16M7 15l4-4 3 2 6-7m-4 0h4v4'],
+  ['ops', '운영관리', 'M3 8h5m4 0h9M3 16h11m4 0h3M8 5v6m10 2v6'],
+];
 const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars' };
 export const state = { me: null, unread: 0 };
 
@@ -23,7 +25,15 @@ setTimeout(splashDone, 10000);
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}">${ic(k === 'cars' ? 'tesla' : k)}<span>${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+    <nav class="tabbar" aria-label="메뉴">${TABS.map(([k, t, d]) => html`<a href="#/${k === 'cars' ? 'reg' : k}" data-tab="${k}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span aria-hidden="true">${t}</span>${k === 'talk' ? html`<b id="unread" hidden></b>` : ''}</a>`)}</nav>`);
+  $('.tabbar').addEventListener('click', e => {
+    const home = e.target.closest('[data-tab="today"][aria-current]');
+    if (!home || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const dashboard = $('.business-home');
+    if (!dashboard) return;
+    e.preventDefault();
+    dashboard.dispatchEvent(new Event('reset-home'));
+  });
 }
 function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.textContent = state.unread > 9 ? '9+' : state.unread || ''; } }
 
@@ -34,6 +44,7 @@ async function route() {
   try { cleanup?.(); } catch {} cleanup = null;
   // 화면마다 새 상자를 써서 이전 화면의 이벤트가 남지 않게 한다
   const old = $('#view'), box = old.cloneNode(false); old.replaceWith(box); set(box, loading()); box.className = 'view view--' + name; scrollTo(0, 0);
+  splashDone();
   try {
     const m = await VIEWS[name]();
     if (my !== token) return;
@@ -60,6 +71,9 @@ async function watchUnread() {
 }
 
 function login(msg = '') {
+  ++token;
+  cleanup?.(); cleanup = null; state.me = null; state.unread = 0; state.chats = null;
+  removeEventListener('hashchange', route);
   stopChat?.(); stopChat = null;
   set(app, html`<section class="login">
     <img src="../assets/icons/icon-192.png?v=4" alt="" width="64" height="64">

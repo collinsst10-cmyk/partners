@@ -12,10 +12,35 @@ import { createAiStore } from './lib/ai/store.js';
 import { AiError } from './lib/ai/errors.js';
 import { sharePage, listed, ID_RE } from './lib/share.js';
 import { createPayService, PayError } from './lib/pay.js';
+import { createBusinessHome } from './lib/business-home.js';
+import { createYouTubeOAuth } from './lib/youtube-oauth.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
 const origins = ['https://collinsst10-cmyk.github.io', ...(process.env.MARKET_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean)];
+const bizSecrets = emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'biz' });
+const readBusinessHome = createBusinessHome(db, bizSecrets);
+const youtubeOAuth = createYouTubeOAuth(db, bizSecrets);
+const bizOptions = { region: 'asia-northeast3', maxInstances: 1, timeoutSeconds: 30, minInstances: 0,
+  ...(emulator ? {} : { serviceAccount: 'biz-home@partners-8333e.iam.gserviceaccount.com' }) };
+export const businessHome = onCall({ ...bizOptions, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const user = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (user?.role !== 'admin' || user.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  if (req.data?.action === 'youtubeStart') {
+    if (user.owner !== true) throw new HttpsError('permission-denied', '대표 관리자만 연결할 수 있습니다.');
+    return youtubeOAuth.start(req.auth.uid);
+  }
+  return readBusinessHome();
+});
+export const youtubeOAuthCallback = onRequest({ ...bizOptions, invoker: 'public' }, async (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+  if (req.method !== 'GET' || emulator) return res.status(405).send('Method not allowed');
+  let url;
+  try { url = await youtubeOAuth.finish(req.query); }
+  catch { return res.status(503).send('YouTube 연결을 저장하지 못했습니다. 앱에서 다시 시도해 주세요.'); }
+  return res.redirect(303, url);
+});
 const service = createService({
   store: createStore(db),
   secrets: emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT),
