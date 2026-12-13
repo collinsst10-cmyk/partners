@@ -263,9 +263,10 @@
 .wsh--cd .wsh__body{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 /* 상담하기·방문예약 창은 같은 높이로 열린다(안내 최대 세 줄 + 연락 버튼 기준) */
 .wsh--cta .wsh__body{min-height:calc(187px + env(safe-area-inset-bottom))}
-.wsh.visit-sheet{--visit-field:#242526;--visit-accent:#B7D36B;--visit-gutter:max(16px, env(safe-area-inset-left), env(safe-area-inset-right));height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;background:#171819;color:#f4f4f2;color-scheme:dark}
+.wsh.visit-sheet{--visit-field:#242526;--visit-accent:#f4f4f2;--visit-cta:#D71920;--visit-gutter:max(16px, env(safe-area-inset-left), env(safe-area-inset-right));height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;background:#171819;color:#f4f4f2;color-scheme:dark}
 .wsh.visit-sheet{position:fixed;inset:var(--visit-top,0px) 0 auto;height:var(--visit-height,100dvh)}
-.visit-sheet .wsh__top{flex:none;padding:env(safe-area-inset-top) var(--visit-gutter) 0}
+.visit-sheet .wsh__top{flex:none;min-height:52px;padding:calc(env(safe-area-inset-top) + 4px) var(--visit-gutter) 0}
+.visit-sheet .wsh__top button{width:44px;height:44px;margin-right:-12px;border-radius:50%;background:none;color:#c0c2bc;font-size:20px;line-height:1}.visit-sheet .wsh__top button:active{background:var(--visit-field)}
 .visit-sheet .wsh__body{flex:1;min-height:0;overflow:hidden;padding:0 var(--visit-gutter)}
 .visit-flow{height:100%;min-width:0;display:flex;flex-direction:column;gap:12px}
 .visit-car{flex:none;display:flex;align-items:center;gap:12px;min-height:54px;overflow-wrap:anywhere}
@@ -274,12 +275,12 @@
 .visit-progress i{height:3px;border-radius:3px;background:#434542}
 .visit-progress .is-active{background:var(--visit-accent)}
 .visit-content{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:9px;padding:2px 0;scroll-padding:10px}
-.visit-content h3{font-size:clamp(18px,5.5vw,24px);margin:0 0 3px;animation:visit-reveal .16s ease-out}
+.visit-content h3{font-size:clamp(18px,5.5vw,24px);margin:0 0 3px;animation:visit-reveal .16s ease-out}.visit-content h3:focus{outline:none}
 @keyframes visit-reveal{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.visit-sheet[open],.visit-content h3,.visit-time{animation:none}.visit-sheet.is-out{transition:none}}
 .visit-content p,.visit-content small,.visit-summary dt{color:#c0c2bc;font-size:13px}
 .visit-sheet button{min-width:0;min-height:44px;border:0;border-radius:8px;font:inherit;color:inherit;background:var(--visit-field);padding:4px 8px}
-.visit-sheet button[aria-pressed="true"],.visit-sheet .visit-primary{background:var(--visit-accent);color:#171819;font-weight:700}
+.visit-sheet button[aria-pressed="true"]{background:var(--visit-accent);color:#171819;font-weight:700}.visit-sheet .visit-primary{background:var(--visit-cta);color:#fff;font-weight:700}
 .visit-sheet button:disabled{opacity:.42;cursor:default}
 .visit-sheet :focus-visible{outline:2px solid var(--visit-accent);outline-offset:-2px}
 .visit-days,.visit-times,.visit-calendar{display:grid;gap:5px}
