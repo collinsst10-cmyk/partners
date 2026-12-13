@@ -8,15 +8,21 @@ import { hydrate } from '../../admin/js/ui.js';
 import { bar, ic, ago, empty, sheet, ask, busy } from './ui.js';
 import { visitDay } from './today.js';
 import { bookingTimes } from '../../js/core/suite-api.js';
+import { state as app } from './app.js';
+// 010-1234-5678 형태로 보여 준다(저장값은 그대로)
+const telFmt = p => { const d = String(p || '').replace(/\D/g, ''); return /^01\d{8,9}$/.test(d) ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : p; };
 
 export default async function (box, ctx) {
   const [, kind, id] = ctx.parts;
   if (kind === 'c' && id) return room(box, ctx, id);
   if (kind === 'l' && id) return lead(box, ctx, id);
   if (kind === 'leads' || !ctx.me.owner) return leads(box, ctx);
+  if (!kind && !app.unread && app.newLeads) return leads(box, { ...ctx, parts: ['talk', 'leads', 'new'] });
   return rooms(box, ctx);
 }
-const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk" role="tab" aria-selected="${on === 'chat'}">채팅</a>` : ''}<a href="#/talk/leads" role="tab" aria-selected="${on === 'leads'}">문의·예약</a></div>`;
+// 탭 이름 옆 숫자 = 답을 기다리는 채팅 / 새 문의·예약(하단 배지와 같은 수)
+const segN = n => html`<i class="seg__n" ${n ? '' : 'hidden'}>${n > 9 ? '9+' : n || ''}</i>`;
+const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${segN(app.unread)}</a>` : ''}<a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN(app.newLeads)}</a></div>`;
 
 /* ---------- 채팅 목록 ---------- */
 // 지금 상담 가능 스위치(고객 상담문의 화면에 표시). chat.js 에 기능이 있을 때만 보인다
@@ -133,11 +139,10 @@ async function makeNote(l) {
 function visitCard(l, slots) {
   const d = l.detail || {}, on = l.status === 'confirm' && d.slotDate, day = d.slotDate || d.visitDate || '', t = d.slotTime || d.visitTime || '';
   const list = slots.includes(t) || !/^\d\d:\d\d$/.test(t) ? slots : [...slots, t].sort();
-  return html`<div class="card form" id="vb"><h2 class="h">방문 일정 ${on ? html`<small class="tag tag--blue">확정</small>` : html`<small class="tag tag--red">확정 대기</small>`}</h2>
+  return html`<div class="card form vb" id="vb"><h2 class="h">방문 일정 ${on ? html`<small class="tag tag--blue">확정</small>` : html`<small class="tag tag--red">확정 대기</small>`}</h2>
     <p class="muted">고객 요청: ${[d.visitDate, d.visitTime, d.kind].filter(Boolean).join(' · ') || '없음'}</p>
     <div class="grid2"><label class="f"><span>날짜</span><input type="date" name="d" value="${day}"></label><label class="f"><span>시간</span><select name="t"><option value="">선택</option>${list.map(x => html`<option value="${x}" ${x === t ? 'selected' : ''}>${x}</option>`)}</select></label></div>
-    <button class="btn btn--main btn--block" type="button" data-vb="ok">${on ? '이 시간으로 변경' : '이 시간으로 확정'}</button>
-    <button class="btn btn--block" type="button" data-vb="cancel">${on ? '예약 취소' : '요청 취소'}</button></div>`;
+    <div class="acts"><button class="btn" type="button" data-vb="cancel">${on ? '예약 취소' : '요청 취소'}</button><button class="btn btn--main" type="button" data-vb="ok">${on ? '이 시간으로 변경' : '이 시간으로 확정'}</button></div></div>`;
 }
 async function lead(box, { alive }, id) {
   const load = async () => (await listLeads()).find(x => x.id === id);
@@ -148,23 +153,23 @@ async function lead(box, { alive }, id) {
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
-    const info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
+    const vis = !!S, info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', !vis && visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
     const asks = splitAsk(d.summary).asks, canNote = asks.length > 0 || /^\[질문\]/.test(l.message || ''), N = l.aiNote;
     const pics = +(d.photos || 0);
     set(box, html`${bar(LEAD_TYPES[l.type] || '문의', { back: '#/talk/leads' })}<section class="pad">
-      <div class="card"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${l.phone || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span></div>
-        <div class="acts">${tel ? html`<a class="btn btn--main" href="${tel}">${ic('call')} 전화</a>` : ''}${sms ? html`<a class="btn" href="${sms}">${ic('sms')} 문자</a>` : ''}</div>
+      <div class="card lhd"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${telFmt(l.phone) || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span>
+          ${tel ? html`<a class="rbtn rbtn--main" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}</div>
         ${l.vehicleId ? html`<a class="carlink" href="#/car/${l.vehicleId}">${ic('cars')} ${l.vehicleName || '문의 차량'}</a>` : ''}
         ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
       ${canNote ? html`<div class="card aino"><h2 class="h">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
         ${asks.length ? html`<h3 class="aino__h">고객이 물어본 것</h3><ul class="aino__q">${asks.map(x => html`<li>${x}</li>`)}</ul>` : ''}</div>` : ''}
       ${S && ['new', 'confirm', 'follow'].includes(l.status) ? visitCard(l, slots) : ''}
-      <form class="card form" id="lf">
+      <details class="card fold" ${vis ? '' : 'open'}><summary>진행 상태 · 메모${l.log?.length ? html` <small class="muted">기록 ${l.log.length}</small>` : ''}</summary><form class="form" id="lf">
         <label class="f"><span>진행 상태</span><select name="status">${Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).map(([k, t]) => html`<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`)}</select></label>
         <label class="f"><span>다음 연락일</span><input type="date" name="nextAt" value="${l.nextAt || ''}"></label>
         <label class="f"><span>상담 메모 추가</span><textarea name="note" rows="2" placeholder="예: 통화함. 주말 시승 희망"></textarea></label>
         <button class="btn btn--main btn--block" type="submit">저장</button></form>
-      ${l.log?.length ? html`<h2 class="h">상담 기록</h2><ol class="log">${[...l.log].reverse().map(x => html`<li><small class="muted">${new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${x.by}</small><p>${x.text}</p></li>`)}</ol>` : ''}
+      ${l.log?.length ? html`<h2 class="h">상담 기록</h2><ol class="log">${[...l.log].reverse().map(x => html`<li><small class="muted">${new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${x.by}</small><p>${x.text}</p></li>`)}</ol>` : ''}</details>
     </section>`);
     hydrate(box);
     const gen = async () => { tried.set(id, ''); try { l.aiNote = await makeNote(l); } catch (err) { tried.set(id, err?.message || '정리하지 못했어요.'); } if (alive()) draw(); };

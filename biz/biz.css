@@ -843,3 +843,19 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .ext-list .ext-ord{flex:none;overflow:visible;display:flex;gap:2px;padding-right:6px}
 .ops .dh-list .ext-ord button{width:40px;min-height:40px;padding:0;justify-content:center;color:var(--muted);font-size:11px;border-radius:8px}
 .ext-ord button:disabled{opacity:.25}
+/* 상담문의 탭 숫자 · 문의 상세 한 화면 */
+.seg__n{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:#E5322D;color:#fff;font-size:11px;font-weight:700;line-height:1;font-style:normal;vertical-align:2px}
+.lhd .row{padding:0;min-height:0}
+.rbtn{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);color:var(--text)}
+.rbtn--main{background:var(--dark);border-color:var(--dark);color:#fff}
+.rbtn .ic{width:20px;height:20px}
+.lhd .carlink{display:flex;margin-top:10px}
+.lhd .dl{margin-top:10px}
+.vb .h{margin:0 0 4px;font-size:16px}
+.vb .muted{margin:0 0 8px;font-size:13px}
+.vb .acts{margin-top:10px}.vb .acts .btn--main{flex:1.6}
+.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-weight:700}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:'';margin-left:auto;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.fold[open] summary::after{transform:rotate(-135deg)}
+.fold[open] .form{margin-top:12px}
