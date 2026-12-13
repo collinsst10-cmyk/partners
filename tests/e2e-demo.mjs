@@ -38,7 +38,7 @@ await go(C, '/for/?p=demo0proposal0001'); ck('맞춤 추천', /가족을 위한 
 await go(C, '/reviews/'); ck('후기', /예시 후기/.test(await txt(C))); await go(C, '/guide/'); ck('가이드', /예시 글/.test(await txt(C))); await go(C, '/story/'); ck('이야기', /확인한 것만 말합니다/.test(await txt(C))); await go(C, '/find/'); await click(C, '[data-v="4500"]'); await wait(200); await click(C, '[data-now]'); await wait(400); ck('차 찾기 결과', /조건에 맞는 차량/.test(await txt(C))); await go(C, '/sell/'); ck('내 차 판매', /매입 상담 접수/.test(await txt(C)));
 await go(C, '/contact/?type=buy&v=demo0car00', 2200);
 await C.evaluate(() => { const f = document.querySelector('form.lead'); f.name.value = '예시신청'; f.phone.value = '01099990000'; f.consent.checked = true; f.requestSubmit(); }); await wait(900); ck('상담 신청이 끝까지 진행', /상담을 접수했습니다/.test(await txt(C)), (await txt(C)).slice(0, 300));
-await go(C, '/contact/?type=visit&v=demo0car00'); ck('방문 예약 날짜', (await C.$$('#bdays button')).length > 5);
+await go(C, '/contact/?type=visit&v=demo0car00'); await C.waitForSelector('.visit-calendar', { timeout: 8000 }).catch(() => {}); ck('방문 예약 날짜', (await C.$$('.visit-calendar button:not([disabled])')).length > 5);
 
 console.log('\n[관리 화면]');
 await go(C, '/admin/', 1800); b = await txt(C); ck('로그인 없이 예시 관리자', /예시 관리자/.test(b) && /끝내기/.test(b), b.slice(0, 200)); await shot(C, 'admin');
