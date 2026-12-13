@@ -1,0 +1,126 @@
+/* 상담문의: 대표 소개(좌 텍스트·우 캐릭터) → 문자·전화 → 목적별 상담 → ASK PARTNERS → 오시는 길·사업자 정보.
+   다크 미니멀. 그림자·유리·발광 없음. ASK만 샴페인 골드 */
+body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--cx-text:#F2F3F5;--cx-sub:#A1A5AD;--gold:#CBB58A;--gold-bg:#24221E;--gold-line:#71654D;
+  --cx-clearance:calc(96px + env(safe-area-inset-bottom,0px));background:var(--cx-bg)}
+@media (max-width:980px){body[data-page="contact"].has-tabbar{padding-bottom:var(--cx-clearance)}}
+.pg--cx{--cx-gap:10px;display:grid;gap:var(--cx-gap);max-width:520px;padding-block:4px 8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+@media (min-width:400px){.pg--cx{padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}}
+@media (max-height:700px){.pg--cx{--cx-gap:8px}.cx__mascot{height:clamp(112px,21dvh,150px)}.cx__goal{min-height:74px;gap:8px;padding:12px}.cx__goal>svg:last-child{top:12px}.cx__btn{min-height:48px}.cx__ask{padding:12px}.cx__askin{margin-top:8px}}
+.pg--cx svg,.cx__sheet svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pg--cx #lf:empty,.cx__direct:empty{display:none}
+
+/* A. 대표 소개 */
+.cx__me{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;min-height:0}
+.cx__id{display:grid;gap:4px;padding-bottom:6px;min-width:0}
+.cx__en{font:600 11px/1 var(--en);letter-spacing:.24em;color:var(--cx-sub)}
+.cx__me h1{font-size:clamp(21px,6vw,25px);font-weight:700;line-height:1.28;letter-spacing:-.02em;color:var(--cx-text)}
+.cx__who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px}
+.cx__who small{font-size:13px;color:var(--cx-sub)}
+.cx__who b{font-size:17px;font-weight:600;color:var(--cx-text)}
+.cx__on{flex-basis:100%;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--good)}
+.cx__on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good)}
+.cx__on[hidden]{display:none}
+.cx__mascot{display:block;width:auto;height:clamp(128px,24dvh,190px);max-width:44vw;aspect-ratio:4/5;object-fit:contain;object-position:bottom}
+
+/* B. 직접 상담 */
+.cx__direct,.cx__acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cx-gap,10px)}
+.cx__direct>:only-child,.cx__acts>:only-child{grid-column:1/-1}
+.cx__btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;font-size:16px;font-weight:700;transition:opacity .18s}
+.cx__btn svg{width:20px;height:20px;stroke-width:2}
+.cx__btn:active{opacity:.85}
+.cx__btn--sms{background:#fff;color:#111214}
+.cx__btn--tel{background:var(--red);color:#fff}
+
+/* C. 목적별 상담: 아이콘 좌상단, 화살표 우상단, 이름 좌측 아래 */
+.cx__goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cx-gap)}
+.cx__goal{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:clamp(84px,12dvh,100px);padding:14px;border:1px solid var(--cx-line);border-radius:14px;background:var(--cx-card);color:var(--cx-text);text-align:left;transition:background .18s}
+.cx__goal>svg:last-child{position:absolute;top:14px;right:12px;width:18px;height:18px;color:var(--cx-sub)}
+.cx__goal b{font-size:15px;font-weight:600;line-height:1.3}
+.cx__goal--wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;min-height:56px;padding:0 44px 0 14px}
+.cx__goal--wide>svg:last-child{top:50%;translate:0 -50%}
+.cx__n{min-width:26px;padding:1px 8px;border-radius:8px;background:#2B2D31;font:600 13px/1.6 var(--en);text-align:center;color:var(--cx-text)}
+.cx__goal:active,.cx__map:active{background:#25272B}
+@media (hover:hover){.cx__goal:hover,.cx__map:hover{background:#25272B}}
+
+/* D. ASK PARTNERS */
+.cx__ask{display:grid;gap:2px;width:100%;padding:14px;border:1px solid var(--gold-line);border-radius:16px;background:var(--gold-bg);color:var(--cx-text);text-align:left}
+.cx__askh{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;font:600 12px/1 var(--en);letter-spacing:.14em;color:var(--gold)}
+.cx__askh svg{width:16px;height:16px}
+.cx__askh i{padding:2px 5px;border:1px solid var(--gold-line);border-radius:5px;font-style:normal;font-size:10px;letter-spacing:.06em}
+.cx__ask>b{font-size:17px;font-weight:700}
+.cx__ask>small{font-size:13px;color:var(--cx-sub)}
+.cx__askin{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:10px;padding:0 6px 0 14px;border:1px solid var(--gold-line);border-radius:12px;background:var(--cx-bg);font-size:15px;color:var(--cx-sub)}
+.cx__askin svg{box-sizing:content-box;width:16px;height:16px;padding:8px;border-radius:9px;background:var(--gold);color:#111214;stroke-width:2.2}
+.cx__ask:active .cx__askin{border-color:var(--gold)}
+
+/* E. 하단 */
+.cx__foot{display:grid;gap:4px;margin-top:2px}
+.cx__map{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px 6px 14px;border:1px solid var(--cx-line);border-radius:14px;background:var(--cx-card)}
+.cx__map span{flex:1;min-width:0;display:grid}
+.cx__map b{font-size:14px;font-weight:600}
+.cx__map small{font-size:12.5px;color:var(--cx-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx__map svg:first-child{width:20px;height:20px;color:var(--cx-sub)}.cx__map svg:last-child{width:16px;height:16px;color:var(--cx-sub)}
+.pg--cx .infolink{justify-self:center;margin:0}
+.cx__resume{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px;border:1px solid var(--cx-line);border-radius:14px;background:var(--cx-card)}
+.cx__resume.is-new{border-color:var(--good)}.cx__resume svg{width:20px;height:20px}.cx__resume svg:last-child{margin-left:auto;width:18px;height:18px;color:var(--cx-sub)}
+.cx__form{margin-top:18px}
+
+/* 선택창(문자·전화로 이어짐) */
+.cx__sheet{position:fixed;inset:0;z-index:90}
+.cx__dim{position:absolute;inset:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .2s}
+.cx__panel{position:absolute;left:0;right:0;bottom:0;max-width:520px;max-height:88dvh;margin:0 auto;padding:10px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;border-radius:16px 16px 0 0;background:var(--cx-card);transform:translateY(100%);transition:transform .22s ease}
+.cx__sheet.is-open .cx__dim{opacity:1}.cx__sheet.is-open .cx__panel{transform:none}
+@media (prefers-reduced-motion:reduce){.cx__dim,.cx__panel{transition:none}}
+.cx__grip{display:block;width:40px;height:5px;margin:0 auto 14px;border-radius:3px;background:var(--cx-line)}
+.cx__st{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:18px;font-weight:600}
+.cx__cars{display:grid;gap:8px;margin-bottom:14px;list-style:none}
+.cx__cars button,.cx__sold,.cx__cars a{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px;border:1px solid var(--cx-line);border-radius:14px;background:var(--cx-bg);color:var(--cx-text);text-align:left}
+.cx__cars button[aria-checked="true"]{border-color:var(--cx-text)}
+.cx__cars img,.cx__cars i{flex:none;width:64px;height:44px;border-radius:8px;object-fit:cover;background:#2B2D31}
+.cx__cars span{min-width:0}.cx__cars b,.cx__cars small{display:block}.cx__cars b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cx__cars small{color:var(--cx-sub);font-size:13px}
+.cx__sold{opacity:.45}
+.cx__wait{margin-bottom:16px;color:var(--cx-sub);font-size:14px}
+.cx__copy{background:none;border:0;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;color:var(--cx-sub);font-size:14px}
+.cx__copy svg{width:16px;height:16px}
+.cx__copy.is-on{order:-1;margin:0 0 8px;border:1px solid var(--cx-line);border-radius:14px;color:var(--cx-text)}
+#cxsb{display:flex;flex-direction:column}
+/* 맞춤 차량: 같은 너비 칸, 고른 값은 화이트 */
+.cx__fit{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.cx__fit p{display:grid;font-size:13px;color:var(--cx-sub);line-height:1.2}.cx__fit small{font-size:11px}
+.cx__fit div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.cx__fit button{min-height:44px;padding:0 2px;border:1px solid var(--cx-line);border-radius:10px;background:var(--cx-bg);color:var(--cx-text);font-size:13px;white-space:nowrap}
+.cx__fit button[aria-pressed="true"]{border-color:#fff;background:#fff;color:#111214;font-weight:600}
+.cx__fitn{margin:6px 0 10px;font-size:14px;color:var(--cx-text)}
+.cx__q{margin-bottom:4px;padding:12px;border-radius:12px;background:var(--cx-bg);font-size:15px;white-space:pre-wrap}
+.cx__qn{margin-bottom:14px;font-size:13px;color:var(--cx-sub)}
+
+/* ASK PARTNERS 일반 상담 창: 차량 상세 ASK와 같은 모양(그 파일은 상세 화면에서만 읽어 여기에 범위를 좁혀 둔다) */
+.wsh--askg{--gold:#CBB58A;max-width:560px;max-height:none;height:100dvh;border-radius:0;background:#111214}
+.wsh--askg .wsh__top{padding:env(safe-area-inset-top) 4px 0 20px;min-height:52px;border-bottom:1px solid rgba(255,255,255,.06)}
+.wsh--askg .wsh__top h2{font:600 14px/1 var(--en);letter-spacing:.14em;color:var(--gold)}
+.wsh--askg .wsh__body{flex:1;padding:8px 20px calc(24px + env(safe-area-inset-bottom))}
+.wsh--askg svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wsh--askg .ak__sub{margin:8px 0 14px;font-size:14px;color:var(--muted)}
+.wsh--askg .ak__l{display:grid;border-radius:14px;background:#1D1F22;overflow:hidden}
+.wsh--askg .ak__l li+li{border-top:1px solid #26292D}
+.wsh--askg .ak__l button{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 12px 0 14px;border:0;background:none;text-align:left;font-size:15px}
+.wsh--askg .ak__l span{flex:1}
+.wsh--askg .ak__l svg{width:16px;height:16px;color:var(--muted)}.wsh--askg .ak__l svg:first-child{color:var(--gold)}
+.wsh--askg .ak__f{display:flex;align-items:center;gap:6px;margin-top:14px;padding:4px 4px 4px 14px;border:1px solid #71654D;border-radius:14px;background:#24221E}
+.wsh--askg .ak__f input{flex:1;min-width:0;min-height:44px;border:0;background:none;font-size:16px;color:var(--text);outline:0}
+.wsh--askg .ak__f button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:var(--gold);color:#111214}
+.wsh--askg .ak__f svg{width:18px;height:18px;stroke-width:2.2}
+.wsh--askg .ak__by{margin-top:10px;font-size:12px;color:var(--muted)}
+.wsh--askg .aa__home{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:6px 0 10px;padding:0 12px;border:1px solid #71654D;border-radius:10px;background:none;color:var(--gold);font-size:13px}
+.wsh--askg .aa__home svg{width:13px;height:13px}
+.wsh--askg .aa__q{margin-bottom:8px;font-size:14px;color:var(--muted)}
+.wsh--askg .aa__tag{display:inline-block;margin-bottom:6px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.wsh--askg .aa__tag.is-ai{border-color:#71654D;color:var(--gold)}
+.wsh--askg .aa__c{margin-bottom:10px;font-size:18px;font-weight:650;line-height:1.45}
+.wsh--askg .aa__ld{padding:20px 0;color:var(--muted)}
+.wsh--askg .aa__r{display:grid;gap:6px;margin-bottom:10px}.wsh--askg .aa__r li{position:relative;padding-left:16px;font-size:15px}.wsh--askg .aa__r li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.wsh--askg .aa__w{margin-bottom:10px;padding:10px 12px;border-radius:12px;background:#1D1F22}.wsh--askg .aa__w p{margin-bottom:4px;font-size:12px;color:var(--warn)}.wsh--askg .aa__w li{font-size:14px}
+.wsh--askg .aa__cars{display:grid;gap:8px;margin-bottom:10px}.wsh--askg .aa__cars a{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-radius:12px;background:#1D1F22}.wsh--askg .aa__cars small{grid-column:1;font-size:12px;color:var(--muted)}.wsh--askg .aa__cars em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:650}
+.wsh--askg .aa__go{width:100%;min-height:46px;margin:6px 0 4px;border:0;border-radius:12px;background:var(--text);color:#111214;font-size:15px;font-weight:700}
+.wsh--askg .aa__go--sub{border:1px solid rgba(255,255,255,.22);background:transparent;color:var(--text)}
+.wsh--askg .sx__fine{margin:6px 0;font-size:12px;line-height:1.5;color:var(--muted)}

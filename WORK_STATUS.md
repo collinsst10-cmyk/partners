@@ -1,5 +1,14 @@
 # PARTNERS 작업 상태
 
+## 2026-12-14 상담문의 전면 개편 (v3.27, 미배포)
+
+- `js/pages/contact.js`, 새 `js/core/askgen.js`·`css/contact.css`(상담문의 스타일을 `css/pages.css`에서 옮김), `contact/index.html`(wish.css·contact.css), `js/core/ai.js`(askGeneral), `functions/lib/ai/tasks.js`(`askg`), `tests/ai.test.mjs`. 보안 규칙 변경 없음, 다른 메뉴·하단 내비게이션 변경 없음.
+- 대표 이름·직함·캐릭터는 `representativeProfiles/public`(대표 프로필 공개 항목) → `dealerProfiles/main` 순. 오시는 길은 `dealerProfiles/main.address`가 있을 때만(네이버 지도 검색 링크).
+- 맞춤 차량 상담: 차량 찾기와 같은 `findFit` 규칙으로 실제 판매 목록에서만 고름. 관심차량 상담: 관심차량 화면의 일괄 상담 창(`asksheet.askSheet`) 재사용, 목록을 못 읽으면 기존 한 대씩 선택창.
+- ASK PARTNERS 일반 상담: 기본 질문(판매 현황·맞춤 차량·방문·대표 질문)은 AI 호출 없음. 자유 질문은 `homepageSettings/main.askLive`가 켜졌을 때만 서버 `askg`, 꺼짐·실패 시 질문을 담아 대표 문자·전화 창으로. AI 표시는 askLive가 켜졌을 때만 보인다.
+- 검수: 예시 모드 360×640·390×844·430×932(첫 화면, 맨 아래 하단 메뉴 겹침 없음, 가로 스크롤 0), 1280 PC, 맞춤 차량·ASK 판매 현황·대표 연결·관심차량 3대 일괄·방문예약 창, 기존 `?car=`·`?loan=`·`?type=buy`(신청 완료)·`?type=visit` 진입. AI 단위 테스트 72건(새 3건) 통과.
+- 보류·미검수: `askg` 서버 함수 배포 전에는 자유 질문 AI가 실패 → 대표 연결로 넘어감(정상 동작). iOS Safari·카카오톡 인앱 실기기, 운영 프로필 캐릭터 이미지 미검수. 관심차량 일괄 창 제목 '대표에게 추천받기'는 공용 부품이라 그대로 둠(관심차량 화면과 공통). 360×640에서는 ASK 영역 아랫부분이 첫 화면 밖(자연 스크롤).
+
 ## 2026-12-14 차량 상세 대표가 고른 이유 대표 카드 (v3.24)
 
 - `js/core/cardetail.js`, `css/cardetail.css`, `js/car.js`, `admin/js/dev-preview.js`·`dev-preview-data.js`. 규칙·서버 함수 변경 없음.
