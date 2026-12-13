@@ -1,5 +1,12 @@
 # PARTNERS 작업 상태
 
+## 2026-12-14 차량 상세 대표가 고른 이유 대표 카드 (v3.24)
+
+- `js/core/cardetail.js`, `css/cardetail.css`, `js/car.js`, `admin/js/dev-preview.js`·`dev-preview-data.js`. 규칙·서버 함수 변경 없음.
+- 'TESLA ONLY' → 브랜드명(PARTNERS, 골드·자간 .24em) + '직함 이름'(화이트 15px). 이름·직함은 `representativeProfiles/public`(운영관리 › 대표 프로필에서 공개로 저장한 항목) 우선, 없으면 `dealerProfiles/main`. 개발 미리보기도 같은 공개 프로필을 읽는다.
+- 캐릭터: 기존 이미지 그대로, 높이 = 기존 높이(clamp 78~142px)×1.4, 카드 오른쪽·아래 고정, 머리는 카드 위로(제목 줄 오른쪽 빈 공간 사용, 추가 여백 없음). 카드 높이 360/390/430px에서 112/145/152px로 기존과 동일. 텍스트 영역은 캐릭터 폭만큼 비워 겹침 없음.
+- 검수: 예시 모드 360×640·390×844·430×932 캡처, 상세 e2e 5해상도 전 섹션 over·below 0, 개발 미리보기에 프로필(대표·강정인) 주입 시 '대표 강정인' 표시. 실기기·운영 프로필 공개 여부는 미확인.
+
 ## 2026-12-14 대출한도·보험료 외부 조회 연결 (v3.23, 미배포)
 
 - `js/core/extsvc.js`(기본값·승인 도메인·검증·조건 저장), `js/core/cardetail.js`(구매 준비 창), `css/cardetail.css`, `js/core/public-api.js`(getExtSvc, 2분 캐시·창 열 때 1회 읽기), `biz/js/ops.js`·`biz/biz.css`(운영관리 › 구매 준비 외부 조회), `tests/extsvc.test.mjs`. 보안 규칙·서버 함수 변경 없음.

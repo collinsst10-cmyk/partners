@@ -106,7 +106,7 @@ function sFirst(c) {
 /* 02 대표가 고른 이유: 저장된 추천 문구와 등록 차량 데이터 */
 const dealerMascot = new URL('../../assets/brand/partners-mascot.webp', import.meta.url).href;
 function sWhy(c) {
-  const { v, dealer } = c;
+  const { v, dealer, profile } = c;
   const lines = text => String(text || '').split(/\n+/).map(line => line.trim()).filter(Boolean);
   const note = lines(v.dealerNote), intro = lines(v.intro).filter(line => !/^[·•]/.test(line));
   const lead = note[0] || intro[0] || '';
@@ -121,17 +121,19 @@ function sWhy(c) {
     v.extColor && `외장 ${v.extColor}`,
   ];
   const points = [...new Set(facts.filter(Boolean))].filter(point => !copy.includes(point.replace(/\s+/g, ''))).slice(0, 4);
-  const name = String(dealer?.name || '').trim();
+  // 이름·직함: 운영관리 › 대표 프로필(공개 항목) 우선, 없으면 기존 판매자 정보
+  const pick = key => String(profile?.[key] || dealer?.[key] || '').trim();
+  const name = [pick('title'), pick('name')].filter(Boolean).join(' ');
   const photo = safeUrl(dealer?.photoUrl) || dealerMascot;
   return html`<header class="sx__h"><p class="sx__l">${EN.why}</p><h2>${TITLE.why}</h2></header>
     <div class="sx__b why2">
       <div class="why2__hero">
         <div class="why2__identity">
-          <p class="why2__label">TESLA ONLY</p>
+          <p class="why2__label">${c.home.brandName || 'PARTNERS'}</p>
           ${name ? html`<p class="why2__name">${name}</p>` : ''}
           ${lead ? html`<p class="why2__lead">${lead}</p>` : ''}
         </div>
-        <img class="why2__portrait" data-src="${photo}" alt="" width="108" height="135" decoding="async">
+        <img class="why2__portrait" data-src="${photo}" alt="" width="384" height="480" decoding="async">
       </div>
       ${lead || story ? html`<div class="why2__story">
         ${lead ? html`<p class="why2__full" hidden>${lead}</p>` : ''}
@@ -273,7 +275,7 @@ const BUILD = { price: sPrice, first: sFirst, why: sWhy, opts: sOpts, video: sVi
 
 /* ---------- 그리기 ---------- */
 export function renderSnap(root, data, opt = {}) {
-  const { vehicle: v, media, dealer, home = {}, hot, cost, report, docs = [], art } = data;
+  const { vehicle: v, media, dealer, profile, home = {}, hot, cost, report, docs = [], art } = data;
   const wait = v.status === 'contract', LT = data.rate && typeof data.rate === 'object' ? data.rate : loanTerms(cost);
   const tag = [wait ? '계약 진행 중' : '', !wait && hot === 'rising' && '관심 증가', !wait && hot === 'steady' && '꾸준한 관심'].filter(Boolean).join(' · ');
   const S = root._cs ||= { pay: 'loan', down: LT.down, months: LT.months };
@@ -287,7 +289,7 @@ export function renderSnap(root, data, opt = {}) {
     const p = cash ? null : loanPlan({ price: v.price, down: v.price * S.down / 100, rate, months: S.months });
     return { ...ci, rate, cash, pay: p ? Math.round(p.pay) : 0, principal: p ? Math.round(p.principal) : 0, interest: p ? Math.round(p.interest) : 0 };
   };
-  const ctx = { v, media, dealer, home, art, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
+  const ctx = { v, media, dealer, profile, home, art, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
   ctx.fixture = opt.preview ? opt.fixture : null;

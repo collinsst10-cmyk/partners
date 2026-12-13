@@ -2,6 +2,7 @@ import { $, $$, html, set } from '../../js/core/util.js';
 import { SAMPLE_ID, sampleDetail } from './dev-preview-data.js';
 
 const SCREENS = { car: { label: '매물 상세조회', path: '../car/?preview=1&dev-preview=1', sample: sampleDetail } };
+let profileTask; // 운영관리 › 대표 프로필 공개 항목(이름·직함)을 미리보기에도 그대로 쓴다
 const SIZES = { small: [360, 640], standard: [390, 844], large: [430, 932] };
 const SECTIONS = [['first', 'HOME'], ['why', '대표 추천'], ['opts', '주요 옵션'], ['price', 'MARKET VALUE'], ['video', '차량 영상'], ['check', '대표 직접 점검'], ['hist', '차량 과거 이력'], ['docs', '성능·상태점검'], ['spec', '차량 상세정보']];
 
@@ -35,11 +36,13 @@ export default function (box, { alive }) {
       else b.removeAttribute('aria-current');
     });
   }
-  function send() {
+  async function send() {
+    if (!previewRoot) return;
+    const profile = await (profileTask ??= import('../../js/core/public-api.js').then(m => m.getRepresentativeProfile()).catch(() => null));
     if (!previewRoot) return;
     for (const dialog of frame.contentDocument.querySelectorAll('dialog[open]')) dialog.close();
     const screen = SCREENS[select('screen').value];
-    frame.contentWindow.postMessage({ ...screen.sample(select('state').value, select('vehicle').value), type: 'partners-preview' }, location.origin);
+    frame.contentWindow.postMessage({ ...screen.sample(select('state').value, select('vehicle').value), profile, type: 'partners-preview' }, location.origin);
   }
   function ready(event) {
     if (!alive() || event.origin !== location.origin || event.source !== frame.contentWindow || event.data?.type !== 'partners-preview-ready') return;

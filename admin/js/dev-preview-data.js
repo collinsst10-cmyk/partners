@@ -28,7 +28,7 @@ export function sampleDetail(state) {
   });
   return {
     vehicle, media, home: { brandName: 'PARTNERS', formsOpen: true, askLive: false, analytics: false },
-    dealer: { name: '예시 대표', photoUrl: asset('assets/brand/partners-mascot.webp') },
+    dealer: { name: '예시', title: '대표', photoUrl: asset('assets/brand/partners-mascot.webp') },
     fixture: { booking: { on: true, days: [0, 1, 2, 3, 4, 5, 6], from: '10:00', to: '18:00', lead: 1, horizon: 21, step: 60 }, video },
     value: full ? { asOf: day, n: 8, med: 4080, lo: 3790, hi: 4320, kind: 'ask', sources: ['가상 시세 자료'] } : null,
     report: full ? { published: true, checkedAt: day, summary: '충전과 주행은 양호하고, 앞 범퍼 하단에 생활 흠집이 있습니다.', items: {
