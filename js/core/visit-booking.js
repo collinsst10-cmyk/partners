@@ -22,9 +22,9 @@ const seoulTime = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(11, 
 const disabled = when => when ? raw('disabled') : '';
 const title = ['언제 방문하시겠어요?', '연락처를 알려주세요.', '예약 내용을 확인해 주세요.'];
 
-export function visitBooking(root, { v, media, contact, summary, close, fixture }) {
+export function visitBooking(root, { v, media, contact, summary, close, fixture, consult }) {
   const takenFor = fixture ? async () => [] : getTaken;
-  const name = v ? fullName(v) : '', vid = v?.id, registeredPhoto = media.find(m => m.actual) || (fixture ? media[0] : null), photo = registeredPhoto?.s || registeredPhoto?.m;
+  const name = v ? fullName(v) : '', vid = v?.id, registeredPhoto = media.find(m => m.actual) || (fixture ? media[0] : null), photo = registeredPhoto?.s || registeredPhoto?.m, bigPhoto = registeredPhoto?.m || registeredPhoto?.l || photo;
   const started = Date.now();
   let step = 0, month = seoulToday().slice(0, 7), booking, settings = 'loading', date = '', time = '', slots = [], times = 'idle';
   let customer = '', phone = '', message = '', consent = false, website = '', kind = '실차 확인';
@@ -74,13 +74,26 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     <details><summary>개인정보 수집·이용 내용 보기</summary><dl><dt>수집 항목</dt><dd>${CONSENT.items}</dd><dt>이용 목적</dt><dd>${CONSENT.purpose}</dd><dt>보유 기간</dt><dd>${CONSENT.keep}</dd></dl><p>${CONSENT.deny}</p></details>
     <div class="visit-alternative" ${consent ? raw('hidden') : ''}>${contact}</div>`;
 
+  // 요청 완료: 확정이 아님을 분명히 한다(요청 완료 → 대표 확인 → 방문 확정)
+  const STEPS = [['요청 완료', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'], ['대표 확인', '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'], ['방문 확정', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15.5l2 2 4-4"/>']];
+  const icon = d => raw(`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
+  const doneView = () => html`<div class="visit-done" role="status">
+    <div class="vd-head"><svg class="vd-check" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="26.5"/><circle cx="28" cy="28" r="21"/><path d="M19 28.5l6 6 12-13"/></svg>
+      <p class="vd-eyebrow">REQUEST RECEIVED</p><h3 tabindex="-1">방문예약 요청 완료</h3><p class="vd-sub">대표가 일정을 확인한 후 연락드리겠습니다.</p></div>
+    <div class="vd-card">${v && bigPhoto ? html`<div class="vd-photo"><img src="${bigPhoto}" alt=""></div>` : ''}
+      <div class="vd-info">${v ? html`<b class="vd-model">${v.model || name}</b><small>${[v.trim, v.year && `${v.year}년식`].filter(Boolean).join(' · ')}</small><hr>` : ''}
+        <p class="vd-when"><small>방문 희망</small><b>${schedule()}</b></p><p class="vd-state"><i></i>확인 대기 중 <small>· 아직 확정된 예약이 아니에요</small></p></div></div>
+    <ol class="vd-steps" aria-label="예약 진행 단계">${STEPS.map(([t, d], i) => html`<li class="${i === 0 ? 'is-on' : ''}" aria-current="${i === 0 ? 'step' : 'false'}"><span>${icon(d)}</span><small>${t}</small></li>`)}</ol>
+    ${consult ? html`<button type="button" class="vd-ask" data-act="consult"><span>${icon('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M20 20a3 3 0 0 1-3 2h-3"/>')}</span><b>대표에게 문의하기</b>${icon('<path d="M9 6l6 6-6 6"/>')}</button>` : ''}</div>`;
+
   function draw(focus = '') {
     const done = step === 3, move = shown === step ? '' : step > shown ? ' is-fwd' : ' is-back';
     shown = step;
     const old = move && $('.visit-content', root)?.cloneNode(true);
-    set(root, html`<div class="visit-flow">${vehicle()}
+    root.closest('dialog')?.classList.toggle('is-done', done);
+    set(root, html`<div class="visit-flow">${done ? '' : vehicle()}
       ${done ? '' : html`<div class="visit-progress" role="progressbar" aria-label="예약 진행" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${step + 1}">${title.map((_, i) => html`<i class="${i <= step ? 'is-active' : ''}"></i>`)}</div>`}
-      <div class="visit-content${step === 0 && !done ? ' is-fill' : ''}${move}">${done ? html`<div class="visit-done" role="status"><span aria-hidden="true">✓</span><h3 tabindex="-1">방문예약 요청 완료</h3><p>소중한 시간을 내주셔서 감사합니다. 예약 확인을 위해 연락드리겠습니다.</p><b>${schedule()}</b><p>예약 확인 대기 중</p></div>` : html`<h3 tabindex="-1">${title[step]}</h3>${[dateStep, contactStep, confirmStep][step]()}<input class="hp visit-hp" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" value="${website}">`}</div>
+      <div class="visit-content${step === 0 && !done ? ' is-fill' : ''}${move}">${done ? doneView() : html`<h3 tabindex="-1">${title[step]}</h3>${[dateStep, contactStep, confirmStep][step]()}<input class="hp visit-hp" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" value="${website}">`}</div>
       <div class="visit-footer"><p class="visit-error" role="alert" ${error ? '' : raw('hidden')}>${error}</p><div>${done ? html`<button class="visit-primary" type="button" data-act="close">${v ? '차량 상세로 돌아가기' : '닫기'}</button>` : html`${step ? html`<button type="button" data-act="step:${step - 1}">이전</button>` : ''}<button class="visit-primary" type="button" data-act="next" ${disabled(!canAdvance())}>${sending ? '보내는 중…' : step === 2 ? '방문 예약 요청' : '다음'}</button>`}</div></div></div>`);
     if (old) slide(old, move.trim());
     if (focus) ($(focus, root) || $('h3', root))?.focus({ preventScroll: true });
@@ -172,6 +185,7 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     if (!action || sending) return;
     const colon = action.indexOf(':'), key = colon < 0 ? action : action.slice(0, colon), value = action.slice(colon + 1);
     if (key === 'close') return close();
+    if (key === 'consult') { close(); return setTimeout(consult, 260); }
     if (key === 'settings') return loadSettings();
     if (key === 'date') return selectDate(value);
     if (key === 'month') { month = monthOffset(month, +value); return draw(`[data-act="${action}"]`); }
