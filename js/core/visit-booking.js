@@ -1,7 +1,7 @@
 import { $, html, raw, set, uid } from './util.js';
 import { CONSENT, fullName } from './model.js';
 import { createLead } from './public-api.js';
-import { bookingDays, bookingTimes, dayLabel, getBooking, getTaken, seoulToday, weekday } from './suite-api.js';
+import { bookingDays, bookingTimes, dayLabel, getBooking, getTaken, holdSlot, seoulToday, weekday } from './suite-api.js';
 import { sid, src, track, trackOnce } from './track.js';
 
 const DAYS = '일월화수목금토';
@@ -141,6 +141,7 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
       if (booking?.on) detail.kind = kind;
       if (summary) detail.summary = summary;
       if (!fixture) await createLead(sentId ??= uid(20), { type: 'visit', name: customer.trim(), phone, message: message.trim(), detail, consent: true, consentVer: CONSENT.ver, sid, src, ...(v ? { vehicleId: vid, vehicleName: name.slice(0, 80) } : {}) });
+      if (!fixture && time !== FLEX) holdSlot(date, time).catch(() => {});
       step = 3;
       track('lead', { page: 'visit', v: vid });
     } catch (e) {

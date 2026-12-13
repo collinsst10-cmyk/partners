@@ -7,6 +7,7 @@ import { listLeads, updateLead } from '../../admin/js/data.js';
 import { hydrate } from '../../admin/js/ui.js';
 import { bar, ic, ago, empty, sheet, ask, busy } from './ui.js';
 import { visitDay } from './today.js';
+import { bookingTimes } from '../../js/core/suite-api.js';
 
 export default async function (box, ctx) {
   const [, kind, id] = ctx.parts;
@@ -129,9 +130,21 @@ async function makeNote(l) {
   if (!r?.text?.need) throw new Error('AI가 정리하지 못했습니다');
   const aiNote = { need: r.text.need, first: r.text.first || [], at: Date.now() }; await updateLead(l.id, { aiNote }); return aiNote;
 }
+function visitCard(l, slots) {
+  const d = l.detail || {}, on = l.status === 'confirm' && d.slotDate, day = d.slotDate || d.visitDate || '', t = d.slotTime || d.visitTime || '';
+  const list = slots.includes(t) || !/^\d\d:\d\d$/.test(t) ? slots : [...slots, t].sort();
+  return html`<div class="card form" id="vb"><h2 class="h">방문 일정 ${on ? html`<small class="tag tag--blue">확정</small>` : html`<small class="tag tag--red">확정 대기</small>`}</h2>
+    <p class="muted">고객 요청: ${[d.visitDate, d.visitTime, d.kind].filter(Boolean).join(' · ') || '없음'}</p>
+    <div class="grid2"><label class="f"><span>날짜</span><input type="date" name="d" value="${day}"></label><label class="f"><span>시간</span><select name="t"><option value="">선택</option>${list.map(x => html`<option value="${x}" ${x === t ? 'selected' : ''}>${x}</option>`)}</select></label></div>
+    <button class="btn btn--main btn--block" type="button" data-vb="ok">${on ? '이 시간으로 변경' : '이 시간으로 확정'}</button>
+    <button class="btn btn--block" type="button" data-vb="cancel">${on ? '예약 취소' : '요청 취소'}</button></div>`;
+}
 async function lead(box, { alive }, id) {
   const load = async () => (await listLeads()).find(x => x.id === id);
   let l = await load(); if (!alive()) return;
+  // 방문 예약: 대표가 요청 시간을 확인하고 확정·변경·취소한다(확정 시각은 고객 화면에서 닫힌다)
+  const S = l?.type === 'visit' ? await import('../../admin/js/suite.js') : null, B = S ? await S.getBooking().catch(() => null) : null;
+  const slots = B ? bookingTimes(B) : [];
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
@@ -145,6 +158,7 @@ async function lead(box, { alive }, id) {
         ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
       ${canNote ? html`<div class="card aino"><h2 class="h">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
         ${asks.length ? html`<h3 class="aino__h">고객이 물어본 것</h3><ul class="aino__q">${asks.map(x => html`<li>${x}</li>`)}</ul>` : ''}</div>` : ''}
+      ${S && ['new', 'confirm', 'follow'].includes(l.status) ? visitCard(l, slots) : ''}
       <form class="card form" id="lf">
         <label class="f"><span>진행 상태</span><select name="status">${Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).map(([k, t]) => html`<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`)}</select></label>
         <label class="f"><span>다음 연락일</span><input type="date" name="nextAt" value="${l.nextAt || ''}"></label>
@@ -156,10 +170,21 @@ async function lead(box, { alive }, id) {
     const gen = async () => { tried.set(id, ''); try { l.aiNote = await makeNote(l); } catch (err) { tried.set(id, err?.message || '정리하지 못했어요.'); } if (alive()) draw(); };
     if (canNote && !N && !tried.has(id)) gen();
     $('#ainogo', box)?.addEventListener('click', () => { tried.delete(id); draw(); });
+    $('#vb', box)?.addEventListener('click', e => {
+      const b = e.target.closest('[data-vb]'); if (!b) return;
+      const f = $('#vb', box), d = f.querySelector('[name=d]').value, t = f.querySelector('[name=t]').value, cancel = b.dataset.vb === 'cancel';
+      if (!cancel && (!d || !t)) return toast('날짜와 시간을 골라 주세요', 'bad');
+      busy(b, cancel ? '취소 중…' : '확정 중…', async () => {
+        try {
+          await S.bookLead(l, cancel ? null : { d, t }, { status: cancel ? 'lost' : 'confirm' }, cancel ? '예약 취소' : `예약 확정: ${d} ${t}`);
+          toast(cancel ? '예약을 취소했습니다. 그 시간이 다시 열립니다' : '예약을 확정했습니다'); l = await load(); if (alive()) draw();
+        } catch (err) { toast(err instanceof S.SlotTaken ? err.message : api.errText(err), 'bad'); }
+      });
+    });
     $('#lf', box).onsubmit = e => {
       e.preventDefault(); const f = e.target, note = f.note.value.trim(), patch = { status: f.status.value, nextAt: f.nextAt.value || '' };
       busy($('[type=submit]', f), '저장 중…', async () => {
-        try { await updateLead(id, patch, note || (patch.status !== l.status ? `상태: ${LEAD_STATUS[l.type]?.[patch.status] || patch.status}` : '')); toast('저장했습니다'); l = await load(); if (alive()) draw(); }
+        try { const msg = note || (patch.status !== l.status ? `상태: ${LEAD_STATUS[l.type]?.[patch.status] || patch.status}` : ''); if (S && patch.status === 'lost' && l.status !== 'lost') await S.bookLead(l, null, patch, msg || '예약 취소'); else await updateLead(id, patch, msg); toast('저장했습니다'); l = await load(); if (alive()) draw(); }
         catch (err) { toast(api.errText(err), 'bad'); }
       });
     };
