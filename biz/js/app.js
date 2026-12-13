@@ -69,6 +69,17 @@ async function route() {
   }
 }
 
+// 열어 본 새 문의는 이 기기에서 숫자에서 뺀다(상태는 대표가 바꿀 때까지 '신규' 그대로)
+const READ = 'biz-read-leads';
+let newList = [];
+const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(READ) || '[]')); } catch { return new Set(); } };
+function countNew() { const r = readSet(); state.newLeads = newList.filter(l => !r.has(l.id)).length; badge(); }
+export function markLeadRead(id) {
+  const r = readSet(); if (r.has(id)) return; r.add(id);
+  const live = new Set(newList.map(l => l.id)); // 신규가 아닌 것은 지워 작게 유지
+  try { localStorage.setItem(READ, JSON.stringify([...r].filter(x => x === id || live.has(x)))); } catch { /* 저장 불가 */ }
+  countNew();
+}
 // 새 문의·방문 예약: 앱을 켜 둔 동안 바로 알리고, 현황·목록을 새로 불러온다(휴대폰 푸시는 다음 단계)
 async function watchLeads() {
   const chat = await import('../../js/core/chat.js'), { LEAD_TYPES } = await import('../../js/core/model.js');
@@ -76,7 +87,7 @@ async function watchLeads() {
   stopLeads = await chat.watchNewLeads(list => {
     if (!list) return;
     const fresh = seen ? list.filter(l => !seen.has(l.id)) : [];
-    seen = new Set(list.map(l => l.id)); state.newLeads = list.length; badge();
+    seen = new Set(list.map(l => l.id)); newList = list; countNew();
     if (!fresh.length) return;
     const l = fresh[0], d = l.detail || {}, when = [d.visitDate && d.visitDate.slice(5).replace('-', '/'), d.visitTime].filter(Boolean).join(' ');
     toast(`새 ${LEAD_TYPES[l.type] || '문의'}: ${l.name || '고객'}${when ? ` · ${when}` : ''}`); navigator.vibrate?.(200);
