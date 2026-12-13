@@ -286,12 +286,15 @@
 .visit-days{grid-template-columns:repeat(5,minmax(0,1fr))}
 .visit-days button{display:grid;place-content:center;min-height:63px;padding-inline:2px}
 .visit-days button[aria-pressed="true"] small{color:inherit}
-.visit-times{grid-template-columns:repeat(3,minmax(0,1fr));font-size:14px}
+.visit-times{grid-template-columns:repeat(5,minmax(0,1fr));font-size:13px}
 .visit-times button{padding-inline:2px}
 .visit-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;text-align:center;font-size:14px}
 .visit-calendar{row-gap:4px;font-size:15px}.visit-calendar>span{font-size:12px;color:#8d8f89;padding:4px 0}.visit-calendar>span:first-child{color:#d98b7e}
 .visit-calendar button{background:none;font-variant-numeric:tabular-nums}.visit-calendar button:disabled{opacity:.28}
-.visit-times button{font-variant-numeric:tabular-nums}.visit-times button:last-child{grid-column:1/-1}
+.visit-times button{font-variant-numeric:tabular-nums}.visit-times button{min-height:40px;padding-inline:0;white-space:nowrap}
+.visit-content.is-fill{display:flex;flex-direction:column;gap:8px}.visit-content.is-fill>*{flex:none}
+.is-fill .visit-calendar{flex:0 1 auto;min-height:200px;grid-template-rows:auto;grid-auto-rows:minmax(0,46px);row-gap:2px}.is-fill .visit-calendar button{min-height:0;height:100%}
+.is-fill .visit-month button{min-height:36px}.is-fill .visit-month{margin-block:-4px}
 @media(max-width:345px){.visit-sheet .wsh__body{padding-inline:max(3px,env(safe-area-inset-left),env(safe-area-inset-right))}.visit-flow>:not(.visit-content),.visit-content>:not(.visit-calendar){margin-inline:10px}}
 .visit-month,.visit-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .visit-month button,.visit-line button,.visit-summary button{min-width:44px;background:none;color:var(--visit-accent);flex:none}
