@@ -20,10 +20,14 @@
 .visit-progress .is-active{background:var(--visit-accent)}
 .visit-content{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:9px;padding:2px 0;scroll-padding:10px}
 .visit-content h3{font-size:clamp(18px,5.5vw,24px);margin:0 0 3px}
-.visit-content.is-fwd{animation:visit-fwd .24s cubic-bezier(.2,.7,.2,1)}.visit-content.is-back{animation:visit-back .24s cubic-bezier(.2,.7,.2,1)}
-@keyframes visit-fwd{from{opacity:0;transform:translateX(28px)}}@keyframes visit-back{from{opacity:0;transform:translateX(-28px)}}.visit-content h3:focus{outline:none}
+.visit-flow{position:relative}
+.visit-content.is-fwd{animation:visit-in-r .34s cubic-bezier(.25,.8,.25,1) both}.visit-content.is-back{animation:visit-in-l .34s cubic-bezier(.25,.8,.25,1) both}
+.visit-leave{position:absolute;left:0;right:0;pointer-events:none;overflow:hidden}.visit-leave.is-fwd{animation:visit-out-l .34s cubic-bezier(.25,.8,.25,1) both}.visit-leave.is-back{animation:visit-out-r .34s cubic-bezier(.25,.8,.25,1) both}
+@keyframes visit-in-r{from{transform:translateX(100%)}}@keyframes visit-in-l{from{transform:translateX(-100%)}}
+@keyframes visit-out-l{to{transform:translateX(-100%);opacity:.2}}@keyframes visit-out-r{to{transform:translateX(100%);opacity:.2}}.visit-content h3:focus{outline:none}
 @keyframes visit-reveal{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.visit-sheet[open],.visit-content,.visit-time{animation:none}.visit-sheet.is-out{transition:none}}
+@media(prefers-reduced-motion:reduce){.visit-sheet[open],.visit-time{animation:none}.visit-sheet.is-out{transition:none}.visit-content.is-fwd,.visit-content.is-back{animation:visit-fade .2s ease-out both}.visit-leave.is-fwd,.visit-leave.is-back{animation:visit-fade .2s ease-in reverse both}}
+@keyframes visit-fade{from{opacity:0}}
 .visit-content p,.visit-content small,.visit-summary dt{color:#c0c2bc;font-size:13px}
 .visit-sheet button{min-width:0;min-height:44px;border:0;border-radius:8px;font:inherit;color:inherit;background:var(--visit-field);padding:4px 8px}
 .visit-sheet button[aria-pressed="true"]{background:var(--visit-accent);color:#171819;font-weight:700}.visit-sheet .visit-primary{background:var(--visit-cta);color:#fff;font-weight:700}
