@@ -1,6 +1,6 @@
 # PARTNERS 작업 상태
 
-## 2026-12-14 내 차 판매·매입관리 개편 (v3.27, 미배포)
+## 2026-12-14 내 차 판매·매입관리 개편 (v3.28, 미배포)
 
 - 완료: 고객 진입·STEP 01(기본+상세 아코디언)·STEP 02(목적·시기·휴대전화 인증·동의)·접수 완료·내 견적 조회·추가 정보/사진 제출·재견적 요청, MEMBERS 구매 차량 불러오기, 업무앱 상담문의 › 매입(목록·상세·확인값·견적 제안·상태 동기화·교체 추천·매입 완료 → 매물등록 초안·접수 삭제), 보안 규칙(firestore·storage).
 - 파일: `sell/index.html`, `js/pages/sell.js`, `js/core/sellspec.js`·`sellauth.js`, `css/sell.css`(기존 `.sl` 스타일 삭제), `biz/js/buy.js`·`talk.js`·`app.js`, `admin/js/api.js`, `js/core/model.js`(매입 상태: 보류·취소·불성립), `firestore.rules`, `storage.rules`, `tests/rules.test.mjs`, `tests/e2e-sell.cjs`.
