@@ -1,6 +1,6 @@
 # PARTNERS 작업 상태
 
-## 2026-12-14 대출한도·보험료 외부 조회 연결 (v3.22, 미배포)
+## 2026-12-14 대출한도·보험료 외부 조회 연결 (v3.23, 미배포)
 
 - `js/core/extsvc.js`(기본값·승인 도메인·검증·조건 저장), `js/core/cardetail.js`(구매 준비 창), `css/cardetail.css`, `js/core/public-api.js`(getExtSvc, 2분 캐시·창 열 때 1회 읽기), `biz/js/ops.js`·`biz/biz.css`(운영관리 › 구매 준비 외부 조회), `tests/extsvc.test.mjs`. 보안 규칙·서버 함수 변경 없음.
 - 이벤트: 프로젝트엔 Google Analytics가 없고 자체 `events` 기록을 쓴다. 규칙 변경 없이 `t:'cta'`, `page`=loan_service_open·insurance_service_open·external_service_click:{서비스}·purchase_plan_resume·purchase_consultation_click. 외부 조회 완료 여부는 추정하지 않는다.

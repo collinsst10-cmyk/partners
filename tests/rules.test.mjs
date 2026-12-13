@@ -245,6 +245,13 @@ await t('가격 이력: 수정 차단', no(updateDoc(doc(D, 'vehicles/pub/priceH
 await t('예약 시간: 조회', ok(getDoc(doc(A, 'bookingSlots/2027-01-01'))));
 await t('예약 시간: 고객 정보 저장 차단', no(setDoc(doc(D, 'bookingSlots/2027-01-02'), { taken: [], name: 'x' })));
 await t('예약 시간: 고객 변조 차단', no(setDoc(doc(A, 'bookingSlots/2027-01-02'), { taken: ['10:00'] })));
+await t('예약 시간: 고객 요청 시각 하나 잡기(새 날짜)', ok(setDoc(doc(A, 'bookingSlots/2027-01-03'), { req: ['10:00'] })));
+await t('예약 시간: 고객 요청 시각 하나 추가', ok(updateDoc(doc(A, 'bookingSlots/2027-01-01'), { req: ['11:00'] })));
+await t('예약 시간: 고객이 둘 이상 추가 차단', no(updateDoc(doc(A, 'bookingSlots/2027-01-01'), { req: ['11:00', '12:00', '13:00'] })));
+await t('예약 시간: 고객이 요청 지우기 차단', no(updateDoc(doc(A, 'bookingSlots/2027-01-01'), { req: [] })));
+await t('예약 시간: 고객이 확정 시각 지우기 차단', no(updateDoc(doc(A, 'bookingSlots/2027-01-01'), { taken: [], req: ['11:00', '12:00'] })));
+await t('예약 시간: 시각 형식 외 차단', no(updateDoc(doc(A, 'bookingSlots/2027-01-01'), { req: ['11:00', '홍길동 01012345678'] })));
+await t('예약 시간: 고객 정보 추가 차단', no(setDoc(doc(A, 'bookingSlots/2027-01-04'), { req: ['10:00'], name: 'x' })));
 for (const k of ['bookingOwners', 'customers', 'auctionListings', 'collectionLogs', 'aiUsageLogs', 'auditLogs']) {
   await t(`${k}: 비로그인 차단`, no(getDoc(doc(A, k + '/x'))));
   await t(`${k}: 일반 계정 차단`, no(getDoc(doc(env.authenticatedContext('cust').firestore(), k + '/x'))));
