@@ -30,7 +30,7 @@ const I = {
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>', 18),
   talk: svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M20 20a3 3 0 0 1-3 2h-3"/>', 18),
   add: svg('<path d="M12 5v14M5 12h14"/>', 18),
-  car: svg('<path d="M4 15v-3l2-5h12l2 5v3M4 15h16M4 15v3h3v-3M17 15v3h3v-3"/>', 18),
+  grid: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18),
 };
 const IMG = l => to(`assets/lineup/model-${l.toLowerCase()}.webp?v=2`);
 const DRAFT = 'sell.draft';
@@ -159,7 +159,7 @@ export default async function (root, ctx) {
         <p class="vd-when"><small>판매 목적</small><b>${PURPOSE[d.purpose]}</b></p><p class="vd-state"><i></i>${CUSTOMER_STATUS[d.status] || '접수 완료'} <small>· 실차 확인 전 가격은 확정되지 않아요</small></p></div></div>
       <ol class="vd-steps" aria-label="진행 단계">${STEPS.map(([t, p], i) => html`<li class="${i === 0 ? 'is-on' : ''}"><span>${icon(p)}</span><small>${t}</small></li>`)}</ol>
       ${d.failed ? html`<p class="sq-warn">사진 ${d.failed}장은 보내지 못했습니다. 아래에서 다시 올려 주세요.</p>` : ''}
-      <div class="sq-acts">${row(`#add/${d.id}`, I.add, '사진·증빙·상세 정보 추가')}${row('#my', I.search, '내 견적 조회')}${ask()}${row(to('cars/'), I.car, '판매 중인 테슬라 둘러보기')}</div>
+      <div class="sq-acts">${row(`#add/${d.id}`, I.add, '사진·증빙·상세 정보 추가')}${row('#my', I.search, '내 견적 조회')}${ask()}${row(to('cars/'), I.grid, '판매 중인 테슬라 둘러보기')}</div>
     </div></section>`;
   }
 
