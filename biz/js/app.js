@@ -32,7 +32,7 @@ function shell() {
     dashboard.dispatchEvent(new Event('reset-home'));
   });
 }
-function badge() { const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } }
+function badge() { const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach((x, i, all) => { const k = all.length === 2 && i === 0 ? state.unread : state.newLeads; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);

@@ -13,6 +13,8 @@ export const visitDay = l => l.detail?.slotDate || l.detail?.visitDate || '';
 const TITLES = ['Overview', 'Inventory', 'Audience', 'YouTube'];
 const PERIODS = [[1, '오늘'], [7, '7일'], [30, '30일']];
 const NOT_COLLECTED = '데이터 미수집', NOT_LINKED = 'API 미연동';
+// 운영관리 › 이용 통계가 꺼져 있으면 고객 사이트가 방문을 기록하지 않는다
+const OFF = '방문 기록 꺼짐 · 운영관리 › 이용 통계를 켜 주세요';
 const STATUS = { unlinked: NOT_LINKED, uncollected: NOT_COLLECTED, approval: '권한 승인 필요', error: '일시적 오류', loading: '불러오는 중' };
 const cache = new Map();
 // 새 문의가 오면(app.js) 상담 현황을 바로 다시 불러온다
@@ -66,7 +68,7 @@ export default function (box, { me, alive }) {
   const data = cache.get(me.uid) || {};
   let days = 1, current = 0;
   const state = key => data[key] || { value: null, pending: true };
-  const status = key => state(key).error ? '일시적 오류' : state(key).pending ? '불러오는 중' : NOT_COLLECTED;
+  const status = key => state(key).error ? '일시적 오류' : state(key).pending ? '불러오는 중' : key === 'events' && state('settings').value && state('settings').value.analytics !== true ? OFF : NOT_COLLECTED;
   const link = html`<a href="#/cars">매물 조회 ↗</a>`;
   set(box, html`<div class="business-home">
     <header class="bh-header"><p class="wordmark">PARTNERS <small>BUSINESS</small></p><time datetime="${date}">${date.replaceAll('-', '.')}</time><button type="button" class="bh-account" aria-label="계정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></button></header>
@@ -90,7 +92,7 @@ export default function (box, { me, alive }) {
   };
   function render() {
     const events = state('events').value, vehicles = state('vehicles').value, leads = state('leads').value;
-    const tracked = !demo && state('settings').value?.analytics === true && events?.length;
+    const tracked = !demo && state('settings').value?.analytics === true && Array.isArray(events);
     const now = Math.min(Date.now(), state('events').error ? state('events').updated || Date.now() : Date.now());
     const today = tracked ? audience(events, 1, now) : null;
     stats = new Map(PERIODS.map(([n]) => [n, n === 1 ? today : tracked ? audience(events, n, now) : null]));
