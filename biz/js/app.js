@@ -32,7 +32,7 @@ function shell() {
     dashboard.dispatchEvent(new Event('reset-home'));
   });
 }
-function badge() { const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach((x, i, all) => { const k = all.length === 2 && i === 0 ? state.unread : state.newLeads; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
+function badge() { dispatchEvent(new Event('biz:badge')); const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach((x, i, all) => { const k = all.length === 2 && i === 0 ? state.unread : state.newLeads; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
@@ -73,6 +73,8 @@ async function route() {
 const READ = 'biz-read-leads';
 let newList = [];
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(READ) || '[]')); } catch { return new Set(); } };
+// HOME '오늘 할 일'이 쓴다: 아직 열어 보지 않은 새 문의
+export const unreadLeads = () => { const r = readSet(); return newList.filter(l => !r.has(l.id)); };
 function countNew() { const r = readSet(); state.newLeads = newList.filter(l => !r.has(l.id)).length; badge(); }
 export function markLeadRead(id) {
   const r = readSet(); if (r.has(id)) return; r.add(id);

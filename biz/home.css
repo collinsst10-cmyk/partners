@@ -130,3 +130,15 @@
 }
 @media (max-width: 350px) { .bh-header .wordmark { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .tabbar a, .tabbar span { transition: none; } }
+
+/* 오늘 할 일: 누르면 바로 처리 화면으로 */
+.bh-todo { display: grid; margin: calc(-1 * clamp(3px, .8dvh, 8px)) -4px; }
+.bh-todo li + li { border-top: 1px solid rgba(23,23,23,.07); }
+.bh-todo a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: clamp(3px, .8dvh, 8px) 4px; color: inherit; }
+.bh-todo span { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+.bh-todo b { font-size: .84rem; font-weight: 750; }
+.bh-todo small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bh-muted); }
+.bh-todo strong { font-size: 1.05rem; font-weight: 800; letter-spacing: -.03em; }
+.bh-chev { width: 16px; height: 16px; fill: none; stroke: var(--bh-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bh-tap { color: inherit; border-radius: 12px; }
+.bh-tap:active { background: rgba(23,23,23,.05); }

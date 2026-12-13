@@ -1,12 +1,12 @@
 import { $, $$, html, set, num } from '../../js/core/util.js';
-import { fullName } from '../../js/core/model.js';
+import { fullName, publishProblems } from '../../js/core/model.js';
 import { demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads } from '../../admin/js/data.js';
 import { allEvents } from '../../admin/js/evcache.js';
 import { coverImg, fillCovers, sheet } from './ui.js';
-import { logout } from './app.js';
-import { audience, consultations, inventory, koreaDay } from './home-data.js';
+import { logout, state as app, unreadLeads } from './app.js';
+import { audience, consultations, inventory, koreaDay, callDue } from './home-data.js';
 import { businessHome } from './youtube.js';
 
 export const visitDay = l => l.detail?.slotDate || l.detail?.visitDate || '';
@@ -17,6 +17,8 @@ const NOT_COLLECTED = '데이터 미수집', NOT_LINKED = 'API 미연동';
 const OFF = '방문 기록 꺼짐 · 운영관리 › 이용 통계를 켜 주세요';
 const STATUS = { unlinked: NOT_LINKED, uncollected: NOT_COLLECTED, approval: '권한 승인 필요', error: '일시적 오류', loading: '불러오는 중' };
 const cache = new Map();
+// 예시 모드에서도 '오늘 할 일'은 예시 문의·차량으로 보여 준다(다른 숫자는 예시 모드에서 비운다)
+const TODO_KEYS = ['vehicles', 'leads', 'dealer'];
 // 새 문의가 오면(app.js) 상담 현황을 바로 다시 불러온다
 addEventListener('biz:leads', () => { for (const d of cache.values()) if (d.leads) d.leads.updated = 0; });
 const card = (body, tone = '') => html`<div class="bh-card ${tone}">${body}</div>`;
@@ -25,6 +27,31 @@ const message = text => html`<p class="bh-note">${text}</p>`;
 const checkedAt = ts => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ts);
 const group = (label, body, link = '') => html`<div class="bh-group"><h3>${label}${link}</h3>${body}</div>`;
 const youtubeMark = html`<svg class="bh-youtube" viewBox="0 0 24 24" aria-hidden="true"><rect y="4" width="24" height="16" rx="5"/><path d="m10 8 6 4-6 4z" fill="white"/></svg>`;
+
+// 오늘 할 일: 지금 처리해야 매출로 이어지는 일만. 0건인 줄은 숨기고, 1건이면 그 상세로 바로 간다
+const timeOf = l => l.detail?.slotTime || l.detail?.visitTime || '';
+const who = (list, name) => list.length ? `${name(list[0])}${list.length > 1 ? ` 외 ${list.length - 1}` : ''}` : '';
+const chev = html`<svg class="bh-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
+function todoCard(leads, vehicles, dealer, date) {
+  if (!leads) return card(message('불러오는 중'));
+  const open = leads.filter(l => !l.isTest && !['done', 'lost', 'contract'].includes(l.status));
+  const visits = open.filter(l => visitDay(l) === date).sort((a, b) => timeOf(a).localeCompare(timeOf(b)));
+  const chats = app.me?.owner ? (app.chats || []).filter(c => c.ownerNew && c.status !== 'closed') : [];
+  const fresh = unreadLeads();
+  const calls = open.filter(l => callDue(l, date)).sort((a, b) => a.nextAt.localeCompare(b.nextAt));
+  const ready = vehicles && dealer !== undefined ? vehicles.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold' && !v.published
+    && !publishProblems({ ...v, status: 'available' }, dealer, null, null).some(p => !['pub', 'status', 'plate'].includes(p.key))) : [];
+  const late = calls.filter(l => l.nextAt < date).length;
+  const rows = [
+    ['오늘 방문', visits, who(visits, l => `${timeOf(l) || '시간 미정'} ${l.name || '고객'}`), visits.length === 1 ? `#/talk/l/${visits[0]?.id}` : '#/talk/leads/visit'],
+    ['답할 채팅', chats, who(chats, c => c.name || '고객'), chats.length === 1 ? `#/talk/c/${chats[0]?.id}` : '#/talk/c'],
+    ['새 문의', fresh, who(fresh, l => l.name || '고객'), fresh.length === 1 ? `#/talk/l/${fresh[0]?.id}` : '#/talk/leads/new'],
+    ['연락할 고객', calls, late ? `${late}명은 연락일 지남` : who(calls, l => l.name || '고객'), calls.length === 1 ? `#/talk/l/${calls[0]?.id}` : '#/talk/leads/call'],
+    ['공개 대기 매물', ready, '홈페이지에 올릴 준비 완료', '#/reg'],
+  ].filter(([, list]) => list.length);
+  return card(rows.length ? html`<ul class="bh-todo">${rows.map(([label, list, sub, href]) => html`<li><a href="${href}"><span><b>${label}</b><small>${sub}</small></span><strong>${num(list.length)}</strong>${chev}</a></li>`)}</ul>`
+    : message('지금 처리할 일이 없어요'));
+}
 
 function chart(values, label = '방문 추이') {
   if (!values?.length) return '';
@@ -107,9 +134,10 @@ export default function (box, { me, alive }) {
     const stale = dated.some(k => state(k).error);
     const ytStatus = STATUS[yt.publicStatus || integrated.status] || (state('external').error || state('external').pending ? status('external') : NOT_LINKED);
     set(contents[0], html`
+      ${group('오늘 할 일', todoCard(state('leads').value, state('vehicles').value, state('dealer').pending ? undefined : state('dealer').value ?? null, date))}
       ${visitCard(visit(1), STATUS[analytics?.periods?.[1]?.status] || audStatus, '오늘 홈페이지 방문', live())}
       ${group('매물 현황', html`<div class="bh-grid bh-grid--inventory">${card(html`${info('판매 중', stock?.selling, '대')}${stock ? html`<small>월 등록 ${num(stock.added)}대</small>` : message(status('vehicles'))}`, 'bh-lime')}${publicCard(stock)}</div>`)}
-      ${group('상담 현황', card(consult ? html`<div class="bh-four">${['신규 문의', '상담 중', '방문 예약', '후속 연락'].map((s, i) => info(s, consult[i]))}</div>` : message(status('leads'))))}
+      ${group('상담 현황', card(consult ? html`<div class="bh-four">${['신규 문의', '상담 중', '방문 예약', '후속 연락'].map((s, i) => html`<a class="bh-tap" href="#/talk/leads/${['new', 'open', 'visit', 'call'][i]}">${info(s, consult[i])}</a>`)}</div>` : message(status('leads'))))}
       ${group('YouTube', card(html`<div class="bh-yt-summary">${youtubeMark}${info('구독자', yt.subscribers, '명')}${info('30일 조회', yt.views, '회')}</div>${yt.subscribers == null ? message(ytStatus) : yt.views == null && STATUS[yt.privateStatus] ? message(STATUS[yt.privateStatus]) : ''}`))}
       ${updated ? message(`${stale ? '마지막 정상 데이터 · ' : '갱신 '}${checkedAt(updated)}`) : ''}`);
     set(contents[1], html`
@@ -181,19 +209,24 @@ export default function (box, { me, alive }) {
     }
   });
 
-  const loads = { vehicles: api.listVehicles, leads: listLeads, settings: api.getHome,
+  const loads = { vehicles: api.listVehicles, leads: listLeads, dealer: () => api.getDealer(), settings: api.getHome,
     events: () => allEvents().then(rows => rows.filter(e => e.dev === 'm').sort((a, b) => a.at - b.at)), external };
   cache.set(me.uid, data);
   render();
   for (const [key, load] of Object.entries(loads)) {
-    if (demo || data[key]?.promise || Date.now() - (data[key]?.updated || 0) < 60000 && !data[key]?.error) continue;
+    if (demo && !TODO_KEYS.includes(key) || data[key]?.promise || Date.now() - (data[key]?.updated || 0) < 60000 && !data[key]?.error) continue;
     const entry = data[key] ||= {};
     entry.pending = true;
     entry.promise = Promise.resolve().then(load).then(value => Object.assign(entry, { value, updated: Date.now(), error: false }),
       () => { entry.error = true; }).finally(() => { entry.pending = false; entry.promise = null; });
   }
   if (demo) {
-    for (const key of Object.keys(loads)) data[key] = { value: null };
+    for (const key of Object.keys(loads)) if (!TODO_KEYS.includes(key)) data[key] = { value: null };
     render();
-  } else for (const { promise } of Object.values(data)) promise?.then(() => { if (alive()) render(); });
+  }
+  for (const { promise } of Object.values(data)) promise?.then(() => { if (alive()) render(); });
+  // 채팅·새 문의 숫자가 바뀌면 '오늘 할 일'도 다시 그린다
+  const onBadge = () => { if (alive()) render(); };
+  addEventListener('biz:badge', onBadge);
+  return () => removeEventListener('biz:badge', onBadge);
 }

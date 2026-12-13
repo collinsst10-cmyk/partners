@@ -859,3 +859,18 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .fold summary::after{content:'';margin-left:auto;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
 .fold[open] summary::after{transform:rotate(-135deg)}
 .fold[open] .form{margin-top:12px}
+/* 문의 목록: 줄 오른쪽 전화 버튼 */
+.lrow{display:flex;align-items:center}
+.lrow .row{flex:1;min-width:0;padding-right:8px}
+.lrow .rbtn{margin-right:12px}
+.row__m em{font-style:normal}.row__m em.due{color:#d5101f;font-weight:700}
+/* 문의 상세: 진행 상태 한 번에 저장, 다음 연락일 빠른 선택, 방문 안내 문자 */
+.stq .h{margin:0 0 10px;font-size:16px}
+.f>.f__row{display:flex;align-items:center}
+.nx{display:grid;grid-template-columns:repeat(3,58px);gap:4px;margin-left:auto}
+.nx button{height:30px;border:1px solid var(--line);border-radius:8px;background:none;font-size:12px;font-weight:600;color:var(--text)}
+.nx button:active{background:var(--active)}
+.vb .h{align-items:center}
+.vb__sms{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--text)}
+.vb__sms .ic{width:16px;height:16px}
+.smsprev{margin:12px 0 0;padding:12px;border-radius:10px;background:var(--card);font-size:13px;line-height:1.5;white-space:pre-line}

@@ -7,6 +7,7 @@ import { listLeads, updateLead } from '../../admin/js/data.js';
 import { hydrate } from '../../admin/js/ui.js';
 import { bar, ic, ago, empty, sheet, ask, busy } from './ui.js';
 import { visitDay } from './today.js';
+import { consultKind, koreaDay } from './home-data.js';
 import { bookingTimes } from '../../js/core/suite-api.js';
 import { state as app, markLeadRead } from './app.js';
 // 010-1234-5678 형태로 보여 준다(저장값은 그대로)
@@ -113,17 +114,26 @@ async function room(box, { me, alive }, cid) {
 
 /* ---------- 문의·예약 목록 ---------- */
 async function leads(box, { me, parts = [] }) {
-  const L = await listLeads(), st = { f: ['new', 'visit', 'all'].includes(parts[2]) ? parts[2] : 'open' };
+  const L = await listLeads(), today = koreaDay(Date.now()), st = { f: ['new', 'visit', 'call', 'all'].includes(parts[2]) ? parts[2] : 'open' };
   const OPEN = l => !['done', 'lost'].includes(l.status);
+  // 후속 연락 = HOME '후속 연락'과 같은 분류. 연락일이 이른 순서로
+  const PASS = { open: OPEN, new: l => l.status === 'new', visit: l => l.type === 'visit' && OPEN(l), call: l => consultKind(l, today) === 3, all: () => true };
   const draw = () => {
-    const show = L.filter(l => st.f === 'all' || (st.f === 'new' ? l.status === 'new' : st.f === 'visit' ? l.type === 'visit' && OPEN(l) : OPEN(l)));
+    let show = L.filter(PASS[st.f]);
+    if (st.f === 'call') show = [...show].sort((a, b) => (a.nextAt || '9').localeCompare(b.nextAt || '9'));
     set(box, html`${bar('상담문의')}<section class="pad">${seg('leads', me.owner)}
-      <div class="filters">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(l => k === 'all' || (k === 'new' ? l.status === 'new' : k === 'visit' ? l.type === 'visit' && OPEN(l) : OPEN(l))).length}</small></button>`)}</div>
-      ${show.length ? html`<ul class="list">${show.map(l => html`<li><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${LEAD_TYPES[l.type] || '문의'}</span><span class="row__m"><b>${l.name || '이름 없음'} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a></li>`)}</ul>` : empty('해당하는 문의가 없습니다')}
+      <div class="filters">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['call', '후속 연락'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(PASS[k]).length}</small></button>`)}</div>
+      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${LEAD_TYPES[l.type] || '문의'}</span><span class="row__m"><b>${l.name || '이름 없음'} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
     </section>`);
   };
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; draw(); } });
   draw();
+}
+// 다음 연락일 표시: 오늘·지남은 강조
+function nextLabel(l, today) {
+  if (!l.nextAt || ['done', 'lost', 'contract'].includes(l.status)) return null;
+  const d = Math.round((Date.parse(l.nextAt) - Date.parse(today)) / 864e5);
+  return d === 0 ? { t: '오늘 연락', due: true } : d < 0 ? { t: `연락 ${-d}일 지남`, due: true } : { t: `${l.nextAt.slice(5).replace('-', '/')} 연락` };
 }
 
 /* ---------- 문의 상세 ---------- */
@@ -136,14 +146,30 @@ async function makeNote(l) {
   if (!r?.text?.need) throw new Error('AI가 정리하지 못했습니다');
   const aiNote = { need: r.text.need, first: r.text.first || [], at: Date.now() }; await updateLead(l.id, { aiNote }); return aiNote;
 }
-function visitCard(l, slots) {
+function visitCard(l, slots, smsLink = '') {
   const d = l.detail || {}, on = l.status === 'confirm' && d.slotDate, day = d.slotDate || d.visitDate || '', t = d.slotTime || d.visitTime || '';
   const list = slots.includes(t) || !/^\d\d:\d\d$/.test(t) ? slots : [...slots, t].sort();
-  return html`<div class="card form vb" id="vb"><h2 class="h">방문 일정 ${on ? html`<small class="tag tag--blue">확정</small>` : html`<small class="tag tag--red">확정 대기</small>`}</h2>
+  return html`<div class="card form vb" id="vb"><h2 class="h">방문 일정 ${on ? html`<small class="tag tag--blue">확정</small>` : html`<small class="tag tag--red">확정 대기</small>`}${on && smsLink ? html`<a class="vb__sms" href="${smsLink}">${ic('sms')}안내 문자</a>` : ''}</h2>
     <p class="muted">고객 요청: ${[d.visitDate, d.visitTime, d.kind].filter(Boolean).join(' · ') || '없음'}</p>
     <div class="grid2"><label class="f"><span>날짜</span><input type="date" name="d" value="${day}"></label><label class="f"><span>시간</span><select name="t"><option value="">선택</option>${list.map(x => html`<option value="${x}" ${x === t ? 'selected' : ''}>${x}</option>`)}</select></label></div>
     <div class="acts"><button class="btn" type="button" data-vb="cancel">${on ? '예약 취소' : '요청 취소'}</button><button class="btn btn--main" type="button" data-vb="ok">${on ? '이 시간으로 변경' : '이 시간으로 확정'}</button></div></div>`;
 }
+// 방문 안내 문자: 대표 휴대폰 문자 앱에 내용을 채워 연다(자동 발송 서비스는 쓰지 않는다)
+const dayTxt = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})`; };
+function visitSms(l, kind, d, t, addr) {
+  const n = l.name ? `${l.name}님, ` : '', when = [d && dayTxt(d), t].filter(Boolean).join(' ');
+  if (kind === 'cancel') return `[PARTNERS] ${n}요청하신 방문 예약${when ? `(${when})` : ''}이 취소되었습니다.\n다른 시간이 필요하시면 이 번호로 편하게 연락 주세요.`;
+  return [`[PARTNERS] ${n}방문 예약이 ${kind === 'change' ? '변경' : '확정'}되었습니다.`, `· 일시: ${when}`, l.vehicleName && `· 차량: ${l.vehicleName}`, addr && `· 장소: ${addr}`, '변경이 필요하시면 이 번호로 편하게 연락 주세요.'].filter(Boolean).join('\n');
+}
+function smsSheet(l, body, what) {
+  const href = chat.smsHref(l.phone, body); if (!href) return;
+  sheet(html`<h2>고객에게 ${what} 문자를 보낼까요?</h2><p class="muted">내용이 채워진 문자 앱이 열립니다. 보내기 전에 고칠 수 있어요.</p><p class="smsprev">${body}</p>
+    <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><a class="btn btn--main" href="${href}" data-close>문자 보내기</a></div>`);
+}
+// 진행 상태 버튼 이름(긴 것만 줄임). 신규·예약 확정은 버튼이 아니라 문의 접수·방문 일정 카드에서 정해진다
+const SHORT = { follow: '후속 상담' };
+const NEXT = [[1, '내일'], [3, '3일 후'], [7, '1주 후']];
+const addDays = (n) => { const x = new Date(Date.now() + 9 * 36e5 + n * 864e5); return x.toISOString().slice(0, 10); };
 async function lead(box, { alive }, id) {
   const load = async () => (await listLeads()).find(x => x.id === id);
   let l = await load(); if (!alive()) return;
@@ -151,12 +177,14 @@ async function lead(box, { alive }, id) {
   // 방문 예약: 대표가 요청 시간을 확인하고 확정·변경·취소한다(확정 시각은 고객 화면에서 닫힌다)
   const S = l?.type === 'visit' ? await import('../../admin/js/suite.js') : null, B = S ? await S.getBooking().catch(() => null) : null;
   const slots = B ? bookingTimes(B) : [];
+  const addr = S ? (await api.getDealer().catch(() => null))?.address || '' : '';
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
     const vis = !!S, info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', !vis && visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
     const asks = splitAsk(d.summary).asks, canNote = asks.length > 0 || /^\[질문\]/.test(l.message || ''), N = l.aiNote;
     const pics = +(d.photos || 0);
+    const opts = Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).filter(([k]) => k !== 'new' && !(l.type === 'visit' && k === 'confirm'));
     set(box, html`${bar(LEAD_TYPES[l.type] || '문의', { back: '#/talk/leads' })}<section class="pad">
       <div class="card lhd"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${telFmt(l.phone) || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span>
           ${tel ? html`<a class="rbtn rbtn--main" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}</div>
@@ -164,10 +192,11 @@ async function lead(box, { alive }, id) {
         ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
       ${canNote ? html`<div class="card aino"><h2 class="h">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
         ${asks.length ? html`<h3 class="aino__h">고객이 물어본 것</h3><ul class="aino__q">${asks.map(x => html`<li>${x}</li>`)}</ul>` : ''}</div>` : ''}
-      ${S && ['new', 'confirm', 'follow'].includes(l.status) ? visitCard(l, slots) : ''}
-      <details class="card fold" ${vis ? '' : 'open'}><summary>진행 상태 · 메모${l.log?.length ? html` <small class="muted">기록 ${l.log.length}</small>` : ''}</summary><form class="form" id="lf">
-        <label class="f"><span>진행 상태</span><select name="status">${Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).map(([k, t]) => html`<option value="${k}" ${k === l.status ? 'selected' : ''}>${t}</option>`)}</select></label>
-        <label class="f"><span>다음 연락일</span><input type="date" name="nextAt" value="${l.nextAt || ''}"></label>
+      ${S && ['new', 'confirm', 'follow'].includes(l.status) ? visitCard(l, slots, chat.smsHref(l.phone, visitSms(l, 'ok', d.slotDate, d.slotTime, addr))) : ''}
+      <div class="card stq"><h2 class="h">진행 상태${opts.some(([k]) => k === l.status) ? '' : html` <small class="muted">지금: ${(LEAD_STATUS[l.type] || LEAD_STATUS.buy)[l.status] || l.status}</small>`}</h2>
+        <div class="segs segs--${opts.length} segs--sm" role="radiogroup" aria-label="진행 상태" id="stq">${opts.map(([k, t]) => html`<label><input type="radio" name="st" value="${k}" ${k === l.status ? 'checked' : ''}><span>${SHORT[k] || t}</span></label>`)}</div></div>
+      <details class="card fold" ${vis ? '' : 'open'}><summary>다음 연락일 · 메모${l.log?.length ? html` <small class="muted">기록 ${l.log.length}</small>` : ''}</summary><form class="form" id="lf">
+        <div class="f"><span class="f__row">다음 연락일<span class="nx">${NEXT.map(([n, t]) => html`<button type="button" data-nx="${n}">${t}</button>`)}</span></span><input type="date" name="nextAt" value="${l.nextAt || ''}" aria-label="다음 연락일"></div>
         <label class="f"><span>상담 메모 추가</span><textarea name="note" rows="2" placeholder="예: 통화함. 주말 시승 희망"></textarea></label>
         <button class="btn btn--main btn--block" type="submit">저장</button></form>
       ${l.log?.length ? html`<h2 class="h">상담 기록</h2><ol class="log">${[...l.log].reverse().map(x => html`<li><small class="muted">${new Date(x.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })} · ${x.by}</small><p>${x.text}</p></li>`)}</ol>` : ''}</details>
@@ -180,17 +209,33 @@ async function lead(box, { alive }, id) {
       const b = e.target.closest('[data-vb]'); if (!b) return;
       const f = $('#vb', box), d = f.querySelector('[name=d]').value, t = f.querySelector('[name=t]').value, cancel = b.dataset.vb === 'cancel';
       if (!cancel && (!d || !t)) return toast('날짜와 시간을 골라 주세요', 'bad');
+      const before = l, was = l.status === 'confirm' && l.detail?.slotDate, od = l.detail?.slotDate || l.detail?.visitDate || '', ot = l.detail?.slotTime || l.detail?.visitTime || '';
       busy(b, cancel ? '취소 중…' : '확정 중…', async () => {
         try {
           await S.bookLead(l, cancel ? null : { d, t }, { status: cancel ? 'lost' : 'confirm' }, cancel ? '예약 취소' : `예약 확정: ${d} ${t}`);
           toast(cancel ? '예약을 취소했습니다. 그 시간이 다시 열립니다' : '예약을 확정했습니다'); l = await load(); if (alive()) draw();
+          if (alive()) smsSheet(before, cancel ? visitSms(before, 'cancel', od, ot) : visitSms(before, was ? 'change' : 'ok', d, t, addr), cancel ? '취소 안내' : was ? '변경 안내' : '확정 안내');
         } catch (err) { toast(err instanceof S.SlotTaken ? err.message : api.errText(err), 'bad'); }
       });
     });
+    $('#lf', box).addEventListener('click', e => { const b = e.target.closest('[data-nx]'); if (b) $('#lf', box).nextAt.value = addDays(+b.dataset.nx); });
+    // 진행 상태: 누르면 바로 저장(종료·취소만 한 번 더 묻는다)
+    $('#stq', box).addEventListener('change', async e => {
+      const k = e.target.value, name = (LEAD_STATUS[l.type] || LEAD_STATUS.buy)[k], lost = k === 'lost', booked = S && lost && l.status !== 'lost';
+      if (lost && !await ask(booked ? '예약을 취소할까요?' : `${name}로 바꿀까요?`, booked ? '그 시간이 다시 열립니다.' : '진행 중 목록에서 빠집니다.', name, true)) { if (alive()) draw(); return; }
+      $$('#stq input', box).forEach(x => { x.disabled = true; });
+      const before = l, od = l.detail?.slotDate || l.detail?.visitDate || '', ot = l.detail?.slotTime || l.detail?.visitTime || '';
+      try {
+        if (booked) await S.bookLead(l, null, { status: 'lost' }, '예약 취소'); else await updateLead(id, { status: k }, `상태: ${name}`);
+        const F = $('#lf', box), keep = F && { n: F.nextAt.value, t: F.note.value }; // 적어 두던 연락일·메모는 그대로
+        toast(`진행 상태: ${name}`); l = await load(); if (alive()) { draw(); if (keep) { $('#lf', box).nextAt.value = keep.n; $('#lf', box).note.value = keep.t; } }
+        if (booked && alive()) smsSheet(before, visitSms(before, 'cancel', od, ot), '취소 안내');
+      } catch (err) { toast(api.errText(err), 'bad'); if (alive()) draw(); }
+    });
     $('#lf', box).onsubmit = e => {
-      e.preventDefault(); const f = e.target, note = f.note.value.trim(), patch = { status: f.status.value, nextAt: f.nextAt.value || '' };
+      e.preventDefault(); const f = e.target, note = f.note.value.trim(), patch = { nextAt: f.nextAt.value || '' };
       busy($('[type=submit]', f), '저장 중…', async () => {
-        try { const msg = note || (patch.status !== l.status ? `상태: ${LEAD_STATUS[l.type]?.[patch.status] || patch.status}` : ''); if (S && patch.status === 'lost' && l.status !== 'lost') await S.bookLead(l, null, patch, msg || '예약 취소'); else await updateLead(id, patch, msg); toast('저장했습니다'); l = await load(); if (alive()) draw(); }
+        try { await updateLead(id, patch, note || (patch.nextAt !== (l.nextAt || '') ? `다음 연락일: ${patch.nextAt || '없음'}` : '')); toast('저장했습니다'); l = await load(); if (alive()) draw(); }
         catch (err) { toast(api.errText(err), 'bad'); }
       });
     };
