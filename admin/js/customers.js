@@ -32,7 +32,7 @@ export async function openLead(l, reload) {
     const s = $('#st', d).value, nt = $('#nt', d).value.trim(), nx = $('#nx', d).value;
     const note = [s !== l.status ? `상태 변경: ${S[l.status]} → ${S[s]}` : '', nt].filter(Boolean).join('\n');
     // 취소된 예약의 시간은 다시 열어 둔다
-    if (l.type === 'visit' && s === 'lost' && l.detail?.slotDate) { const { bookLead } = await import('./suite.js'); if (await act(() => bookLead(l, null, { status: s, nextAt: nx }, note || '예약 취소'), '저장했습니다. 예약 시간이 다시 열립니다')) { d.close(); reload(); } return; }
+    if (l.type === 'visit' && s === 'lost' && (l.detail?.slotDate || /^\d\d:\d\d$/.test(l.detail?.visitTime || ''))) { const { bookLead } = await import('./suite.js'); if (await act(() => bookLead(l, null, { status: s, nextAt: nx }, note || '예약 취소'), '저장했습니다. 예약 시간이 다시 열립니다')) { d.close(); reload(); } return; }
     if (await act(() => updateLead(l.id, { status: s, nextAt: nx }, note), '저장했습니다')) { d.close(); reload(); }
   });
   $('#dl', d).onclick = async () => { if (await confirmBox('상담 삭제', `${l.name} 고객의 이 상담과 첨부 사진을 영구 삭제합니다. 되돌릴 수 없습니다.`, '영구 삭제', true) && await act(() => removeLead(l.id, photos), '삭제했습니다')) { d.close(); reload(); } };

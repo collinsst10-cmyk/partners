@@ -58,12 +58,15 @@ export class SlotTaken extends Error {}
 // 확정·변경·취소를 한 번에 처리한다. 같은 시각에 다른 예약이 있으면 저장하지 않는다
 export async function bookLead(lead, next, patch, log) {
   const f = await fs(), prev = lead.detail?.slotDate && lead.detail?.slotTime ? { d: lead.detail.slotDate, t: lead.detail.slotTime } : null;
+  // 고객이 요청하며 잡아 둔 시각(req). 확정·변경·취소하면 풀어 준다
+  const ask = lead.detail?.visitDate && /^\d\d:\d\d$/.test(lead.detail?.visitTime || '') ? { d: lead.detail.visitDate, t: lead.detail.visitTime } : null;
   await f.runTransaction(f.db, async tx => {
-    const days = [...new Set([prev?.d, next?.d].filter(Boolean))], S = {}, O = {};
-    for (const d of days) { const [a, b] = await Promise.all([tx.get(D(f, 'bookingSlots', d)), tx.get(D(f, 'bookingOwners', d))]); S[d] = new Set(a.exists() ? a.data().taken : []); O[d] = b.exists() ? { ...b.data() } : {}; }
+    const days = [...new Set([prev?.d, next?.d, ask?.d].filter(Boolean))], S = {}, O = {}, R = {};
+    for (const d of days) { const [a, b] = await Promise.all([tx.get(D(f, 'bookingSlots', d)), tx.get(D(f, 'bookingOwners', d))]); S[d] = new Set(a.exists() ? a.data().taken || [] : []); R[d] = new Set(a.exists() ? a.data().req || [] : []); O[d] = b.exists() ? { ...b.data() } : {}; }
     if (prev && O[prev.d][prev.t] === lead.id) { S[prev.d].delete(prev.t); delete O[prev.d][prev.t]; }
-    if (next) { if (S[next.d].has(next.t)) throw new SlotTaken(`${next.d} ${next.t}에는 이미 확정된 예약이 있습니다.`); S[next.d].add(next.t); O[next.d][next.t] = lead.id; }
-    for (const d of days) { tx.set(D(f, 'bookingSlots', d), { taken: [...S[d]].sort() }); tx.set(D(f, 'bookingOwners', d), O[d]); }
+    if (ask) R[ask.d].delete(ask.t);
+    if (next) { if (S[next.d].has(next.t)) throw new SlotTaken(`${next.d} ${next.t}에는 이미 확정된 예약이 있습니다.`); S[next.d].add(next.t); R[next.d].delete(next.t); O[next.d][next.t] = lead.id; }
+    for (const d of days) { tx.set(D(f, 'bookingSlots', d), { taken: [...S[d]].sort(), req: [...R[d]].sort() }); tx.set(D(f, 'bookingOwners', d), O[d]); }
     const detail = { ...lead.detail }; delete detail.slotDate; delete detail.slotTime;
     if (next) { detail.slotDate = next.d; detail.slotTime = next.t; }
     tx.update(D(f, 'leads', lead.id), { ...patch, detail, updatedAt: f.serverTimestamp(), log: f.arrayUnion({ at: Date.now(), by: api.currentUser()?.email || '', text: log }) });

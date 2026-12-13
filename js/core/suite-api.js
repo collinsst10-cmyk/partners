@@ -29,7 +29,10 @@ export const getBooking = () => open('homepageSettings', 'booking');
 export const getCostDefaults = () => open('homepageSettings', 'cost');
 // 주요 옵션 공통 실사 이미지(모델|세대|옵션 → 경로)
 export const getOptionArt = () => open('homepageSettings', 'optionArt');
-export const getTaken = async day => (await open('bookingSlots', day))?.taken || [];
+// 확정된 시각(taken)과 다른 고객이 요청 중인 시각(req)을 함께 막는다. 이름·연락처는 없다
+export const getTaken = async day => { const x = await open('bookingSlots', day); return [...(x?.taken || []), ...(x?.req || [])]; };
+// 예약 요청한 시각을 잡아 둔다(실패해도 접수는 그대로)
+export const holdSlot = async (day, t) => { const f = await fs(); await f.setDoc(f.doc(f.db, 'bookingSlots', day), { req: f.arrayUnion(t) }, { merge: true }); };
 
 /* 방문 예약 가능한 시각 계산(한국 시간) */
 export const seoulToday = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);

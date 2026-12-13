@@ -520,7 +520,7 @@ async function visitSheet(ctx, c, form, opt) {
   const s = open('방문예약', b => set(b, html`<p role="status">예약 화면을 불러오는 중입니다.</p>`));
   s.d.classList.add('visit-sheet');
   const { mountVisit } = await import('./visit-open.js');
-  mountVisit(s, { ...ctx, contact, summary: askSum(ctx.v.id) });
+  mountVisit(s, { ...ctx, contact, summary: askSum(ctx.v.id), consult: () => $('.cta [data-ask="consult"]')?.click() });
 }
 // 이 기기·이 탭에서 이 차량에 대해 ASK PARTNERS로 물어본 것. 신청할 때 대표가 볼 수 있게 함께 보낸다(관리자만 열람)
 const ASKLOG = 'cd-ask';
