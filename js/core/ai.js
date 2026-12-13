@@ -27,3 +27,10 @@ export async function askCar(id, q) {
   try { const r = (await (await fn())({ action: 'run', task: 'ask', sid, data: { id, q } })).data?.text; if (!r?.c) return null; ss.set(k, JSON.stringify(r)); return r; }
   catch (e) { if (/failed-precondition|resource-exhausted|permission-denied|unavailable/.test(e?.code || '')) ss.set('ai:off', 1); return null; }
 }
+// 상담문의 ASK PARTNERS 일반 질문(차량 없음). ids: 화면이 고른 판매 중 차량 번호(서버가 다시 확인)
+export async function askGeneral(q, ids) {
+  if (demo || !configured || ss.get('ai:off')) return null;
+  const k = 'ai:askg:' + q, c = ss.get(k); if (c) return JSON.parse(c);
+  try { const r = (await (await fn())({ action: 'run', task: 'askg', sid, data: { q, ids } })).data?.text; if (!r?.c) return null; ss.set(k, JSON.stringify(r)); return r; }
+  catch (e) { if (/failed-precondition|resource-exhausted|permission-denied|unavailable/.test(e?.code || '')) ss.set('ai:off', 1); return null; }
+}
