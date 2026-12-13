@@ -15,6 +15,8 @@ const PERIODS = [[1, '오늘'], [7, '7일'], [30, '30일']];
 const NOT_COLLECTED = '데이터 미수집', NOT_LINKED = 'API 미연동';
 const STATUS = { unlinked: NOT_LINKED, uncollected: NOT_COLLECTED, approval: '권한 승인 필요', error: '일시적 오류', loading: '불러오는 중' };
 const cache = new Map();
+// 새 문의가 오면(app.js) 상담 현황을 바로 다시 불러온다
+addEventListener('biz:leads', () => { for (const d of cache.values()) if (d.leads) d.leads.updated = 0; });
 const card = (body, tone = '') => html`<div class="bh-card ${tone}">${body}</div>`;
 const info = (label, value, unit = '') => html`<div class="bh-metric"><small>${label}</small><strong>${value == null ? '—' : num(value)}${value != null && unit ? html`<small>${unit}</small>` : ''}</strong></div>`;
 const message = text => html`<p class="bh-note">${text}</p>`;

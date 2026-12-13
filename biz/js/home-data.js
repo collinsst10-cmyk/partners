@@ -68,8 +68,8 @@ export function consultations(leads, now) {
   const date = koreaDay(now), totals = [0, 0, 0, 0];
   for (const lead of leads.filter(l => !l.isTest && !['done', 'lost', 'contract'].includes(l.status))) {
     const visit = lead.detail?.slotDate || lead.detail?.visitDate;
-    if (['confirm', 'visit'].includes(lead.status) || visit && visit >= date) totals[2]++;
-    else if (lead.status === 'new') totals[0]++;
+    if (lead.status === 'new') totals[0]++;
+    else if (['confirm', 'visit'].includes(lead.status) || visit && visit >= date) totals[2]++;
     else if (lead.status === 'follow' || lead.nextAt) totals[3]++;
     else totals[1]++;
   }
