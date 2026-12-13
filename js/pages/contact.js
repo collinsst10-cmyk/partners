@@ -1,6 +1,7 @@
-// 상담문의: 대표 프로필, 상담 목적 2×2, 관심 차량 상담, 문자·전화. 목적을 누르면 아래에서 선택창이 올라와 문자(내용 자동 작성)나 전화로 바로 연결한다.
+// 상담문의: 대표 소개(좌 텍스트·우 캐릭터) → 문자·전화 → 목적별 상담(맞춤 차량·방문·관심차량) → ASK PARTNERS(일반 상담) → 오시는 길·사업자 정보.
+// 가격·할부는 차량 상세, 내 차 판매는 하단 전용 메뉴에 있다(여기서는 빼고 기능·데이터는 그대로 둔다).
 // 다른 화면에서 상담 종류(type·model)를 담아 들어오면 기존 신청 양식을 아래에 그대로 보인다.
-import { $, $$, set, html, raw, man } from '../core/util.js';
+import { $, $$, set, html, raw, man, num, toast } from '../core/util.js';
 import * as api from '../core/public-api.js';
 import { configured } from '../core/firebase.js';
 import { fullName, menuOn } from '../core/model.js';
@@ -10,7 +11,10 @@ import { openVisit } from '../core/visit-open.js';
 import { to, wish } from '../core/site.js';
 import * as S from '../core/suite-api.js';
 import * as C from '../core/chat.js';
-import { monthlyGuess, guessNote, loanTerms, LOAN_MONTHS } from '../core/calc.js';
+import { monthlyGuess, guessNote, loanTerms, LOAN_MONTHS, findFit } from '../core/calc.js';
+import { askSheet as wishAsk } from '../core/asksheet.js';
+import { openAsk } from '../core/askgen.js';
+import { track } from '../core/track.js';
 
 const T = { buy: '구매 상담', visit: '실차 확인 예약', intent: '구매 의사 전달', want: '희망 매물' };
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
@@ -24,23 +28,41 @@ const I = {
   sms: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
   tel: svg('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'),
   user: svg('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  up: svg('<path d="M7 7h10v10M7 17 17 7"/>'),
+  spark: svg('<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4"/>'),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  pin: svg('<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'),
   copy: svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>')
 };
-// 상담 목적: 아이콘, 이름, 문자 기본 문구
+// 상담 목적: 아이콘, 이름, 문자 기본 문구. 가격·할부·내 차 판매는 여기서 뺐다(차량 상세·하단 전용 메뉴)
 const GOALS = {
-  pick: [I.car, '차량 추천', '안녕하세요. 테슬라 구매를 고민 중인데 차량을 추천받고 싶습니다.'],
-  visit: [I.cal, '방문·시승', '안녕하세요. 실제 차량을 확인하고 싶습니다. 방문 가능한 시간이 궁금합니다.'],
-  price: [I.wallet, '가격·할부', '안녕하세요. 차량 구매 비용과 할부 조건이 궁금합니다.'],
-  sell: [I.swap, '내 차 판매', '안녕하세요. 보유 차량의 매입 또는 대차 상담을 받고 싶습니다.']
+  pick: [I.car, '맞춤 차량 상담', '안녕하세요. 테슬라 구매를 고민 중인데 조건에 맞는 차량을 상담받고 싶습니다.'],
+  visit: [I.cal, '방문·시승 예약', '안녕하세요. 실제 차량을 확인하고 싶습니다. 방문 가능한 시간이 궁금합니다.'],
+  ask: [I.spark, '대표에게 질문하기', '안녕하세요. 궁금한 점이 있어 문의드립니다.']
 };
+// 맞춤 차량: 예산·모델·용도(차량 찾기와 같은 값). 고르는 일은 실제 판매 중 차량에서 정해진 규칙으로만 한다
+const FIT = [
+  ['budget', '예산', [['3500', '3,500'], ['4500', '4,500'], ['6000', '6,000'], ['9000', '9,000']]],
+  ['model', '모델', [['Model 3', 'Model 3'], ['Model Y', 'Model Y'], ['Model S', 'Model S'], ['Model X', 'Model X']]],
+  ['purpose', '용도', [['commute', '출퇴근'], ['family', '가족용'], ['trip', '여행·주말']]]
+];
+const fitLabel = (k, v) => FIT.find(f => f[0] === k)[2].find(x => x[0] === v)?.[1] || '';
 // 문자 내용 자동 입력이 잘 안 되는 앱 안 브라우저(카카오톡 등)에서는 복사 버튼을 앞에 둔다
 const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent);
+const MASCOT = 'assets/brand/partners-mascot.webp';
 
 export default async function (root, ctx) {
   const { home, dealer: d } = ctx, c = contactLinks(d, home), q = new URLSearchParams(location.search);
   const digits = String(d?.phone || '').replace(/\D/g, '');
   const form = home.formsOpen === true, legacy = form && !!(T[q.get('type')] || q.get('model'));
-  const wishIds = wish.list().slice(0, 12);
+  const wishIds = wish.list().slice(0, 30);
+  // 대표 이름·직함·캐릭터: 운영관리 › 대표 프로필(공개 항목) 우선, 없으면 기존 판매자 정보
+  const prof = configured ? await api.getRepresentativeProfile().catch(() => null) : null;
+  const pick = k => String(prof?.[k] || d?.[k] || '').trim();
+  const name = pick('name'), role = pick('title') || '대표', mascot = prof?.mascotUrl || to(MASCOT);
+  const addr = String(d?.address || '').trim(), mapHref = addr ? `https://map.naver.com/p/search/${encodeURIComponent(addr)}` : '';
+  // 판매 중 차량(맞춤 차량·관심차량·ASK가 함께 쓴다). 한 번만 읽는다
+  let listedP = null; const listed = () => listedP ??= (configured ? api.getListed().catch(() => []) : Promise.resolve([]));
   // 차량 상세의 '상담하기'로 들어오면 그 차량을 골라 둔 채 선택창을 연다
   const carQ = /^[a-z0-9]{6,40}$/i.test(q.get('car') || '') ? q.get('car') : '';
   // 차량 상세 '할부 예상'에서 고른 조건(선수금%-개월)
@@ -58,35 +80,53 @@ export default async function (root, ctx) {
     }
     openVisit({ v: visitCar, media: visitCar?.cover?.mid ? [{ ...api.urls(visitCar.id, visitCar.cover.mid), actual: true }] : [], contact: visitWays, consult: menuOn(home, 'chat') ? () => { location.href = to(`chat/${visitCar ? `?v=${visitCar.id}` : ''}`); } : null });
   };
+  const goalBtn = k => html`<button type="button" class="cx__goal" data-goal="${k}">${GOALS[k][0]}<b>${GOALS[k][1]}</b>${I.up}</button>`;
+  const live = home.askLive === true;
 
   set(root, html`<section class="pg pg--cx">
     <div class="cx__me" id="cxme">
-      <span class="cx__ava">
-        <picture class="cx__portrait${d?.photoUrl ? '' : ' cx__portrait--mobile'}">
-          <source media="(max-width:600px)" srcset="${to('assets/brand/partners-mascot.webp')}" type="image/webp">
-          <img${d?.photoUrl ? html` src="${d.photoUrl}"` : ''} alt="${d?.name ? `${d.name} 대표` : '대표'}" width="88" height="88" decoding="async">
-        </picture>
-        ${d?.photoUrl ? '' : I.user}
-      </span>
-      <h1>대표가 직접 상담합니다.</h1><p>TESLA ONLY</p>
+      <div class="cx__id">
+        <p class="cx__en">TESLA ONLY</p>
+        <h1>테슬라에 관한<br>모든 이야기.</h1>
+        <p class="cx__who"><small>${home.brandName || 'PARTNERS'} ${role}</small>${name ? html`<b>${name}</b>` : ''}<span class="cx__on" hidden>지금 상담 가능</span></p>
+      </div>
+      <img class="cx__mascot" src="${mascot}" alt="${name ? `${name} ${role} 캐릭터` : `${role} 캐릭터`}" width="300" height="375" decoding="async" fetchpriority="high">
     </div>
     <a class="cx__resume" id="cxr" hidden></a>
-    <div class="cx__goals" role="group" aria-label="상담 목적">${Object.entries(GOALS).map(([k, [ic, l]]) => html`<button type="button" class="cx__goal" data-goal="${k}">${ic}<b>${l}</b></button>`)}</div>
-    ${wishIds.length ? html`<button type="button" class="cx__wish" data-goal="wish">${I.heart}<b>관심 차량 상담</b><span class="cx__n">${wishIds.length}</span>${I.next}</button>` : ''}
     <div class="cx__direct">
       ${digits ? html`<a class="cx__btn cx__btn--sms" href="${C.smsHref(digits)}" data-ev="cta" data-v="sms">${I.sms}<b>문자 상담</b></a><a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel">${I.tel}<b>전화 상담</b></a>`
         : c.kakao ? html`<a class="cx__btn cx__btn--tel" href="${c.kakao}" target="_blank" rel="noopener" data-ev="kakao"><b>카카오톡 상담</b></a>` : ''}
     </div>
+    <div class="cx__goals" role="group" aria-label="목적별 상담">${goalBtn('pick')}${goalBtn('visit')}
+      <button type="button" class="cx__goal cx__goal--wide" data-goal="wish">${I.heart}<b>관심차량 상담</b><span class="cx__n" aria-label="관심차량 ${wishIds.length}대">${wishIds.length}</span>${I.up}</button>
+    </div>
+    <button type="button" class="cx__ask" data-askopen aria-label="ASK PARTNERS 질문하기">
+      <span class="cx__askh">${I.spark}ASK PARTNERS${live ? html`<i>AI</i>` : ''}</span>
+      <b>무엇이든 물어보세요.</b><small>테슬라 구매부터 차량 관리까지</small>
+      <span class="cx__askin"><span>궁금한 내용을 입력하세요</span>${I.arrow}</span>
+    </button>
     ${legacy ? html`<div class="cx__form"><div class="chips chips--type" role="group" aria-label="상담 종류">${Object.entries(T).map(([k, l]) => html`<button type="button" data-t="${k}">${l}</button>`)}${menuOn(home, 'sell') ? html`<a href="${to('sell/')}">내 차 판매</a>` : ''}</div></div>` : ''}
     <div id="lf"></div>
-    <button type="button" class="infolink" data-info>사업자 정보</button>
+    <div class="cx__foot">
+      ${addr ? html`<a class="cx__map" href="${mapHref}" target="_blank" rel="noopener" data-ev="cta" data-v="map">${I.pin}<span><b>오시는 길</b><small>${addr}</small></span>${I.next}</a>` : ''}
+      <button type="button" class="infolink" data-info>사업자 정보</button>
+    </div>
   </section>
   <div class="cx__sheet" id="cxs" hidden><div class="cx__dim" data-close></div><div class="cx__panel" role="dialog" aria-modal="true" aria-labelledby="cxst"><span class="cx__grip" aria-hidden="true"></span><div id="cxsb"></div></div></div>`);
 
   /* ---------- 선택창 ---------- */
-  const sheet = $('#cxs', root), body = $('#cxsb', root);
-  let cars = null, pickId = '', goal = '';
+  // 선택창은 body로 옮겨 하단 메뉴보다 위에 뜨게 한다(본문은 쌓임 맥락이 따로 있다)
+  const sheet = $('#cxs', root), body = $('#cxsb', root); document.body.append(sheet);
+  let cars = null, pickId = '', goal = '', askQ = '', stock = null;
+  const fit = {};
+  const fitCars = () => stock ? findFit({ ...fit, budget: fit.budget ? +fit.budget : 0, model: fit.model || 'any' }, stock).slice(0, 3).map(r => r.v) : [];
   const msgFor = () => {
+    if (goal === 'ask') return askQ ? `안녕하세요. ASK PARTNERS에서 남긴 질문입니다.\n${askQ}` : GOALS.ask[2];
+    if (goal === 'pick') {
+      const cond = FIT.map(([k, l]) => fit[k] ? `${l}: ${fitLabel(k, fit[k])}${k === 'budget' ? '만원 이하' : ''}` : '').filter(Boolean).join(' · ');
+      const list = cond ? fitCars().map(v => `- ${fullName(v)} · ${man(v.price)}`) : [];
+      return [GOALS.pick[2], cond, ...(list.length ? ['함께 보고 싶은 차량', ...list] : [])].filter(Boolean).join('\n');
+    }
     if (goal !== 'wish') return GOALS[goal][2];
     const v = cars?.find(x => x.id === pickId);
     const loan = loanQ && v?.id === carQ && v.price ? `\n할부 희망: ${guessNote(LT, loanQ)} 시 월 약 ${monthlyGuess(v.price, LT, loanQ).toLocaleString()}만원(예상)` : '';
@@ -98,7 +138,12 @@ export default async function (root, ctx) {
     const [ic, label] = goal === 'wish' ? loanQ ? [I.wallet, '할부 상담'] : [I.heart, carQ ? '이 차량 상담' : '관심 차량 상담'] : GOALS[goal];
     const live = cars?.filter(v => v.status !== 'sold') || [], sold = cars?.filter(v => v.status === 'sold') || [];
     const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
+    const fr = goal === 'pick' ? fitCars() : [], anyFit = FIT.some(([k]) => fit[k]);
     set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}</h2>
+      ${goal === 'pick' ? html`${FIT.map(([k, l, opts]) => html`<div class="cx__fit" role="group" aria-label="${l}"><p>${l}${k === 'budget' ? html`<small>만원 이하</small>` : ''}</p><div style="--n:${opts.length}">${opts.map(([val, t]) => html`<button type="button" data-fit="${k}" data-val="${val}" aria-pressed="${fit[k] === val}">${t}</button>`)}</div></div>`)}
+        <p class="cx__fitn" aria-live="polite">${!stock ? '판매 중인 차량을 불러오는 중' : !anyFit ? `지금 판매 중인 차량 ${stock.length}대` : fr.length ? `조건에 맞는 판매 차량 ${fr.length}대` : '조건에 맞는 판매 차량이 없어요. 대표가 찾아 드려요.'}</p>
+        ${fr.length && anyFit ? html`<ul class="cx__cars cx__cars--fit">${fr.map(x => html`<li><a href="${to(`car/?id=${x.id}`)}">${x.cover?.mid ? html`<img src="${api.urls(x.id, x.cover.mid).s}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`}<span><b>${fullName(x)}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`, man(x.price)].filter(Boolean).join(' · ')}</small></span></a></li>`)}</ul>` : ''}` : ''}
+      ${goal === 'ask' && askQ ? html`<p class="cx__q">${askQ}</p><p class="cx__qn">대표가 직접 확인하고 답해 드려요.</p>` : ''}
       ${goal === 'wish' ? (cars ? html`<ul class="cx__cars" role="radiogroup" aria-label="문의할 차량">${live.map(x => html`<li><button type="button" role="radio" data-car="${x.id}" aria-checked="${x.id === pickId}">${thumb(x)}<span><b>${fullName(x)}</b><small>${man(x.price)}</small></span></button></li>`)}${sold.map(x => html`<li><span class="cx__sold">${thumb(x)}<span><b>${fullName(x)}</b><small>판매 완료</small></span></span></li>`)}</ul>` : html`<p class="cx__wait">불러오는 중</p>`) : ''}
       ${noCar ? '' : digits ? html`<div class="cx__acts">
         <a class="cx__btn cx__btn--sms" href="${C.smsHref(digits, msgFor())}" data-ev="cta" data-v="${v}">${I.sms}<b>문자로 문의하기</b></a>
@@ -107,7 +152,8 @@ export default async function (root, ctx) {
         : c.kakao ? html`<div class="cx__acts"><a class="cx__btn cx__btn--tel" href="${c.kakao}" target="_blank" rel="noopener" data-ev="kakao"><b>카카오톡으로 문의하기</b></a></div>` : ''}`);
   };
   const open = async g => {
-    goal = g; drawSheet(); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('is-open'));
+    goal = g; drawSheet();
+    if (g === 'pick' && !stock) listed().then(l => { stock = l.filter(v => v.status === 'available' && v.price > 0); if (goal === 'pick') drawSheet(); }); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('is-open'));
     document.documentElement.style.overflow = 'hidden';
     if (g === 'wish' && !cars) {
       const list = await Promise.all((carQ ? [carQ, ...wishIds.filter(x => x !== carQ)] : wishIds).map(id => configured ? api.getCarInfo(id).catch(() => null) : null));
@@ -117,30 +163,42 @@ export default async function (root, ctx) {
     }
   };
   const close = () => { sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
-  root.addEventListener('click', async e => {
+  const onClick = async e => {
     const g = e.target.closest('[data-goal]');
     // 온라인 접수가 켜져 있으면 내 차 판매는 전용 화면(차량·사진·연락처)으로 보낸다
-    if (g?.dataset.goal === 'sell' && form && menuOn(home, 'sell')) { location.href = to('sell/'); return; }
     if (g?.dataset.goal === 'visit' && form && configured) return openV();
-    if (g) return open(g.dataset.goal);
+    // 관심차량: 관심차량 화면과 같은 일괄 상담 창(여러 대 골라 한 번에). 저장한 차량이 없으면 매물조회로
+    if (g?.dataset.goal === 'wish') return wishConsult();
+    if (g) { if (g.dataset.goal === 'ask') askQ = ''; return open(g.dataset.goal); }
+    if (e.target.closest('[data-askopen]')) return ask();
+    const f = e.target.closest('[data-fit]'); if (f) { const k = f.dataset.fit; fit[k] = fit[k] === f.dataset.val ? '' : f.dataset.val; return drawSheet(); }
     if (e.target.closest('[data-close]')) return close();
     const car = e.target.closest('[data-car]'); if (car) { pickId = car.dataset.car; return drawSheet(); }
     const cp = e.target.closest('[data-copy]');
     if (cp) { try { await navigator.clipboard.writeText(msgFor()); $('span', cp).textContent = '복사했습니다'; } catch { $('span', cp).textContent = '복사하지 못했습니다'; } return; }
     if (e.target.closest('[data-visit-open]')) return openV();
     const t = e.target.closest('[data-t]'); if (t) { type = t.dataset.t; draw(); }
-  });
+  };
+  root.addEventListener('click', onClick); sheet.addEventListener('click', onClick);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
   // 손잡이를 아래로 끌어 닫기
   let y0 = null;
   sheet.addEventListener('touchstart', e => { if (e.target.closest('.cx__grip, .cx__st')) y0 = e.touches[0].clientY; }, { passive: true });
   sheet.addEventListener('touchend', e => { if (y0 != null && e.changedTouches[0].clientY - y0 > 60) close(); y0 = null; });
   if (carQ) open('wish');
+  const wishConsult = async () => {
+    if (!wishIds.length) { toast('매물조회에서 마음에 드는 차량의 하트를 눌러 주세요'); return setTimeout(() => location.assign(to('cars/')), 900); }
+    const l = await listed(), mine = wishIds.map(id => l.find(v => v.id === id)).filter(v => v?.cover?.mid);
+    if (mine.length) return wishAsk(mine, { dealer: d, home }, 'contact');
+    open('wish'); // 목록을 못 읽었으면 기존 한 대씩 고르는 창
+  };
+  // ASK PARTNERS 일반 상담: 차량 상세 ASK와 같은 창·답 형식. 대표 연결은 이 화면의 문자·전화 창으로
+  const ask = () => { track('ask', { page: 'ask:contact' }); openAsk({ home, live, listed, consult: x => { askQ = x || ''; setTimeout(() => open('ask'), 220); }, fit: () => setTimeout(() => open('pick'), 220), visit: () => setTimeout(() => (form && configured ? openV() : open('visit')), 220) }); };
 
-  /* ---------- 진행 중인 채팅, 대표 상담 가능 표시(초록 테두리) ---------- */
+  /* ---------- 진행 중인 채팅, 대표 상담 가능 표시 ---------- */
   let stop = null;
   if (configured && menuOn(home, 'chat')) {
-    if (form) C.watchLive(x => $('#cxme', root)?.classList.toggle('is-live', C.liveOn(x))).then(s => { stop = s; }).catch(() => {});
+    if (form) C.watchLive(x => { const on = C.liveOn(x); $('#cxme', root)?.classList.toggle('is-live', on); const b = $('.cx__on', root); if (b) b.hidden = !on; }).then(s => { stop = s; }).catch(() => {});
     C.peek().then(async me => {
       const m = me && await C.myConsult(me); if (!m || m.status === 'closed') return;
       const r = $('#cxr', root); r.href = to('chat/'); r.hidden = false; r.classList.toggle('is-new', !!m.custNew);
