@@ -8,7 +8,7 @@ import { hydrate } from '../../admin/js/ui.js';
 import { bar, ic, ago, empty, sheet, ask, busy } from './ui.js';
 import { visitDay } from './today.js';
 import { bookingTimes } from '../../js/core/suite-api.js';
-import { state as app } from './app.js';
+import { state as app, markLeadRead } from './app.js';
 // 010-1234-5678 형태로 보여 준다(저장값은 그대로)
 const telFmt = p => { const d = String(p || '').replace(/\D/g, ''); return /^01\d{8,9}$/.test(d) ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : p; };
 
@@ -147,6 +147,7 @@ function visitCard(l, slots) {
 async function lead(box, { alive }, id) {
   const load = async () => (await listLeads()).find(x => x.id === id);
   let l = await load(); if (!alive()) return;
+  markLeadRead(id);
   // 방문 예약: 대표가 요청 시간을 확인하고 확정·변경·취소한다(확정 시각은 고객 화면에서 닫힌다)
   const S = l?.type === 'visit' ? await import('../../admin/js/suite.js') : null, B = S ? await S.getBooking().catch(() => null) : null;
   const slots = B ? bookingTimes(B) : [];
