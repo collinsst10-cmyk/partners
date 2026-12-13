@@ -153,6 +153,26 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:pay` → 사이트.
 3. 업무 앱 운영관리 > 계약금 결제: 테스트 비밀 키 등록, 계약금·환불 조건 입력, '결제 받기' 켜기.
 
+## 알림·검색·App Check (v3.27, 승인 후 배포)
+배포 순서: 보안 규칙 → 서버 함수 → 사이트.
+
+    gcloud iam service-accounts create notify-fn --display-name="알림 함수" --project partners-8333e
+    gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/datastore.user" --condition=None
+    gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/firebasecloudmessaging.admin" --condition=None
+    gcloud secrets create notify-solapi-key --replication-policy=automatic --project partners-8333e
+    gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor" --project partners-8333e
+    gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager" --project partners-8333e
+    gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionAdder" --project partners-8333e
+    npx firebase-tools deploy --only firestore:rules --project partners-8333e
+    $env:FUNCTIONS_DISCOVERY_TIMEOUT=90; npx firebase-tools deploy --only functions:share,functions:notifyLead,functions:notifyConsult,functions:notifyVehicle,functions:notifyAdmin --project partners-8333e
+
+공개 키(`js/config.js` `siteKeys`, 비밀 아님):
+- App Check: https://console.firebase.google.com/project/partners-8333e/appcheck 에서 웹 앱을 reCAPTCHA v3로 등록(사이트 키 발급: https://www.google.com/recaptcha/admin/create, 도메인 collinsst10-cmyk.github.io). 사이트 키 → `appCheck`, 비밀 키는 콘솔에만. 며칠 '확인된 요청' 비율을 본 뒤 Firestore·Functions 적용(enforce)을 켠다.
+- 휴대폰 알림: https://console.firebase.google.com/project/partners-8333e/settings/cloudmessaging 웹 푸시 인증서 '키 쌍 생성' → `vapid`.
+- GA4: https://analytics.google.com 에서 속성·웹 스트림 만들기 → 측정 ID(G-…) → `ga`. 운영관리 '이용 통계'가 켜져 있어야 동작.
+- 고객 문자: https://solapi.com 가입·발신번호 등록 → API Key/Secret은 업무앱 운영관리 › 고객 문자·알림톡에서 대표가 등록(서버에만 저장). 알림톡은 카카오 채널 연결·템플릿 승인 후 ID 입력.
+- 검색 등록: https://search.google.com/search-console (URL 접두어 `https://collinsst10-cmyk.github.io/partners/`), https://searchadvisor.naver.com 에 사이트 등록 후 `sitemap.xml` 제출. 차량 sitemap(`share?map=1`)은 자체 도메인으로 옮긴 뒤 `robots.txt`로 알린다.
+
 ## 개발·운영 분리와 사업주 인수인계
 - 운영: 사업주 명의의 Firebase·Google Cloud 프로젝트와 결제 계정, AI 공급자 결제 계정, 도메인. 운영비는 사업주가 부담합니다.
 - 개발: 로컬 에뮬레이터(`demo-partners`, 모의 AI 서버)를 기본으로 씁니다. 실제 AI 확인은 개발용 키와 낮은 한도로만 하고 운영 DB를 쓰지 않습니다. 별도 개발용 Firebase 프로젝트를 두면 `.firebaserc` 별칭으로 나눕니다.

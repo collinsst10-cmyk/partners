@@ -400,5 +400,33 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
     assert.deepStrictEqual((await getDoc(doc(A, exposed))).data().images, {});
   })());
 }
+/* ---------- 알림: 푸시 토큰·가격 알림 신청·문자 설정 ---------- */
+{
+  const B = env.authenticatedContext('boss').firestore(), C = env.authenticatedContext('cust').firestore();
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'homepageSettings/main'), { formsOpen: true }); });
+  const tok = uid => ({ uid, token: 'x'.repeat(40), ua: 'test', at: serverTimestamp() });
+  await t('푸시: 관리자 내 기기 등록', ok(setDoc(doc(D, 'pushTokens/t1'), tok('adm'))));
+  await t('푸시: 남의 uid로 등록 차단', no(setDoc(doc(D, 'pushTokens/t2'), tok('boss'))));
+  await t('푸시: 고객 등록 차단', no(setDoc(doc(C, 'pushTokens/t3'), tok('cust'))));
+  await t('푸시: 다른 관리자 토큰 조회 차단', no(getDoc(doc(B, 'pushTokens/t1'))));
+  await t('푸시: 내 토큰 삭제', ok(deleteDoc(doc(D, 'pushTokens/t1'))));
+  const pa = (o = {}) => ({ vehicleId: 'pub123', vehicleName: 'Model Y', phone: '01012345678', want: 4000, consent: true, consentVer: '2026-12-01', sid: 's', createdAt: serverTimestamp(), ...o });
+  await t('가격 알림: 비로그인 신청', ok(setDoc(doc(A, 'priceAlerts/p1'), pa())));
+  await t('가격 알림: 동의 없음 차단', no(setDoc(doc(A, 'priceAlerts/p2'), pa({ consent: false }))));
+  await t('가격 알림: 유선 번호 차단', no(setDoc(doc(A, 'priceAlerts/p3'), pa({ phone: '0212345678' }))));
+  await t('가격 알림: 서버 필드(sent) 위조 차단', no(setDoc(doc(A, 'priceAlerts/p4'), { ...pa(), sent: 0 })));
+  await t('가격 알림: 고객 조회 차단', no(getDoc(doc(A, 'priceAlerts/p1'))));
+  await t('가격 알림: 관리자 조회', ok(getDoc(doc(D, 'priceAlerts/p1'))));
+  await t('가격 알림: 관리자 중지', ok(updateDoc(doc(D, 'priceAlerts/p1'), { active: false })));
+  await t('가격 알림: 관리자 번호 변경 차단', no(updateDoc(doc(D, 'priceAlerts/p1'), { phone: '01099998888' })));
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'homepageSettings/main'), { formsOpen: false }); });
+  await t('가격 알림: 온라인 접수 꺼지면 차단', no(setDoc(doc(A, 'priceAlerts/p5'), pa())));
+  const NC = { on: true, from: '0212345678', pfId: '', tpl: { stock: '', price: '' } };
+  await t('문자 설정: 대표 저장', ok(setDoc(doc(B, 'appSettings/notify'), NC)));
+  await t('문자 설정: 개발자 저장 차단', no(setDoc(doc(D, 'appSettings/notify'), NC)));
+  await t('문자 설정: 모르는 필드 차단', no(setDoc(doc(B, 'appSettings/notify'), { ...NC, key: 'secret' })));
+  await t('발송 기록: 관리자 쓰기 차단', no(setDoc(doc(B, 'notifyLogs/l1'), { status: 'sent' })));
+  await t('발송 기록: 관리자 조회', ok(getDocs(collection(D, 'notifyLogs'))));
+}
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();

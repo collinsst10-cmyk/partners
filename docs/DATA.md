@@ -26,6 +26,10 @@
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
+| `priceAlerts` | 접수가 켜진 동안 작성만(휴대폰·동의 필수) | 관심차량 가격 인하 알림 신청(차량·번호·희망 가격). 발송 횟수·마지막 가격은 서버만, 관리자는 중지(`active`)만 |
+| `pushTokens` | 차단(관리자 본인 기기만) | 업무앱 휴대폰 알림 토큰 |
+| `notifyLogs` | 차단 | 고객 문자·알림톡 발송 기록(번호 가림). 서버만 쓰고 관리자 읽기 |
+| `appSettings/notify` | 차단(대표만 쓰기) | 문자 발송 켜기·발신번호·알림톡 템플릿. 키는 Secret Manager `notify-solapi-key` |
 | `aiUsageLogs` | 차단 | AI 사용 기록. 서버 함수만 쓰고 관리자는 읽기만 |
 | `payments`, `payLocks`, `payQuota` | 브라우저 쓰기 차단(`payments`는 관리자 읽기) | 계약금 결제 기록·결제 중 잠금(15분)·하루 시도 수. 서버 함수(`pay`)만 쓴다. 설정은 `appSettings/payment`(`enabled`, 기본 계약금 `deposit` 만원·기본값 100, 환불 안내 `refundText`, 테스트 공개 키 `clientKey`), 매물별 계약금은 `vehicles.deposit`(만원, 비우면 기본값) |
 | `aiQuota`, `aiCache` | 브라우저 전부 차단 | 서버 함수 전용(AI 예산별 사용량·예약, 같은 자료 결과) |

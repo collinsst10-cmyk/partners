@@ -1,0 +1,9 @@
+# 자체 도메인으로 옮긴 뒤 사이트 맨 위(/robots.txt)에서 동작한다. github.io 하위 폴더에서는 검색엔진이 읽지 않으므로
+# 그동안은 서치 콘솔·네이버 서치어드바이저에 아래 sitemap 두 개를 직접 제출한다.
+# 도메인을 옮길 때 아래 sitemap 주소와 sitemap.xml 안의 주소를 새 도메인으로 바꾼다.
+User-agent: *
+Disallow: /admin/
+Disallow: /biz/
+Allow: /
+Sitemap: https://collinsst10-cmyk.github.io/partners/sitemap.xml
+Sitemap: https://asia-northeast3-partners-8333e.cloudfunctions.net/share?map=1
