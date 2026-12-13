@@ -77,11 +77,24 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
   function draw(focus = '') {
     const done = step === 3, move = shown === step ? '' : step > shown ? ' is-fwd' : ' is-back';
     shown = step;
+    const old = move && $('.visit-content', root)?.cloneNode(true);
     set(root, html`<div class="visit-flow">${vehicle()}
       ${done ? '' : html`<div class="visit-progress" role="progressbar" aria-label="예약 진행" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${step + 1}">${title.map((_, i) => html`<i class="${i <= step ? 'is-active' : ''}"></i>`)}</div>`}
       <div class="visit-content${step === 0 && !done ? ' is-fill' : ''}${move}">${done ? html`<div class="visit-done" role="status"><span aria-hidden="true">✓</span><h3 tabindex="-1">방문예약 요청 완료</h3><p>소중한 시간을 내주셔서 감사합니다. 예약 확인을 위해 연락드리겠습니다.</p><b>${schedule()}</b><p>예약 확인 대기 중</p></div>` : html`<h3 tabindex="-1">${title[step]}</h3>${[dateStep, contactStep, confirmStep][step]()}<input class="hp visit-hp" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" value="${website}">`}</div>
       <div class="visit-footer"><p class="visit-error" role="alert" ${error ? '' : raw('hidden')}>${error}</p><div>${done ? html`<button class="visit-primary" type="button" data-act="close">${v ? '차량 상세로 돌아가기' : '닫기'}</button>` : html`${step ? html`<button type="button" data-act="step:${step - 1}">이전</button>` : ''}<button class="visit-primary" type="button" data-act="next" ${disabled(!canAdvance())}>${sending ? '보내는 중…' : step === 2 ? '방문 예약 요청' : '다음'}</button>`}</div></div></div>`);
+    if (old) slide(old, move.trim());
     if (focus) ($(focus, root) || $('h3', root))?.focus({ preventScroll: true });
+  }
+
+  // 단계 전환: 이전 화면은 밀려 나가고 새 화면이 밀려 들어온다
+  function slide(old, dir) {
+    const now = $('.visit-content', root);
+    if (!now) return;
+    old.classList.remove('is-fwd', 'is-back'); old.classList.add('visit-leave', dir); old.setAttribute('aria-hidden', 'true'); old.inert = true;
+    Object.assign(old.style, { top: `${now.offsetTop}px`, height: `${now.offsetHeight}px` });
+    now.after(old);
+    const end = () => old.remove();
+    old.addEventListener('animationend', end, { once: true }); setTimeout(end, 600);
   }
 
   async function loadSettings() {
