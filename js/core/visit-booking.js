@@ -30,7 +30,7 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
   let customer = '', phone = '', message = '', consent = false, website = '', kind = '실차 확인';
   let error = '', sending = false, sentId, request = 0;
   const today = seoulToday();
-  let operatingDays = new Set();
+  let operatingDays = new Set(), revealed = '';
   const dateAllowed = day => booking?.on ? day >= seoulToday() && operatingDays.has(day) : day > seoulToday();
   const schedule = () => `${dayLabel(date)} · ${time}`;
   const contactValid = () => customer.trim() && /^01\d{8,9}$/.test(phone);
@@ -53,8 +53,10 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
   function dateStep() {
     if (settings === 'loading') return html`<p role="status">방문 가능 일정을 확인하는 중입니다.</p>`;
     if (settings === 'error') return html`<p role="alert">운영 일정을 불러오지 못했습니다.</p>${button('다시 시도', 'settings')}${contact}`;
-    const ready = date && times === 'ready', list = ready ? slots : bookingTimes(booking?.on ? booking : FALLBACK).map(label => ({ label, blocked: true }));
-    return html`${calendar()}<div class="visit-sub"><b>${date ? `${dayLabel(date)} 방문 시간` : html`방문 시간 <span>날짜를 먼저 골라주세요</span>`}</b>${booking?.on && booking.testDrive ? html`<label class="visit-check"><input type="checkbox" name="testDrive" ${kind === '시승 요청' ? raw('checked') : ''}> 시승 요청</label>` : ''}</div>${times === 'error' ? html`<p role="alert">시간을 불러오지 못했습니다. ${button('다시 시도', `date:${date}`)}</p>` : html`<div class="visit-times" role="group" aria-label="방문 시간${date ? '' : ' (날짜를 먼저 고르세요)'}">${list.map(s => button(s.label, `time:${s.label}`, s.blocked, time === s.label))}${button(FLEX, `time:${FLEX}`, !ready, time === FLEX)}</div>`}`;
+    if (!date) return html`${calendar()}<p class="visit-hint">날짜를 고르면 방문 시간이 나와요.</p>`;
+    const fresh = revealed !== date; revealed = date;
+    const ready = times === 'ready', list = ready ? slots : bookingTimes(booking?.on ? booking : FALLBACK).map(label => ({ label, blocked: true }));
+    return html`${calendar()}<div class="visit-time${fresh ? ' is-new' : ''}"><div class="visit-sub"><b>${dayLabel(date)} 방문 시간</b>${booking?.on && booking.testDrive ? html`<label class="visit-check"><input type="checkbox" name="testDrive" ${kind === '시승 요청' ? raw('checked') : ''}> 시승 요청</label>` : ''}</div>${times === 'error' ? html`<p role="alert">시간을 불러오지 못했습니다. ${button('다시 시도', `date:${date}`)}</p>` : html`<div class="visit-times" role="group" aria-label="방문 시간">${list.map(s => button(s.label, `time:${s.label}`, s.blocked, time === s.label))}${button(FLEX, `time:${FLEX}`, !ready, time === FLEX)}</div>`}</div>`;
   }
 
   const contactStep = () => html`<div class="visit-line"><b>${schedule()}</b><button type="button" data-act="step:0">변경</button></div>
