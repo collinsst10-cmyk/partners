@@ -6,6 +6,7 @@ import { configured } from '../core/firebase.js';
 import { fullName, menuOn } from '../core/model.js';
 import { contactLinks } from '../core/detail.js';
 import { leadForm } from '../core/leadform.js';
+import { openVisit } from '../core/visit-open.js';
 import { to, wish } from '../core/site.js';
 import * as S from '../core/suite-api.js';
 import * as C from '../core/chat.js';
@@ -46,6 +47,17 @@ export default async function (root, ctx) {
   const lq = (q.get('loan') || '').match(/^(\d{1,3})-(\d{2})$/), loanQ = carQ && lq && +lq[1] <= 100 && LOAN_MONTHS.includes(+lq[2]) ? { down: +lq[1], months: +lq[2] } : null;
   const LT = loanQ ? loanTerms(configured ? await api.getCost().catch(() => null) : null) : null;
   let type = T[q.get('type')] ? q.get('type') : q.get('model') ? 'want' : 'buy', draw = () => {};
+  // 방문예약은 차량 상세와 같은 창으로 연다(?v=차량이 있으면 그 차량으로)
+  const visitWays = html`<div class="ways">${c.tel ? html`<a href="${c.tel}">전화 상담</a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">카카오톡 상담</a>` : ''}</div>`;
+  let visitCar;
+  const openV = async () => {
+    const vid = q.get('v') || '';
+    if (visitCar === undefined) {
+      visitCar = null;
+      if (configured && /^[a-z0-9]{6,40}$/i.test(vid)) try { const x = await api.getCarInfo(vid); if (x && x.status !== 'sold') visitCar = { ...x, id: vid }; } catch (e) { console.error(e); }
+    }
+    openVisit({ v: visitCar, media: visitCar ? [{ s: api.coverOf(visitCar), actual: true }] : [], contact: visitWays });
+  };
 
   set(root, html`<section class="pg pg--cx">
     <div class="cx__me" id="cxme">
@@ -109,11 +121,13 @@ export default async function (root, ctx) {
     const g = e.target.closest('[data-goal]');
     // 온라인 접수가 켜져 있으면 내 차 판매는 전용 화면(차량·사진·연락처)으로 보낸다
     if (g?.dataset.goal === 'sell' && form && menuOn(home, 'sell')) { location.href = to('sell/'); return; }
+    if (g?.dataset.goal === 'visit' && form && configured) return openV();
     if (g) return open(g.dataset.goal);
     if (e.target.closest('[data-close]')) return close();
     const car = e.target.closest('[data-car]'); if (car) { pickId = car.dataset.car; return drawSheet(); }
     const cp = e.target.closest('[data-copy]');
     if (cp) { try { await navigator.clipboard.writeText(msgFor()); $('span', cp).textContent = '복사했습니다'; } catch { $('span', cp).textContent = '복사하지 못했습니다'; } return; }
+    if (e.target.closest('[data-visit-open]')) return openV();
     const t = e.target.closest('[data-t]'); if (t) { type = t.dataset.t; draw(); }
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
@@ -141,7 +155,7 @@ export default async function (root, ctx) {
   if (configured && /^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getCarInfo(vid); if (x && x.status !== 'sold') vehicle = { id: vid, name: `${fullName(x)} (${x.stockNo})` }; } catch (e) { console.error(e); }
   const booking = await S.getBooking().catch(() => null);
   const prefill = { model: q.get('model') || '', trim: q.get('trim') || '', purpose: (q.get('purpose') || '').slice(0, 60) };
-  draw = () => { $$('[data-t]', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type)); leadForm($('#lf'), type, { ...ctx, booking, prefill, topic: q.get('topic'), vehicle: type === 'want' ? null : vehicle }); };
+  draw = () => { $$('[data-t]', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type)); if (type === 'visit') { set($('#lf'), html`<button type="button" class="btn btn--red" data-visit-open>방문 날짜·시간 고르기</button>`); return openV(); } leadForm($('#lf'), type, { ...ctx, booking, prefill, topic: q.get('topic'), vehicle: type === 'want' ? null : vehicle }); };
   draw();
   if (legacy) $('.cx__form', root)?.scrollIntoView({ block: 'start' });
 }

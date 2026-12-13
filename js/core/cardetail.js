@@ -519,26 +519,8 @@ async function visitSheet(ctx, c, form, opt) {
   }
   const s = open('방문예약', b => set(b, html`<p role="status">예약 화면을 불러오는 중입니다.</p>`));
   s.d.classList.add('visit-sheet');
-  const viewport = window.visualViewport;
-  const fitViewport = () => {
-    const keyboard = viewport?.scale === 1 && viewport.height < window.innerHeight - 80;
-    s.d.style.setProperty('--visit-height', keyboard ? `${viewport.height}px` : '100dvh');
-    s.d.style.setProperty('--visit-top', keyboard ? `${viewport.offsetTop}px` : '0px');
-  };
-  viewport?.addEventListener('resize', fitViewport);
-  viewport?.addEventListener('scroll', fitViewport);
-  s.d.addEventListener('close', () => {
-    viewport?.removeEventListener('resize', fitViewport);
-    viewport?.removeEventListener('scroll', fitViewport);
-  }, { once: true });
-  fitViewport();
-  const box = $('.wsh__body', s.d);
-  try {
-    const { visitBooking } = await import('./visit-booking.js');
-    if (s.d.open) visitBooking(box, { ...ctx, contact, summary: askSum(ctx.v.id), close: s.close });
-  } catch {
-    set(box, html`<p role="alert">예약 화면을 열지 못했습니다. 다시 열거나 아래로 문의해 주세요.</p>${contact}`);
-  }
+  const { mountVisit } = await import('./visit-open.js');
+  mountVisit(s, { ...ctx, contact, summary: askSum(ctx.v.id) });
 }
 // 이 기기·이 탭에서 이 차량에 대해 ASK PARTNERS로 물어본 것. 신청할 때 대표가 볼 수 있게 함께 보낸다(관리자만 열람)
 const ASKLOG = 'cd-ask';

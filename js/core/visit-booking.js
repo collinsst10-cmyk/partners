@@ -24,19 +24,19 @@ const title = ['언제 방문하시겠어요?', '연락처를 알려주세요.',
 
 export function visitBooking(root, { v, media, contact, summary, close, fixture }) {
   const takenFor = fixture ? async () => [] : getTaken;
-  const name = fullName(v), registeredPhoto = media.find(m => m.actual) || (fixture ? media[0] : null), photo = registeredPhoto?.s || registeredPhoto?.m;
+  const name = v ? fullName(v) : '', vid = v?.id, registeredPhoto = media.find(m => m.actual) || (fixture ? media[0] : null), photo = registeredPhoto?.s || registeredPhoto?.m;
   const started = Date.now();
   let step = 0, month = seoulToday().slice(0, 7), booking, settings = 'loading', date = '', time = '', slots = [], times = 'idle';
   let customer = '', phone = '', message = '', consent = false, website = '', kind = '실차 확인';
   let error = '', sending = false, sentId, request = 0;
   const today = seoulToday();
-  let operatingDays = new Set(), revealed = '';
+  let operatingDays = new Set(), revealed = '', shown = 0;
   const dateAllowed = day => booking?.on ? day >= seoulToday() && operatingDays.has(day) : day > seoulToday();
   const schedule = () => `${dayLabel(date)} · ${time}`;
   const contactValid = () => customer.trim() && /^01\d{8,9}$/.test(phone);
   const scheduleValid = () => settings === 'ready' && dateAllowed(date) && times === 'ready' && (time === FLEX || slots.some(s => s.label === time && !s.blocked));
   const canAdvance = () => !sending && [scheduleValid, contactValid, () => scheduleValid() && contactValid() && consent][step]?.();
-  const vehicle = () => html`<div class="visit-car">${photo ? html`<img src="${photo}" alt="" width="84" height="54">` : ''}<b>${[v.year && `${v.year}년`, name].filter(Boolean).join(' · ')}</b></div>`;
+  const vehicle = () => !v ? '' : html`<div class="visit-car">${photo ? html`<img src="${photo}" alt="" width="84" height="54">` : ''}<b>${[v.year && `${v.year}년`, name].filter(Boolean).join(' · ')}</b></div>`;
   const button = (label, action, off = false, active = false) => html`<button type="button" data-act="${action}" aria-pressed="${active}" ${disabled(off)}>${label}</button>`;
 
   function calendar() {
@@ -65,7 +65,7 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     <label>추가 요청사항 <small>(선택)</small><textarea name="message" maxlength="1000" rows="1">${message}</textarea></label>`;
 
   const confirmStep = () => html`<dl class="visit-summary">
-    <div><dt>방문 차량</dt><dd>${name}</dd><button type="button" data-act="close">차량 상세</button></div>
+    ${v ? html`<div><dt>방문 차량</dt><dd>${name}</dd><button type="button" data-act="close">차량 상세</button></div>` : ''}
     <div><dt>일정</dt><dd>${schedule()}${kind === '시승 요청' ? ' · 시승 요청' : ''}</dd><button type="button" data-act="step:0">수정<span class="sr"> 일정</span></button></div>
     <div><dt>이름</dt><dd>${customer.trim()}</dd><button type="button" data-act="step:1">수정<span class="sr"> 이름</span></button></div>
     <div><dt>연락처</dt><dd>${formatPhone(phone)}</dd><button type="button" data-act="step:1">수정<span class="sr"> 연락처</span></button></div></dl>
@@ -75,11 +75,12 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     <div class="visit-alternative" ${consent ? raw('hidden') : ''}>${contact}</div>`;
 
   function draw(focus = '') {
-    const done = step === 3;
+    const done = step === 3, move = shown === step ? '' : step > shown ? ' is-fwd' : ' is-back';
+    shown = step;
     set(root, html`<div class="visit-flow">${vehicle()}
       ${done ? '' : html`<div class="visit-progress" role="progressbar" aria-label="예약 진행" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${step + 1}">${title.map((_, i) => html`<i class="${i <= step ? 'is-active' : ''}"></i>`)}</div>`}
-      <div class="visit-content${step === 0 && !done ? ' is-fill' : ''}">${done ? html`<div class="visit-done" role="status"><span aria-hidden="true">✓</span><h3 tabindex="-1">방문예약 요청 완료</h3><p>소중한 시간을 내주셔서 감사합니다. 예약 확인을 위해 연락드리겠습니다.</p><b>${schedule()}</b><p>예약 확인 대기 중</p></div>` : html`<h3 tabindex="-1">${title[step]}</h3>${[dateStep, contactStep, confirmStep][step]()}<input class="hp visit-hp" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" value="${website}">`}</div>
-      <div class="visit-footer"><p class="visit-error" role="alert" ${error ? '' : raw('hidden')}>${error}</p><div>${done ? html`<button class="visit-primary" type="button" data-act="close">차량 상세로 돌아가기</button>` : html`${step ? html`<button type="button" data-act="step:${step - 1}">이전</button>` : ''}<button class="visit-primary" type="button" data-act="next" ${disabled(!canAdvance())}>${sending ? '보내는 중…' : step === 2 ? '방문 예약 요청' : '다음'}</button>`}</div></div></div>`);
+      <div class="visit-content${step === 0 && !done ? ' is-fill' : ''}${move}">${done ? html`<div class="visit-done" role="status"><span aria-hidden="true">✓</span><h3 tabindex="-1">방문예약 요청 완료</h3><p>소중한 시간을 내주셔서 감사합니다. 예약 확인을 위해 연락드리겠습니다.</p><b>${schedule()}</b><p>예약 확인 대기 중</p></div>` : html`<h3 tabindex="-1">${title[step]}</h3>${[dateStep, contactStep, confirmStep][step]()}<input class="hp visit-hp" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" value="${website}">`}</div>
+      <div class="visit-footer"><p class="visit-error" role="alert" ${error ? '' : raw('hidden')}>${error}</p><div>${done ? html`<button class="visit-primary" type="button" data-act="close">${v ? '차량 상세로 돌아가기' : '닫기'}</button>` : html`${step ? html`<button type="button" data-act="step:${step - 1}">이전</button>` : ''}<button class="visit-primary" type="button" data-act="next" ${disabled(!canAdvance())}>${sending ? '보내는 중…' : step === 2 ? '방문 예약 요청' : '다음'}</button>`}</div></div></div>`);
     if (focus) ($(focus, root) || $('h3', root))?.focus({ preventScroll: true });
   }
 
@@ -101,10 +102,10 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     date = day; month = day.slice(0, 7); times = 'loading';
     draw(`[data-act="date:${day}"]`);
     try {
-      const taken = booking?.on ? await takenFor(day) : [];
+      const taken = await takenFor(day);
       if (request !== version) return;
       const now = seoulTime();
-      slots = bookingTimes(booking?.on ? booking : FALLBACK).map(label => ({ label, blocked: taken.includes(label) || (booking?.on && day === seoulToday() && label <= now) }));
+      slots = bookingTimes(booking?.on ? booking : FALLBACK).map(label => ({ label, blocked: taken.includes(label) || (day === seoulToday() && label <= now) }));
       times = 'ready';
     } catch { if (request === version) times = 'error'; }
     if (request === version && step === 0) draw(`[data-act="date:${day}"]`);
@@ -115,7 +116,7 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     if (website || Date.now() - started < 1500) { error = '잠시 후 다시 시도해 주세요.'; return draw('h3'); }
     sending = true; error = ''; draw('h3');
     try {
-      const timed = booking?.on && time !== FLEX;
+      const timed = time !== FLEX;
       const unavailable = timed && ((await takenFor(date)).includes(time) || (date === seoulToday() && time <= seoulTime()));
       if (!dateAllowed(date) || unavailable) {
         step = 0; time = ''; error = '선택한 일정이 마감되었습니다. 다른 일정을 선택해 주세요.';
@@ -126,9 +127,9 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
       const detail = { visitDate: date, visitTime: time };
       if (booking?.on) detail.kind = kind;
       if (summary) detail.summary = summary;
-      if (!fixture) await createLead(sentId ??= uid(20), { type: 'visit', name: customer.trim(), phone, message: message.trim(), detail, consent: true, consentVer: CONSENT.ver, sid, src, vehicleId: v.id, vehicleName: name.slice(0, 80) });
+      if (!fixture) await createLead(sentId ??= uid(20), { type: 'visit', name: customer.trim(), phone, message: message.trim(), detail, consent: true, consentVer: CONSENT.ver, sid, src, ...(v ? { vehicleId: vid, vehicleName: name.slice(0, 80) } : {}) });
       step = 3;
-      track('lead', { page: 'visit', v: v.id });
+      track('lead', { page: 'visit', v: vid });
     } catch (e) {
       error = e.code === 'permission-denied' && sentId ? '접수 여부를 확인하지 못했습니다. 다시 시도하거나 전화·카카오톡으로 확인해 주세요.' : '접수하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.';
     } finally { sending = false; draw('h3'); }
@@ -151,7 +152,7 @@ export function visitBooking(root, { v, media, contact, summary, close, fixture 
     const next = $('[data-act="next"]', root);
     if (next) next.disabled = !canAdvance();
   });
-  root.addEventListener('click', () => trackOnce('form', 'visit', { page: 'visit', v: v.id }), { once: true });
+  root.addEventListener('click', () => trackOnce('form', 'visit', { page: 'visit', v: vid }), { once: true });
   root.addEventListener('click', e => {
     const action = e.target.closest('[data-act]')?.dataset.act;
     if (!action || sending) return;
