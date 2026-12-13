@@ -62,6 +62,8 @@ export const getInterest = memo('interest', async () => {
   } catch { return {}; }
 });
 export const getCost = memo('cost', async () => (await import('./suite-api.js')).getCostDefaults());
+// 구매 준비 외부 조회 서비스(관리자 운영관리에서 수정). 없으면 null → 기본값
+export const getExtSvc = memo('extsvc', async () => { if (!configured) return null; const f = await fs(); return val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'extsvc'))); });
 export const getDealer = memo('dealer', async () => {
   const f = await fs(); const d = val(await f.getDoc(f.doc(f.db, 'dealerProfiles', 'main')));
   return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' };

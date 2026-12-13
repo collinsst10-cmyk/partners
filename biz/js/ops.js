@@ -10,6 +10,7 @@ import { read, write } from '../../admin/js/suite.js';
 import { today } from '../../admin/js/data.js';
 import { bar, ic, sheet, ask, busy } from './ui.js';
 import { youtubeSettings } from './youtube.js';
+import { KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름
 const TASK = { copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', ping: '연결 확인' };
@@ -35,6 +36,7 @@ export default async function (box, { parts, me, alive }) {
   if (sub === 'trust') return trustView(box, alive);
   if (sub === 'loan') return loanView(box, alive);
   if (sub === 'pay') return payView(box, alive);
+  if (sub === 'ext') return extView(box, alive);
   if (sub === 'youtube') return youtubeSettings(box, me, alive);
   return main(box, me, alive);
 }
@@ -63,6 +65,7 @@ async function main(box, me, alive) {
       ${row('#/ops/consult', 'msg', '상담 버튼·약속 문구', `${cta} · ${h.ctaLabel || '상담 버튼'}`)}
       ${row('#/ops/trust', 'check', '안심 구매 안내', trustOn ? `${trustOn}개 표시 중` : '표시 중인 항목 없음')}
       ${row('#/ops/pay', 'doc', '계약금 결제', '금액·환불 안내·결제 내역·환불')}
+      ${row('#/ops/ext', 'plug', '구매 준비 외부 조회', '대출한도·보험료 공식 서비스 연결')}
       ${row('#/ops/loan', 'pct', '할부 금리', `연 ${guessRate(cost || {})}% · ${age == null ? '확인 기록 없음' : `${age}일 전 확인`}`, '')}
     </ul>
     <h2 class="ops-h">AI · 데이터</h2>
@@ -330,5 +333,63 @@ async function payView(box, alive) {
       try { await payCall('refund', { orderId: p.orderId, reason: $('#rfr', d).value.trim(), reopen: $('#rfo', d).checked }); p.status = 'refunded'; p.refund = { reason: $('#rfr', d).value.trim() || '관리자 환불' }; toast('환불했습니다'); d.close(); draw(); }
       catch (err) { toast(err.message, 'bad'); }
     });
+  });
+}
+
+/* ---------- 구매 준비 외부 조회(homepageSettings/extsvc): 고객 차량 상세 '대출한도·보험료' 창에 보이는 공식 서비스 ----------
+   HTTPS + 승인 도메인(js/core/extsvc.js DOMAINS)만 저장된다. 고객 화면은 켜진 것만, 분류별 순서대로 보여 준다 */
+async function extView(box, alive) {
+  const doc = await read('homepageSettings', 'extsvc').catch(() => null); if (!alive()) return;
+  let L = allSvcs(doc), tab = 'loan';
+  const save = async next => { await write(['homepageSettings', 'extsvc'], { items: next.map((x, i) => clean(x, i)) }); L = allSvcs({ items: next }); };
+  const reorder = (kind, list) => { let n = 1; return list.map(x => x.kind === kind ? { ...x, order: n++ } : x); };
+  const logoTile = x => html`<i class="ext-lg" aria-hidden="true">${okLogo(x.logo) ? html`<img src="${okLogo(x.logo)}" alt="">` : x.name.replace(/\s/g, '').slice(0, 2)}</i>`;
+  const draw = () => {
+    const mine = L.filter(x => x.kind === tab);
+    set(box, html`${bar('구매 준비 외부 조회', { back, right: html`<button class="bar__btn" type="button" data-add aria-label="서비스 추가">${ic('plus')}</button>` })}<section class="pad ops">
+      <div class="segs ext-tabs" role="tablist">${KINDS.map(([k, l]) => html`<label><input type="radio" name="kind" value="${k}" ${tab === k ? raw('checked') : ''}><span>${l} ${L.filter(x => x.kind === k && x.on).length}/${L.filter(x => x.kind === k).length}</span></label>`)}</div>
+      ${mine.length ? html`<ul class="dh-list ext-list">${mine.map((x, i) => html`<li class="${x.on && okUrl(x.url) ? '' : 'is-off'}">
+        <button type="button" class="ext-row" data-ed="${x.id}">${logoTile(x)}<span>${x.name}<small>${x.svc || '서비스명 없음'} · ${!okUrl(x.url) ? '주소 미확인' : x.on ? '고객에게 보임' : '숨김'}</small></span></button>
+        <span class="ext-ord"><button type="button" data-up="${x.id}" aria-label="위로" ${i ? '' : raw('disabled')}>▲</button><button type="button" data-dn="${x.id}" aria-label="아래로" ${i < mine.length - 1 ? '' : raw('disabled')}>▼</button></span></li>`)}</ul>`
+        : html`<p class="note">등록된 서비스가 없습니다. 오른쪽 위 +로 추가합니다.</p>`}
+      <p class="muted small ops-foot">고객 화면에는 켜 둔 서비스만 보입니다. 공식 조회 페이지만 연결하고, 상품 추천·중개 표현은 쓰지 않습니다. 고객에게 보이는 안내: “${NOTICE.join(' ')}”</p>
+      <p class="muted small ops-foot">연결 가능한 공식 도메인: ${Object.entries(DOMAINS).map(([d, n]) => `${n}(${d})`).join(', ')}</p></section>`);
+  };
+  const edit = id => {
+    const x = L.find(y => y.id === id) || clean({ kind: tab, on: false, order: L.filter(y => y.kind === tab).length + 1 });
+    const f = (n, l, v, ph, sub = '') => html`<label class="f"><span>${l}${sub ? html` <small class="muted">${sub}</small>` : ''}</span><input name="${n}" value="${v}" placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
+    const d = sheet(html`<h2>${id ? '서비스 수정' : '서비스 추가'}</h2><form id="xf">
+      <div class="segs">${KINDS.map(([k, l]) => html`<label><input type="radio" name="kind" value="${k}" ${x.kind === k ? raw('checked') : ''}><span>${l}</span></label>`)}</div>
+      <div class="grid2">${f('name', '기관 이름', x.name, '예: 삼성화재')}${f('svc', '서비스명', x.svc, '예: 다이렉트 자동차보험')}</div>
+      ${f('desc', '설명', x.desc, '예: 내 조건으로 보험료 계산', '40자 이내')}
+      ${f('url', '연결 주소', x.url, 'https://', 'HTTPS·공식 도메인만')}
+      ${f('logo', '로고 이미지 주소', x.logo, '비우면 이름 글자', '사용 허락을 확인한 공식 로고만')}
+      <label class="sw sw--sm"><input type="checkbox" name="on" ${x.on ? raw('checked') : ''}><span><b>고객 화면에 표시</b></span></label>
+      <div class="acts"><button type="button" class="btn" data-test>연결 테스트</button>${id ? html`<button type="button" class="btn btn--bad" data-del>삭제</button>` : ''}</div>
+      <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">저장</button></div></form>`);
+    const F = $('#xf', d), val = () => ({ ...x, kind: F.kind.value, name: F.name.value, svc: F.svc.value, desc: F.desc.value, url: F.url.value.trim(), logo: F.logo.value.trim(), on: F.on.checked });
+    // 연결 테스트: 주소 형식·도메인 확인 후 새 창으로 열어 직접 확인한다(다른 사이트의 응답은 브라우저에서 읽을 수 없다)
+    $('[data-test]', d).onclick = () => { const u = okUrl(F.url.value); if (!u) return toast('HTTPS와 승인된 공식 도메인 주소만 연결할 수 있습니다', 'bad'); open(u, '_blank', 'noopener'); toast('새 창에서 조회 페이지가 열리는지 확인해 주세요'); };
+    const del = $('[data-del]', d); if (del) del.onclick = async () => { if (!await ask('서비스 삭제', `${x.name}을(를) 목록에서 지웁니다.`, '삭제', true)) return; try { await save(reorder(x.kind, L.filter(y => y.id !== id))); toast('삭제했습니다'); d.close(); draw(); } catch (err) { toast(api.errText(err), 'bad'); } };
+    F.onsubmit = e => { e.preventDefault(); const y = val();
+      if (!y.name.trim()) return toast('기관 이름을 적어 주세요', 'bad');
+      if (y.url && !okUrl(y.url)) return toast('HTTPS와 승인된 공식 도메인 주소만 저장할 수 있습니다', 'bad');
+      if (y.on && !y.url) return toast('연결 주소가 있어야 고객에게 보입니다', 'bad');
+      if (y.logo && !okLogo(y.logo)) return toast('로고는 공식 도메인 또는 사이트 저장소의 HTTPS 이미지만 됩니다', 'bad');
+      if (y.kind !== x.kind) y.order = L.filter(z => z.kind === y.kind).length + 1;
+      const next = id ? L.map(z => z.id === id ? y : z) : [...L, y];
+      busy($('.btn--main', F), '저장 중…', async () => { try { await save(reorder(x.kind, next)); tab = y.kind; toast('저장했습니다'); d.close(); draw(); } catch (err) { toast(api.errText(err), 'bad'); } });
+    };
+  };
+  draw();
+  box.addEventListener('change', e => { if (e.target.name === 'kind' && e.target.closest('.ext-tabs')) { tab = e.target.value; draw(); } });
+  box.addEventListener('click', async e => {
+    const t = e.target; if (t.closest('[data-add]')) return edit('');
+    const ed = t.closest('[data-ed]'); if (ed) return edit(ed.dataset.ed);
+    const mv = t.closest('[data-up],[data-dn]'); if (!mv) return;
+    const id = mv.dataset.up || mv.dataset.dn, mine = L.filter(x => x.kind === tab), i = mine.findIndex(x => x.id === id), j = i + (mv.dataset.up ? -1 : 1);
+    if (j < 0 || j >= mine.length) return; [mine[i], mine[j]] = [mine[j], mine[i]];
+    mine.forEach((x, k) => { x.order = k + 1; }); mv.disabled = true;
+    try { await save([...L.filter(x => x.kind !== tab), ...mine]); draw(); } catch (err) { toast(api.errText(err), 'bad'); draw(); }
   });
 }

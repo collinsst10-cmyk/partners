@@ -1,5 +1,13 @@
 # PARTNERS 작업 상태
 
+## 2026-12-14 대출한도·보험료 외부 조회 연결 (v3.22, 미배포)
+
+- `js/core/extsvc.js`(기본값·승인 도메인·검증·조건 저장), `js/core/cardetail.js`(구매 준비 창), `css/cardetail.css`, `js/core/public-api.js`(getExtSvc, 2분 캐시·창 열 때 1회 읽기), `biz/js/ops.js`·`biz/biz.css`(운영관리 › 구매 준비 외부 조회), `tests/extsvc.test.mjs`. 보안 규칙·서버 함수 변경 없음.
+- 이벤트: 프로젝트엔 Google Analytics가 없고 자체 `events` 기록을 쓴다. 규칙 변경 없이 `t:'cta'`, `page`=loan_service_open·insurance_service_open·external_service_click:{서비스}·purchase_plan_resume·purchase_consultation_click. 외부 조회 완료 여부는 추정하지 않는다.
+- URL 확인(2026-12-13): 삼성화재 `direct.samsungfire.com/m/promotion/direct_car.html`, 현대해상 `direct.hi.co.kr/service.do?m=8c94703cc5` 페이지 내용 확인 → 켬. 신한카드 마이카 중고차 대출(mycar.shinhancard.com)·KB캐피탈 다이렉트 중고차대출(m.kbcapital.co.kr)은 검색 색인만 확인, 직접 접속 불가 → 꺼 둠. 카카오뱅크 자동차 금융 비교는 앱 전용(웹 주소 없음) → 꺼 둠.
+- 로고: 공식 로고 사용 허락 미확인이라 기관명 두 글자 표시. 허락받은 로고는 운영관리에서 주소를 넣는다.
+- 검수: 로컬 Chromium 360·390·430px 구매 준비 창 스크롤 0, 탭 자동 선택, 새 창 열기, 조건 저장·같은 탭 복원, 구매비용 할부 → 대출한도 → 이 조건으로 상담(조건 문구 전달), 카카오톡 UA에서 외부 브라우저 주소. BUSINESS 390px·1280px 목록·수정·비승인 주소 거부. 단위 테스트 5건, 상세 e2e 3해상도 통과. iOS Safari·카카오톡·Android 실기기와 실제 외부 페이지 이동은 미검수.
+
 ## 2026-12-12 관리자 매물 상세조회 개발 미리보기
 
 - BUSINESS → 운영관리 → 개발 미리보기에서 고객 상세 렌더러를 스마트폰 프레임으로 연다. 소형 360×640, 표준 390×844, 대형 430×932와 가상 Model 3 Highland Long Range의 정상·일부 누락·데이터 없음 상태를 지원한다.
