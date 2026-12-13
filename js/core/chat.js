@@ -88,6 +88,12 @@ export async function watchAll(cb) {
   if (f.demo) await demoSeed(f);
   return f.onSnapshot(f.collection(f.db, 'consults'), s => cb(rows(s).sort((a, b) => toMs(b.lastAt) - toMs(a.lastAt))), e => cb(null, e));
 }
+// 새 문의·예약(진행 상태 '신규')만 지켜본다. 관리자 화면 로그인을 그대로 쓴다
+export async function watchNewLeads(cb) {
+  const f = await rt('owner');
+  if (f.demo) return () => {};
+  return f.onSnapshot(f.query(f.collection(f.db, 'leads'), f.where('status', '==', 'new')), s => cb(rows(s)), e => cb(null, e));
+}
 export async function setStatus(cid, status) {
   const f = await rt('owner');
   await f.updateDoc(f.doc(f.db, 'consults', cid), { status, ownerNew: false });

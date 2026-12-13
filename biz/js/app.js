@@ -1,7 +1,7 @@
 // PARTNERS Business: 대표·직원용 모바일 업무 앱. PC 관리자(/admin/)의 로그인·권한·데이터를 그대로 쓴다.
 // 권한은 firestore.rules 가 지킨다(관리자: users.role == admin, active == true / 상담 채팅: users.owner == true).
 import { $, html, set, toast } from '../../js/core/util.js';
-import { configured, demo } from '../../js/core/firebase.js';
+import { configured, demo, clearCache } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 import { fail } from './ui.js';
 import { withPageDeadline } from '../../js/core/page-loading.js';
@@ -18,7 +18,7 @@ const TABS = [
 const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars' };
 export const state = { me: null, unread: 0 };
 
-let token = 0, cleanup = null, stopChat = null;
+let token = 0, cleanup = null, stopChat = null, stopLeads = null;
 
 function shell() {
   set(app, html`<main id="view" class="view"></main>
@@ -32,7 +32,7 @@ function shell() {
     dashboard.dispatchEvent(new Event('reset-home'));
   });
 }
-function badge() { const b = $('#unread'); if (b) { b.hidden = !state.unread; b.textContent = state.unread > 9 ? '9+' : state.unread || ''; } }
+function badge() { const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } }
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
@@ -69,6 +69,22 @@ async function route() {
   }
 }
 
+// 새 문의·방문 예약: 앱을 켜 둔 동안 바로 알리고, 현황·목록을 새로 불러온다(휴대폰 푸시는 다음 단계)
+async function watchLeads() {
+  const chat = await import('../../js/core/chat.js'), { LEAD_TYPES } = await import('../../js/core/model.js');
+  let seen = null;
+  stopLeads = await chat.watchNewLeads(list => {
+    if (!list) return;
+    const fresh = seen ? list.filter(l => !seen.has(l.id)) : [];
+    seen = new Set(list.map(l => l.id)); state.newLeads = list.length; badge();
+    if (!fresh.length) return;
+    const l = fresh[0], d = l.detail || {}, when = [d.visitDate && d.visitDate.slice(5).replace('-', '/'), d.visitTime].filter(Boolean).join(' ');
+    toast(`새 ${LEAD_TYPES[l.type] || '문의'}: ${l.name || '고객'}${when ? ` · ${when}` : ''}`); navigator.vibrate?.(200);
+    clearCache(); dispatchEvent(new Event('biz:leads'));
+    if (/^#?\/?(today|talk)?(\/leads.*)?$/.test(location.hash) || location.hash === '') route();
+  }).catch(() => null);
+}
+
 // 새 상담 채팅 수(대표 계정만 읽을 수 있다)
 async function watchUnread() {
   if (!state.me?.owner) return;
@@ -89,7 +105,7 @@ function login(msg = '') {
   ++token;
   cleanup?.(); cleanup = null; state.me = null; state.unread = 0; state.chats = null;
   removeEventListener('hashchange', route);
-  stopChat?.(); stopChat = null;
+  stopChat?.(); stopChat = null; stopLeads?.(); stopLeads = null; state.newLeads = 0;
   set(app, html`<section class="login">
     <img src="../assets/icons/icon-192.png?v=4" alt="" width="64" height="64">
     <h1>PARTNERS <b>Business</b></h1><p class="muted">대표·직원 전용 업무 앱입니다. PC 관리자와 같은 계정으로 로그인하세요.</p>
@@ -108,14 +124,14 @@ function login(msg = '') {
   $('#reset').onclick = async () => { const em = f.email.value.trim(); if (!em) return toast('이메일을 먼저 입력해 주세요', 'bad'); try { await api.resetPassword(em); toast('비밀번호 재설정 메일을 보냈습니다'); } catch (err) { toast(api.errText(err), 'bad'); } };
 }
 
-export async function logout() { stopChat?.(); stopChat = null; await api.logout(); }
+export async function logout() { stopChat?.(); stopChat = null; stopLeads?.(); stopLeads = null; await api.logout(); }
 
 api.watchUser(me => {
   if (!me) return login();
   if (me.denied) return login(`${me.email} 계정에는 관리자 권한이 없습니다. 대표에게 권한을 요청해 주세요.`);
   if (me.error) return login('계정 정보를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const first = !state.me; state.me = me;
-  if (first) { shell(); watchUnread(); addEventListener('hashchange', route); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
+  if (first) { shell(); watchUnread(); watchLeads(); addEventListener('hashchange', route); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
   route();
 }).catch(e => { console.error(e); login('서버에 연결하지 못했습니다.'); });
 
