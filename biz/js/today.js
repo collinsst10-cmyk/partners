@@ -1,12 +1,12 @@
-import { $, $$, html, set, num } from '../../js/core/util.js';
-import { fullName, publishProblems } from '../../js/core/model.js';
+import { $, $$, html, set, num, toMs } from '../../js/core/util.js';
+import { fullName } from '../../js/core/model.js';
 import { demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads } from '../../admin/js/data.js';
 import { allEvents } from '../../admin/js/evcache.js';
 import { coverImg, fillCovers, sheet } from './ui.js';
-import { logout, state as app, unreadLeads } from './app.js';
-import { audience, consultations, inventory, koreaDay, callDue } from './home-data.js';
+import { logout, state as app } from './app.js';
+import { audience, inventory, koreaDay, callDue } from './home-data.js';
 import { businessHome } from './youtube.js';
 
 export const visitDay = l => l.detail?.slotDate || l.detail?.visitDate || '';
@@ -17,8 +17,8 @@ const NOT_COLLECTED = '데이터 미수집', NOT_LINKED = 'API 미연동';
 const OFF = '방문 기록 꺼짐 · 운영관리 › 이용 통계를 켜 주세요';
 const STATUS = { unlinked: NOT_LINKED, uncollected: NOT_COLLECTED, approval: '권한 승인 필요', error: '일시적 오류', loading: '불러오는 중' };
 const cache = new Map();
-// 예시 모드에서도 '오늘 할 일'은 예시 문의·차량으로 보여 준다(다른 숫자는 예시 모드에서 비운다)
-const TODO_KEYS = ['vehicles', 'leads', 'dealer'];
+// 예시 모드에서도 문의·차량 숫자는 예시 데이터로 보여 준다(방문 기록·YouTube는 예시 모드에서 비운다)
+const TODO_KEYS = ['vehicles', 'leads'];
 // 새 문의가 오면(app.js) 상담 현황을 바로 다시 불러온다
 addEventListener('biz:leads', () => { for (const d of cache.values()) if (d.leads) d.leads.updated = 0; });
 const card = (body, tone = '') => html`<div class="bh-card ${tone}">${body}</div>`;
@@ -28,30 +28,34 @@ const checkedAt = ts => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul
 const group = (label, body, link = '') => html`<div class="bh-group"><h3>${label}${link}</h3>${body}</div>`;
 const youtubeMark = html`<svg class="bh-youtube" viewBox="0 0 24 24" aria-hidden="true"><rect y="4" width="24" height="16" rx="5"/><path d="m10 8 6 4-6 4z" fill="white"/></svg>`;
 
-// 오늘 할 일: 지금 처리해야 매출로 이어지는 일만. 0건인 줄은 숨기고, 1건이면 그 상세로 바로 간다
+// ---------- Overview ----------
+// 값 표시: 실제 0건은 0, 수집 안 됨·조회 실패는 — (이유는 카드 아래 한 줄로만)
+const val = v => v == null ? '—' : num(v);
 const timeOf = l => l.detail?.slotTime || l.detail?.visitTime || '';
-const who = (list, name) => list.length ? `${name(list[0])}${list.length > 1 ? ` 외 ${list.length - 1}` : ''}` : '';
-const chev = html`<svg class="bh-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
-function todoCard(leads, vehicles, dealer, date) {
-  if (!leads) return card(message('불러오는 중'));
-  const open = leads.filter(l => !l.isTest && !['done', 'lost', 'contract'].includes(l.status));
-  const visits = open.filter(l => visitDay(l) === date).sort((a, b) => timeOf(a).localeCompare(timeOf(b)));
-  const chats = app.me?.owner ? (app.chats || []).filter(c => c.ownerNew && c.status !== 'closed') : [];
-  const fresh = unreadLeads();
-  const calls = open.filter(l => callDue(l, date)).sort((a, b) => a.nextAt.localeCompare(b.nextAt));
-  const ready = vehicles && dealer !== undefined ? vehicles.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold' && !v.published
-    && !publishProblems({ ...v, status: 'available' }, dealer, null, null).some(p => !['pub', 'status', 'plate'].includes(p.key))) : [];
-  const late = calls.filter(l => l.nextAt < date).length;
-  const rows = [
-    ['오늘 방문', visits, who(visits, l => `${timeOf(l) || '시간 미정'} ${l.name || '고객'}`), visits.length === 1 ? `#/talk/l/${visits[0]?.id}` : '#/talk/leads/visit'],
-    ['답할 채팅', chats, who(chats, c => c.name || '고객'), chats.length === 1 ? `#/talk/c/${chats[0]?.id}` : '#/talk/c'],
-    ['새 문의', fresh, who(fresh, l => l.name || '고객'), fresh.length === 1 ? `#/talk/l/${fresh[0]?.id}` : '#/talk/leads/new'],
-    ['연락할 고객', calls, late ? `${late}명은 연락일 지남` : who(calls, l => l.name || '고객'), calls.length === 1 ? `#/talk/l/${calls[0]?.id}` : '#/talk/leads/call'],
-    ['공개 대기 매물', ready, '홈페이지에 올릴 준비 완료', '#/reg'],
-  ].filter(([, list]) => list.length);
-  return card(rows.length ? html`<ul class="bh-todo">${rows.map(([label, list, sub, href]) => html`<li><a href="${href}"><span><b>${label}</b><small>${sub}</small></span><strong>${num(list.length)}</strong>${chev}</a></li>`)}</ul>`
-    : message('지금 처리할 일이 없어요'));
+const OPEN = l => !['done', 'lost'].includes(l.status); // 상담문의 '진행 중' 목록과 같은 기준
+const svg = d => html`<svg class="ov-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC = { visit: 'M4 6h16v14H4zM4 10h16M8 3v5m8-5v5', chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5z', call: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2' };
+const cell = (href, label, value, icon = '') => html`<a class="ov-cell" href="${href}"><span class="ov-cell__top"><strong>${val(value)}</strong>${icon}</span><small>${label}</small></a>`;
+const dayLabel = (d, date) => d === date ? '오늘' : `${+d.slice(5, 7)}/${+d.slice(8)}(${'일월화수목금토'[new Date(d + 'T00:00:00').getDay()]})`;
+
+// 오늘 할 일: 오늘 방문 예약 · 미답변 채팅 · 연락할 고객(다음 연락일 오늘·지남). 누르면 그 업무 목록으로
+function todoCard(leads, date, now) {
+  const open = leads?.filter(l => !l.isTest && !['done', 'lost', 'contract'].includes(l.status));
+  const visits = open?.filter(l => visitDay(l) === date).length;
+  const chats = app.me?.owner && app.chats ? app.chats.filter(c => c.ownerNew && c.status !== 'closed').length : null;
+  const calls = open?.filter(l => callDue(l, date)).length;
+  const total = (visits || 0) + (chats || 0) + (calls || 0);
+  const hm = new Date(now + 9 * 36e5).toISOString().slice(11, 16);
+  const next = open?.filter(l => visitDay(l) > date || visitDay(l) === date && (!timeOf(l) || timeOf(l) >= hm))
+    .sort((a, b) => (visitDay(a) + timeOf(a)).localeCompare(visitDay(b) + timeOf(b)))[0];
+  return html`<section class="bh-card bh-dark ov-todo" aria-label="오늘 할 일">
+    <div class="ov-head"><h3>오늘 할 일</h3><span>${leads ? total ? html`처리할 업무 <b>${total}</b>건` : '' : '불러오는 중'}</span></div>
+    ${leads && !total ? html`<p class="ov-done"><svg class="ov-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>오늘 처리할 업무를 모두 마쳤어요</p>`
+      : html`<div class="ov-3">${cell('#/talk/leads/visit', '방문 예약', visits, svg(IC.visit))}${cell('#/talk/c', '미답변 채팅', chats, svg(IC.chat))}${cell('#/talk/leads/call', '연락할 고객', calls, svg(IC.call))}</div>`}
+    ${next ? html`<a class="ov-next" href="#/talk/l/${next.id}"><span>다음 방문</span><b>${dayLabel(visitDay(next), date)} ${timeOf(next)}</b><span class="ov-next__who">${next.name || '고객'}</span>${chev}</a>` : ''}
+  </section>`;
 }
+const chev = html`<svg class="bh-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
 
 function chart(values, label = '방문 추이') {
   if (!values?.length) return '';
@@ -100,9 +104,9 @@ export default function (box, { me, alive }) {
   set(box, html`<div class="business-home">
     <header class="bh-header"><p class="wordmark">PARTNERS <small>BUSINESS</small></p><time datetime="${date}">${date.replaceAll('-', '.')}</time><button type="button" class="bh-account" aria-label="계정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></button></header>
     <div class="bh-scroller" tabindex="0" role="region" aria-label="HOME 페이지">
-      ${TITLES.map((title, i) => html`<section class="bh-page" aria-labelledby="bh-title-${i}">
-        <header class="bh-title"><h2 id="bh-title-${i}">${title}.</h2>
-          <p>${['오늘의 운영 현황', '매물 현황', '고객 방문과 반응', '채널 및 홍보 현황'][i]}</p></header><div class="bh-content"></div>
+      ${TITLES.map((title, i) => html`<section class="bh-page ${i ? '' : 'bh-page--ov'}" aria-labelledby="bh-title-${i}">
+        <header class="bh-title"><h2 id="bh-title-${i}">${title}.</h2>${i ? '' : html`<p class="bh-meta"><time datetime="${date}">${date.replaceAll('-', '.')} (${'일월화수목금토'[new Date(date + 'T00:00:00').getDay()]})</time><span class="bh-upd"></span></p>`}
+          ${i ? html`<p>${['', '매물 현황', '고객 방문과 반응', '채널 및 홍보 현황'][i]}</p>` : ''}</header><div class="bh-content"></div>
       </section>`)}
     </div>
     <div class="bh-indicators" role="group" aria-label="HOME 페이지 이동">${TITLES.map((title, i) => html`<button type="button" data-page="${i}" aria-label="${title}" aria-current="${i === 0}"><i></i></button>`)}</div>
@@ -123,8 +127,7 @@ export default function (box, { me, alive }) {
     const now = Math.min(Date.now(), state('events').error ? state('events').updated || Date.now() : Date.now());
     const today = tracked ? audience(events, 1, now) : null;
     stats = new Map(PERIODS.map(([n]) => [n, n === 1 ? today : tracked ? audience(events, n, now) : null]));
-    stock = vehicles && !demo ? inventory(vehicles, tracked ? events : null, Date.now()) : null;
-    const consult = leads && !demo ? consultations(leads, Date.now()) : null;
+    stock = vehicles ? inventory(vehicles, tracked ? events : null, Date.now()) : null;
     const integrated = state('external').value || {};
     analytics = integrated.analytics;
     const yt = integrated.youtube || {};
@@ -133,13 +136,22 @@ export default function (box, { me, alive }) {
     const updated = dated.length && Math.min(...dated.map(k => state(k).updated));
     const stale = dated.some(k => state(k).error);
     const ytStatus = STATUS[yt.publicStatus || integrated.status] || (state('external').error || state('external').pending ? status('external') : NOT_LINKED);
+    // 고객 유입(오늘): 방문·실시간은 방문 기록, 매물 조회는 view 기록, 신규 문의는 오늘 접수된 문의
+    const vToday = visit(1), inflowNote = state('settings').error || state('events').error && !vToday ? '조회 실패' : !vToday && !analytics?.periods?.[1] && audStatus === OFF ? '방문 기록 꺼짐 · 운영관리 › 이용 통계에서 켜기' : '';
+    const newToday = leads ? leads.filter(l => !l.isTest && toMs(l.createdAt) && koreaDay(toMs(l.createdAt)) === date).length : null;
+    const sold = vehicles ? vehicles.filter(v => !v.isTest && !v.deletedAt && v.status === 'sold').length : null;
+    const ytState = yt.subscribers != null || yt.views != null ? (yt.publicStatus === 'error' || yt.privateStatus === 'error' ? '일부 조회 실패' : '연동됨') : ytStatus === NOT_LINKED ? '미연동' : ytStatus;
+    $('.bh-upd', root).textContent = (updated ? `${stale ? '마지막 정상 ' : '갱신 '}${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(updated)}` : '');
     set(contents[0], html`
-      ${group('오늘 할 일', todoCard(state('leads').value, state('vehicles').value, state('dealer').pending ? undefined : state('dealer').value ?? null, date))}
-      ${visitCard(visit(1), STATUS[analytics?.periods?.[1]?.status] || audStatus, '오늘 홈페이지 방문', live())}
-      ${group('매물 현황', html`<div class="bh-grid bh-grid--inventory">${card(html`${info('판매 중', stock?.selling, '대')}${stock ? html`<small>월 등록 ${num(stock.added)}대</small>` : message(status('vehicles'))}`, 'bh-lime')}${publicCard(stock)}</div>`)}
-      ${group('상담 현황', card(consult ? html`<div class="bh-four">${['신규 문의', '상담 중', '방문 예약', '후속 연락'].map((s, i) => html`<a class="bh-tap" href="#/talk/leads/${['new', 'open', 'visit', 'call'][i]}">${info(s, consult[i])}</a>`)}</div>` : message(status('leads'))))}
-      ${group('YouTube', card(html`<div class="bh-yt-summary">${youtubeMark}${info('구독자', yt.subscribers, '명')}${info('30일 조회', yt.views, '회')}</div>${yt.subscribers == null ? message(ytStatus) : yt.views == null && STATUS[yt.privateStatus] ? message(STATUS[yt.privateStatus]) : ''}`))}
-      ${updated ? message(`${stale ? '마지막 정상 데이터 · ' : '갱신 '}${checkedAt(updated)}`) : ''}`);
+      ${todoCard(leads, date, Date.now())}
+      <section class="bh-card ov-box" aria-label="영업 현황"><div class="ov-head"><h3>영업 현황</h3><button type="button" class="ov-link" data-page="1">전체 현황 ${chev}</button></div>
+        <div class="ov-3">${cell('#/cars/live', '판매 중', stock ? stock.selling : null)}${cell('#/talk/leads/open', '상담 진행', leads ? leads.filter(OPEN).length : null)}${cell('#/cars/sold', '판매 완료', sold)}</div>
+        ${!vehicles && state('vehicles').error || !leads && state('leads').error ? message('조회 실패 · 잠시 후 다시 열어 주세요') : ''}</section>
+      <section class="bh-card ov-box" aria-label="고객 유입"><div class="ov-head"><h3>고객 유입</h3><span>오늘</span></div>
+        <div class="ov-2">${info('홈페이지 방문', vToday?.total)}${html`<div class="bh-metric"><small><i class="ov-live ${live() == null ? '' : 'is-on'}" aria-hidden="true"></i>실시간 방문 · 30분</small><strong>${val(live())}</strong></div>`}${info('매물 조회', stats.get(1)?.actions[0])}${info('신규 문의', newToday)}</div>
+        ${inflowNote ? message(inflowNote) : ''}</section>
+      <section class="bh-card ov-yt" aria-label="YouTube"><div class="ov-head">${youtubeMark}<h3>YouTube</h3><span>${ytState}</span></div>
+        <div class="ov-2 ov-2--row">${info('구독자', yt.subscribers, '명')}${info('최근 30일 조회', yt.views, '회')}</div></section>`);
     set(contents[1], html`
       <div class="bh-grid bh-grid--inventory">${card(html`${info('판매 중', stock?.selling, '대')}<div class="bh-grid">${info('계약 진행', stock?.contract, '대')}${info('월 신규', stock?.added, '대')}</div>`, 'bh-lime')}${publicCard(stock)}</div>
       ${stock ? html`<div class="bh-grid">${group('모델별 보유', card(bars(stock.models, '모델별 보유')))}${group('보유 기간', card(bars(stock.ages, '재고 보유 기간')))}</div>`
@@ -209,7 +221,7 @@ export default function (box, { me, alive }) {
     }
   });
 
-  const loads = { vehicles: api.listVehicles, leads: listLeads, dealer: () => api.getDealer(), settings: api.getHome,
+  const loads = { vehicles: api.listVehicles, leads: listLeads, settings: api.getHome,
     events: () => allEvents().then(rows => rows.filter(e => e.dev === 'm').sort((a, b) => a.at - b.at)), external };
   cache.set(me.uid, data);
   render();

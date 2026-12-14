@@ -1,5 +1,12 @@
 # PARTNERS 작업 상태
 
+## 2026-12-14 BUSINESS HOME Overview 개편 (v3.30)
+
+- `biz/js/today.js`(Overview만), `biz/home.css`(Overview 전용 `.ov-*`, HOME 배경 #F3F2EE). 다른 HOME 페이지·메뉴·DB·규칙·서버 변경 없음, 새 읽기 없음(기존 차량·문의·방문 기록·YouTube 캐시 재사용, 채팅 수는 앱이 이미 구독 중인 값).
+- 지표 출처: 방문 예약 = 오늘 방문일인 진행 문의, 미답변 채팅 = 대표 답 대기 채팅(대표 계정만, 그 외 —), 연락할 고객 = 다음 연락일 오늘·지남. 판매 중 = status available, 상담 진행 = 상담문의 '진행 중'과 같은 기준, 판매 완료 = status sold 전체. 고객 유입 = 자체 `events`(운영관리 › 이용 통계 켜짐일 때) 오늘 방문자·최근 30분·view 수, 신규 문의 = 오늘 접수 `leads`.
+- 미연동·미수집: YouTube API 미연결이면 '미연동'과 —. 이용 통계가 꺼져 있으면 방문·실시간·매물 조회는 —(카드 아래 한 줄 안내).
+- 검수: 예시 모드 390×844 한 화면(세로 넘침 0), 430×932 한 화면, 360×740 32px 스크롤, 가로 스크롤 0. 데이터 없음(완료 표시·0)·정상(방문 기록 주입) 상태 확인. 실기기 미검수.
+
 ## 2026-12-14 상담문의 전면 개편 (v3.27, 미배포)
 
 - `js/pages/contact.js`, 새 `js/core/askgen.js`·`css/contact.css`(상담문의 스타일을 `css/pages.css`에서 옮김), `contact/index.html`(wish.css·contact.css), `js/core/ai.js`(askGeneral), `functions/lib/ai/tasks.js`(`askg`), `tests/ai.test.mjs`. 보안 규칙 변경 없음, 다른 메뉴·하단 내비게이션 변경 없음.
