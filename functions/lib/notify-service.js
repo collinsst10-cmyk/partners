@@ -1,5 +1,5 @@
 // 알림 처리: Firestore 변경(새 문의·상담, 차량 공개·가격 변경)에 반응하고, 업무앱 운영관리의 설정·키·시험 발송을 맡는다
-import { stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE } from './notify.js';
+import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE } from './notify.js';
 
 export class NotifyError extends Error { constructor(grpc, msg) { super(msg); this.grpc = grpc; } }
 
@@ -36,7 +36,15 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
         const b = db.batch(); for (const l of T) b.update(db.doc(`leads/${l.id}`), { alerted: FieldValue.arrayUnion(id) }); await b.commit();
       }
     }
+    if (becameListed(before, after) && after.model) {
+      // 고객 푸시 입고 알림: 한 번 보내면 신청을 지운다
+      const q = await db.collection('pushAlerts').where('kind', '==', 'stock').where('model', '==', after.model).limit(500).get();
+      if (q.docs.length) { await pushOut('stock', q.docs, () => pushStockMsg(after, link)); await Promise.all(q.docs.map(d => d.ref.delete().catch(() => {}))); }
+    }
     if (priceDropped(before, after)) {
+      const pq = await db.collection('pushAlerts').where('vehicleId', '==', id).limit(500).get();
+      const PT = pushPriceTargets(after, pq.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() })));
+      for (const s of PT) if (await pushOut('price', [s], () => pushPriceMsg(after, before.price, link, s.want))) await s.ref.update({ sent: FieldValue.increment(1), lastPrice: after.price, ...(s.want > 0 && after.price <= s.want ? { active: false } : {}) }).catch(() => {});
       const q = await db.collection('priceAlerts').where('vehicleId', '==', id).limit(300).get();
       const T = priceTargets(after, q.docs.map(d => ({ id: d.id, ...d.data() })));
       if (T.length) {
@@ -46,6 +54,19 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
         await b.commit();
       }
     }
+  }
+
+  // 고객 푸시 발송: 신청(문서)마다 토큰 하나. 같은 문구는 한 번에 보낸다. 쓸 수 없는 토큰의 신청은 지운다. 기록은 notifyLogs(몇 대)
+  async function pushOut(kind, docs, msg) {
+    const list = docs.map(d => ({ ref: d.ref, token: (d.data?.() || d).token })).filter(x => typeof x.token === 'string');
+    if (!list.length || !messaging) {
+      await db.collection('notifyLogs').add({ kind, to: `푸시 ${list.length}대`, text: `${msg().title}\n${msg().body}`, ref: 'push', status: 'skipped', err: messaging ? '' : '테스트 서버', at: FieldValue.serverTimestamp() });
+      return 0;
+    }
+    const m = msg(), r = await messaging.sendEachForMulticast({ tokens: list.map(x => x.token), data: { title: m.title, body: m.body, link: m.link }, webpush: { headers: { Urgency: 'high', TTL: '172800' } } });
+    await Promise.all(r.responses.map((x, i) => !x.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(x.error?.code || '') ? list[i].ref.delete().catch(() => {}) : null));
+    await db.collection('notifyLogs').add({ kind, to: `푸시 ${list.length}대`, text: `${m.title}\n${m.body}`, ref: 'push', status: r.successCount ? 'sent' : 'failed', err: r.failureCount ? `${r.failureCount}대 실패` : '', at: FieldValue.serverTimestamp() });
+    return r.successCount;
   }
 
   // 업무앱 푸시: 켜 둔 관리자 기기에(대표 상담은 대표 계정만)

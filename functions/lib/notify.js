@@ -38,6 +38,11 @@ export function priceTargets(v, subs) {
 }
 export const priceVars = (v, before, link, brand, want) => ({ '#{브랜드}': brand, '#{차량}': carName(v), '#{이전가격}': `${num(before)}만원`,
   '#{가격}': `${num(v.price)}만원${want > 0 && v.price <= want ? '(희망 가격 도달)' : ''}`, '#{링크}': link });
+// 고객 푸시(무료): 같은 판정, 연락처 대신 기기 토큰
+export const pushPriceTargets = (v, subs) => subs.filter(s => s.kind === 'price' && typeof s.token === 'string' && s.active !== false && (s.sent || 0) < MAX_SENDS
+  && !(s.lastPrice > 0 && v.price >= s.lastPrice) && !(s.want > 0 && v.price > s.want));
+export const pushStockMsg = (v, link) => ({ title: `${v.model} 입고 안내`, body: `${carName(v)}${v.year ? ` ${v.year}년식` : ''}${v.price > 0 ? ` · ${num(v.price)}만원` : ''}`, link });
+export const pushPriceMsg = (v, before, link, want) => ({ title: '관심차량 가격 인하', body: `${carName(v)} ${num(before)}만원 → ${num(v.price)}만원${want > 0 && v.price <= want ? ' (희망 가격 도달)' : ''}`, link });
 export const priceText = (v, before, link, brand, want) => fill('price', priceVars(v, before, link, brand, want));
 
 /* ---------- 솔라피 발송 ---------- */

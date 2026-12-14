@@ -85,3 +85,18 @@ self.addEventListener('message', e => {
     }
   }));
 });
+
+// 휴대폰 알림(서버 함수 notifyVehicle이 FCM 데이터 메시지로 보냄): 관심차량 가격 인하·희망 모델 입고
+self.addEventListener('push', e => {
+  let d = {}; try { const j = e.data?.json() || {}; d = j.data || j; } catch {}
+  if (!d.title) return;
+  e.waitUntil(self.registration.showNotification(d.title, { body: d.body || '', icon: new URL('assets/icons/icon-192.png', self.registration.scope).href, tag: d.link || 'partners', data: { link: d.link || self.registration.scope } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const link = e.notification.data?.link || self.registration.scope;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope) && !x.url.includes('/biz/') && !x.url.includes('/admin/'));
+    return c ? c.focus().then(w => (w || c).navigate(link)).catch(() => self.clients.openWindow(link)) : self.clients.openWindow(link);
+  }));
+});

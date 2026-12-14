@@ -59,10 +59,11 @@ assert.ok(xml.includes('<loc>https://s/car/?id=abc123</loc>') && !xml.includes('
 // 발송 흐름(메모리 DB): 꺼져 있으면 보내지 않고 skipped 기록, 켜고 키가 있으면 솔라피로
 function memDb(init) {
   const D = new Map(Object.entries(init)), logs = [];
-  const snap = (path) => ({ id: path.split('/').pop(), exists: D.has(path), data: () => D.get(path), ref: { delete: async () => D.delete(path) } });
+  const snap = (path) => ({ id: path.split('/').pop(), exists: D.has(path), data: () => D.get(path), ref: { delete: async () => D.delete(path), update: async x => D.set(path, { ...D.get(path), ...x }) } });
   const col = name => ({
     doc: id => ({ _p: `${name}/${id ?? Math.random().toString(36).slice(2)}` }),
     where() { return this; }, limit() { return this; },
+    add: async x => { const k = `${name}/${Math.random().toString(36).slice(2)}`; D.set(k, x); if (name === 'notifyLogs') logs.push(x); },
     get: async () => ({ docs: [...D.keys()].filter(k => k.startsWith(name + '/')).map(snap) }),
   });
   return { D, logs, doc: p => ({ get: async () => snap(p), _p: p }), collection: col,
@@ -85,5 +86,24 @@ const sec = s => ({ get: async () => s });
   await n.onVehicle('car1', { ...v, price: 4500 }, v);
   assert.equal(body.messages[0].from, '0212345678'); assert.equal(body.messages[0].to, '01012345678');
   assert.equal(db.logs[0].status, 'sent'); assert.equal(db.D.get('priceAlerts/x').lastPrice, 4350);
+}
+// 고객 푸시: 입고는 보내고 신청 삭제, 가격 인하는 희망 가격 전이면 보내지 않음, 쓸 수 없는 토큰 신청 삭제
+{
+  const T = 't'.repeat(30), sent = [];
+  const messaging = { sendEachForMulticast: async m => { sent.push(m); return { successCount: m.tokens.length, failureCount: 0, responses: m.tokens.map(() => ({ success: true })) }; } };
+  const db = memDb({ 'pushAlerts/s1': { kind: 'stock', model: 'Model Y', token: T }, 'appSettings/notify': {} });
+  const n = createNotify({ db, FieldValue: FV, secrets: sec(null), fetch: () => assert.fail(), site: 'https://s/', messaging });
+  await n.onVehicle('car1', { ...v, published: false }, v);
+  assert.equal(sent.length, 1); assert.equal(sent[0].data.title, 'Model Y 입고 안내'); assert.equal(sent[0].data.link, 'https://s/car/?id=car1');
+  assert.ok(!db.D.has('pushAlerts/s1'), '입고 신청은 한 번 보내고 삭제');
+}
+{
+  const T = 't'.repeat(30), sent = [];
+  const messaging = { sendEachForMulticast: async m => { sent.push(m); return { successCount: 0, failureCount: 1, responses: m.tokens.map(() => ({ success: false, error: { code: 'messaging/registration-token-not-registered' } })) }; } };
+  const db = memDb({ 'pushAlerts/p1': { kind: 'price', vehicleId: 'car1', token: T }, 'pushAlerts/p2': { kind: 'price', vehicleId: 'car1', token: T + 'b', want: 4000 }, 'appSettings/notify': {} });
+  const n = createNotify({ db, FieldValue: FV, secrets: sec(null), fetch: () => assert.fail(), site: 'https://s/', messaging });
+  await n.onVehicle('car1', { ...v, price: 4500 }, v);
+  assert.equal(sent.length, 1, '희망 가격 4000 신청은 아직 안 보냄'); assert.ok(sent[0].data.body.includes('4,500만원 → 4,350만원'));
+  assert.ok(!db.D.has('pushAlerts/p1'), '쓸 수 없는 토큰은 삭제'); assert.ok(db.D.has('pushAlerts/p2'));
 }
 console.log('notify tests passed');
