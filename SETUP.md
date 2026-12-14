@@ -172,7 +172,7 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 - App Check: reCAPTCHA 클래식은 지원 중단이라 Fraud Defense(reCAPTCHA Enterprise)를 쓴다. https://console.cloud.google.com/security/recaptcha?project=partners-8333e 에서 웹 키(도메인 collinsst10-cmyk.github.io, 체크박스 문제 끔)를 만들고, https://console.firebase.google.com/project/partners-8333e/appcheck 웹 앱 등록에서 Fraud Defense에 그 사이트 키를 넣는다. 같은 키 → `appCheck`. 며칠 '확인된 요청' 비율을 본 뒤 적용(enforce)을 켠다.
 - 휴대폰 알림: https://console.firebase.google.com/project/partners-8333e/settings/cloudmessaging 웹 푸시 인증서 '키 쌍 생성' → `vapid`.
 - GA4: https://analytics.google.com 에서 속성·웹 스트림 만들기 → 측정 ID(G-…) → `ga`. 운영관리 '이용 통계'가 켜져 있어야 동작.
-- 고객 문자: https://solapi.com 가입·발신번호 등록 → API Key/Secret은 업무앱 운영관리 › 고객 문자·알림톡에서 대표가 등록(서버에만 저장). 알림톡은 카카오 채널 연결·템플릿 승인 후 ID 입력.
+- 고객 문자: https://solapi.com 가입·발신번호 등록 → API Key/Secret은 업무앱 운영관리 › 고객 문자·알림톡에서 대표가 등록(서버에만 저장). 알림톡만 써도 된다(발신번호 없으면 문자 대체 발송 없음). 카카오 채널 연결 후 `functions/lib/notify.js` `TEMPLATES`의 문구 그대로 템플릿 2개(입고·가격 인하)를 등록·승인받고 채널 ID·템플릿 ID 입력.
 - 검색 등록: https://search.google.com/search-console (URL 접두어 `https://collinsst10-cmyk.github.io/partners/`), https://searchadvisor.naver.com 에 사이트 등록 후 `sitemap.xml` 제출. 차량 sitemap(`share?map=1`)은 자체 도메인으로 옮긴 뒤 `robots.txt`로 알린다.
 
 ## 개발·운영 분리와 사업주 인수인계

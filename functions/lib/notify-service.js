@@ -1,5 +1,5 @@
 // 알림 처리: Firestore 변경(새 문의·상담, 차량 공개·가격 변경)에 반응하고, 업무앱 운영관리의 설정·키·시험 발송을 맡는다
-import { stockTargets, stockText, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE } from './notify.js';
+import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE } from './notify.js';
 
 export class NotifyError extends Error { constructor(grpc, msg) { super(msg); this.grpc = grpc; } }
 
@@ -13,12 +13,12 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
   async function send(kind, items) {
     if (!items.length) return { sent: 0, skipped: 0 };
     const [raw, c] = await Promise.all([settings(), creds()]);
-    const cfg = { ...raw, from: String(raw.from || '').replace(/\D/g, '') }, ready = cfg.on === true && /^0\d{8,10}$/.test(cfg.from);
+    const cfg = { ...raw, from: String(raw.from || '').replace(/\D/g, '') }, ready = canSend(cfg, kind);
     let status = 'skipped', err = '', res = null;
     if (ready && c && !test) {
       try { res = await solapiSend(fetch, c, items.map(x => solapiMessage(cfg, kind, x.to, x.text, x.vars))); status = 'sent'; }
       catch (e) { status = 'failed'; err = String(e.message).slice(0, 200); log('notify 발송 실패', { kind, code: e.code }); }
-    } else err = !cfg.on ? '발송 꺼짐' : !c ? '발송 키 없음' : test ? '테스트 서버' : '발신번호 없음';
+    } else err = !cfg.on ? '발송 꺼짐' : !c ? '발송 키 없음' : test ? '테스트 서버' : '알림톡 템플릿·발신번호 없음';
     const b = db.batch();
     for (const x of items) b.set(db.collection('notifyLogs').doc(), { kind, to: mask(x.to), text: x.text, ref: x.ref || '', status, err, groupId: res?.groupInfo?._id || '', at: FieldValue.serverTimestamp() });
     await b.commit();
@@ -32,20 +32,41 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
       const q = await db.collection('leads').where('type', '==', 'want').where('detail.model', '==', after.model).limit(200).get();
       const T = stockTargets(after, id, q.docs.map(d => ({ id: d.id, ...d.data() }))).slice(0, 50);
       if (T.length) {
-        await send('stock', T.map(l => ({ to: l.phone, text: stockText(after, link, name), ref: `lead:${l.id}`, vars: { '#{모델}': after.model, '#{링크}': link } })));
+        await send('stock', T.map(l => ({ to: l.phone, text: stockText(after, link, name), ref: `lead:${l.id}`, vars: stockVars(after, link, name) })));
         const b = db.batch(); for (const l of T) b.update(db.doc(`leads/${l.id}`), { alerted: FieldValue.arrayUnion(id) }); await b.commit();
       }
     }
+    if (becameListed(before, after) && after.model) {
+      // 고객 푸시 입고 알림: 한 번 보내면 신청을 지운다
+      const q = await db.collection('pushAlerts').where('kind', '==', 'stock').where('model', '==', after.model).limit(500).get();
+      if (q.docs.length) { await pushOut('stock', q.docs, () => pushStockMsg(after, link)); await Promise.all(q.docs.map(d => d.ref.delete().catch(() => {}))); }
+    }
     if (priceDropped(before, after)) {
+      const pq = await db.collection('pushAlerts').where('vehicleId', '==', id).limit(500).get();
+      const PT = pushPriceTargets(after, pq.docs.map(d => ({ id: d.id, ref: d.ref, ...d.data() })));
+      for (const s of PT) if (await pushOut('price', [s], () => pushPriceMsg(after, before.price, link, s.want))) await s.ref.update({ sent: FieldValue.increment(1), lastPrice: after.price, ...(s.want > 0 && after.price <= s.want ? { active: false } : {}) }).catch(() => {});
       const q = await db.collection('priceAlerts').where('vehicleId', '==', id).limit(300).get();
       const T = priceTargets(after, q.docs.map(d => ({ id: d.id, ...d.data() })));
       if (T.length) {
-        await send('price', T.map(s => ({ to: s.phone, text: priceText(after, before.price, link, name, s.want), ref: `price:${s.id}`, vars: { '#{차량}': after.model, '#{가격}': String(after.price), '#{링크}': link } })));
+        await send('price', T.map(s => ({ to: s.phone, text: priceText(after, before.price, link, name, s.want), ref: `price:${s.id}`, vars: priceVars(after, before.price, link, name, s.want) })));
         const b = db.batch();
         for (const s of T) b.update(db.doc(`priceAlerts/${s.id}`), { sent: FieldValue.increment(1), lastPrice: after.price, ...(s.want > 0 && after.price <= s.want ? { active: false } : {}) });
         await b.commit();
       }
     }
+  }
+
+  // 고객 푸시 발송: 신청(문서)마다 토큰 하나. 같은 문구는 한 번에 보낸다. 쓸 수 없는 토큰의 신청은 지운다. 기록은 notifyLogs(몇 대)
+  async function pushOut(kind, docs, msg) {
+    const list = docs.map(d => ({ ref: d.ref, token: (d.data?.() || d).token })).filter(x => typeof x.token === 'string');
+    if (!list.length || !messaging) {
+      await db.collection('notifyLogs').add({ kind, to: `푸시 ${list.length}대`, text: `${msg().title}\n${msg().body}`, ref: 'push', status: 'skipped', err: messaging ? '' : '테스트 서버', at: FieldValue.serverTimestamp() });
+      return 0;
+    }
+    const m = msg(), r = await messaging.sendEachForMulticast({ tokens: list.map(x => x.token), data: { title: m.title, body: m.body, link: m.link }, webpush: { headers: { Urgency: 'high', TTL: '172800' } } });
+    await Promise.all(r.responses.map((x, i) => !x.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(x.error?.code || '') ? list[i].ref.delete().catch(() => {}) : null));
+    await db.collection('notifyLogs').add({ kind, to: `푸시 ${list.length}대`, text: `${m.title}\n${m.body}`, ref: 'push', status: r.successCount ? 'sent' : 'failed', err: r.failureCount ? `${r.failureCount}대 실패` : '', at: FieldValue.serverTimestamp() });
+    return r.successCount;
   }
 
   // 업무앱 푸시: 켜 둔 관리자 기기에(대표 상담은 대표 계정만)
@@ -75,7 +96,13 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     async test(a) {
       const to = String(a.to || '').replace(/\D/g, '');
       if (!PHONE_RE.test(to)) throw new NotifyError('invalid-argument', '휴대폰 번호를 확인해 주세요.');
-      return send('test', [{ to, text: `[${await brand()}] 알림 발송 시험입니다.`, ref: 'test' }]);
+      // 문자 발신번호가 없으면(알림톡만) 입고 안내 템플릿에 예시 값을 넣어 시험한다
+      const cfg = await settings(), name = await brand();
+      if (!/^0\d{8,10}$/.test(String(cfg.from || '').replace(/\D/g, ''))) {
+        const ex = { model: 'Model Y', trim: '시험 발송', year: 2024, km: 10000, price: 5000 }, link = site;
+        return send('stock', [{ to, text: stockText(ex, link, name), ref: 'test', vars: stockVars(ex, link, name) }]);
+      }
+      return send('test', [{ to, text: `[${name}] 알림 발송 시험입니다.`, ref: 'test' }]);
     },
   };
   return {

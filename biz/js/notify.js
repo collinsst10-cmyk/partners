@@ -67,10 +67,10 @@ export async function notify(box, me, alive) {
   if (!alive()) return;
   const C = C0 || {};
   set(box, html`${bar('고객 문자·알림톡', { back })}<form class="pad ops" id="nf">
-    <p class="muted small">고객이 신청한 <b>희망 차량 입고</b>(희망 매물 문의와 같은 모델이 공개될 때)와 <b>관심차량 가격 인하</b>를 문자로 알립니다. 알림톡 템플릿을 등록하면 알림톡으로, 실패하면 문자로 보냅니다.</p>
+    <p class="muted small">고객이 신청한 <b>희망 차량 입고</b>(희망 매물 문의와 같은 모델이 공개될 때)와 <b>관심차량 가격 인하</b>를 알림톡으로 알립니다. 발신번호를 넣으면 알림톡을 못 받은 고객에게 문자로 대신 보냅니다(선택).</p>
     <label class="sw sw--sm"><input type="checkbox" name="on" ${C.on === true ? raw('checked') : ''}><span><b>고객에게 발송하기</b></span></label>
-    <label class="f"><span>발신번호(솔라피에 등록한 번호)</span><input name="from" inputmode="tel" maxlength="20" value="${C.from || ''}" placeholder="예: 02-1234-5678"></label>
-    <details class="f"><summary>카카오 알림톡(선택)</summary>
+    <label class="f"><span>문자 발신번호(선택, 솔라피에 등록한 번호)</span><input name="from" inputmode="tel" maxlength="20" value="${C.from || ''}" placeholder="예: 02-1234-5678"></label>
+    <details class="f" open><summary>카카오 알림톡</summary>
       <label class="f"><span>채널 ID(pfId)</span><input name="pfId" maxlength="60" value="${C.pfId || ''}"></label>
       <label class="f"><span>입고 안내 템플릿 ID</span><input name="tstock" maxlength="60" value="${C.tpl?.stock || ''}"></label>
       <label class="f"><span>가격 인하 템플릿 ID</span><input name="tprice" maxlength="60" value="${C.tpl?.price || ''}"></label></details>
@@ -87,7 +87,8 @@ export async function notify(box, me, alive) {
   F.onsubmit = e => {
     e.preventDefault();
     const from = F.from.value.replace(/\D/g, '');
-    if (F.on.checked && !/^0\d{8,10}$/.test(from)) return toast('발신번호를 확인해 주세요', 'bad');
+    if (F.on.checked && from && !/^0\d{8,10}$/.test(from)) return toast('발신번호를 확인해 주세요', 'bad');
+    if (F.on.checked && !from && !(F.pfId.value.trim() && (F.tstock.value.trim() || F.tprice.value.trim()))) return toast('알림톡 채널 ID·템플릿 ID나 발신번호가 필요합니다', 'bad');
     const o = { on: F.on.checked, from, pfId: F.pfId.value.trim(), tpl: { stock: F.tstock.value.trim(), price: F.tprice.value.trim() } };
     busy($('.ops-save', F), '저장 중…', async () => { try { await write(['appSettings', 'notify'], o); toast('저장했습니다'); } catch (err) { toast(api.errText(err), 'bad'); } });
   };

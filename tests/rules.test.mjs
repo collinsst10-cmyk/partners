@@ -440,6 +440,15 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('문자 설정: 모르는 필드 차단', no(setDoc(doc(B, 'appSettings/notify'), { ...NC, key: 'secret' })));
   await t('발송 기록: 관리자 쓰기 차단', no(setDoc(doc(B, 'notifyLogs/l1'), { status: 'sent' })));
   await t('발송 기록: 관리자 조회', ok(getDocs(collection(D, 'notifyLogs'))));
+  const pp = (o = {}) => ({ kind: 'price', token: 't'.repeat(40), vehicleId: 'pub123', vehicleName: 'Model Y', want: 4000, sid: 's', createdAt: serverTimestamp(), ...o });
+  await t('고객 푸시: 가격 알림 신청', ok(setDoc(doc(A, 'pushAlerts/a1'), pp())));
+  await t('고객 푸시: 입고 알림 신청', ok(setDoc(doc(A, 'pushAlerts/a2'), { kind: 'stock', model: 'Model Y', token: 't'.repeat(40), createdAt: serverTimestamp() })));
+  await t('고객 푸시: 모르는 모델 차단', no(setDoc(doc(A, 'pushAlerts/a3'), { kind: 'stock', model: 'Cybertruck', token: 't'.repeat(40), createdAt: serverTimestamp() })));
+  await t('고객 푸시: 연락처 필드 차단', no(setDoc(doc(A, 'pushAlerts/a4'), { ...pp(), phone: '01012345678' })));
+  await t('고객 푸시: 발송 기록 위조 차단', no(setDoc(doc(A, 'pushAlerts/a5'), { ...pp(), sent: 0 })));
+  await t('고객 푸시: 고객 조회 차단', no(getDoc(doc(A, 'pushAlerts/a1'))));
+  await t('고객 푸시: 고객 수정 차단', no(updateDoc(doc(A, 'pushAlerts/a1'), { want: 1 })));
+  await t('고객 푸시: 관리자 조회', ok(getDoc(doc(D, 'pushAlerts/a1'))));
 }
 /* ---------- 내 차 판매(휴대전화 인증) 견적 ---------- */
 {

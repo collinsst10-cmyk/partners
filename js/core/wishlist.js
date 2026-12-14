@@ -145,35 +145,34 @@ export function wishView(el, listed, { failed } = {}) {
     pickSheet({ title: '관심차량 공유', cars, sel: new Set(cars.map(v => v.id)), act: k => k ? `${k}대 공유하기` : '차량을 골라 주세요', go });
   }
   /* 가격 알림: 가격 인하·희망 가격 도달 알림 신청. 희망 가격은 이 기기에 두고, 희망 가격에 닿으면 이 화면에 표시한다.
-     온라인 접수가 켜져 있으면 휴대폰 번호(선택)를 받아 서버(priceAlerts)에 등록하고, 가격이 내려가면 문자·알림톡으로 알린다 */
+     휴대폰 알림(무료 푸시)을 쓸 수 있으면 이 기기의 알림 토큰만 서버(pushAlerts)에 등록해 가격이 내려가면 알린다. 연락처는 받지 않는다 */
   async function alertFlow(only) {
-    const { home } = await contact(), sms = home?.formsOpen === true && configured;
+    const { pushState, subscribeAlerts } = await import('./push.js'), ps = pushState();
     const cars = liveCars().filter(v => !only || only.includes(v.id)), meta = wishMeta.all(), a = { ...alertGet() }, want = Object.fromEntries(cars.map(v => [v.id, meta[v.id]?.want || '']));
-    let agree = !!a.on, phone = a.phone || '', busy = false;
+    let agree = !!a.on, busy = false;
     sheet(only ? '가격 변동 알림' : '희망 가격', body => set(body, html`
-      <p class="wsh__hint">${sms ? '가격이 내려가면 문자로 알려 드려요. 희망 가격을 적으면 그 가격에 닿을 때 알려 드려요.' : '희망 가격에 닿으면 이 화면에 표시해 드려요.'}</p>
+      <p class="wsh__hint">${ps === 'ok' ? '가격이 내려가면 휴대폰 알림으로 알려 드려요. 희망 가격을 적으면 그 가격에 닿을 때 알려 드려요.' : '희망 가격에 닿으면 이 화면에 표시해 드려요.'}</p>
       ${cars.length ? html`<ul class="wsh__want">${cars.map(v => html`<li><span><b>${fullName(v)}</b><small>지금 ${man(v.price)}</small></span><label><span class="sr">${fullName(v)} 희망 가격</span><input type="number" inputmode="numeric" min="0" step="10" placeholder="희망 가격" value="${want[v.id]}" data-want="${v.id}"><i>만원</i></label></li>`)}</ul>` : ''}
-      ${sms ? html`<label class="wsh__phone"><span>휴대폰 번호</span><input type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" value="${phone}" data-phone></label>` : ''}
-      <button type="button" class="wsh__agree" role="checkbox" aria-checked="${agree}" data-agree><i>${I.check}</i>${sms ? html`가격 알림을 위한 휴대폰 번호 수집·이용에 동의합니다` : '가격 알림 수신에 동의합니다'}</button>
-      <p class="wsh__note">${sms ? html`가격이 내려갈 때 최대 3번, 희망 가격에 닿으면 마지막으로 알려 드려요. <a href="${to('privacy/')}">개인정보 처리방침</a>` : '알림 발송은 준비 중입니다. 지금은 설정이 이 기기에 저장되고, 희망 가격에 닿으면 관심차량 화면에 표시됩니다.'}</p>
+      <button type="button" class="wsh__agree" role="checkbox" aria-checked="${agree}" data-agree><i>${I.check}</i>${ps === 'ok' ? '휴대폰 알림을 받을게요' : '가격 알림 수신에 동의합니다'}</button>
+      <p class="wsh__note">${ps === 'ok' ? '가격이 내려갈 때 최대 3번, 희망 가격에 닿으면 마지막으로 알려 드려요. 이름·연락처는 받지 않아요.' : ps === 'install' ? 'iPhone은 Safari 공유 버튼 › 홈 화면에 추가로 PARTNERS 앱을 설치하면 휴대폰 알림을 받을 수 있어요. 지금은 이 화면에 표시해 드려요.' : '희망 가격에 닿으면 관심차량 화면에 표시됩니다.'}</p>
       <div class="wsh__foot wsh__foot--col"><button class="btn btn--light" type="button" data-asave ${agree ? '' : raw('disabled')}>알림 신청</button>${a.on ? html`<button class="btn btn--line" type="button" data-aoff>알림 해제</button>` : ''}</div>`),
     async (e, { redraw, close }) => {
       if (e.target.closest('[data-agree]')) { agree = !agree; return redraw(); }
       if (e.target.closest('[data-asave]') && !busy) {
-        const tel = phone.replace(/\D/g, '');
-        if (sms && tel && !/^01[0-9]{8,9}$/.test(tel)) return toast('휴대폰 번호를 확인해 주세요');
         const m = wishMeta.all(); for (const [id, x] of Object.entries(want)) if (m[id]) { const w = Math.round(+x); if (w > 0) m[id].want = w; else delete m[id].want; }
-        if (sms && tel) {
+        let pushed = false;
+        if (ps === 'ok' && cars.length) {
           busy = true;
-          try { await api.createPriceAlerts(cars.map(v => ({ vehicleId: v.id, vehicleName: fullName(v).slice(0, 80), phone: tel, ...(m[v.id]?.want > 0 ? { want: m[v.id].want } : {}) }))); }
-          catch (err) { console.error(err); busy = false; return toast('신청하지 못했습니다. 잠시 후 다시 시도해 주세요'); }
+          try { await subscribeAlerts(cars.map(v => ({ kind: 'price', vehicleId: v.id, vehicleName: fullName(v).slice(0, 80), ...(m[v.id]?.want > 0 ? { want: m[v.id].want } : {}) }))); pushed = true; }
+          catch (err) { console.error(err); toast(err.message?.includes('허용') ? err.message : '휴대폰 알림을 켜지 못했어요. 이 화면 표시로 알려 드릴게요'); }
           busy = false;
         }
-        wishMeta.save(m); alertSet({ on: true, at: Date.now(), ...(tel ? { phone: tel } : {}) }); track_('cta', { page: 'wish', v: 'alert' }); toast(sms && tel ? '가격이 내려가면 문자로 알려 드릴게요' : '가격 알림을 신청했습니다'); close(); draw();
+        wishMeta.save(m); alertSet({ on: true, at: Date.now(), ...(pushed ? { push: true } : {}) }); track_('cta', { page: 'wish', v: 'alert' }); toast(pushed ? '가격이 내려가면 휴대폰 알림으로 알려 드릴게요' : '가격 알림을 신청했습니다'); close(); draw();
       }
-      if (e.target.closest('[data-aoff]')) { alertSet({ on: false, at: Date.now() }); toast(sms ? '이 기기의 알림을 해제했습니다. 문자 알림 중단은 받은 문자에 답장해 주세요' : '가격 알림을 해제했습니다'); close(); draw(); }
-    }).d.addEventListener('input', e => { const id = e.target.dataset.want; if (id) want[id] = e.target.value.replace(/\D/g, '').slice(0, 6); if ('phone' in e.target.dataset) phone = e.target.value; });
+      if (e.target.closest('[data-aoff]')) { alertSet({ on: false, at: Date.now() }); toast(a.push ? '이 화면 표시를 껐어요. 휴대폰 알림은 휴대폰 설정에서 끌 수 있어요' : '가격 알림을 해제했습니다'); close(); draw(); }
+    }).d.addEventListener('input', e => { const id = e.target.dataset.want; if (id) want[id] = e.target.value.replace(/\D/g, '').slice(0, 6); });
   }
+
 
   el.addEventListener('change', e => { if (e.target.matches('[data-wsort]')) { sort = e.target.value; draw(); } });
   el.addEventListener('click', e => {

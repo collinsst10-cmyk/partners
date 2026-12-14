@@ -115,12 +115,6 @@ export async function createLead(id, lead) {
   const f = await fs();
   await f.setDoc(f.doc(f.db, 'leads', id), { ...lead, origin: 'web', status: 'new', createdAt: f.serverTimestamp() });
 }
-// 관심차량 가격 인하 알림 신청(차량마다 한 건). 서버 함수가 가격이 내려가면 문자·알림톡을 보낸다
-export async function createPriceAlerts(list) {
-  noWrite(); if (demo) return;
-  const f = await fs(), { sid } = await import('./track.js'), { CONSENT } = await import('./model.js');
-  await Promise.all(list.map(x => f.addDoc(f.collection(f.db, 'priceAlerts'), { ...x, consent: true, consentVer: CONSENT.ver, sid, createdAt: f.serverTimestamp() })));
-}
 export async function uploadLeadPhoto(id, n, blob) {
   noWrite();
   if (demo) return;

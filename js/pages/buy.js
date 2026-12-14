@@ -1,4 +1,5 @@
 // 판매 차량: 구매할 수 있는 차를 발견하는 디지털 쇼룸
+import { pushState, subscribeAlerts } from '../core/push.js';
 import { $, $$, set, html, raw, num, man, km, toMs, toast } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
@@ -207,7 +208,7 @@ export default async function (root) {
     $('#sort').value = st.sort;
     drawPick(failed ? [] : list); if (list.length && !failed) { renderCards(list); marks(); nexts(list); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
-      : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas"><a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a><button type="button" data-reset>전체 차량 보기</button></span></div>`
+      : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas">${pushState() === 'ok' ? html`<button type="button" class="btn btn--light" data-stockpush="${st.model}">휴대폰 알림으로 받기</button><a class="btn btn--line" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">상담으로 신청</a>` : html`<a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a>`}<button type="button" data-reset>전체 차량 보기</button></span></div>`
       : html`<div class="empty"><b>${!any ? (configured ? '현재 등록된 판매 차량이 없습니다' : '판매 준비 중입니다') : st.wish ? '아직 담아 둔 차가 없습니다' : '조건에 맞는 차가 없습니다'}</b>${st.wish && any ? html`<span class="empty__p">마음에 드는 차의 ♡를 누르면 이곳에 모입니다.</span>` : ''}${any ? html`<button type="button" data-reset>${st.wish ? '매물 보러 가기' : '전체 차량 보기'}</button>` : '차량이 준비되면 이곳에 공개합니다.'}</div>`);
     const fine = $('#mofine'); fine.hidden = !list.length || failed || st.wish; fine.textContent = `월 금액은 ${guessNote(rate)} 시 원리금 균등 상환 예상액입니다. 실제 조건은 금융사 심사에 따라 다릅니다.`;
     const p = new URLSearchParams(); ONE.forEach(k => st[k] && p.set(k, st[k])); MANY.forEach(k => st[k].forEach(v => p.append(k, v))); if (st.sort !== 'new') p.set('sort', st.sort); if (st.wish) p.set('wish', 1);
@@ -281,6 +282,8 @@ export default async function (root) {
     else if (d.purpose) { const x = $('.purp').scrollLeft; st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); if ($('.purp')) $('.purp').scrollLeft = x; $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
     else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = ''; draw(1); }
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
+    // 판매 중인 차가 없는 모델: 이름·연락처 없이 휴대폰 알림(무료 푸시)으로 입고 소식 받기
+    else if (d.stockpush) { b.disabled = true; subscribeAlerts([{ kind: 'stock', model: d.stockpush }]).then(() => { toast(`${d.stockpush} 입고 시 휴대폰 알림으로 알려 드릴게요`); b.textContent = '알림 신청 완료'; track('cta', { page: 'buy', v: 'stock_push' }); }, err => { console.error(err); b.disabled = false; toast(err.message?.includes('허용') ? err.message : '휴대폰 알림을 켜지 못했어요. 상담으로 신청해 주세요'); }); }
     else if ('reload' in d) location.reload();
     // 관심과 비교는 목록을 다시 그리지 않고 누른 버튼만 바꾼다
     else if (d.wish) { const on = !wish.has(d.wish); setWish(d.wish, on, cars.find(c => c.id === d.wish)); trackWish(d.wish, on, 'buy'); drawWishCount(); if (st.wish) draw(); else root.querySelectorAll(`[data-wish="${CSS.escape(d.wish)}"]`).forEach(x => x.setAttribute('aria-pressed', on)); }
