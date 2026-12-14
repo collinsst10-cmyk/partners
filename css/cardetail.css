@@ -399,6 +399,7 @@
 .pc__price b{font:800 clamp(2.1rem,5.8dvh,3rem)/1 var(--en);letter-spacing:-.045em}
 .pc__price span{font-size:1rem}
 .pc__delta{font-size:.87rem;font-weight:700;line-height:1.35}
+.pc__why{display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:8px 10px;border-left:2px solid var(--gold);background:rgba(205,181,126,.06);border-radius:0 10px 10px 0;font-size:.84rem;font-weight:600;line-height:1.4;color:#fff}.pc__why span{flex:none;padding:1px 6px;border-radius:5px;background:var(--gold);color:#15130e;font-size:.68rem;font-weight:700;margin-top:1px}.is-tight .pc__why{padding:6px 9px;font-size:.78rem}
 .pc__delta.is-lo{color:var(--mint)}.pc__delta.is-mid{color:var(--sil)}.pc__delta.is-hi{color:var(--mgold)}
 .pc-gauge{display:grid;gap:4px;margin:2px 0 0}
 .pc-gauge__track{height:22px;position:relative;margin-inline:4px}
@@ -466,3 +467,5 @@
 .ps__l em{font-style:normal;font-size:12.5px;color:#7D828B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ps__l small{color:#C9CDD3}
 .ps__ask{padding:0 14px}
+/* 2번째 화면(다음 화살표 있음)에서 낮은 화면(≈640px)도 넘치지 않게: 보조 줄만 숨긴다 */
+.is-tight .pc__mv>.pc__label,.is-tight .pc__mv>.pc__note,.is-tight .pc__facts h3,.is-tight .pc__facts .pc__note{display:none}.is-tight .pc__why{margin-top:2px}
