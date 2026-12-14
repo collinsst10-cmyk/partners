@@ -1,7 +1,7 @@
 // 알림 판정·문구·발송 형식 단위 테스트: node tests/notify.test.mjs (에뮬레이터 불필요)
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { becameListed, stockTargets, stockText, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor } from '../functions/lib/notify.js';
+import { becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, canSend, TEMPLATES } from '../functions/lib/notify.js';
 import { createNotify } from '../functions/lib/notify-service.js';
 import { sitemap } from '../functions/lib/share.js';
 
@@ -19,7 +19,9 @@ assert.equal(stockTargets(v, 'car1', [L({ status: 'lost' })], now).length, 0, '�
 assert.equal(stockTargets(v, 'car1', [L({ alerted: ['car1'] })], now).length, 0, '같은 차 두 번');
 assert.equal(stockTargets(v, 'car1', [L({ createdAt: now - 200 * day })], now).length, 0, '180일 지난 문의');
 assert.equal(stockTargets(v, 'car1', [L({ phone: '021234567' })], now).length, 0, '휴대폰 아님');
-assert.ok(stockText(v, 'https://s/car/?id=car1', 'PARTNERS').includes('Model Y Long Range 2022년식 · 32,000km · 4,350만원'));
+{ const t = stockText(v, 'https://s/car/?id=car1', 'PARTNERS'); assert.ok(t.includes('Model Y Long Range 2022년식\n32,000km · 4,350만원') && t.includes('https://s/car/?id=car1') && !t.includes('#{'), t); }
+// 템플릿 변수는 모두 채운다(알림톡 승인 문구와 같아야 함)
+for (const k of TEMPLATES.stock.match(/#\{[^}]+\}/g)) assert.ok(k in stockVars(v, 'L', 'P'), k);
 
 // 가격 인하: 내려갈 때, 희망 가격 이상이면 보내지 않음, 3번까지
 assert.ok(priceDropped({ ...v, price: 4500 }, v));
@@ -32,13 +34,18 @@ assert.equal(priceTargets(v, [S({ want: 4400 })]).length, 1, '희망 가격 도�
 assert.equal(priceTargets(v, [S({ sent: 3 })]).length, 0, '3번 보냄');
 assert.equal(priceTargets(v, [S({ active: false })]).length, 0);
 assert.equal(priceTargets(v, [S({ lastPrice: 4350 })]).length, 0, '이미 알린 가격');
-assert.ok(priceText(v, 4500, 'L', 'P', 4400).includes('4,500만원 → 4,350만원 (희망 가격 도달)'));
+assert.ok(priceText(v, 4500, 'L', 'P', 4400).includes('4,500만원 → 4,350만원(희망 가격 도달)'));
 
 // 솔라피 인증 헤더·메시지 형식
 const h = solapiAuth({ key: 'K', secret: 'S' }, '2026-12-14T00:00:00.000Z', 'abc');
 assert.equal(h, `HMAC-SHA256 apiKey=K, date=2026-12-14T00:00:00.000Z, salt=abc, signature=${createHmac('sha256', 'S').update('2026-12-14T00:00:00.000Zabc').digest('hex')}`);
 assert.deepEqual(solapiMessage({ from: '0212345678' }, 'stock', '01012345678', 't'), { to: '01012345678', from: '0212345678', text: 't', type: 'LMS', subject: '입고 안내' });
 assert.equal(solapiMessage({ from: '0212345678', pfId: 'PF', tpl: { price: 'T1' } }, 'price', '010', 't').kakaoOptions.templateId, 'T1');
+// 알림톡만(발신번호 없음): 문자 대체 발송 끔, from 없음
+{ const m = solapiMessage({ from: '', pfId: 'PF', tpl: { stock: 'T2' } }, 'stock', '010', 't'); assert.equal(m.kakaoOptions.disableSms, true); assert.ok(!('from' in m)); }
+assert.ok(canSend({ on: true, pfId: 'PF', tpl: { stock: 'T2' } }, 'stock'));
+assert.ok(!canSend({ on: true, pfId: 'PF', tpl: { stock: 'T2' } }, 'price'), '가격 템플릿 없고 발신번호 없음');
+assert.ok(!canSend({ on: false, from: '0212345678' }, 'stock'));
 
 // 푸시 문구: 이름·연락처는 넣지 않는다
 const p = pushFor('lead', { type: 'visit', name: '홍길동', phone: '01012345678', vehicleName: 'Model Y LR', detail: { visitDate: '2026-12-20', visitTime: '14:00' } }, 'L1');

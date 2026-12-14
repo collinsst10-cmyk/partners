@@ -19,7 +19,15 @@ export function stockTargets(v, id, leads, now = Date.now()) {
     && String(l.detail?.model || '') === v.model && !(l.alerted || []).includes(id)
     && now - (l.createdAt?.toMillis?.() ?? l.createdAt ?? 0) < 180 * DAY);
 }
-export const stockText = (v, link, brand) => `[${brand}] 기다리시던 ${v.model} 입고 안내\n${carName(v)}${v.year ? ` ${v.year}년식` : ''}${v.km >= 0 ? ` · ${num(v.km)}km` : ''}${v.price > 0 ? ` · ${num(v.price)}만원` : ''}\n${link}\n알림을 그만 받으시려면 이 번호로 답장 주세요.`;
+// 카카오 알림톡 템플릿(솔라피·카카오에 이 문구 그대로 등록한다). 문자로 대신 보낼 때도 같은 문구를 쓴다
+export const TEMPLATES = {
+  stock: '[#{브랜드}] 기다리시던 #{모델} 입고 안내\n\n#{차량}\n#{조건}\n\n아래 링크에서 사진과 상태를 확인해 주세요.\n#{링크}\n\n※ 희망 차량 입고 알림을 신청하신 분께 보내는 안내입니다.',
+  price: '[#{브랜드}] 관심차량 가격 인하 안내\n\n#{차량}\n#{이전가격} → #{가격}\n\n아래 링크에서 확인해 주세요.\n#{링크}\n\n※ 관심차량 가격 알림을 신청하신 분께 보내는 안내입니다.',
+};
+export const fill = (kind, vars) => TEMPLATES[kind].replace(/#\{[^}]+\}/g, k => vars[k] ?? '');
+export const stockVars = (v, link, brand) => ({ '#{브랜드}': brand, '#{모델}': v.model, '#{차량}': `${carName(v)}${v.year ? ` ${v.year}년식` : ''}`,
+  '#{조건}': [v.km >= 0 && `${num(v.km)}km`, v.price > 0 && `${num(v.price)}만원`].filter(Boolean).join(' · ') || '상세 정보는 링크에서 확인', '#{링크}': link });
+export const stockText = (v, link, brand) => fill('stock', stockVars(v, link, brand));
 
 /* ---------- 가격 인하 알림: 관심차량에서 신청(priceAlerts). 내려갈 때마다, 희망 가격이 있으면 닿았을 때 ---------- */
 export const priceDropped = (b, a) => listed(a) && b.price > 0 && a.price > 0 && a.price < b.price;
@@ -28,7 +36,9 @@ export function priceTargets(v, subs) {
   return subs.filter(s => s.active !== false && PHONE_RE.test(s.phone || '') && s.consent === true && (s.sent || 0) < MAX_SENDS
     && !(s.lastPrice > 0 && v.price >= s.lastPrice) && !(s.want > 0 && v.price > s.want));
 }
-export const priceText = (v, before, link, brand, want) => `[${brand}] 관심차량 가격 인하\n${carName(v)} ${num(before)}만원 → ${num(v.price)}만원${want > 0 && v.price <= want ? ' (희망 가격 도달)' : ''}\n${link}\n알림을 그만 받으시려면 이 번호로 답장 주세요.`;
+export const priceVars = (v, before, link, brand, want) => ({ '#{브랜드}': brand, '#{차량}': carName(v), '#{이전가격}': `${num(before)}만원`,
+  '#{가격}': `${num(v.price)}만원${want > 0 && v.price <= want ? '(희망 가격 도달)' : ''}`, '#{링크}': link });
+export const priceText = (v, before, link, brand, want) => fill('price', priceVars(v, before, link, brand, want));
 
 /* ---------- 솔라피 발송 ---------- */
 // 인증: HMAC-SHA256(date + salt, secret). 문서: https://developers.solapi.com
@@ -36,11 +46,12 @@ export function solapiAuth({ key, secret }, date = new Date().toISOString(), sal
   const sig = createHmac('sha256', secret).update(date + salt).digest('hex');
   return `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${sig}`;
 }
-// 알림톡 템플릿이 등록돼 있으면 알림톡(실패 시 솔라피가 문자로 대신 보냄), 없으면 문자(LMS)
+// 알림톡 템플릿이 등록돼 있으면 알림톡(발신번호가 있으면 실패 시 같은 문구를 문자로), 없으면 문자(LMS)
+export const canSend = (cfg, kind) => cfg.on === true && (!!(cfg.pfId && cfg.tpl?.[kind]) || /^0\d{8,10}$/.test(cfg.from || ''));
 export function solapiMessage(cfg, kind, to, text, vars = {}) {
-  const m = { to, from: cfg.from, text };
-  const tpl = cfg.pfId && cfg.tpl?.[kind];
-  if (tpl) m.kakaoOptions = { pfId: cfg.pfId, templateId: tpl, variables: vars, disableSms: false };
+  const tpl = cfg.pfId && cfg.tpl?.[kind], m = { to, text };
+  if (cfg.from) m.from = cfg.from;
+  if (tpl) m.kakaoOptions = { pfId: cfg.pfId, templateId: tpl, variables: vars, disableSms: !cfg.from };
   else m.type = 'LMS', m.subject = kind === 'stock' ? '입고 안내' : kind === 'price' ? '가격 인하 안내' : '안내';
   return m;
 }
