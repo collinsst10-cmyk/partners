@@ -22,6 +22,11 @@ async function token() {
   if (!(await m.isSupported())) throw new Error('이 브라우저는 알림을 지원하지 않아요');
   return m.getToken(m.getMessaging(app), { vapidKey: siteKeys.vapid, serviceWorkerRegistration: reg });
 }
+// 이 기기의 알림 토큰(회원 관리 일정 알림용). quiet: 권한을 묻지 않고 이미 허용된 경우에만
+export async function deviceToken(quiet = false) {
+  if (pushState() !== 'ok' || (quiet && Notification.permission !== 'granted')) return '';
+  return tokP ??= token().catch(e => { tokP = null; throw e; });
+}
 // list: [{ kind: 'price', vehicleId, vehicleName, want? } | { kind: 'stock', model }]
 export async function subscribeAlerts(list) {
   const t = await (tokP ??= token().catch(e => { tokP = null; throw e; }));

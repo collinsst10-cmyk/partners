@@ -332,6 +332,8 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('회원 요청: 남의 목록 차단', no(getDocs(query(collection(FB, 'memberRequests'), where('uid', '==', 'ma')))));
   await t('회원 요청: 회원 수정 차단', no(updateDoc(doc(FA, 'memberRequests/q1'), { status: 'done' })));
   await t('회원: 알림 동의 변경', ok(updateDoc(doc(FA, 'members/ma'), { notify: true, odo: { pub: { km: 12000, at: 1 } } })));
+  await t('회원: 알림 기기 토큰 저장', ok(updateDoc(doc(FA, 'members/ma'), { notify: true, pushToken: 't'.repeat(40) })));
+  await t('회원: 잘못된 토큰 차단', no(updateDoc(doc(FA, 'members/ma'), { pushToken: 'short' })));
   await t('회원: 차량 정보 직접 수정 차단', no(updateDoc(doc(FA, 'members/ma'), { cars: [] })));
   await t('회원: 다른 회원 문서 수정 차단', no(updateDoc(doc(FB, 'members/ma'), { notify: true })));
   const S = p => ref(ma.storage(), p);

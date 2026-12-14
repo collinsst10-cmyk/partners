@@ -1,7 +1,7 @@
 // 알림 판정·문구·발송 형식 단위 테스트: node tests/notify.test.mjs (에뮬레이터 불필요)
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, canSend, TEMPLATES } from '../functions/lib/notify.js';
+import { careTargets, careMsg, kstDay, becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, canSend, TEMPLATES } from '../functions/lib/notify.js';
 import { createNotify } from '../functions/lib/notify-service.js';
 import { sitemap } from '../functions/lib/share.js';
 
@@ -66,10 +66,10 @@ function memDb(init) {
     add: async x => { const k = `${name}/${Math.random().toString(36).slice(2)}`; D.set(k, x); if (name === 'notifyLogs') logs.push(x); },
     get: async () => ({ docs: [...D.keys()].filter(k => k.startsWith(name + '/')).map(snap) }),
   });
-  return { D, logs, doc: p => ({ get: async () => snap(p), _p: p }), collection: col,
+  return { D, logs, doc: p => ({ get: async () => snap(p), update: async x => D.set(p, Object.fromEntries(Object.entries({ ...D.get(p), ...x }).filter(([, y]) => y !== 'DEL'))), _p: p }), collection: col,
     batch: () => { const ops = []; return { set: (r, x) => ops.push(() => { D.set(r._p, x); if (r._p.startsWith('notifyLogs')) logs.push(x); }), update: (r, x) => ops.push(() => D.set(r._p, { ...D.get(r._p), ...x })), commit: async () => ops.forEach(f => f()) }; } };
 }
-const FV = { serverTimestamp: () => 'TS', arrayUnion: x => [x], increment: n => n };
+const FV = { serverTimestamp: () => 'TS', delete: () => 'DEL', arrayUnion: x => [x], increment: n => n };
 const sec = s => ({ get: async () => s });
 {
   const db = memDb({ 'leads/a': L({ createdAt: now }), 'appSettings/notify': { on: false } });
@@ -105,5 +105,28 @@ const sec = s => ({ get: async () => s });
   await n.onVehicle('car1', { ...v, price: 4500 }, v);
   assert.equal(sent.length, 1, '희망 가격 4000 신청은 아직 안 보냄'); assert.ok(sent[0].data.body.includes('4,500만원 → 4,350만원'));
   assert.ok(!db.D.has('pushAlerts/p1'), '쓸 수 없는 토큰은 삭제'); assert.ok(db.D.has('pushAlerts/p2'));
+}
+// 회원 관리 일정: 7일 전·하루 전만, 알림 동의·인증·토큰 있는 회원만, 한 회원 한 건
+{
+  const T = 't'.repeat(30), car = (due, t = '타이어 교체') => ({ name: 'Model Y Long Range', next: [{ t, due }] });
+  const M = (o = {}) => ({ id: 'm1', status: 'verified', notify: true, pushToken: T, cars: [car('2026-12-21')], ...o });
+  assert.equal(kstDay(Date.parse('2026-12-14T15:30:00Z')), '2026-12-15', '한국 날짜');
+  assert.equal(careTargets([M()], '2026-12-14').length, 1);
+  assert.equal(careTargets([M({ cars: [car('2026-12-15')] })], '2026-12-14')[0].items[0].d, 1);
+  for (const due of ['2026-12-14', '2026-12-16', '2026-12-20', '2026-12-22', '']) assert.equal(careTargets([M({ cars: [car(due)] })], '2026-12-14').length, 0, due);
+  assert.equal(careTargets([M({ notify: false })], '2026-12-14').length, 0, '동의 안 함');
+  assert.equal(careTargets([M({ status: 'pending' })], '2026-12-14').length, 0, '미인증');
+  assert.equal(careTargets([M({ pushToken: undefined })], '2026-12-14').length, 0, '토큰 없음');
+  const two = careTargets([M({ cars: [car('2026-12-21'), { name: 'Model 3', next: [{ t: '배터리 진단', due: '2026-12-15' }] }] })], '2026-12-14');
+  assert.equal(two.length, 1); const m = careMsg(two[0].items, 'L');
+  assert.equal(m.title, '내일 관리 일정이 있어요'); assert.equal(m.body, 'Model 3 · 배터리 진단 12/15 외 1건');
+  assert.equal(careMsg(careTargets([M()], '2026-12-14')[0].items, 'L').title, '관리 일정 7일 전이에요');
+  const sent = [], messaging = { sendEach: async ms => { sent.push(...ms); return { successCount: 1, responses: ms.map((_, i) => i ? { success: false, error: { code: 'messaging/registration-token-not-registered' } } : { success: true }) }; } };
+  const D0 = o => { const { id, ...x } = M(o); return x; };
+  const db = memDb({ 'members/a': D0(), 'members/b': D0({ pushToken: T + 'b' }), 'members/c': D0({ cars: [car('2027-01-30')] }) });
+  const n = createNotify({ db, FieldValue: FV, secrets: sec(null), fetch: () => assert.fail(), site: 'https://s/', messaging });
+  assert.equal(await n.careReminders(Date.parse('2026-12-14T01:00:00Z')), 1);
+  assert.equal(sent.length, 2); assert.equal(sent[0].data.link, 'https://s/club/#/care/maint'); assert.equal(sent[0].token, T);
+  assert.ok(!('pushToken' in db.D.get('members/b')), '쓸 수 없는 토큰은 회원 문서에서 지움'); assert.equal(db.logs.at(-1).to, '푸시 2명');
 }
 console.log('notify tests passed');
