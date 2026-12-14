@@ -69,12 +69,11 @@ export default async function (root, ctx) {
   const entry = () => html`<section class="sq sq-entry">
     <div class="sq-hero"><img src="${to('assets/hero/hero-car-900.webp')}" alt="" width="900" height="600" fetchpriority="high"></div>
     <div class="sq-entry__in">
-      <p class="sq-eyebrow">SELL YOUR TESLA</p>
+      <div class="sq-entry__top"><p class="sq-eyebrow">SELL YOUR TESLA</p><button type="button" class="sq-share" data-share aria-label="이 화면 링크 공유">${I.share}</button></div>
       <h1>당신의 테슬라,<br>얼마일까요?</h1>
       <ul class="sq-points">${[['대표 직접 매입', I.shield], ['실차 확인 견적', I.search], ['차량 교체 상담', I.switch]].map(([t, i]) => html`<li>${i}<span>${t}</span></li>`)}</ul>
       <div class="sq-entry__cta"><a class="sq-btn sq-btn--red" href="#s1">내 차 가격 알아보기</a><a class="sq-btn sq-btn--line" href="#my">내 견적 조회</a></div>
     </div>
-    <button type="button" class="sq-share" data-share aria-label="이 화면 링크 공유">${I.share}</button>
   </section>`;
 
   /* ---------- 상세 정보(아코디언) ---------- */
