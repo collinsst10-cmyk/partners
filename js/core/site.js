@@ -1,5 +1,6 @@
 // 고객용 공통 틀: 상단 메뉴, 모바일 하단 바, 하단 정보, 관리자 전환 바
 import { $, $$, set, html, raw } from './util.js';
+import { bindVideos } from './ytplay.js';
 import { configured, demo, demoStore } from './firebase.js';
 import * as api from './public-api.js';
 import { SITE_MENU, menuOn, DEFAULT_HOME, fullName } from './model.js';
@@ -167,7 +168,7 @@ export async function boot(page) {
   const safe = (p, d) => p.catch(e => { console.error(e); return d; });
   const ready = configured ? Promise.all([safe(api.getHome(), { ...DEFAULT_HOME }), safe(api.getDealer(), null)]) : Promise.resolve([{ ...DEFAULT_HOME }, null]);
   const draw = h => drawNav(page, h);
-  drawTabbar(page);
+  drawTabbar(page); bindVideos();
   draw(DEFAULT_HOME); drawWishCount(); adminBar();
   if (!configured) { const b = document.createElement('p'); b.className = 'beta'; b.textContent = '판매 준비 중입니다.'; document.body.prepend(b); document.body.classList.add('has-beta'); }
   const [home, dealer] = await ready;

@@ -8,6 +8,7 @@ import { coverImg, fillCovers, sheet } from './ui.js';
 import { logout, state as app } from './app.js';
 import { audience, inventory, koreaDay, callDue } from './home-data.js';
 import { businessHome } from './youtube.js';
+import { bindVideos } from '../../js/core/ytplay.js';
 
 export const visitDay = l => l.detail?.slotDate || l.detail?.visitDate || '';
 const TITLES = ['Overview', 'Inventory', 'Audience', 'YouTube'];
@@ -161,7 +162,7 @@ export default function (box, { me, alive }) {
     `);
     if (stock?.favorites?.length) fillCovers(contents[1], stock.favorites.map(x => x.v));
     renderAudience();
-    const videos = (list, failure, top = false) => list?.length ? html`<div class="bh-videos ${top ? 'bh-videos--top' : ''}">${list.map(v => html`<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" width="80" height="45" loading="lazy"><b>${v.title}</b><small>${v.views == null ? '—' : num(v.views) + '회'}</small></a>`)}</div>` : message(list ? '영상 0개' : STATUS[failure] || ytStatus);
+    const videos = (list, failure, top = false) => list?.length ? html`<div class="bh-videos ${top ? 'bh-videos--top' : ''}">${list.map(v => html`<a href="https://www.youtube.com/watch?v=${v.id}" data-video="${v.id}" target="_blank" rel="noopener noreferrer"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" width="80" height="45" loading="lazy"><b>${v.title}</b><small>${v.views == null ? '—' : num(v.views) + '회'}</small></a>`)}</div>` : message(list ? '영상 0개' : STATUS[failure] || ytStatus);
     const month = stats.get(30);
     set(contents[3], html`
       ${card(html`<div class="bh-visit-head"><b>중고차파트너강대표</b>${youtubeMark}</div><div class="bh-visit-main">${info('전체 구독자', yt.subscribers, '명')}${chart(yt.subscriberTrend, '누적 구독자 증감 추이')}</div>
@@ -209,6 +210,7 @@ export default function (box, { me, alive }) {
     markPage(pages.reduce((index, p, n) => p.offsetLeft <= middle ? n : index, 0));
   }, { passive: true });
   root.addEventListener('reset-home', () => go(0));
+  bindVideos(root);
   root.addEventListener('click', e => {
     const dot = e.target.closest('[data-page]'), period = e.target.closest('[data-period]');
     if (dot) go(+dot.dataset.page, true);
