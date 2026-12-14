@@ -170,7 +170,7 @@ export const STAGES = { new: '신규 문의', talk: '상담 진행', recommend: 
 export const LEAD_TYPES = { buy: '구매 상담', sell: '판매 상담', visit: '방문 예약', want: '희망 매물' };
 export const LEAD_STATUS = {
   buy: { new: '신규', talk: '상담 중', visit: '방문 예정', contract: '계약', done: '출고 완료', lost: '종료' },
-  sell: { new: '신규', talk: '상담 중', inspect: '방문 진단', offer: '가격 제안', done: '매입 완료', lost: '종료' },
+  sell: { new: '신규 접수', talk: '상담 중', inspect: '방문 진단', offer: '견적 제안', done: '매입 완료', hold: '보류', lost: '취소·불성립' },
   visit: { new: '신규', confirm: '예약 확정', done: '방문 완료', follow: '후속 상담 필요', contract: '계약', lost: '취소' },
   want: { new: '신규', talk: '상담 중', match: '매물 안내', contract: '계약', done: '출고 완료', lost: '종료' },
 };

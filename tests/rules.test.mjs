@@ -400,5 +400,39 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
     assert.deepStrictEqual((await getDoc(doc(A, exposed))).data().images, {});
   })());
 }
+/* ---------- 내 차 판매(휴대전화 인증) 견적 ---------- */
+{
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'homepageSettings/main'), { formsOpen: true, analytics: true }));
+  const ph = (u, n) => env.authenticatedContext(u, { phone_number: n, firebase: { sign_in_provider: 'phone' } });
+  const P1 = ph('p1', '+821012345678'), P2 = ph('p2', '+821099998888'), EM = env.authenticatedContext('p1', { email: 'a@b.c', firebase: { sign_in_provider: 'password' } });
+  const F1 = P1.firestore(), F2 = P2.firestore(), id = 'p1_Y2022';
+  const Q = (o = {}) => ({ uid: 'p1', phone: '01012345678', status: 'new', car: { model: 'Model Y', trim: 'Long Range AWD', year: '2022', km: '3~6만' }, more: { ap: 'FSD', acc: ['무사고'] }, nMore: 2, purpose: 'sell', want: [], timing: '', ad: false, consentVer: 'v', member: false, photos: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...o });
+  const L = (o = {}) => ({ type: 'sell', origin: 'web', status: 'new', phone: '01012345678', verified: 'phone', ad: false, detail: { model: 'Model Y', year: '2022', km: '3~6만 km', kind: '판매' }, consent: true, consentVer: 'v', createdAt: serverTimestamp(), ...o });
+  const put = (F, qid, q, l) => { const b = writeBatch(F); b.set(doc(F, 'sellQuotes', qid), q); b.set(doc(F, 'leads', qid), l); return b.commit(); };
+  await t('견적: 견적만 단독 생성 차단', no(setDoc(doc(F1, 'sellQuotes', id), Q())));
+  await t('견적: 다른 번호로 저장 차단', no(put(F1, id, Q({ phone: '01099998888' }), L({ phone: '01099998888' }))));
+  await t('견적: 다른 사람 uid 문서번호 차단', no(put(F1, 'p2_Y2022', Q(), L())));
+  await t('견적: 가격·상태 직접 입력 차단', no(put(F1, id, Q({ offer: 3000 }), L())));
+  await t('견적: 이메일 로그인(회원)으로 접수 차단', no(put(EM.firestore(), id, Q(), L())));
+  await t('견적: 비로그인 접수 차단', no(put(env.unauthenticatedContext().firestore(), id, Q(), L())));
+  await t('견적: 인증 번호로 접수', ok(put(F1, id, Q(), L())));
+  await t('견적: 같은 번호·같은 차량 중복 접수 차단', no(put(F1, id, Q(), L())));
+  await t('견적: 본인 목록 읽기', ok(getDocs(query(collection(F1, 'sellQuotes'), where('uid', '==', 'p1')))));
+  await t('견적: 다른 번호는 읽기 차단', Promise.all([no(getDoc(doc(F2, 'sellQuotes', id))), no(getDocs(query(collection(F2, 'sellQuotes'), where('uid', '==', 'p1'))))]));
+  await t('견적: 고객은 상담(leads) 읽기 차단', no(getDoc(doc(F1, 'leads', id))));
+  await t('견적: 추가 정보·사진 수·재견적 요청', ok(updateDoc(doc(F1, 'sellQuotes', id), { more: { ap: 'FSD', soh: '92' }, nMore: 2, photos: 2, reqAt: serverTimestamp(), updatedAt: serverTimestamp() })));
+  await t('견적: 고객이 제안 가격·상태 변경 차단', Promise.all([no(updateDoc(doc(F1, 'sellQuotes', id), { offer: 9999, updatedAt: serverTimestamp() })), no(updateDoc(doc(F1, 'sellQuotes', id), { status: 'done', updatedAt: serverTimestamp() }))]));
+  await t('견적: 사진 수 줄이기·13장 차단', Promise.all([no(updateDoc(doc(F1, 'sellQuotes', id), { photos: 1, updatedAt: serverTimestamp() })), no(updateDoc(doc(F1, 'sellQuotes', id), { photos: 13, updatedAt: serverTimestamp() }))]));
+  await t('견적: 허용 외 상세 항목 차단', no(updateDoc(doc(F1, 'sellQuotes', id), { more: { price: '1' }, updatedAt: serverTimestamp() })));
+  await t('견적: 다른 번호가 수정 차단', no(updateDoc(doc(F2, 'sellQuotes', id), { nMore: 0, updatedAt: serverTimestamp() })));
+  await t('견적 사진: 본인 견적에 올리기', ok(uploadBytes(ref(P1.storage(), `sellQuotes/${id}/0.jpg`), img, { contentType: 'image/jpeg' })));
+  await t('견적 사진: 덮어쓰기·12번 이상·다른 번호 차단', Promise.all([no(uploadBytes(ref(P1.storage(), `sellQuotes/${id}/0.jpg`), img, { contentType: 'image/jpeg' })), no(uploadBytes(ref(P1.storage(), `sellQuotes/${id}/12.jpg`), img, { contentType: 'image/jpeg' })), no(uploadBytes(ref(P2.storage(), `sellQuotes/${id}/1.jpg`), img, { contentType: 'image/jpeg' }))]));
+  await t('견적 사진: 고객 열람 차단, 관리자 열람', Promise.all([no(getBytes(ref(P1.storage(), `sellQuotes/${id}/0.jpg`))), ok(getBytes(ref(adm.storage(), `sellQuotes/${id}/0.jpg`)))]));
+  await t('관리자: 견적 제안·상태 동기화', ok((() => { const b = writeBatch(D); b.update(doc(D, 'sellQuotes', id), { status: 'offer', offer: 3200, validUntil: '2026-12-31', updatedAt: serverTimestamp() }); b.update(doc(D, 'leads', id), { status: 'offer', checked: { km: 41000 } }); return b.commit(); })()));
+  await t('관리자: 견적 주인·번호 변경 차단', no(updateDoc(doc(D, 'sellQuotes', id), { uid: 'p2' })));
+  await t('견적: 고객이 제안 가격 확인', (async () => { const d = (await getDoc(doc(F1, 'sellQuotes', id))).data(); assert.equal(d.offer, 3200); assert.equal(d.checked, undefined); })());
+  await t('견적: 접수 꺼짐이면 새 접수 차단', (async () => { await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'homepageSettings/main'), { formsOpen: false })); await no(put(F2, 'p2_Y2022', Q({ uid: 'p2', phone: '01099998888' }), L({ phone: '01099998888' }))); await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'homepageSettings/main'), { formsOpen: true, analytics: true })); })());
+  await t('관리자: 접수 삭제', ok((() => { const b = writeBatch(D); b.delete(doc(D, 'sellQuotes', id)); b.delete(doc(D, 'leads', id)); return b.commit(); })()));
+}
 console.log(`\n통과 ${n}건`, process.exitCode ? '(실패 있음)' : '(전체 통과)');
 await env.cleanup(); process.exit();
