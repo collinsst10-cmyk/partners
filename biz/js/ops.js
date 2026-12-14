@@ -59,6 +59,7 @@ async function main(box, me, alive) {
   set(box, html`${bar('운영관리')}<section class="pad ops">
     <h2 class="ops-h">홈페이지</h2>
     <ul class="dh-list">
+      ${row('#/members', 'userplus', '회원 관리', '회원 요청 · 구매 고객 초대 · 케어 기록 · 혜택')}
       ${row('#/ops/dev-preview', 'eye', '개발 미리보기', '매물 상세조회 · 가상 차량')}
       ${row('#/ops/profile', 'userplus', '대표 프로필', '소개 · 판매 철학 · AI 페르소나')}
       ${sw('formsOpen', 'userplus', '온라인 접수', '상담·판매·방문 신청 받기')}
