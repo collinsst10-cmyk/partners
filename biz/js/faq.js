@@ -22,7 +22,7 @@ export default async function faqView(box, me, alive) {
   const leads = L.filter(l => l.type !== 'sell'), asks = asksOf(M), cars = Object.fromEntries(V.map(v => [v.id, [v.year && `${String(v.year).slice(2)}년`, v.model, v.trim].filter(Boolean).join(' ')]));
   const st = { days: 90, ai: saved?.groups ? saved : null };
   const qrow = x => html`<li><span>${x.q}</span><small>${x.n > 1 ? `${x.n}번` : ago(x.at)}</small></li>`;
-  const carRow = c => html`<a class="faq-car" href="#/car/${c.id}">${ic('cars')}<span>${c.name || '삭제된 매물'}</span><small>${c.n}건</small>${ic('chev')}</a>`;
+  const carRow = c => html`<a class="faq-car" href="#/car/${c.id}"><span>${c.name || '삭제된 매물'}</span><small>${c.n}건</small>${ic('chev')}</a>`;
   const draw = () => {
     const R = collect(leads, asks, { days: st.days, cars }), top = R.topics[0]?.n || 1, G = st.ai ? applyGroups(st.ai.groups, R.qs) : [];
     const period = PERIOD.find(p => p[0] === st.days)[1];
