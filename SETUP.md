@@ -167,7 +167,7 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
     $env:FUNCTIONS_DISCOVERY_TIMEOUT=90; npx firebase-tools deploy --only functions:share,functions:notifyLead,functions:notifyConsult,functions:notifyVehicle,functions:notifyAdmin --project partners-8333e
 
 공개 키(`js/config.js` `siteKeys`, 비밀 아님):
-- App Check: https://console.firebase.google.com/project/partners-8333e/appcheck 에서 웹 앱을 reCAPTCHA v3로 등록(사이트 키 발급: https://www.google.com/recaptcha/admin/create, 도메인 collinsst10-cmyk.github.io). 사이트 키 → `appCheck`, 비밀 키는 콘솔에만. 며칠 '확인된 요청' 비율을 본 뒤 Firestore·Functions 적용(enforce)을 켠다.
+- App Check: reCAPTCHA 클래식은 지원 중단이라 Fraud Defense(reCAPTCHA Enterprise)를 쓴다. https://console.cloud.google.com/security/recaptcha?project=partners-8333e 에서 웹 키(도메인 collinsst10-cmyk.github.io, 체크박스 문제 끔)를 만들고, https://console.firebase.google.com/project/partners-8333e/appcheck 웹 앱 등록에서 Fraud Defense에 그 사이트 키를 넣는다. 같은 키 → `appCheck`. 며칠 '확인된 요청' 비율을 본 뒤 적용(enforce)을 켠다.
 - 휴대폰 알림: https://console.firebase.google.com/project/partners-8333e/settings/cloudmessaging 웹 푸시 인증서 '키 쌍 생성' → `vapid`.
 - GA4: https://analytics.google.com 에서 속성·웹 스트림 만들기 → 측정 ID(G-…) → `ga`. 운영관리 '이용 통계'가 켜져 있어야 동작.
 - 고객 문자: https://solapi.com 가입·발신번호 등록 → API Key/Secret은 업무앱 운영관리 › 고객 문자·알림톡에서 대표가 등록(서버에만 저장). 알림톡은 카카오 채널 연결·템플릿 승인 후 ID 입력.

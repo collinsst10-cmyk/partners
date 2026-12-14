@@ -10,7 +10,7 @@ export const firebaseConfig = {
 };
 
 // 공개 키(브라우저에 있어도 되는 값). 비어 있으면 그 기능은 꺼진다.
-// appCheck: Firebase 콘솔 > App Check > 웹 앱 reCAPTCHA v3 사이트 키(가짜 접수·과금 공격 방어)
+// appCheck: Firebase 콘솔 > App Check > 웹 앱 Fraud Defense(reCAPTCHA Enterprise) 사이트 키(가짜 접수·과금 공격 방어)
 // vapid: Firebase 콘솔 > 프로젝트 설정 > 클라우드 메시징 > 웹 푸시 인증서의 키 쌍(업무앱 휴대폰 알림)
 // ga: Google Analytics 4 측정 ID(G-로 시작, 운영관리 '이용 통계'가 켜져 있을 때만 고객 화면에서 사용)
 export const siteKeys = { appCheck: '', vapid: '', ga: '' };

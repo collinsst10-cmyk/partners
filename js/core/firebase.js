@@ -21,13 +21,13 @@ export async function getApp() {
   if (!app) { app = initializeApp(cfg); await appCheck(app); }
   return app;
 }
-// App Check: 이 사이트에서 보낸 요청인지 확인하는 토큰을 붙인다(봇의 가짜 접수·과금 공격 방어). 키가 없거나 에뮬레이터면 건너뛴다.
+// App Check(reCAPTCHA Enterprise = Fraud Defense): 이 사이트에서 보낸 요청인지 확인하는 토큰을 붙인다(봇의 가짜 접수·과금 공격 방어). 키가 없거나 에뮬레이터면 건너뛴다.
 // 실제 차단(적용)은 콘솔에서 '확인된 요청' 비율을 본 뒤 켠다
 async function appCheck(a) {
   if (emulator || !siteKeys.appCheck) return;
   try {
     const m = await import(SDK + 'firebase-app-check.js');
-    m.initializeAppCheck(a, { provider: new m.ReCaptchaV3Provider(siteKeys.appCheck), isTokenAutoRefreshEnabled: true });
+    m.initializeAppCheck(a, { provider: new m.ReCaptchaEnterpriseProvider(siteKeys.appCheck), isTokenAutoRefreshEnabled: true });
   } catch (e) { console.warn('App Check', e); }
 }
 // 대표와 상담하기는 고객 쪽 로그인(익명)이 관리자 로그인과 섞이지 않게 이름을 붙인 별도 앱을 쓴다
