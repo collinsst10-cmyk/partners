@@ -13,7 +13,7 @@ import { youtubeSettings } from './youtube.js';
 import { KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름
-const TASK = { copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', ping: '연결 확인' };
+const TASK = { copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', faq: '질문 묶기', ping: '연결 확인' };
 const won = n => `${num(Math.round(n || 0))}원`;
 const pct = (a, b) => b > 0 ? Math.min(100, Math.round(a / b * 100)) : 0;
 const back = '#/ops';
@@ -30,6 +30,7 @@ export default async function (box, { parts, me, alive }) {
     return preview(panel, { alive });
   }
   if (sub === 'profile') return (await import('./profile.js')).profile(box, { parts, me, alive });
+  if (sub === 'faq') return (await import('./faq.js')).default(box, me, alive);
   if (sub === 'ai') return aiView(box, me, alive);
   if (sub === 'aiset') return aiSet(box, me, alive, parts[2] || 'conn');
   if (sub === 'consult') return consultView(box, alive);
@@ -77,6 +78,7 @@ async function main(box, me, alive) {
     </ul>
     <h2 class="ops-h">AI · 데이터</h2>
     <ul class="dh-list">
+      ${row('#/ops/faq', 'talk', '많이 묻는 질문', '고객 질문을 주제별로 · 보강할 곳', html`<b id="faqN"></b>`)}
       ${row('#/ops/youtube', 'shoot', '외부 서비스 연동', 'YouTube 공개 데이터 · 채널 소유자 승인')}
       <li><a href="#/ops/ai">${ic('spark')}<span>AI 사용량<small>${AI.ready(A.s) ? (A.spent == null ? '기록을 읽지 못함' : `이번 달 ${won(A.spent)}${A.limit ? ` / 한도 ${won(A.limit)}` : ''}`) : 'AI 꺼짐'}</small>${A.limit && A.spent != null ? html`<i class="ops-meter ${pct(A.spent, A.limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(A.spent, A.limit)}%"></b></i>` : ''}</span>${ic('chev')}</a></li>
       ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
@@ -84,6 +86,8 @@ async function main(box, me, alive) {
     </ul>
     <p class="muted small ops-foot">메뉴·배너·콘텐츠·계정은 <a class="ops-link" href="../admin/#/settings">PC 관리자</a>에서 바꿉니다.</p>
   </section>`);
+  // 최근 90일 질문 수(상담문의 저장본 재사용). 실패해도 메뉴는 그대로
+  import('./faq.js').then(m => m.faqCount()).then(n => { const b = $('#faqN', box); if (b && alive() && n) b.textContent = `${num(n)}건`; }).catch(() => {});
   box.addEventListener('change', async e => {
     const k = e.target.dataset.k; if (!k) return; const on = e.target.checked;
     const q = k === 'formsOpen' ? ['온라인 접수 시작', '고객의 이름과 연락처를 받습니다. 개인정보 처리방침이 준비된 상태에서 켜 주세요.'] : ['이용 통계 수집 시작', '고객 화면의 이용 기록을 저장합니다. 개인정보 처리방침에 안내된 상태에서 켜 주세요.'];
