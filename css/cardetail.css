@@ -469,3 +469,5 @@
 .ps__ask{padding:0 14px}
 /* 2번째 화면(다음 화살표 있음)에서 낮은 화면(≈640px)도 넘치지 않게: 보조 줄만 숨긴다 */
 .is-tight .pc__mv>.pc__label,.is-tight .pc__mv>.pc__note,.is-tight .pc__facts h3,.is-tight .pc__facts .pc__note{display:none}.is-tight .pc__why{margin-top:2px}
+/* 계약 진행 중 + 낮은 화면: 위 상태 줄은 아래 안내·하단 버튼과 같은 내용이라 숨겨 첫 화면이 넘치지 않게 */
+.sx--first.is-tight .f1__st.is-wait{display:none}.sx--first.is-tight .f1__wait{font-size:12px;line-height:1.35}
