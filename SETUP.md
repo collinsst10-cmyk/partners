@@ -153,7 +153,7 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:pay` → 사이트.
 3. 업무 앱 운영관리 > 계약금 결제: 테스트 비밀 키 등록, 계약금·환불 조건 입력, '결제 받기' 켜기.
 
-## 알림·검색·App Check (v3.31, 승인 후 배포)
+## 알림·검색·App Check (v3.33, 승인 후 배포)
 배포 순서: 보안 규칙 → 서버 함수 → 사이트.
 
     gcloud iam service-accounts create notify-fn --display-name="알림 함수" --project partners-8333e
