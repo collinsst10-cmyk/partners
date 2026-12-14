@@ -1,0 +1,82 @@
+// 알림 판정·문구·발송 형식 단위 테스트: node tests/notify.test.mjs (에뮬레이터 불필요)
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { becameListed, stockTargets, stockText, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor } from '../functions/lib/notify.js';
+import { createNotify } from '../functions/lib/notify-service.js';
+import { sitemap } from '../functions/lib/share.js';
+
+const v = { model: 'Model Y', trim: 'Long Range', year: 2022, km: 32000, price: 4350, published: true, status: 'available' };
+const now = Date.parse('2026-12-14T00:00:00Z'), day = 864e5;
+
+// 입고: 비공개 → 공개 판매 가능일 때만
+assert.ok(becameListed({ ...v, published: false }, v));
+assert.ok(!becameListed(v, v));
+assert.ok(!becameListed({ ...v, published: false }, { ...v, status: 'contract' }));
+const L = (o = {}) => ({ type: 'want', status: 'new', consent: true, phone: '01012345678', detail: { model: 'Model Y' }, createdAt: now - day, ...o });
+assert.equal(stockTargets(v, 'car1', [L()], now).length, 1);
+assert.equal(stockTargets(v, 'car1', [L({ detail: { model: 'Model 3' } })], now).length, 0, '다른 모델');
+assert.equal(stockTargets(v, 'car1', [L({ status: 'lost' })], now).length, 0, '종료된 문의');
+assert.equal(stockTargets(v, 'car1', [L({ alerted: ['car1'] })], now).length, 0, '같은 차 두 번');
+assert.equal(stockTargets(v, 'car1', [L({ createdAt: now - 200 * day })], now).length, 0, '180일 지난 문의');
+assert.equal(stockTargets(v, 'car1', [L({ phone: '021234567' })], now).length, 0, '휴대폰 아님');
+assert.ok(stockText(v, 'https://s/car/?id=car1', 'PARTNERS').includes('Model Y Long Range 2022년식 · 32,000km · 4,350만원'));
+
+// 가격 인하: 내려갈 때, 희망 가격 이상이면 보내지 않음, 3번까지
+assert.ok(priceDropped({ ...v, price: 4500 }, v));
+assert.ok(!priceDropped(v, { ...v, price: 4500 }));
+assert.ok(!priceDropped({ ...v, price: 4500 }, { ...v, published: false }));
+const S = (o = {}) => ({ phone: '01012345678', consent: true, ...o });
+assert.equal(priceTargets(v, [S()]).length, 1);
+assert.equal(priceTargets(v, [S({ want: 4000 })]).length, 0, '희망 가격 전');
+assert.equal(priceTargets(v, [S({ want: 4400 })]).length, 1, '희망 가격 도달');
+assert.equal(priceTargets(v, [S({ sent: 3 })]).length, 0, '3번 보냄');
+assert.equal(priceTargets(v, [S({ active: false })]).length, 0);
+assert.equal(priceTargets(v, [S({ lastPrice: 4350 })]).length, 0, '이미 알린 가격');
+assert.ok(priceText(v, 4500, 'L', 'P', 4400).includes('4,500만원 → 4,350만원 (희망 가격 도달)'));
+
+// 솔라피 인증 헤더·메시지 형식
+const h = solapiAuth({ key: 'K', secret: 'S' }, '2026-12-14T00:00:00.000Z', 'abc');
+assert.equal(h, `HMAC-SHA256 apiKey=K, date=2026-12-14T00:00:00.000Z, salt=abc, signature=${createHmac('sha256', 'S').update('2026-12-14T00:00:00.000Zabc').digest('hex')}`);
+assert.deepEqual(solapiMessage({ from: '0212345678' }, 'stock', '01012345678', 't'), { to: '01012345678', from: '0212345678', text: 't', type: 'LMS', subject: '입고 안내' });
+assert.equal(solapiMessage({ from: '0212345678', pfId: 'PF', tpl: { price: 'T1' } }, 'price', '010', 't').kakaoOptions.templateId, 'T1');
+
+// 푸시 문구: 이름·연락처는 넣지 않는다
+const p = pushFor('lead', { type: 'visit', name: '홍길동', phone: '01012345678', vehicleName: 'Model Y LR', detail: { visitDate: '2026-12-20', visitTime: '14:00' } }, 'L1');
+assert.equal(p.title, '새 방문 예약'); assert.equal(p.body, 'Model Y LR · 2026-12-20 14:00'); assert.equal(p.path, '#/talk/l/L1');
+assert.ok(!JSON.stringify(p).includes('홍길동') && !JSON.stringify(p).includes('0101234'));
+
+// sitemap: 공개 판매 중 차량만
+const xml = sitemap('https://s/', [{ id: 'abc123', ...v }, { id: 'hidden1', ...v, published: false }]);
+assert.ok(xml.includes('<loc>https://s/car/?id=abc123</loc>') && !xml.includes('hidden1'));
+
+// 발송 흐름(메모리 DB): 꺼져 있으면 보내지 않고 skipped 기록, 켜고 키가 있으면 솔라피로
+function memDb(init) {
+  const D = new Map(Object.entries(init)), logs = [];
+  const snap = (path) => ({ id: path.split('/').pop(), exists: D.has(path), data: () => D.get(path), ref: { delete: async () => D.delete(path) } });
+  const col = name => ({
+    doc: id => ({ _p: `${name}/${id ?? Math.random().toString(36).slice(2)}` }),
+    where() { return this; }, limit() { return this; },
+    get: async () => ({ docs: [...D.keys()].filter(k => k.startsWith(name + '/')).map(snap) }),
+  });
+  return { D, logs, doc: p => ({ get: async () => snap(p), _p: p }), collection: col,
+    batch: () => { const ops = []; return { set: (r, x) => ops.push(() => { D.set(r._p, x); if (r._p.startsWith('notifyLogs')) logs.push(x); }), update: (r, x) => ops.push(() => D.set(r._p, { ...D.get(r._p), ...x })), commit: async () => ops.forEach(f => f()) }; } };
+}
+const FV = { serverTimestamp: () => 'TS', arrayUnion: x => [x], increment: n => n };
+const sec = s => ({ get: async () => s });
+{
+  const db = memDb({ 'leads/a': L({ createdAt: now }), 'appSettings/notify': { on: false } });
+  const n = createNotify({ db, FieldValue: FV, secrets: sec(null), fetch: () => assert.fail('보내면 안 됨'), site: 'https://s/' });
+  await n.onVehicle('car1', { ...v, published: false }, v);
+  assert.equal(db.logs.length, 1); assert.equal(db.logs[0].status, 'skipped'); assert.equal(db.logs[0].to, '010-****-5678');
+  assert.deepEqual(db.D.get('leads/a').alerted, ['car1']);
+}
+{
+  const db = memDb({ 'priceAlerts/x': S({ vehicleId: 'car1' }), 'appSettings/notify': { on: true, from: '02-1234-5678' } });
+  let body;
+  const n = createNotify({ db, FieldValue: FV, secrets: sec('{"key":"K","secret":"S"}'), site: 'https://s/',
+    fetch: async (url, o) => { assert.equal(url, 'https://api.solapi.com/messages/v4/send-many/detail'); body = JSON.parse(o.body); return { ok: true, json: async () => ({ groupInfo: { _id: 'G1' } }) }; } });
+  await n.onVehicle('car1', { ...v, price: 4500 }, v);
+  assert.equal(body.messages[0].from, '0212345678'); assert.equal(body.messages[0].to, '01012345678');
+  assert.equal(db.logs[0].status, 'sent'); assert.equal(db.D.get('priceAlerts/x').lastPrice, 4350);
+}
+console.log('notify tests passed');

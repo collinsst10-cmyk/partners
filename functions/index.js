@@ -1,4 +1,4 @@
-// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기), pay(계약금 결제·환불). 외부 API 키는 이 안에서만 쓴다
+// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기·검색용 차량 목록), pay(계약금 결제·환불), notify(업무앱 푸시·고객 입고/가격 알림). 외부 API 키는 이 안에서만 쓴다
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/https';
@@ -14,6 +14,10 @@ import { sharePage, listed, ID_RE } from './lib/share.js';
 import { createPayService, PayError } from './lib/pay.js';
 import { createBusinessHome } from './lib/business-home.js';
 import { createYouTubeOAuth } from './lib/youtube-oauth.js';
+import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
+import { getMessaging } from 'firebase-admin/messaging';
+import { createNotify, NotifyError } from './lib/notify-service.js';
+import { sitemap } from './lib/share.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -112,8 +116,16 @@ export const pay = onCall({ region: 'asia-northeast3', maxInstances: 2, concurre
 });
 
 // 차량 링크 미리보기(카카오톡 등). 공개 차량의 공개 정보만 읽는다. 읽기 전용 서비스 계정(share-fn, datastore.viewer)
+const SITE = process.env.SITE_URL || 'https://collinsst10-cmyk.github.io/partners/';
 export const share = onRequest({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 10, ...(emulator ? {} : { serviceAccount: 'share-fn@' }) }, async (req, res) => {
-  const id = String(req.query.id || ''), site = process.env.SITE_URL || 'https://collinsst10-cmyk.github.io/partners/';
+  // 검색엔진용 차량 목록(sitemap): ?map=1. 공개 판매 중 차량 주소만
+  if (req.query.map === '1') {
+    try {
+      const q = await db.collection('vehicles').where('published', '==', true).limit(500).get();
+      return res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(sitemap(SITE, q.docs.map(d => ({ id: d.id, ...d.data() }))));
+    } catch (e) { logger.warn('sitemap', e.message); return res.status(503).send(''); }
+  }
+  const id = String(req.query.id || ''), site = SITE;
   const self = `https://${req.get('host')}${emulator ? '/' + process.env.GCLOUD_PROJECT + '/asia-northeast3' : ''}/share?id=${encodeURIComponent(id)}`;
   let v = null, img = '', brand = 'PARTNERS';
   if (ID_RE.test(id)) try {
@@ -123,4 +135,29 @@ export const share = onRequest({ region: 'asia-northeast3', maxInstances: 2, con
   } catch (e) { logger.warn('share', e.message); v = null; }
   res.set('Cache-Control', 'public, max-age=300, s-maxage=600').set('X-Robots-Tag', 'noindex').type('html')
     .send(sharePage({ id: ID_RE.test(id) ? id : '', v, site, self, img, brand }));
+});
+
+// 알림(notify): 업무앱 푸시(새 문의·상담), 고객 문자·알림톡(입고·가격 인하), 운영관리 발송 설정(대표만)
+const notify = createNotify({
+  db, FieldValue, site: SITE, test: emulator, fetch: globalThis.fetch,
+  secrets: emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'notify' }),
+  messaging: emulator ? null : getMessaging(),
+  log: (m, d) => logger.error(m, d),
+});
+const nOpt = { region: 'asia-northeast3', maxInstances: 2, memory: '256MiB', timeoutSeconds: 60, ...(emulator ? {} : { serviceAccount: 'notify-fn@' }) };
+const quiet = (what, fn) => async ev => { try { await fn(ev); } catch (e) { logger.error(`notify ${what} 실패`, { name: e?.name, code: e?.code, msg: String(e?.message).slice(0, 120) }); } };
+export const notifyLead = onDocumentCreated({ ...nOpt, document: 'leads/{id}' }, quiet('lead', ev => ev.data?.data()?.origin === 'web' && notify.push('lead', ev.data.data(), ev.params.id)));
+export const notifyConsult = onDocumentCreated({ ...nOpt, document: 'consults/{id}' }, quiet('consult', ev => notify.push('consult', ev.data?.data() || {}, ev.params.id)));
+export const notifyVehicle = onDocumentUpdated({ ...nOpt, document: 'vehicles/{id}' }, quiet('vehicle', ev => notify.onVehicle(ev.params.id, ev.data?.before?.data(), ev.data?.after?.data())));
+export const notifyAdmin = onCall({ ...nOpt, maxInstances: 1, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  const me = { owner: u?.role === 'admin' && u.active === true && u.owner === true };
+  const { action, ...args } = req.data || {};
+  try { return await notify.run(action, args, me); }
+  catch (e) {
+    if (e instanceof NotifyError || e instanceof MarketError) throw new HttpsError(e.grpc, e.message);
+    logger.error('notifyAdmin 처리 실패', { action: String(action).slice(0, 20), name: e?.name });
+    throw new HttpsError('internal', '서버에서 처리하지 못했습니다.');
+  }
 });

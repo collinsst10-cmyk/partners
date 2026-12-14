@@ -11,6 +11,7 @@ import { goBack, morphFrom, startAtTop } from './core/move.js';
 import { startTracking, track, trackView, trackWish } from './core/track.js';
 import { enhance } from './core/buyflow.js';
 import { loanTerms } from './core/calc.js';
+import { carSeo } from './core/seo.js';
 
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
 const toTop = startAtTop(); // 상세는 항상 맨 위(사진·가격 화면)에서 시작
@@ -96,6 +97,7 @@ async function main() {
     if (!d) { renderMissing(root); return related({ id }, true); }
     const v = d.vehicle, sold = v.status === 'sold';
     document.title = `${fullName(v)}${sold ? ' 판매 완료' : ''} | ${home?.brandName || 'PARTNERS'}`;
+    carSeo(v, id, home?.brandName);
     const faqs = (faq || []).filter(x => String(x.title || '').trim() && String(x.body || '').trim()).slice(0, 5);
     renderDetail(root, { ...d, dealer, profile, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost, report, docs: docs || [], art: art?.items, faq: faqs, value: value?.published ? value : null, hist: hist || [] }, {
       onCompare: cmp, loadQa: () => S.getQa(id), loadListed: () => api.getListed(), askLive: (vid, q) => askCar(vid, q),

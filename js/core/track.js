@@ -2,6 +2,7 @@
 import { fs, configured } from './firebase.js';
 import { uid } from './util.js';
 import { demo } from './demo-flag.js';
+import { siteKeys } from '../config.js';
 
 const ss = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 export const ADMIN_HINT = 'partners-admin';
@@ -36,8 +37,25 @@ export async function track(t, d = {}) {
     for (const k of ['page', 'v', 'q', 'n']) if (d[k] != null && d[k] !== '') e[k] = d[k];
     const c = cond(d.c); if (c) e.c = c;
     if (Object.keys(src).length) e.src = src;
+    ga(t, d);
     await f.addDoc(f.collection(f.db, 'events'), e);
   } catch {}
+}
+/* Google Analytics 4: 측정 ID가 있고 이용 통계가 켜진 경우만. 광고 신호·개인 식별 정보는 보내지 않는다.
+   우리 기록 이름을 GA 이름으로 바꿔 전환(문의·전화·카카오톡)을 GA에서 바로 볼 수 있게 한다 */
+const GA_NAME = { lead: 'generate_lead', tel: 'click_tel', kakao: 'click_kakao', wish: 'add_to_wishlist', view: 'view_item', share: 'share', search: 'search', consult: 'consult_click', chat: 'chat_start', cta: 'cta_click' };
+function startGa() {
+  if (!/^G-[A-Z0-9]{4,15}$/.test(siteKeys.ga || '') || window.gtag) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  gtag('js', new Date());
+  gtag('config', siteKeys.ga, { allow_google_signals: false, allow_ad_personalization_signals: false, ...(src.source ? { campaign_source: src.source, campaign_medium: src.medium, campaign_name: src.campaign } : {}) });
+  const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${siteKeys.ga}`; document.head.append(s);
+}
+function ga(t, d) {
+  if (!window.gtag || !GA_NAME[t]) return;
+  const p = { page_type: d.page || '' }; if (d.v) p.item_id = String(d.v).slice(0, 40);
+  window.gtag('event', GA_NAME[t], p);
 }
 // 추천 조건: 정해진 선택지 값만 남긴다(자유 입력·연락처·위치는 받지 않는다)
 export const COND = ['budget', 'people', 'purpose', 'distance', 'charge', 'taste', 'model', 'timing', 'prio'];
@@ -71,6 +89,7 @@ export const recNext = (kind, page) => trackOnce('rnext', kind, { page, v: kind 
 export function startTracking(home, page, vehicleId) {
   on = configured && home?.analytics === true && !framed && !demo && !adminHint();
   if (!on) return;
+  startGa();
   trackOnce('visit', 's', { page });
   if (page === 'home') trackOnce('home', 's', { page });
   document.addEventListener('click', e => {
