@@ -39,16 +39,21 @@ function liveBox(live) {
 }
 
 async function rooms(box, { me }) {
-  let st = { f: 'open' }, L = [], live = null;
+  let st = { f: 'open' }, L = [], live = null, MP = new Set(), MR = 0;
+  // 회원(MEMBERS): 인증 회원 번호와 같은 상담은 '회원' 표시 + 맨 위, 새 회원 요청은 목록 위 한 줄
+  import('./members.js').then(async m => { [MP, MR] = await Promise.all([m.memberPhones(), m.newRequests()]); if (L.length || MR) draw(); }).catch(() => {});
+  const isMem = c => MP.has(String(c.phone || '').replace(/\D/g, ''));
   const draw = () => {
-    // 답을 기다리는 상담을 맨 위에
-    const show = L.filter(c => st.f === 'all' || (st.f === 'open' ? c.status !== 'closed' : c.status === 'closed')).sort((a, b) => (b.ownerNew && b.status !== 'closed') - (a.ownerNew && a.status !== 'closed'));
+    // 답을 기다리는 상담 → 회원 상담 순으로 맨 위에
+    const w = c => (c.ownerNew && c.status !== 'closed') * 2 + isMem(c);
+    const show = L.filter(c => st.f === 'all' || (st.f === 'open' ? c.status !== 'closed' : c.status === 'closed')).sort((a, b) => w(b) - w(a));
     const waiting = L.filter(c => c.ownerNew && c.status !== 'closed').length;
     set(box, html`${bar('상담문의')}<section class="pad">${seg('chat', me.owner)}
       <div id="livebox">${liveBox(live)}</div>
+      ${MR ? html`<a class="alert" href="#/members">회원 요청 <b>${MR}건</b> · MY TESLA 회원이 기다립니다</a>` : ''}
       ${waiting ? html`<p class="alert">답을 기다리는 고객 <b>${waiting}명</b> · 빠른 답장이 계약으로 이어집니다</p>` : ''}
       <div class="filters">${[['open', '진행 중'], ['closed', '종료'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t}</button>`)}</div>
-      ${show.length ? html`<ul class="list">${show.map(c => html`<li><a class="row" href="#/talk/c/${c.id}"><span class="av">${(c.name || '고')[0]}</span><span class="row__m"><b>${c.name || '고객'} ${isCallback(c) ? html`<span class="tag tag--amber">전화 예약</span>` : html`<small class="muted">${chat.TOPICS[c.topic] || ''}</small>`}</b><small>${c.lastFrom === 'o' ? '나: ' : ''}${c.lastText || ''}</small>${c.vehicleName ? html`<small class="muted">${c.vehicleName}</small>` : ''}</span><span class="row__r"><small class="${c.ownerNew && c.status !== 'closed' ? 'wait' : 'muted'}">${c.ownerNew && c.status !== 'closed' ? (ago(c.lastAt) === '방금' ? '방금 도착' : `${ago(c.lastAt).replace(' 전', '')}째 대기`) : ago(c.lastAt)}</small>${c.ownerNew && c.status !== 'closed' ? html`<i class="dot dot--on">N</i>` : ''}</span></a></li>`)}</ul>`
+      ${show.length ? html`<ul class="list">${show.map(c => html`<li><a class="row" href="#/talk/c/${c.id}"><span class="av">${(c.name || '고')[0]}</span><span class="row__m"><b>${c.name || '고객'} ${isMem(c) ? html`<span class="tag tag--gold">회원</span>` : ''}${isCallback(c) ? html`<span class="tag tag--amber">전화 예약</span>` : html`<small class="muted">${chat.TOPICS[c.topic] || ''}</small>`}</b><small>${c.lastFrom === 'o' ? '나: ' : ''}${c.lastText || ''}</small>${c.vehicleName ? html`<small class="muted">${c.vehicleName}</small>` : ''}</span><span class="row__r"><small class="${c.ownerNew && c.status !== 'closed' ? 'wait' : 'muted'}">${c.ownerNew && c.status !== 'closed' ? (ago(c.lastAt) === '방금' ? '방금 도착' : `${ago(c.lastAt).replace(' 전', '')}째 대기`) : ago(c.lastAt)}</small>${c.ownerNew && c.status !== 'closed' ? html`<i class="dot dot--on">N</i>` : ''}</span></a></li>`)}</ul>`
         : empty(st.f === 'open' ? '진행 중인 채팅이 없습니다' : '채팅이 없습니다', '고객이 홈페이지에서 ‘대표와 상담하기’를 누르면 여기로 옵니다.')}
     </section>`);
   };

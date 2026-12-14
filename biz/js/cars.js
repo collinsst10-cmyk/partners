@@ -216,7 +216,12 @@ async function detail(box, { alive }, id) {
       if (patch.status === 'sold' && v.status !== 'sold') patch.published = v.published;
       busy($('[type=submit]', f), '저장 중…', async () => {
         if (patch.status === 'sold' && v.status !== 'sold' && !await ask('판매 완료로 바꿀까요?', '추천 차량에서 빠지고 고객 화면에는 판매 완료로 보입니다.', '판매 완료')) return;
-        try { await api.quick(id, patch, undefined, f.reason.value.trim()); toast('저장했습니다'); r = await api.loadVehicle(id); if (alive()) draw(); }
+        const nowSold = patch.status === 'sold' && v.status !== 'sold';
+        try {
+          await api.quick(id, patch, undefined, f.reason.value.trim()); toast('저장했습니다'); r = await api.loadVehicle(id); if (alive()) draw();
+          // 판매 완료 직후: 구매 고객을 MEMBERS로 초대(문자 한 번)
+          if (nowSold && await ask('구매 고객을 회원으로 초대할까요?', '문자로 링크를 보내면 고객이 휴대전화 인증만으로 MY TESLA를 씁니다.', '초대 문자')) location.hash = `#/members/invite/${id}`;
+        }
         catch (err) {
           if (err instanceof api.PublishError) toast(`공개하려면 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')} (정보 채우기)`, 'bad');
           else toast(api.errText(err), 'bad');

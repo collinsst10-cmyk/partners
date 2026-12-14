@@ -4,7 +4,7 @@
 import { html, set, toast, uid, toMs, copyText, num } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import { isBoss } from './api.js';
-import { list, save, remove, listLeads, updateLead, dayOf, today } from './data.js';
+import { list, save, remove, listLeads, updateLead, dayOf, today, memberCar } from './data.js';
 import * as api from './api.js';
 import { head, empty, table, formBox, act, sec, confirmBox, kpis } from './kit.js';
 import { phone } from './customers.js';
@@ -38,11 +38,7 @@ export default async function (box, { label, alive, p = {} }) {
   async function snap(vid) {
     const v = V.find(x => x.id === vid); if (!v) return null; const f = F.find(x => x.id === vid) || {};
     let img = ''; try { img = v.cover ? await api.coverUrl(v) : ''; } catch { /* 사진 없이 */ }
-    const c = { id: v.id, name: fullName(v), model: v.model || '', trim: v.trim || '', year: String(v.year || ''), stockNo: v.stockNo || '', img };
-    if (f.saleDate) c.purchasedAt = f.saleDate; if (f.salePrice) c.price = +f.salePrice; if (v.km != null) c.km = +v.km;
-    if (v.ev?.soh) c.battery = { soh: +v.ev.soh, at: v.ev.sohDate || '', method: v.ev.sohMethod || '' };
-    if (v.ev?.warranty) c.warranty = v.ev.warranty;
-    return c;
+    return memberCar(v, f, img, fullName(v));
   }
   const carOpts = () => Object.fromEntries([...V].sort((a, b) => (b.status === 'sold') - (a.status === 'sold')).map(v => [v.id, `${fullName(v)} · ${v.stockNo || ''}${v.status === 'sold' ? ' (판매 완료)' : ''}`]));
   // 연락처가 같은 고객의 판매 기록 차량을 먼저 고른다
@@ -59,7 +55,7 @@ export default async function (box, { label, alive, p = {} }) {
     const row = m => ({ id: m.id, cells: [html`<b>${m.name || '-'}</b><small>${m.email || ''}${m.memberNo ? ` · ${m.memberNo}` : ''}</small>`, phone(m.phone || ''), m.note || '-', (m.cars || []).map(c => c.name).join(', ') || '-', ST[m.status] || '가입만',
       html`<span class="ph__btns">${m.status === 'verified' ? html`<button class="btn btn--main" type="button" data-a="open">관리</button>` : html`<button class="btn btn--main" type="button" data-a="ok">확인 후 승인</button>`}</span>`] });
     const cols = ['회원', '연락처', '요청 메모', '구매 차량', '상태', ''];
-    set(box, html`${head(label, '판매 기록과 이름·연락처가 맞는지 확인한 뒤 승인하세요. 초대 링크를 보내면 고객이 가입하면서 바로 인증됩니다.', html`<button class="btn btn--main" type="button" data-a="invite">구매 인증 초대 링크</button>`)}
+    set(box, html`${head(label, '판매 기록과 이름·연락처가 맞는지 확인한 뒤 승인하세요. 초대 링크를 보내면 고객이 휴대전화 인증만으로 바로 인증됩니다.', html`<button class="btn btn--main" type="button" data-a="invite">구매 인증 초대 링크</button>`)}
       ${sec(`승인 대기 ${pend.length}`, table(cols, pend.map(row), { empty: empty('승인 대기 중인 요청이 없습니다') }))}
       ${sec(`구매 인증 회원 ${ok.length}`, table(cols, ok.map(row), { empty: empty('아직 인증한 회원이 없습니다') }))}
       ${open.length ? sec(`사용 전 초대 ${open.length}`, table(['고객', '차량', '기한', ''], open.map(i => ({ id: i.id, cells: [html`<b>${i.name}</b><small>${phone(i.phone)}</small>`, (i.cars || []).map(c => c.name).join(', '), d8(i.exp), html`<span class="ph__btns"><button class="btn" type="button" data-a="invcopy">링크 복사</button><button class="btn" type="button" data-a="invdel">취소</button></span>`] })))) : ''}`);
@@ -140,7 +136,7 @@ export default async function (box, { label, alive, p = {} }) {
     if (a === 'back') { sel = null; return draw(); }
     if (a === 'open') { sel = rid; return draw(); }
     if (a === 'invite') {
-      const o = await formBox({ title: '구매 인증 초대 링크', sub: '고객이 링크로 가입·로그인하면 아래 차량으로 바로 인증됩니다. 한 번만, 14일 안에 쓸 수 있습니다.',
+      const o = await formBox({ title: '구매 인증 초대 링크', sub: '고객이 링크에서 이 번호로 휴대전화 인증하면 아래 차량으로 바로 인증됩니다. 한 번만, 14일 안에 쓸 수 있습니다.',
         fields: [{ k: 'name', label: '구매자 이름', req: 1, max: 40 }, { k: 'phone', label: '연락처', req: 1, ph: '010-0000-0000' }, { k: 'vid', label: '구매 차량', type: 'select', first: '선택', opts: carOpts(), req: 1, w: 1 }], ok: '링크 만들기' });
       if (!o) return; const ph = digits(o.phone); if (!/^0\d{8,11}$/.test(ph)) return toast('연락처를 확인해 주세요', 'bad');
       const car = await snap(o.vid); if (!car) return; const cu = C.find(c => digits(c.phone) === ph), t = uid(24);

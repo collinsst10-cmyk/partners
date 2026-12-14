@@ -69,3 +69,12 @@ export const months = n => Array.from({ length: n }, (_, i) => { const d = new D
 export const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 export const count = (arr, key) => { const m = new Map(); arr.forEach(x => { const k = key(x); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); };
 export const pct = (a, b) => b ? `${Math.round(a / b * 1000) / 10}%` : '-';
+
+// 회원 구매 차량 요약(MEMBERS): 판매 기록(vehicleFinance)의 출고일·판매가, 차량의 연식·주행거리·배터리 진단을 그대로 옮긴다. PC 관리자·업무앱이 같이 쓴다
+export function memberCar(v, f = {}, img = '', name = '') {
+  const c = { id: v.id, name: name || [v.model, v.trim].filter(Boolean).join(' '), model: v.model || '', trim: v.trim || '', year: String(v.year || ''), stockNo: v.stockNo || '', img };
+  if (f.saleDate) c.purchasedAt = f.saleDate; if (f.salePrice) c.price = +f.salePrice; if (v.km != null) c.km = +v.km;
+  if (v.ev?.soh) c.battery = { soh: +v.ev.soh, at: v.ev.sohDate || '', method: v.ev.sohMethod || '' };
+  if (v.ev?.warranty) c.warranty = v.ev.warranty;
+  return c;
+}

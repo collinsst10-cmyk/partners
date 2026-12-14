@@ -362,8 +362,9 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .club{--gold:#CBB58A;--gold-line:#71654D;--gold-bg:#24221E;max-width:520px;margin:0 auto;padding:28px var(--pad) 120px;display:flex;flex-direction:column;gap:18px;transition:opacity .35s,transform .35s}
 .club.is-in{opacity:0;transform:translateY(8px)}
 .club__wait{padding:40px 0;text-align:center;color:var(--muted)}
-.club__hero{margin:0 calc(-1*var(--pad));aspect-ratio:2/1;overflow:hidden;display:grid;place-items:center;background:#000}
-.club__hero img{width:92%;height:auto;object-fit:contain}
+.club__hero{margin:0 calc(-1*var(--pad));aspect-ratio:16/10;overflow:hidden;background:#000;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.club__hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+@media (max-height:700px){.club__hero img{object-fit:contain}}
 .club__en{font:500 11px/1 var(--en);letter-spacing:.32em;color:var(--gold)}
 .club__h{margin-top:-8px;font-size:26px;font-weight:600;letter-spacing:-.02em}
 .club__sub,.club__note{font-size:14px;color:var(--muted)}

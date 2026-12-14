@@ -90,7 +90,7 @@ export default async function (root, { home, dealer, st, signOut }) {
         ${v.cover ? html`<img src="${api.urls(v.id, v.cover.mid).s}" alt="" loading="lazy">` : ''}<b>${v.model} ${v.trim || ''}</b>
         <span>${v.year ? `${v.year} · ` : ''}${won(v.price)}</span>${est && v.price > est ? html`<em>예상 추가 ${won(v.price - est)}</em>` : ''}</a></li>`)}</ul>
         ${est ? html`<p class="mnote">추가 비용은 내 차 예상 매입가 ${won(est)} 기준 예상 금액입니다. 실차 확인 후 확정됩니다.</p>` : ''}` : ''}
-      <div class="mrow">${btn('switch', '대차·재구매 상담')}${cfg().referOn ? html`<a class="mbtn mbtn--ghost" href="#/benefits/refer">지인 추천</a>` : ''}</div>`);
+      <div class="mrow">${btn('switch', '대차·재구매 상담')}${cfg().referOn ? html`<a class="mbtn mbtn--ghost" href="#/benefits/refer">지인 소개</a>` : ''}</div>`);
   }
   // 시세 자료(관리자 연동 값 value)가 있을 때만 시세·차트. 없으면 상담만
   function valueBlock(c) {
@@ -165,14 +165,15 @@ export default async function (root, { home, dealer, st, signOut }) {
       <div class="mcard"><b class="mcard__l">PARTNERS</b><span class="mcard__c">OWNER'S CLUB</span><em class="mcard__v">${I.check}VERIFIED OWNER</em>
         <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div></dl><p class="mcard__n">${me.name || ''}</p></div>
       <ul class="mben">
+        ${c.sellText ? html`<li><a href="${to('sell/')}">${I.swap}<span><b>회원 매입 우대</b><small>${c.sellText}</small></span>${I.next}</a></li>` : ''}
         ${tires.length ? html`<li><a href="#/care/tire">${I.tire}<span><b>회원전용 타이어 가격</b><small>${tires.length}개 제품</small></span>${I.next}</a></li>` : ''}
         ${bs.map(b => html`<li><div>${I.gift}<span><b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</span>${b.req ? html`<button type="button" class="mbtn mbtn--sm" data-req="benefit" data-item="${b.id}">신청</button>` : ''}</div></li>`)}
         <li><button type="button" data-req="talk">${I.talk}<span><b>대표 전용 상담</b><small>회원 요청을 먼저 확인합니다</small></span>${I.next}</button></li>
       </ul>
-      ${c.referOn && link ? html`<div class="mref" id="refer"><p class="mk">지인 추천</p>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
+      ${c.referOn && link ? html`<div class="mref" id="refer"><p class="mk">지인 소개</p>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
         <div class="mref__l"><span>${link.replace(/^https?:\/\//, '')}</span></div>
-        <div class="mrow"><button type="button" class="mbtn" data-share="${link}">${I.share}추천 링크 공유</button><button type="button" class="mbtn mbtn--ghost" data-copy="${link}">복사</button></div>
-        <p class="mnote">추천받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p></div>` : ''}
+        <div class="mrow"><button type="button" class="mbtn" data-share="${link}">${I.share}소개 링크 공유</button><button type="button" class="mbtn mbtn--ghost" data-copy="${link}">복사</button></div>
+        <p class="mnote">소개받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p></div>` : ''}
     </section>`);
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
   }
@@ -187,11 +188,10 @@ export default async function (root, { home, dealer, st, signOut }) {
       : html`${empty('등록된 서류가 없습니다.')}${btn('talk', '서류 요청하기')}`;
     else if (sub === 'history') body = reqs.length ? html`<ul class="mrec">${reqs.map(r => html`<li><b>${KIND[r.kind] || '요청'}${r.itemName ? ` · ${r.itemName}` : ''}</b><span>${dstr(toMs(r.at))} · <em class="mst mst--${r.status}">${STATUS[r.status] || '접수'}</em></span>${r.reply ? html`<small>${r.reply}</small>` : ''}</li>`)}</ul>` : empty('아직 요청이 없습니다.');
     else if (sub === 'records') body = recs.length ? html`<ul class="mrec">${recs.map(r => html`<li><b>${r.title || CARE_KIND[r.kind] || '관리'}</b><span>${[cars.find(c => c.id === r.carId)?.model, r.date && dstr(ymd(r.date)), r.km && `${num(r.km)}km`].filter(Boolean).join(' · ')}</span>${r.note ? html`<small>${r.note}</small>` : ''}</li>`)}</ul>` : empty('관리 기록이 생기면 여기에 쌓입니다.');
-    else body = html`<div class="mme"><b>${me.name || ''}</b><span>${st.user.email || ''}</span>${me.memberNo ? html`<em>${me.memberNo}</em>` : ''}</div>
+    else body = html`<div class="mme"><b>${me.name || ''}</b><span>${(st.user.phone || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}</span>${me.memberNo ? html`<em>${me.memberNo}</em>` : ''}</div>
       <p class="mk">내 차량</p><ul class="mlist">${cars.map(c => html`<li><button type="button" data-car="${c.id}" aria-pressed="${c === car()}">${carImg(c) ? html`<img src="${carImg(c)}" alt="">` : ''}<span><b>${c.name}</b><small>${[c.purchasedAt && `구매 ${dstr(ymd(c.purchasedAt))}`, c.deliveredAt && `출고 ${dstr(ymd(c.deliveredAt))}`].filter(Boolean).join(' · ') || c.stockNo || ''}</small></span>${c === car() ? I.check : ''}</button></li>`)}</ul>
       <ul class="mlist">${row('#/my/docs', '내 차량 서류', docs.length ? `${docs.length}건` : '')}${row('#/my/records', '정비·관리 기록', recs.length ? `${recs.length}건` : '')}${row('#/my/history', '상담·예약 이력', reqs.length ? `${reqs.length}건` : '')}${uses.length ? row('#/my/history', '혜택 이용 내역', `${uses.length}건`) : ''}</ul>
       <ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림 받기</b><small>점검 일정이 다가오면 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li>
-        <li><button type="button" data-pw><span><b>비밀번호 변경</b><small>메일로 변경 링크를 보냅니다</small></span>${I.next}</button></li>
         <li><button type="button" data-out><span><b>로그아웃</b></span>${I.out}</button></li></ul>`;
     const T = { docs: '내 차량 서류', history: '상담·예약 이력', records: '정비·관리 기록' };
     set(box, html`${sub && T[sub] ? top(T[sub], '#/my') : top('MY')}<section class="msec mpage">${body}</section>`);
@@ -242,7 +242,6 @@ export default async function (root, { home, dealer, st, signOut }) {
     if (t.closest('[data-down]')) return $('#value', root)?.scrollIntoView({ behavior: 'smooth' });
     if (t.closest('[data-bell]')) return bell();
     if (t.closest('[data-out]')) { removeEventListener('hashchange', route); nav.remove(); location.hash = ''; return signOut(); }
-    if (t.closest('[data-pw]')) { try { await M.resetPw(st.user.email); toast('비밀번호 변경 메일을 보냈습니다'); } catch (x) { toast(M.errText(x), 'bad'); } return; }
     const d = t.closest('[data-doc]'); if (d) {
       const w = window.open('', '_blank');
       try { const u = await M.docUrl(me.docs[+d.dataset.doc].path); if (w) w.location.href = u; else location.href = u; } catch (x) { console.error(x); w?.close(); toast('서류를 열지 못했습니다', 'bad'); }
