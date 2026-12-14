@@ -18,6 +18,7 @@ const I = {
   bell: svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'),
   share: svg('<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>'),
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  chat: svg('<path d="M4 5.5h16v10H9l-4 3.5v-3.5H4z"/>'),
   next: svg('<path d="M9 6l6 6-6 6"/>'), chev: svg('<path d="M7 10l5 5 5-5"/>'), check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
 };
 const FILTERS = { all: '전체', chg: '가격 변동', down: '가격 인하', sold: '판매 완료' };
@@ -63,26 +64,25 @@ export function wishView(el, listed, { failed } = {}) {
     return html`<article class="wc wc--${st} ${edit && picked.has(r.id) ? 'is-picked' : ''}" data-wid="${r.id}">
       ${edit ? html`<button type="button" class="wc__pick" data-wpick="${r.id}" role="checkbox" aria-checked="${picked.has(r.id)}" aria-label="${r.name} 선택">${I.check}</button>` : ''}
       <div class="wc__top">
-        ${go ? html`<a class="wc__img" href="${go}" tabindex="-1" aria-hidden="true">${pic(v)}${st === 'sold' ? html`<span class="wc__so">SOLD OUT</span>` : ''}</a>` : html`<span class="wc__img wc__img--none">${v ? pic(v) : I.heart}</span>`}
+        ${go ? html`<span class="wc__img">${pic(v)}${st === 'sold' ? html`<span class="wc__so">SOLD OUT</span>` : ''}</span>` : html`<span class="wc__img wc__img--none">${v ? pic(v) : I.heart}</span>`}
         <div class="wc__info">
           ${st !== 'available' ? html`<p class="wc__st wc__st--${st}">${st === 'gone' ? '판매 종료' : STATUS[st] || STATUS.sold}</p>` : reach ? html`<p class="wc__st wc__st--want">희망 가격 도달</p>` : ''}
-          <h3>${go ? html`<a href="${go}">${v.model}</a>` : v ? v.model : r.name}${v?.trim ? html`<small>${v.trim}</small>` : ''}</h3>
+          <h3>${go ? html`<a class="wc__go" href="${go}">${v.model}${I.next}</a>` : v ? v.model : r.name}${v?.trim ? html`<small>${v.trim}</small>` : ''}</h3>
           ${v && st !== 'gone' ? html`<p class="wc__price">${diff < 0 ? html`<s><span class="sr">담을 때 가격 </span>${num(r.was)}</s>` : ''}<b>${man(v.price)}</b>${diff ? html`<em class="${diff < 0 ? 'is-down' : 'is-up'}">${diff < 0 ? I.down : I.up}<span class="sr">${diff < 0 ? '인하' : '상승'} </span>${short(Math.abs(diff))}</em>` : ''}</p>` : ''}
           ${meta ? html`<p class="wc__meta">${meta}</p>` : ''}
-          ${opt.length && st !== 'gone' ? html`<p class="wc__opt">${opt.map(o => html`<span>${o}</span>`)}</p>` : ''}
+          ${opt.length && st !== 'gone' ? html`<p class="wc__opt">${opt.join(' · ')}</p>` : ''}
         </div>
-        ${edit ? '' : html`<button type="button" class="wc__heart" data-wx="${r.id}" aria-label="${r.name} 관심 해제">${I.heart}</button>`}
+        ${edit ? '' : html`<div class="wc__side"><button type="button" class="wc__heart" data-wx="${r.id}" aria-label="${r.name} 관심 해제">${I.heart}</button>${st === 'gone' ? '' : st === 'sold'
+          ? html`<a class="wc__act" href="${to('cars/?model=' + encodeURIComponent(v.model))}">${I.cmp}비슷한 차</a>`
+          : html`<a class="wc__act is-main" href="${to('contact/?car=' + r.id)}" data-ev="cta" data-v="wish-car" aria-label="${r.name} ${st === 'contract' ? '대기 문의' : '상담하기'}">${I.chat}${st === 'contract' ? '대기 문의' : '상담'}</a>`}</div>`}
       </div>
-      ${!edit && v && r.was > 0 && !['sold', 'gone'].includes(st) ? track(r) : ''}
-      ${edit || st === 'gone' ? '' : html`<div class="wc__acts ${st === 'sold' ? '' : 'is-3'}">${st === 'sold'
-        ? html`<a href="${to('cars/?model=' + encodeURIComponent(v.model))}">비슷한 차 보기</a>`
-        : html`<a href="${go}">상세보기</a><button type="button" data-wcmp1="${r.id}">비교하기</button><a href="${to('contact/?car=' + r.id)}" class="is-main" data-ev="cta" data-v="wish-car">${st === 'contract' ? '대기 문의' : '상담하기'}</a>`}</div>`}
+      ${!edit && v && r.was > 0 && r.diff && !['sold', 'gone'].includes(st) ? track(r) : ''}
     </article>`;
   }
   /* 가격 추적: 관심 등록 당시 가격 → 지금. 한 줄 + 오른쪽 '이력' 펼치기(세로 공간 절약). 펼치면 실제 기록만으로 계단 그래프 */
   function track(r) {
     const { m, diff, id } = r, on = opened.has(id), h = hist.get(id);
-    const t = diff < 0 ? html`<b class="is-down">이후 ${num(-diff)}만원 인하</b>` : diff > 0 ? html`<b class="is-up">이후 ${num(diff)}만원 인상</b>` : html`<b>이후 변동 없음</b>`;
+    const t = diff < 0 ? html`<b class="is-down">이후 ${num(-diff)}만원 인하</b>` : html`<b class="is-up">이후 ${num(diff)}만원 인상</b>`;
     const s = on && Array.isArray(h) ? sinceSteps(m, r.v, h) : null;
     return html`<div class="wt"><p class="wt__l"><span>${m.fill ? `${mdText(m.t)}부터 추적` : `관심 등록 당시 ${num(r.was)}만원`}</span>${t}</p>
       <button type="button" class="wt__tg" data-wph="${id}" aria-expanded="${on}">가격 변동 이력${I.chev}</button></div>
@@ -104,12 +104,6 @@ export function wishView(el, listed, { failed } = {}) {
     trackEv('favorite_price_alert_request', id);
     sheet('가격 변동 알림', b => set(b, html`<p class="wsh__hint">자동 알림 발송은 준비 중이에요.</p><p class="wsh__note">이 차의 가격이 바뀌면 관심차량 화면에 바로 표시돼요. 문자로 받고 싶으면 상담 신청에 남겨 주세요. 대표가 직접 알려 드려요.</p><div class="wsh__foot"><a class="btn btn--light" href="${to('contact/?car=' + id)}" data-ev="cta" data-v="favorite_consult_click">상담 신청으로 요청하기</a></div>`));
   }
-  function compareOne(id) {
-    const cars = liveCars(); if (cars.length < 2) return toast('판매 중인 관심차량이 2대 이상이면 비교할 수 있습니다');
-    const open = ids => { location.href = to('compare/?ids=' + ids.join(',')); };
-    if (cars.length === 2) return open(cars.map(v => v.id));
-    pickSheet({ title: '비교할 차량', cars, sel: new Set([id, cars.find(v => v.id !== id).id]), min: 2, max: 3, act: k => k < 2 ? '2대 이상 골라 주세요' : `${k}대 비교하기`, go: open });
-  }
   /* 함께 볼 만한 차량: 관심차량마다 같은 모델·비슷한 가격·같은 구매 목적 점수가 높은 차를 번갈아 모은다. 이미 담은 차와 판매 완료는 뺀다 */
   function also(list) {
     const pool = listed.filter(c => canFeature(c) && !wish.has(c.id)), per = list.filter(r => r.v).map(r => relatedCars(r.v, pool)), out = [];
@@ -120,6 +114,8 @@ export function wishView(el, listed, { failed } = {}) {
     if (!loaded) { set(el, html`<section class="wv"><div class="wv__head"><h1>관심차량</h1></div><div class="wv__list" aria-busy="true">${[1, 2].map(() => html`<div class="wc wc--skel"></div>`)}</div></section>`); load().then(draw); return; }
     const all = rows(), n = all.length, cnt = { all: n, chg: all.filter(r => r.diff).length, down: all.filter(r => r.diff < 0).length, sold: all.filter(r => ['sold', 'gone'].includes(r.st)).length };
     if (!cnt[filter]) filter = 'all';
+    // 0건 필터는 눌러도 반응이 없으니 보이지 않는다. 고를 것이 '전체'뿐이면 줄 자체를 숨긴다
+    const flt = n > 1 ? Object.entries(FILTERS).filter(([k]) => k === 'all' || cnt[k]) : [];
     const list = filter === 'all' ? all : all.filter(r => filter === 'chg' ? r.diff : filter === 'down' ? r.diff < 0 : ['sold', 'gone'].includes(r.st)), live = all.filter(r => r.v && r.st !== 'sold' && r.st !== 'gone'), more = n ? also(all) : [], al = alertGet();
     if (failed) return set(el, html`<section class="wv"><div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div></section>`);
     if (!n) { edit = false; return set(el, html`<section class="wv wv--empty"><span class="wv__eh">${I.heart}</span><p>아직 관심차량이 없습니다.</p><button class="btn btn--light" type="button" data-reset>매물 둘러보기</button></section>`); }
@@ -128,7 +124,7 @@ export function wishView(el, listed, { failed } = {}) {
       <div class="wv__head"><h1>관심차량 <b>${n}</b>대</h1>
         <label class="wv__sort"><span class="sr">정렬</span><select data-wsort>${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}" ${k === sort ? raw('selected') : ''}>${l}</option>`)}</select></label>
         <button type="button" class="wv__edit" data-wedit aria-pressed="${edit}">${edit ? '완료' : '편집'}</button></div>
-      ${n > 1 && !edit ? html`<div class="wv__flt" role="tablist">${Object.entries(FILTERS).map(([k, l]) => html`<button type="button" role="tab" data-wflt="${k}" aria-selected="${k === filter}" ${cnt[k] || k === 'all' ? '' : raw('disabled')}>${l}<b>${cnt[k]}</b></button>`)}</div>` : ''}
+      ${flt.length > 1 && !edit ? html`<div class="wv__flt wv__flt--${flt.length}" role="tablist">${flt.map(([k, l]) => html`<button type="button" role="tab" data-wflt="${k}" aria-selected="${k === filter}">${l}<b>${cnt[k]}</b></button>`)}</div>` : ''}
       <div class="wv__tools"><button type="button" data-wcmp>${I.cmp}<span>차량 비교</span></button><button type="button" data-walert>${I.bell}<span>희망 가격</span></button></div>
       <div class="wv__list">${list.map(card)}</div>
       ${live.length && !edit ? html`<section class="wv__ask"><p>어떤 차량이 더 좋을까요?</p><button type="button" class="wv__askbtn" data-wask>대표에게 추천받기${I.next}</button><button type="button" class="wv__share" data-wshare>${I.share}관심차량 공유</button></section>` : ''}
@@ -177,7 +173,6 @@ export function wishView(el, listed, { failed } = {}) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.wph) return openHist(d.wph);
     if (d.wflt) { filter = d.wflt; return draw(); }
-    if (d.wcmp1) return compareOne(d.wcmp1);
     if (d.walert1) return alertOne(d.walert1);
     if (d.wall1) return fullHist(d.wall1);
     if (d.wx) { unwish(d.wx); drawWishCount(); draw(); toast('관심차량에서 뺐습니다'); }
