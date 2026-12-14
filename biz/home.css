@@ -171,3 +171,4 @@
 .ov-cell:active, .ov-link:active { opacity: .7; }
 .bh-chev { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ov-next > span:first-child, .ov-next b { white-space: nowrap; }
+@media (max-width: 350px) { .ov-cell small { white-space: normal; } }
