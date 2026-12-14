@@ -159,6 +159,8 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
     gcloud iam service-accounts create notify-fn --display-name="알림 함수" --project partners-8333e
     gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/datastore.user" --condition=None
     gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/firebasecloudmessaging.admin" --condition=None
+    gcloud projects add-iam-policy-binding partners-8333e --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/eventarc.eventReceiver" --condition=None
+    (함수 배포 뒤) notifylead·notifyconsult·notifyvehicle Cloud Run 서비스마다: gcloud run services add-iam-policy-binding <서비스> --region asia-northeast3 --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/run.invoker" --project partners-8333e
     gcloud secrets create notify-solapi-key --replication-policy=automatic --project partners-8333e
     gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor" --project partners-8333e
     gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager" --project partners-8333e
