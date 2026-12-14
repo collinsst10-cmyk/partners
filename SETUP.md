@@ -153,7 +153,7 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:pay` → 사이트.
 3. 업무 앱 운영관리 > 계약금 결제: 테스트 비밀 키 등록, 계약금·환불 조건 입력, '결제 받기' 켜기.
 
-## 알림·검색·App Check (v3.29, 승인 후 배포)
+## 알림·검색·App Check (v3.31, 승인 후 배포)
 배포 순서: 보안 규칙 → 서버 함수 → 사이트.
 
     gcloud iam service-accounts create notify-fn --display-name="알림 함수" --project partners-8333e
@@ -179,3 +179,11 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
 - 개발자 권한: 사업주가 프로젝트에 '편집자'(또는 함수 배포·Secret 버전 관리 역할)로 초대합니다. 결제 계정 관리자, 프로젝트 소유자 권한은 사업주만 가집니다.
 - 인계 순서: ① 사업주 계정을 프로젝트 소유자·결제 관리자로 추가 ② AI 공급자 결제 계정을 사업주 명의로 만들고 새 키 발급 ③ AI 설정 화면에서 새 키 등록(이전 키 폐기) ④ 사이트 주소가 바뀌면 `functions/.env` `MARKET_ORIGINS`에 추가하고 함수 재배포 ⑤ 개발자 권한을 위임 범위로 조정 ⑥ 관리자 계정(`users/{uid}`) 확인.
 - 결제·소유권 설정 변경, 운영 배포, `main` 병합은 매번 사업주 승인 후에 합니다.
+
+## 내 차 판매 휴대전화 인증 (v3.28)
+Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전에는 고객 화면이 접수를 완료로 처리하지 않고 전화·카카오톡을 안내한다.
+1. Authentication › 로그인 방법 › **전화** 사용 설정: https://console.firebase.google.com/project/partners-8333e/authentication/providers
+2. Authentication › 설정 › **SMS 지역 정책**: 대한민국(KR)만 허용(해외 문자 요금 남용 방지): https://console.firebase.google.com/project/partners-8333e/authentication/settings
+3. 같은 설정 › 승인된 도메인에 `collinsst10-cmyk.github.io`가 있는지 확인.
+4. 문자 발송은 건당 요금(Blaze 요금제). 예산 알림 권장: https://console.cloud.google.com/billing/budgets?project=partners-8333e
+배포 순서: `firebase deploy --only firestore:rules,storage` → 사이트(PR 병합).

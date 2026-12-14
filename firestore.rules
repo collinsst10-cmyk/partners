@@ -277,6 +277,50 @@ service cloud.firestore {
       allow update: if isAdmin() && request.resource.data.createdAt == resource.data.createdAt && request.resource.data.origin == resource.data.origin;
       allow create: if isAdmin() && request.resource.data.origin == 'admin' && request.resource.data.createdAt == request.time;
       allow create: if siteOn('formsOpen') && publicLeadOk(request.resource.data);
+      // 내 차 판매(휴대전화 인증): 고객용 견적(sellQuotes)과 같은 번호로 함께 만든다. 이름 없이 인증된 번호만
+      allow create: if siteOn('formsOpen') && phoneUser() && sellLeadOk(id, request.resource.data)
+        && existsAfter(/databases/$(database)/documents/sellQuotes/$(id));
+    }
+    function phoneUser() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'phone' && request.auth.token.phone_number is string;
+    }
+    function localPhone() { return request.auth.token.phone_number.replace('^[+]82', '0'); }
+    function sellLeadOk(id, d) {
+      return d.keys().hasOnly(['type', 'origin', 'status', 'phone', 'verified', 'ad', 'vehicleId', 'vehicleName', 'detail', 'consent', 'consentVer', 'src', 'sid', 'createdAt'])
+        && d.type == 'sell' && d.origin == 'web' && d.status == 'new' && d.verified == 'phone' && d.phone == localPhone()
+        && id.split('_')[0] == request.auth.uid && d.consent == true && str(d, 'consentVer', 20) && d.get('ad', false) is bool
+        && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && str(d, 'sid', 20) && leadDetailOk(d.detail)
+        && (!('src' in d) || srcOk(d.src)) && d.createdAt == request.time;
+    }
+    /* ---------- 내 차 판매 견적: 휴대전화 인증한 본인만 읽고, 상세 정보·사진 수·재견적 요청만 고친다. 가격·상태는 관리자 ---------- */
+    function sellCarOk(c) {
+      return c is map && c.keys().hasOnly(['model', 'trim', 'year', 'km']) && c.model in ['Model S', 'Model 3', 'Model X', 'Model Y']
+        && c.year is string && c.year.matches('^20[0-9]{2}$') && str(c, 'trim', 40) && c.km is string && c.km.size() <= 20;
+    }
+    function sellMoreOk(m) {
+      return m is map && m.keys().hasOnly(['reg', 'odo', 'ap', 'hw', 'ext', 'int', 'acc', 'soh', 'sohAt', 'batRep', 'wGen', 'wBat', 'owners', 'use',
+          'tire', 'svc', 'body', 'wheel', 'seat', 'extra', 'want', 'memo'])
+        && str(m, 'memo', 300) && str(m, 'odo', 7) && str(m, 'soh', 3) && str(m, 'want', 5) && str(m, 'reg', 7) && str(m, 'sohAt', 10)
+        && (!('acc' in m) || (m.acc is list && m.acc.size() <= 6)) && (!('extra' in m) || (m.extra is list && m.extra.size() <= 8));
+    }
+    function sellQuoteOk(id, d) {
+      return d.keys().hasOnly(['uid', 'phone', 'status', 'car', 'more', 'nMore', 'purpose', 'want', 'timing', 'ad', 'consentVer', 'member', 'photos', 'vehicleId', 'vehicleName', 'createdAt', 'updatedAt'])
+        && d.uid == request.auth.uid && id == request.auth.uid + '_' + d.car.model.split(' ')[1] + d.car.year && d.phone == localPhone() && d.status == 'new' && d.photos == 0
+        && sellCarOk(d.car) && sellMoreOk(d.more) && d.nMore is int && d.purpose in ['sell', 'switch', 'price']
+        && d.want is list && d.want.size() <= 4 && str(d, 'timing', 20) && d.ad is bool && d.member is bool && str(d, 'consentVer', 20)
+        && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+    match /sellQuotes/{id} {
+      allow get, list: if isAdmin() || (phoneUser() && resource.data.uid == request.auth.uid);
+      allow create: if siteOn('formsOpen') && phoneUser() && sellQuoteOk(id, request.resource.data)
+        && existsAfter(/databases/$(database)/documents/leads/$(id));
+      allow update: if (phoneUser() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['more', 'nMore', 'photos', 'reqAt', 'updatedAt'])
+          && sellMoreOk(request.resource.data.more) && request.resource.data.nMore is int
+          && request.resource.data.photos is int && request.resource.data.photos >= resource.data.photos && request.resource.data.photos <= 12
+          && request.resource.data.updatedAt == request.time && (!('reqAt' in request.resource.data) || request.resource.data.reqAt == resource.data.get('reqAt', null) || request.resource.data.reqAt == request.time))
+        || (isAdmin() && request.resource.data.uid == resource.data.uid && request.resource.data.phone == resource.data.phone && request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if isAdmin();
     }
     function publicLeadOk(d) {
       return d.keys().hasOnly(['type', 'origin', 'status', 'name', 'phone', 'message', 'vehicleId', 'vehicleName', 'detail', 'consent', 'consentVer', 'src', 'sid', 'createdAt'])

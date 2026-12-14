@@ -76,6 +76,7 @@ export async function fixPhotoCache() {
   return { ok, bad };
 }
 export const removeLeadPhotos = (id, n) => Promise.all(Array.from({ length: n }, (_, i) => removeFile(`leads/${id}/${i}.jpg`)));
+export const removeSellPhotos = (id, n) => Promise.all(Array.from({ length: n }, (_, i) => removeFile(`sellQuotes/${id}/${i}.jpg`)));
 export const removeMediaFiles = (vid, mid) => Promise.all(['s', 'm', 'l'].map(z => removeFile(mediaPath(vid, mid, z))));
 
 /* ---------- 차량 ---------- */

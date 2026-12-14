@@ -1,5 +1,29 @@
 # PARTNERS 작업 상태
 
+## 2026-12-14 BUSINESS HOME Overview 개편 (v3.30)
+
+- `biz/js/today.js`(Overview만), `biz/home.css`(Overview 전용 `.ov-*`, HOME 배경 #F3F2EE). 다른 HOME 페이지·메뉴·DB·규칙·서버 변경 없음, 새 읽기 없음(기존 차량·문의·방문 기록·YouTube 캐시 재사용, 채팅 수는 앱이 이미 구독 중인 값).
+- 지표 출처: 방문 예약 = 오늘 방문일인 진행 문의, 미답변 채팅 = 대표 답 대기 채팅(대표 계정만, 그 외 —), 연락할 고객 = 다음 연락일 오늘·지남. 판매 중 = status available, 상담 진행 = 상담문의 '진행 중'과 같은 기준, 판매 완료 = status sold 전체. 고객 유입 = 자체 `events`(운영관리 › 이용 통계 켜짐일 때) 오늘 방문자·최근 30분·view 수, 신규 문의 = 오늘 접수 `leads`.
+- 미연동·미수집: YouTube API 미연결이면 '미연동'과 —. 이용 통계가 꺼져 있으면 방문·실시간·매물 조회는 —(카드 아래 한 줄 안내).
+- 검수: 예시 모드 390×844 한 화면(세로 넘침 0), 430×932 한 화면, 360×740 32px 스크롤, 가로 스크롤 0. 데이터 없음(완료 표시·0)·정상(방문 기록 주입) 상태 확인. 실기기 미검수.
+
+## 2026-12-14 내 차 판매·매입관리 개편 (v3.28, 미배포)
+
+- 완료: 고객 진입·STEP 01(기본+상세 아코디언)·STEP 02(목적·시기·휴대전화 인증·동의)·접수 완료·내 견적 조회·추가 정보/사진 제출·재견적 요청, MEMBERS 구매 차량 불러오기, 업무앱 상담문의 › 매입(목록·상세·확인값·견적 제안·상태 동기화·교체 추천·매입 완료 → 매물등록 초안·접수 삭제), 보안 규칙(firestore·storage).
+- 파일: `sell/index.html`, `js/pages/sell.js`, `js/core/sellspec.js`·`sellauth.js`, `css/sell.css`(기존 `.sl` 스타일 삭제), `biz/js/buy.js`·`talk.js`·`app.js`, `admin/js/api.js`, `js/core/model.js`(매입 상태: 보류·취소·불성립), `firestore.rules`, `storage.rules`, `tests/rules.test.mjs`, `tests/e2e-sell.cjs`.
+- 검수: 규칙 테스트 487건 통과. 에뮬레이터 e2e(Playwright) 전체 통과: 연식별 트림·HW, 무사고 단독 선택, 상세 개수·접기 유지, 이전 단계 값 유지, 인증 전·동의 전 접수 차단, 틀린 인증번호, 60초 재발송 제한, 저장 후 완료 화면, 중복 접수 차단, 업무앱 제안가 → 고객 화면 반영, 확인값 고객 미노출, 재견적, 추가 정보·사진, 다른 번호 견적 안 보임, 매입 완료 → 매물등록(확인값만)·매입가 연결. 360×640·390×844·430×932 가로 넘침 0, 버튼이 하단 메뉴(돌출 버튼 포함) 위. 360×640 STEP 01·02는 세로 스크롤(390 이상은 기본 입력 한 화면).
+- 보류(사용자): Firebase 콘솔 전화 로그인 켜기·SMS 지역 KR 제한(`SETUP.md`). 켜기 전에는 인증 단계에서 '전화·카카오톡 접수' 안내만 하고 접수하지 않는다.
+- 미확인: 실제 문자 수신·reCAPTCHA(iOS Safari·카카오톡 인앱), 트림·HW·색상의 연식 경계(근사치, `sellspec.js` 한 곳에서 수정), Pretendard 적용 실기기 줄바꿈.
+- 메모: 운영관리의 '내 차 판매 약속' 문구는 새 진입 화면에서 쓰지 않는다(설정은 남겨 둠).
+## 2026-12-14 상담문의 전면 개편 (v3.27, 미배포)
+
+- `js/pages/contact.js`, 새 `js/core/askgen.js`·`css/contact.css`(상담문의 스타일을 `css/pages.css`에서 옮김), `contact/index.html`(wish.css·contact.css), `js/core/ai.js`(askGeneral), `functions/lib/ai/tasks.js`(`askg`), `tests/ai.test.mjs`. 보안 규칙 변경 없음, 다른 메뉴·하단 내비게이션 변경 없음.
+- 대표 이름·직함·캐릭터는 `representativeProfiles/public`(대표 프로필 공개 항목) → `dealerProfiles/main` 순. 오시는 길은 `dealerProfiles/main.address`가 있을 때만(네이버 지도 검색 링크).
+- 맞춤 차량 상담: 차량 찾기와 같은 `findFit` 규칙으로 실제 판매 목록에서만 고름. 관심차량 상담: 관심차량 화면의 일괄 상담 창(`asksheet.askSheet`) 재사용, 목록을 못 읽으면 기존 한 대씩 선택창.
+- ASK PARTNERS 일반 상담: 기본 질문(판매 현황·맞춤 차량·방문·대표 질문)은 AI 호출 없음. 자유 질문은 `homepageSettings/main.askLive`가 켜졌을 때만 서버 `askg`, 꺼짐·실패 시 질문을 담아 대표 문자·전화 창으로. AI 표시는 askLive가 켜졌을 때만 보인다.
+- 검수: 예시 모드 360×640·390×844·430×932(첫 화면, 맨 아래 하단 메뉴 겹침 없음, 가로 스크롤 0), 1280 PC, 맞춤 차량·ASK 판매 현황·대표 연결·관심차량 3대 일괄·방문예약 창, 기존 `?car=`·`?loan=`·`?type=buy`(신청 완료)·`?type=visit` 진입. AI 단위 테스트 72건(새 3건) 통과.
+- 보류·미검수: `askg` 서버 함수 배포 전에는 자유 질문 AI가 실패 → 대표 연결로 넘어감(정상 동작). iOS Safari·카카오톡 인앱 실기기, 운영 프로필 캐릭터 이미지 미검수. 관심차량 일괄 창 제목 '대표에게 추천받기'는 공용 부품이라 그대로 둠(관심차량 화면과 공통). 360×640에서는 ASK 영역 아랫부분이 첫 화면 밖(자연 스크롤).
+
 ## 2026-12-14 차량 상세 대표가 고른 이유 대표 카드 (v3.24)
 
 - `js/core/cardetail.js`, `css/cardetail.css`, `js/car.js`, `admin/js/dev-preview.js`·`dev-preview-data.js`. 규칙·서버 함수 변경 없음.

@@ -64,14 +64,20 @@ export function inventory(vehicles, records, now) {
   };
 }
 
+// 상담 현황 분류(0 신규·1 상담 중·2 방문 예약·3 후속 연락, -1 끝난 문의). HOME 숫자와 상담문의 목록 필터가 함께 쓴다
+export function consultKind(lead, date) {
+  if (lead.isTest || ['done', 'lost', 'contract'].includes(lead.status)) return -1;
+  const visit = lead.detail?.slotDate || lead.detail?.visitDate;
+  if (lead.status === 'new') return 0;
+  if (['confirm', 'visit'].includes(lead.status) || visit && visit >= date) return 2;
+  if (lead.status === 'follow' || lead.nextAt) return 3;
+  return 1;
+}
+// 다음 연락일이 오늘이거나 지난 문의(끝난 문의 제외)
+export const callDue = (lead, date) => !!lead.nextAt && lead.nextAt <= date && !lead.isTest && !['done', 'lost', 'contract'].includes(lead.status);
+
 export function consultations(leads, now) {
   const date = koreaDay(now), totals = [0, 0, 0, 0];
-  for (const lead of leads.filter(l => !l.isTest && !['done', 'lost', 'contract'].includes(l.status))) {
-    const visit = lead.detail?.slotDate || lead.detail?.visitDate;
-    if (lead.status === 'new') totals[0]++;
-    else if (['confirm', 'visit'].includes(lead.status) || visit && visit >= date) totals[2]++;
-    else if (lead.status === 'follow' || lead.nextAt) totals[3]++;
-    else totals[1]++;
-  }
+  for (const lead of leads) { const k = consultKind(lead, date); if (k >= 0) totals[k]++; }
   return totals;
 }

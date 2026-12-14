@@ -42,6 +42,13 @@ service firebase.storage {
         && request.resource.size < 3 * 1024 * 1024 && request.resource.contentType == 'image/jpeg'
         && lead().type == 'sell' && lead().origin == 'web' && request.time < lead().createdAt + duration.value(30, 'm');
     }
+    // 내 차 판매 견적 사진·증빙: 휴대전화 인증한 본인 견적에만 12장까지 올리고(덮어쓰기 불가), 열람은 관리자만
+    match /sellQuotes/{qid}/{file} {
+      allow get, list, delete: if isAdmin();
+      allow create: if resource == null && request.auth != null && file.matches('^([0-9]|1[01])[.]jpg$')
+        && request.resource.size < 3 * 1024 * 1024 && request.resource.contentType == 'image/jpeg'
+        && firestore.get(/databases/(default)/documents/sellQuotes/$(qid)).data.uid == request.auth.uid;
+    }
     // 회원 서류(계약서·성능점검기록부 등): 본인(인증 회원, 이메일 로그인)만 열람, 올리기·지우기는 관리자
     match /memberDocs/{uid}/{file} {
       allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password'
