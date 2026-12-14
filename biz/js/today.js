@@ -32,7 +32,7 @@ const youtubeMark = html`<svg class="bh-youtube" viewBox="0 0 24 24" aria-hidden
 // 값 표시: 실제 0건은 0, 수집 안 됨·조회 실패는 — (이유는 카드 아래 한 줄로만)
 const val = v => v == null ? '—' : num(v);
 const timeOf = l => l.detail?.slotTime || l.detail?.visitTime || '';
-const OPEN = l => !['done', 'lost'].includes(l.status); // 상담문의 '진행 중' 목록과 같은 기준
+const OPEN = l => !['done', 'lost'].includes(l.status); // 상담문의 '진행 중' 목록과 같은 기준(매입 문의는 매입 탭이라 뺀다)
 const svg = d => html`<svg class="ov-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = { visit: 'M4 6h16v14H4zM4 10h16M8 3v5m8-5v5', chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5z', call: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2' };
 const cell = (href, label, value, icon = '') => html`<a class="ov-cell" href="${href}"><span class="ov-cell__top"><strong>${val(value)}</strong>${icon}</span><small>${label}</small></a>`;
@@ -40,7 +40,7 @@ const dayLabel = (d, date) => d === date ? '오늘' : `${+d.slice(5, 7)}/${+d.sl
 
 // 오늘 할 일: 오늘 방문 예약 · 미답변 채팅 · 연락할 고객(다음 연락일 오늘·지남). 누르면 그 업무 목록으로
 function todoCard(leads, date, now) {
-  const open = leads?.filter(l => !l.isTest && !['done', 'lost', 'contract'].includes(l.status));
+  const open = leads?.filter(l => !l.isTest && l.type !== 'sell' && !['done', 'lost', 'contract'].includes(l.status));
   const visits = open?.filter(l => visitDay(l) === date).length;
   const chats = app.me?.owner && app.chats ? app.chats.filter(c => c.ownerNew && c.status !== 'closed').length : null;
   const calls = open?.filter(l => callDue(l, date)).length;
@@ -145,7 +145,7 @@ export default function (box, { me, alive }) {
     set(contents[0], html`
       ${todoCard(leads, date, Date.now())}
       <section class="bh-card ov-box" aria-label="영업 현황"><div class="ov-head"><h3>영업 현황</h3><button type="button" class="ov-link" data-page="1">전체 현황 ${chev}</button></div>
-        <div class="ov-3">${cell('#/cars/live', '판매 중', stock ? stock.selling : null)}${cell('#/talk/leads/open', '상담 진행', leads ? leads.filter(OPEN).length : null)}${cell('#/cars/sold', '판매 완료', sold)}</div>
+        <div class="ov-3">${cell('#/cars/live', '판매 중', stock ? stock.selling : null)}${cell('#/talk/leads/open', '상담 진행', leads ? leads.filter(l => l.type !== 'sell' && OPEN(l)).length : null)}${cell('#/cars/sold', '판매 완료', sold)}</div>
         ${!vehicles && state('vehicles').error || !leads && state('leads').error ? message('조회 실패 · 잠시 후 다시 열어 주세요') : ''}</section>
       <section class="bh-card ov-box" aria-label="고객 유입"><div class="ov-head"><h3>고객 유입</h3><span>오늘</span></div>
         <div class="ov-2">${info('홈페이지 방문', vToday?.total)}${html`<div class="bh-metric"><small><i class="ov-live ${live() == null ? '' : 'is-on'}" aria-hidden="true"></i>실시간 방문 · 30분</small><strong>${val(live())}</strong></div>`}${info('매물 조회', stats.get(1)?.actions[0])}${info('신규 문의', newToday)}</div>

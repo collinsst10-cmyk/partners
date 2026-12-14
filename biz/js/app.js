@@ -32,7 +32,7 @@ function shell() {
     dashboard.dispatchEvent(new Event('reset-home'));
   });
 }
-function badge() { dispatchEvent(new Event('biz:badge')); const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach((x, i, all) => { const k = all.length === 2 && i === 0 ? state.unread : state.newLeads; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
+function badge() { dispatchEvent(new Event('biz:badge')); const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach(x => { const k = { chat: state.unread, leads: (state.newLeads || 0) - (state.newBuy || 0), buy: state.newBuy }[x.dataset.n] || 0; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
@@ -73,9 +73,7 @@ async function route() {
 const READ = 'biz-read-leads';
 let newList = [];
 const readSet = () => { try { return new Set(JSON.parse(localStorage.getItem(READ) || '[]')); } catch { return new Set(); } };
-// HOME '오늘 할 일'이 쓴다: 아직 열어 보지 않은 새 문의
-export const unreadLeads = () => { const r = readSet(); return newList.filter(l => !r.has(l.id)); };
-function countNew() { const r = readSet(); state.newLeads = newList.filter(l => !r.has(l.id)).length; badge(); }
+function countNew() { const r = readSet(), u = newList.filter(l => !r.has(l.id)); state.newLeads = u.length; state.newBuy = u.filter(l => l.type === 'sell').length; badge(); }
 export function markLeadRead(id) {
   const r = readSet(); if (r.has(id)) return; r.add(id);
   const live = new Set(newList.map(l => l.id)); // 신규가 아닌 것은 지워 작게 유지
@@ -94,7 +92,7 @@ async function watchLeads() {
     const l = fresh[0], d = l.detail || {}, when = [d.visitDate && d.visitDate.slice(5).replace('-', '/'), d.visitTime].filter(Boolean).join(' ');
     toast(`새 ${LEAD_TYPES[l.type] || '문의'}: ${l.name || '고객'}${when ? ` · ${when}` : ''}`); navigator.vibrate?.(200);
     clearCache(); dispatchEvent(new Event('biz:leads'));
-    if (/^#?\/?(today|talk)?(\/leads.*)?$/.test(location.hash) || location.hash === '') route();
+    if (/^#?\/?(today|talk)?(\/(leads|buy).*)?$/.test(location.hash) || location.hash === '') route();
   }).catch(() => null);
 }
 

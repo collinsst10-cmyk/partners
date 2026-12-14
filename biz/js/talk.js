@@ -17,13 +17,16 @@ export default async function (box, ctx) {
   const [, kind, id] = ctx.parts;
   if (kind === 'c' && id) return room(box, ctx, id);
   if (kind === 'l' && id) return lead(box, ctx, id);
+  // 매입관리(내 차 판매 접수)
+  if (kind === 'b' && id) { markLeadRead(id); return (await import('./buy.js')).detail(box, ctx, id); }
+  if (kind === 'buy') return (await import('./buy.js')).list(box, { ...ctx, seg: seg('buy', ctx.me.owner) });
   if (kind === 'leads' || !ctx.me.owner) return leads(box, ctx);
-  if (!kind && !app.unread && app.newLeads) return leads(box, { ...ctx, parts: ['talk', 'leads', 'new'] });
+  if (!kind && !app.unread && app.newLeads) return app.newLeads === app.newBuy ? (await import('./buy.js')).list(box, { ...ctx, seg: seg('buy', ctx.me.owner), parts: ['talk', 'buy', 'new'] }) : leads(box, { ...ctx, parts: ['talk', 'leads', 'new'] });
   return rooms(box, ctx);
 }
 // 탭 이름 옆 숫자 = 답을 기다리는 채팅 / 새 문의·예약(하단 배지와 같은 수)
-const segN = n => html`<i class="seg__n" ${n ? '' : 'hidden'}>${n > 9 ? '9+' : n || ''}</i>`;
-const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${segN(app.unread)}</a>` : ''}<a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN(app.newLeads)}</a></div>`;
+const segN = (n, k) => html`<i class="seg__n" data-n="${k}" ${n ? '' : 'hidden'}>${n > 9 ? '9+' : n || ''}</i>`;
+const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${segN(app.unread, 'chat')}</a>` : ''}<a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN((app.newLeads || 0) - (app.newBuy || 0), 'leads')}</a><a href="#/talk/buy" role="tab" aria-selected="${on === 'buy'}">매입${segN(app.newBuy, 'buy')}</a></div>`;
 
 /* ---------- 채팅 목록 ---------- */
 // 지금 상담 가능 스위치(고객 상담문의 화면에 표시). chat.js 에 기능이 있을 때만 보인다
@@ -114,7 +117,7 @@ async function room(box, { me, alive }, cid) {
 
 /* ---------- 문의·예약 목록 ---------- */
 async function leads(box, { me, parts = [] }) {
-  const L = await listLeads(), today = koreaDay(Date.now()), st = { f: ['new', 'visit', 'call', 'all'].includes(parts[2]) ? parts[2] : 'open' };
+  const L = (await listLeads()).filter(l => l.type !== 'sell'), today = koreaDay(Date.now()), st = { f: ['new', 'visit', 'call', 'all'].includes(parts[2]) ? parts[2] : 'open' };
   const OPEN = l => !['done', 'lost'].includes(l.status);
   // 후속 연락 = HOME '후속 연락'과 같은 분류. 연락일이 이른 순서로
   const PASS = { open: OPEN, new: l => l.status === 'new', visit: l => l.type === 'visit' && OPEN(l), call: l => consultKind(l, today) === 3, all: () => true };
@@ -174,6 +177,7 @@ async function lead(box, { alive }, id) {
   const load = async () => (await listLeads()).find(x => x.id === id);
   let l = await load(); if (!alive()) return;
   markLeadRead(id);
+  if (l?.type === 'sell') { location.replace(`#/talk/b/${id}`); return; }
   // 방문 예약: 대표가 요청 시간을 확인하고 확정·변경·취소한다(확정 시각은 고객 화면에서 닫힌다)
   const S = l?.type === 'visit' ? await import('../../admin/js/suite.js') : null, B = S ? await S.getBooking().catch(() => null) : null;
   const slots = B ? bookingTimes(B) : [];
