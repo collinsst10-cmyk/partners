@@ -1,7 +1,9 @@
 /* PARTNERS MEMBERS: 블랙·샴페인 골드. 골드는 활성 메뉴·인증 표시·버튼 글자에만, 발광·카드 겹침 없이 */
-.club__icons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.club__icons li{display:grid;justify-items:center;gap:8px;padding:16px 4px;border-radius:16px;background:#1B1D21;font-size:13px;color:var(--text)}
-.club__icons svg{width:26px;height:26px;color:var(--gold)}
+/* 혜택 안내는 정보일 뿐이라 버튼처럼 보이지 않게: 칸 배경 없이 얇은 구분선만 */
+.club__icons{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 0}
+.club__icons li{display:grid;justify-items:center;gap:8px;padding:6px 4px;font-size:13px;color:var(--muted)}
+.club__icons li+li{border-left:1px solid var(--line)}
+.club__icons svg{width:24px;height:24px;color:var(--gold)}
 .club__acts{display:grid;gap:10px;margin-top:4px}
 .club__acts .club__go{width:100%}
 .club__ghost{height:52px;border:1px solid var(--line);border-radius:26px;background:none;color:var(--text);font-size:16px}
@@ -162,3 +164,7 @@
 .wsh__body{overflow-y:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom))}
 /* 작은 화면(높이 760 이하): 첫 화면이 회원 메뉴 위에서 끝나게 사진·칸을 줄인다 */
 @media (max-height:760px){.mhero{gap:8px}.mhero__img{aspect-ratio:16/6.4}.mgrid a,.mgrid button{min-height:60px;gap:4px}.mstats div{padding:9px 4px}.mhero__m{font-size:26px}.mnext{padding:11px 14px}}
+/* 낮은 화면(높이 700 이하): 소개·두 버튼이 하단 메뉴 위에서 끝나게 사진·간격을 줄인다 */
+/* 사업자 정보 링크가 하단 메뉴의 솟은 상담 버튼과 겹치지 않게 바로 붙인다 */
+.club{padding-top:8px}.club .infolink{margin-top:0}
+@media (max-height:700px){.club{padding-top:4px;gap:10px}.club__hero{aspect-ratio:5/2}.club__h{font-size:23px}.club__icons li{padding:2px 4px;gap:6px}.club__acts{gap:6px}.club__acts .club__go,.club__ghost{height:46px}.club .infolink{min-height:34px}}

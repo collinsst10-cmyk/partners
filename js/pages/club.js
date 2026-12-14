@@ -36,20 +36,25 @@ export default async function (root, ctx) {
   document.documentElement.classList.add('club-on');
   const q = new URLSearchParams(location.search), inv = q.get('invite');
   if (inv && /^[a-z0-9]{20,40}$/.test(inv)) { ss.set(inv); history.replaceState(null, '', location.pathname + location.hash); }
-  let st = { state: 'guest' }, mode = '';
+  let st = { state: 'guest' }, mode = '', early = false;
   const show = h => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club is-in">${h}<button type="button" class="infolink" data-info>사업자 정보 · 앱 설치 방법</button></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in')); };
   const load = async () => {
-    try { st = await M.current(); } catch (e) { console.error(e); st = { state: 'guest', fail: true }; }
+    // 로그인 확인이 멈추면(통신·저장소 문제) 8초 뒤 비회원 소개로 넘어간다. '불러오는 중'에 갇히지 않게
+    const late = new Promise((_, no) => setTimeout(() => no(new Error('member timeout')), 8000));
+    try { st = await Promise.race([M.current(), late]); } catch (e) { console.error(e); st = { state: 'guest', fail: true }; }
     // 초대 주소로 들어와 로그인한 회원: 바로 인증
     if (st.user && st.state !== 'verified' && ss.get()) {
       try { await M.claimInvite(ss.get()); ss.set(''); toast('구매 인증이 완료되었습니다'); st = await M.current(); }
       catch (x) { console.error(x); ss.set(''); toast(M.errText(x), 'bad'); }
     }
-    redrawMember(); draw();
+    redrawMember();
+    if (early && st.state === 'guest' && !mode) { early = false; return; } // 이미 소개가 떠 있으면 다시 그리지 않는다
+    early = false; draw();
   };
 
   function draw() {
-    if (st.state === 'verified') return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }));
+    if (st.state === 'verified') return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
+      .catch(e => { console.error(e); show(html`<p class="club__wait" role="status">MY TESLA를 열지 못했습니다.</p><button type="button" class="club__ghost" data-retry>다시 시도</button>`); });
     if (st.state === 'guest') return mode ? login() : intro();
     return verify();
   }
@@ -118,6 +123,7 @@ export default async function (root, ctx) {
 
   root.addEventListener('click', async e => {
     if (st.state === 'verified') return;
+    if (e.target.closest('[data-retry]')) return location.reload();
     const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; scrollTo(0, 0); return draw(); }
     if (e.target.closest('[data-out]')) return signOut();
     if (e.target.closest('[data-reset]')) {
@@ -126,6 +132,7 @@ export default async function (root, ctx) {
     }
   });
   if (ss.get() && !demo) mode = 'join';
-  show(html`<p class="club__wait" role="status">불러오는 중</p>`);
+  // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)
+  if (!M.cached() && !mode) { early = true; intro(); } else show(html`<p class="club__wait" role="status">불러오는 중</p>`);
   await load();
 }
