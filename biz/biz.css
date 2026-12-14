@@ -880,3 +880,41 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .vb__sms{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--text)}
 .vb__sms .ic{width:16px;height:16px}
 .smsprev{margin:12px 0 0;padding:12px;border-radius:10px;background:var(--card);font-size:13px;line-height:1.5;white-space:pre-line}
+/* 성과(대표 전용, v3.41): 한 화면에 월 요약 · 6개월 추이 · 올해 누적 */
+.perf{display:grid;gap:8px}
+.perf-mon{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:17px;font-weight:750}
+.perf-mon button{height:44px;border:0;border-radius:12px;background:transparent;font-size:24px;color:var(--text)}
+.perf-mon button:disabled{opacity:.25}
+.perf-card{padding:14px 16px;border-radius:var(--card-radius);background:var(--panel)}
+.perf-card--dark{background:var(--dark);color:#fff}
+.perf-card span{display:block;font-size:12px;color:var(--muted)}
+.perf-card--dark span,.perf-card--dark em,.perf-note{color:#C9CAC2}
+.perf-card strong{font-size:19px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.perf-hero{display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 8px}
+.perf-hero span{grid-column:1/-1}
+.perf-hero strong{font-size:44px;line-height:1.05;color:var(--accent)}
+.perf-hero strong small{margin-left:3px;font-size:18px;font-weight:650}
+.perf-hero em{font-style:normal;font-size:12px;padding-bottom:6px}
+.perf-two,.perf-three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #333}
+.perf-three{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px;padding-top:0;border:0}
+.perf-three--sub{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.perf-three strong{display:block;font-size:16px;white-space:nowrap}
+.perf-three--sub strong{font-size:15px}
+.perf-card .is-neg{color:var(--bad)}
+.perf-card--dark .is-neg{color:#FF9C9C}
+.perf-note{margin:8px 0 0;font-size:12px}
+.perf-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.perf-head h2{margin:0;font-size:15px;font-weight:750}
+.perf-head small{font-size:12px;color:var(--muted)}
+.perf-keys{display:grid;grid-template-columns:repeat(3,52px);gap:2px;padding:2px;border-radius:10px;background:var(--card)}
+.perf-keys button{height:30px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:650;color:var(--muted)}
+.perf-keys button[aria-pressed=true]{background:#fff;color:var(--text)}
+.perf-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;height:124px;margin-top:10px}
+.perf-chart button{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:end;gap:4px;min-width:0;padding:0;border:0;background:transparent;color:var(--muted)}
+.perf-chart small{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.perf-chart i{width:100%;max-width:30px;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--card)}
+.perf-chart i.is-neg{background:#F1D3D3}
+.perf-chart span{font-size:12px}
+.perf-chart .is-on{color:var(--text);font-weight:750}
+.perf-chart .is-on i{background:var(--dark)}
+.perf-foot{margin:2px 4px 0}
