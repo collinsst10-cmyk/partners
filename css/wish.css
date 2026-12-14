@@ -21,7 +21,7 @@
 .wc__img--none{display:grid;place-items:center;color:#3b3e44}
 .wc__img--none svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5}
 .wc__so{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55);font:700 13px/1 var(--en);letter-spacing:.18em;color:#fff}
-.wc__info{flex:1;min-width:0;padding-right:34px}
+.wc__info{flex:1;min-width:0}
 .wc__info h3{font-family:var(--en);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
 .wc__info h3 small{display:block;font-family:var(--sans);font-size:12.5px;font-weight:400;color:var(--muted);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wc__st{font-size:12px;font-weight:600;margin-bottom:2px}
@@ -38,12 +38,13 @@
 .wc__go{display:inline-flex;align-items:center;gap:1px}
 .wc__go svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .wc__go::after{content:"";position:absolute;inset:0;border-radius:18px}
-.wc__heart,.wc__act,.wt,.wt__p{position:relative;z-index:1}
-.wc__ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px -34px 0 0}
-.wc__act{flex:none;position:relative;display:flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;font-weight:600}
-.wc__act::before{content:"";position:absolute;inset:-5px -2px}
+.wc__side,.wt,.wt__p{position:relative;z-index:1}
+/* 오른쪽 열: 위 하트, 아래 상담(아이콘+짧은 글자) */
+.wc__side{flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;margin:-6px 0 0}
+.wc__act{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:52px;height:52px;border-radius:14px;border:1px solid var(--line);font-size:11px;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
+.wc__act svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .wc__act.is-main{background:var(--text);border-color:var(--text);color:#0b0c0e}
-.wc__heart{position:absolute;top:4px;right:4px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--red)}
+.wc__heart{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--red)}
 .wc__heart svg{width:21px;height:21px;fill:currentColor}
 .wc--sold .wc__img img,.wc--gone .wc__info{opacity:.55}
 .wc--gone .wc__top{align-items:center}

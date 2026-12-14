@@ -18,6 +18,7 @@ const I = {
   bell: svg('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>'),
   share: svg('<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/>'),
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
+  chat: svg('<path d="M4 5.5h16v10H9l-4 3.5v-3.5H4z"/>'),
   next: svg('<path d="M9 6l6 6-6 6"/>'), chev: svg('<path d="M7 10l5 5 5-5"/>'), check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
 };
 const FILTERS = { all: '전체', chg: '가격 변동', down: '가격 인하', sold: '판매 완료' };
@@ -68,11 +69,12 @@ export function wishView(el, listed, { failed } = {}) {
           ${st !== 'available' ? html`<p class="wc__st wc__st--${st}">${st === 'gone' ? '판매 종료' : STATUS[st] || STATUS.sold}</p>` : reach ? html`<p class="wc__st wc__st--want">희망 가격 도달</p>` : ''}
           <h3>${go ? html`<a class="wc__go" href="${go}">${v.model}${I.next}</a>` : v ? v.model : r.name}${v?.trim ? html`<small>${v.trim}</small>` : ''}</h3>
           ${v && st !== 'gone' ? html`<p class="wc__price">${diff < 0 ? html`<s><span class="sr">담을 때 가격 </span>${num(r.was)}</s>` : ''}<b>${man(v.price)}</b>${diff ? html`<em class="${diff < 0 ? 'is-down' : 'is-up'}">${diff < 0 ? I.down : I.up}<span class="sr">${diff < 0 ? '인하' : '상승'} </span>${short(Math.abs(diff))}</em>` : ''}</p>` : ''}
-          ${edit || st === 'gone' ? html`${meta ? html`<p class="wc__meta">${meta}</p>` : ''}${opt.length && st !== 'gone' ? html`<p class="wc__opt">${opt.join(' · ')}</p>` : ''}` : html`${meta ? html`<p class="wc__meta">${meta}</p>` : ''}<div class="wc__ft"><p class="wc__opt">${opt.join(' · ')}</p>${st === 'sold'
-            ? html`<a class="wc__act" href="${to('cars/?model=' + encodeURIComponent(v.model))}">비슷한 차</a>`
-            : html`<a class="wc__act is-main" href="${to('contact/?car=' + r.id)}" data-ev="cta" data-v="wish-car">${st === 'contract' ? '대기 문의' : '상담하기'}</a>`}</div>`}
+          ${meta ? html`<p class="wc__meta">${meta}</p>` : ''}
+          ${opt.length && st !== 'gone' ? html`<p class="wc__opt">${opt.join(' · ')}</p>` : ''}
         </div>
-        ${edit ? '' : html`<button type="button" class="wc__heart" data-wx="${r.id}" aria-label="${r.name} 관심 해제">${I.heart}</button>`}
+        ${edit ? '' : html`<div class="wc__side"><button type="button" class="wc__heart" data-wx="${r.id}" aria-label="${r.name} 관심 해제">${I.heart}</button>${st === 'gone' ? '' : st === 'sold'
+          ? html`<a class="wc__act" href="${to('cars/?model=' + encodeURIComponent(v.model))}">${I.cmp}비슷한 차</a>`
+          : html`<a class="wc__act is-main" href="${to('contact/?car=' + r.id)}" data-ev="cta" data-v="wish-car" aria-label="${r.name} ${st === 'contract' ? '대기 문의' : '상담하기'}">${I.chat}${st === 'contract' ? '대기 문의' : '상담'}</a>`}</div>`}
       </div>
       ${!edit && v && r.was > 0 && r.diff && !['sold', 'gone'].includes(st) ? track(r) : ''}
     </article>`;
