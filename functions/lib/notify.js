@@ -1,0 +1,63 @@
+// 고객 알림(입고·가격 인하)과 업무앱 푸시 알림. 서버에서만 보낸다.
+// 문자·알림톡은 솔라피(SOLAPI) API. 키는 Secret Manager(notify-solapi-key, JSON {key, secret})에만 둔다.
+// 설정 appSettings/notify: on(발송 켜기), from(등록된 발신번호), pfId·tpl(알림톡 채널·템플릿, 없으면 문자)
+// 발송 기록 notifyLogs(관리자 읽기 전용): 꺼져 있거나 키가 없으면 status 'skipped'로 남겨 무엇이 나갈 뻔했는지 보이게 한다
+import { createHmac, randomBytes } from 'node:crypto';
+import { listed } from './share.js';
+
+export const PHONE_RE = /^01[0-9]{8,9}$/;
+const num = n => Math.round(n).toLocaleString('ko-KR');
+const carName = v => [v.model, v.trim].filter(Boolean).join(' ');
+const DAY = 864e5;
+
+/* ---------- 입고 알림: 희망 매물(leads type want)의 모델과 새로 공개된 차량이 같으면 한 번 보낸다 ---------- */
+// 공개 판매 중이 아니던 차가 판매 가능으로 공개될 때만
+export const becameListed = (b, a) => !listed(b) && listed(a) && a.status === 'available';
+const OPEN = ['new', 'talk', 'match'];
+export function stockTargets(v, id, leads, now = Date.now()) {
+  return leads.filter(l => l.type === 'want' && OPEN.includes(l.status) && l.consent === true && PHONE_RE.test(l.phone || '')
+    && String(l.detail?.model || '') === v.model && !(l.alerted || []).includes(id)
+    && now - (l.createdAt?.toMillis?.() ?? l.createdAt ?? 0) < 180 * DAY);
+}
+export const stockText = (v, link, brand) => `[${brand}] 기다리시던 ${v.model} 입고 안내\n${carName(v)}${v.year ? ` ${v.year}년식` : ''}${v.km >= 0 ? ` · ${num(v.km)}km` : ''}${v.price > 0 ? ` · ${num(v.price)}만원` : ''}\n${link}\n알림을 그만 받으시려면 이 번호로 답장 주세요.`;
+
+/* ---------- 가격 인하 알림: 관심차량에서 신청(priceAlerts). 내려갈 때마다, 희망 가격이 있으면 닿았을 때 ---------- */
+export const priceDropped = (b, a) => listed(a) && b.price > 0 && a.price > 0 && a.price < b.price;
+const MAX_SENDS = 3;
+export function priceTargets(v, subs) {
+  return subs.filter(s => s.active !== false && PHONE_RE.test(s.phone || '') && s.consent === true && (s.sent || 0) < MAX_SENDS
+    && !(s.lastPrice > 0 && v.price >= s.lastPrice) && !(s.want > 0 && v.price > s.want));
+}
+export const priceText = (v, before, link, brand, want) => `[${brand}] 관심차량 가격 인하\n${carName(v)} ${num(before)}만원 → ${num(v.price)}만원${want > 0 && v.price <= want ? ' (희망 가격 도달)' : ''}\n${link}\n알림을 그만 받으시려면 이 번호로 답장 주세요.`;
+
+/* ---------- 솔라피 발송 ---------- */
+// 인증: HMAC-SHA256(date + salt, secret). 문서: https://developers.solapi.com
+export function solapiAuth({ key, secret }, date = new Date().toISOString(), salt = randomBytes(16).toString('hex')) {
+  const sig = createHmac('sha256', secret).update(date + salt).digest('hex');
+  return `HMAC-SHA256 apiKey=${key}, date=${date}, salt=${salt}, signature=${sig}`;
+}
+// 알림톡 템플릿이 등록돼 있으면 알림톡(실패 시 솔라피가 문자로 대신 보냄), 없으면 문자(LMS)
+export function solapiMessage(cfg, kind, to, text, vars = {}) {
+  const m = { to, from: cfg.from, text };
+  const tpl = cfg.pfId && cfg.tpl?.[kind];
+  if (tpl) m.kakaoOptions = { pfId: cfg.pfId, templateId: tpl, variables: vars, disableSms: false };
+  else m.type = 'LMS', m.subject = kind === 'stock' ? '입고 안내' : kind === 'price' ? '가격 인하 안내' : '안내';
+  return m;
+}
+export async function solapiSend(fetch, creds, messages) {
+  const r = await fetch('https://api.solapi.com/messages/v4/send-many/detail', {
+    method: 'POST', headers: { Authorization: solapiAuth(creds), 'Content-Type': 'application/json' }, body: JSON.stringify({ messages }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.errorMessage || `발송 실패(${r.status})`), { code: j.errorCode || String(r.status) });
+  return j;
+}
+
+/* ---------- 업무앱 푸시: 새 문의·상담 ---------- */
+const LEAD = { buy: '구매 상담', sell: '내 차 판매', visit: '방문 예약', want: '희망 매물' };
+// 잠금 화면에 보이므로 이름·연락처는 넣지 않는다
+export function pushFor(kind, d, id = '') {
+  if (kind === 'lead') return { title: `새 ${LEAD[d.type] || '문의'}`, body: [d.vehicleName || d.detail?.model, d.type === 'visit' && [d.detail?.visitDate, d.detail?.visitTime].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || '업무앱에서 확인해 주세요', path: id ? `#/talk/l/${id}` : '#/talk/leads' };
+  if (kind === 'consult') return { title: '새 대표 상담', body: d.vehicleName || '고객이 상담을 시작했습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
+  return null;
+}

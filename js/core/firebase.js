@@ -1,4 +1,4 @@
-import { firebaseConfig } from '../config.js';
+import { firebaseConfig, siteKeys } from '../config.js';
 import { demo } from './demo-flag.js';
 export { demo };
 export const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
@@ -18,7 +18,17 @@ export async function getApp() {
   if (demo) throw new Error('예시 미리보기에서는 사용할 수 없습니다');
   if (!configured) throw new Error('not-configured');
   const { initializeApp } = await import(SDK + 'firebase-app.js');
-  return app ??= initializeApp(cfg);
+  if (!app) { app = initializeApp(cfg); await appCheck(app); }
+  return app;
+}
+// App Check(reCAPTCHA Enterprise = Fraud Defense): 이 사이트에서 보낸 요청인지 확인하는 토큰을 붙인다(봇의 가짜 접수·과금 공격 방어). 키가 없거나 에뮬레이터면 건너뛴다.
+// 실제 차단(적용)은 콘솔에서 '확인된 요청' 비율을 본 뒤 켠다
+async function appCheck(a) {
+  if (emulator || !siteKeys.appCheck) return;
+  try {
+    const m = await import(SDK + 'firebase-app-check.js');
+    m.initializeAppCheck(a, { provider: new m.ReCaptchaEnterpriseProvider(siteKeys.appCheck), isTokenAutoRefreshEnabled: true });
+  } catch (e) { console.warn('App Check', e); }
 }
 // 대표와 상담하기는 고객 쪽 로그인(익명)이 관리자 로그인과 섞이지 않게 이름을 붙인 별도 앱을 쓴다
 let named = {};
@@ -26,7 +36,8 @@ export async function namedApp(name) {
   if (demo) throw new Error('예시 미리보기에서는 사용할 수 없습니다');
   if (!configured) throw new Error('not-configured');
   const { initializeApp } = await import(SDK + 'firebase-app.js');
-  return named[name] ??= initializeApp(cfg, name);
+  if (!named[name]) { named[name] = initializeApp(cfg, name); await appCheck(named[name]); }
+  return named[name];
 }
 // 관리자·업무 앱 읽기 저장본: 메뉴를 옮길 때마다 같은 자료를 서버에서 다시 받지 않게 이 탭 메모리에 잠시 둔다.
 // ttl 안에서는 저장본을 그대로, swr 안에서는 저장본을 먼저 보여 주고 뒤에서 새로 받는다. 같은 요청이 겹치면 한 번만 보낸다.

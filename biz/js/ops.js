@@ -38,6 +38,7 @@ export default async function (box, { parts, me, alive }) {
   if (sub === 'pay') return payView(box, alive);
   if (sub === 'ext') return extView(box, alive);
   if (sub === 'youtube') return youtubeSettings(box, me, alive);
+  if (sub === 'push' || sub === 'notify') return (await import('./notify.js'))[sub](box, me, alive);
   return main(box, me, alive);
 }
 
@@ -68,6 +69,11 @@ async function main(box, me, alive) {
       ${row('#/ops/pay', 'doc', '계약금 결제', '금액·환불 안내·결제 내역·환불')}
       ${row('#/ops/ext', 'plug', '구매 준비 외부 조회', '대출한도·보험료 공식 서비스 연결')}
       ${row('#/ops/loan', 'pct', '할부 금리', `연 ${guessRate(cost || {})}% · ${age == null ? '확인 기록 없음' : `${age}일 전 확인`}`, '')}
+    </ul>
+    <h2 class="ops-h">알림</h2>
+    <ul class="dh-list">
+      ${row('#/ops/push', 'bell', '휴대폰 알림', '새 문의·예약·상담 · 앱을 닫아도')}
+      ${row('#/ops/notify', 'msg', '고객 문자·알림톡', '입고·가격 인하 안내 · 대표만')}
     </ul>
     <h2 class="ops-h">AI · 데이터</h2>
     <ul class="dh-list">
@@ -231,6 +237,13 @@ async function consultView(box, alive) {
 }
 
 /* ---------- 안심 구매 안내: 항목은 목록, 내용은 하나씩 시트에서 ---------- */
+// 초안(대표 검토용): [ ] 안은 대표가 정할 값. 괄호가 남아 있으면 저장하지 않는다
+const TRUST_DRAFT = {
+  warranty: '제조사 보증이 남은 차량은 남은 기간과 거리를 그대로 이어받습니다.\n제조사 보증이 끝난 차량은 인도 후 [1개월 또는 2,000km] 안에 생긴 배터리·구동 모터·고전압 부품 결함을 무상으로 수리합니다.\n사고·침수·임의 개조와 소모품은 제외합니다.',
+  refund: '인도 전에는 [계약 후 3일 안에] 취소하면 계약금을 모두 돌려드립니다.\n인도 후 [7일·300km] 안에 알리지 않은 사고·침수·주요 결함이 확인되면 차량 대금을 모두 환불합니다.\n단순 변심은 이전 등록 전까지 탁송비 등 실제 든 비용만 빼고 환불합니다.',
+  delivery: '전국 어디든 탁송합니다.\n비용: [수도권 무료, 그 외 지역 ○만원]\n이전 등록 후 [1~3일] 안에 보험에 든 탁송 기사가 원하는 곳까지 가져다드립니다.',
+  steps: '상담\n실차 확인·시승\n계약(계약금)\n잔금·이전 등록\n인도·출고 점검',
+};
 async function trustView(box, alive) {
   const h = await api.getHome(); if (!alive()) return;
   const T = Object.fromEntries(TRUST_ITEMS.map(([k]) => [k, { on: h.trust?.[k]?.on === true, text: String(h.trust?.[k]?.text || '') }]));
@@ -243,11 +256,14 @@ async function trustView(box, alive) {
     const k = e.target.closest('[data-t]')?.dataset.t; if (!k) return;
     const [, l, ph] = TRUST_ITEMS.find(x => x[0] === k);
     const d = sheet(html`<h2>${l}</h2><label class="sw sw--sm"><input type="checkbox" id="ton" ${T[k].on ? raw('checked') : ''}><span><b>고객 화면에 표시</b></span></label>
-      <label class="f"><span>내용</span><textarea id="ttx" rows="${k === 'steps' ? 6 : 4}" maxlength="400" placeholder="${ph}">${T[k].text}</textarea></label>
+      <label class="f"><span>내용</span><textarea id="ttx" rows="${k === 'steps' ? 6 : 5}" maxlength="400" placeholder="${ph}">${T[k].text}</textarea></label>
+      ${TRUST_DRAFT[k] ? html`<button class="btn btn--line btn--block" type="button" data-draft>초안 넣기</button><p class="muted small">초안의 [ ] 안 조건을 정해 고친 뒤 저장해 주세요. 계약서와 같은 내용이어야 합니다.</p>` : ''}
       <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" data-save>저장</button></div>`);
+    const dr = $('[data-draft]', d); if (dr) dr.onclick = () => { const t = $('#ttx', d); if (t.value.trim() && !confirm('지금 내용을 초안으로 바꿀까요?')) return; t.value = TRUST_DRAFT[k]; t.focus(); };
     $('[data-save]', d).onclick = ev => busy(ev.target, '저장 중…', async () => {
       const next = { ...T, [k]: { on: $('#ton', d).checked, text: $('#ttx', d).value.trim() } };
       if (next[k].on && !next[k].text) return toast('내용을 적어야 고객에게 보입니다', 'bad');
+      if (/[[\]]/.test(next[k].text)) return toast('[ ] 안의 조건을 정해 고쳐 주세요', 'bad');
       try { await api.patchHome({ trust: next }); Object.assign(T, next); toast('저장했습니다'); d.close(); draw(); } catch (err) { toast(api.errText(err), 'bad'); }
     });
   });

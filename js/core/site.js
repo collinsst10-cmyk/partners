@@ -119,6 +119,7 @@ function drawFoot(h, d, page) {
   set(el, html`<div class="foot__top"><p class="wordmark" data-brand>${brand(h)}</p>
     <dl class="rows" id="footRows">${d?.phone ? row('상담 전화', c.tel ? html`<a href="${c.tel}">${d.phone}</a>` : d.phone) : ''}${row('상담 시간', d?.hours)}${row('전시장', d?.address)}${sellerRows(d)}</dl></div>
     ${page === 'contact' ? '' : html`<p class="foot__app"><button type="button" class="link" id="insLink">앱 설치 방법</button></p>`}
+    <p class="foot__app"><a class="link" href="${to('privacy/')}">개인정보 처리방침</a></p>
     <p class="fine">${h.brandName}는 독립적인 중고차 판매 서비스이며 Tesla, Inc. 및 그 계열사와 제휴 관계가 없습니다. Tesla, Model 3, Model Y, Model S, Model X는 Tesla, Inc.의 상표입니다.</p>`);
   homeFoot(el);
 }

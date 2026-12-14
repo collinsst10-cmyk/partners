@@ -38,3 +38,12 @@ export function sharePage({ id, v, site, self, img, brand = 'PARTNERS' }) {
 </head><body><p><a href="${esc(to)}">차량 정보 보기</a></p>
 <script>location.replace(${JSON.stringify(to).replace(/</g, '\\u003c')})</script></body></html>`;
 }
+
+// 검색엔진용 차량 주소 목록. 공개 판매 중(판매 가능·계약 진행) 차량만
+export function sitemap(site, vehicles) {
+  const urls = vehicles.filter(v => ID_RE.test(v.id) && listed(v)).map(v => {
+    const t = v.updatedAt?.toDate?.() || (typeof v.updatedAt === 'number' ? new Date(v.updatedAt) : null);
+    return `<url><loc>${esc(`${site}car/?id=${v.id}`)}</loc>${t && !isNaN(t) ? `<lastmod>${t.toISOString().slice(0, 10)}</lastmod>` : ''}</url>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`;
+}

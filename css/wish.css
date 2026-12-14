@@ -167,3 +167,8 @@
 .wsh__rows{display:grid}.wsh__rows div{display:flex;justify-content:space-between;gap:10px;min-height:42px;align-items:center;border-bottom:1px solid var(--wline,#303236);font-size:14px}
 .wsh__rows dt{color:#A7ABB2}.wsh__rows em{margin-left:8px;font-style:normal;font:600 12.5px var(--en)}.wsh__rows .is-down{color:#66D1B2}.wsh__rows .is-up{color:#C6A06C}
 @media (max-width:380px){.wv__flt{gap:4px}.wv__flt button{gap:3px;font-size:12px;padding:0 2px}.wv__flt b{font-size:11px}}
+/* 가격 알림 휴대폰 번호(온라인 접수가 켜져 있을 때) */
+.wsh__phone{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 12px;border-radius:14px;background:#1B1D20;font-size:14px}
+.wsh__phone span{flex:none;color:var(--muted)}
+.wsh__phone input{flex:1;min-width:0;height:36px;border:0;background:none;color:var(--text);font-size:16px;text-align:right}
+.wsh__note a{color:inherit;text-decoration:underline}

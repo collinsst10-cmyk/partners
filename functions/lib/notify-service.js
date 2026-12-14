@@ -1,0 +1,89 @@
+// 알림 처리: Firestore 변경(새 문의·상담, 차량 공개·가격 변경)에 반응하고, 업무앱 운영관리의 설정·키·시험 발송을 맡는다
+import { stockTargets, stockText, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE } from './notify.js';
+
+export class NotifyError extends Error { constructor(grpc, msg) { super(msg); this.grpc = grpc; } }
+
+export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, test = false, log = () => {} }) {
+  const settings = async () => (await db.doc('appSettings/notify').get()).data() || {};
+  const brand = async () => (await db.doc('homepageSettings/main').get()).data()?.brandName || 'PARTNERS';
+  const creds = async () => { try { const j = JSON.parse(await secrets.get('solapi') || 'null'); return j?.key && j?.secret ? j : null; } catch { return null; } };
+  const mask = p => String(p).replace(/^(\d{3})\d+(\d{4})$/, '$1-****-$2');
+
+  // 보내고 기록한다. 꺼져 있거나 키·발신번호가 없으면 보내지 않고 'skipped'로 기록
+  async function send(kind, items) {
+    if (!items.length) return { sent: 0, skipped: 0 };
+    const [raw, c] = await Promise.all([settings(), creds()]);
+    const cfg = { ...raw, from: String(raw.from || '').replace(/\D/g, '') }, ready = cfg.on === true && /^0\d{8,10}$/.test(cfg.from);
+    let status = 'skipped', err = '', res = null;
+    if (ready && c && !test) {
+      try { res = await solapiSend(fetch, c, items.map(x => solapiMessage(cfg, kind, x.to, x.text, x.vars))); status = 'sent'; }
+      catch (e) { status = 'failed'; err = String(e.message).slice(0, 200); log('notify 발송 실패', { kind, code: e.code }); }
+    } else err = !cfg.on ? '발송 꺼짐' : !c ? '발송 키 없음' : test ? '테스트 서버' : '발신번호 없음';
+    const b = db.batch();
+    for (const x of items) b.set(db.collection('notifyLogs').doc(), { kind, to: mask(x.to), text: x.text, ref: x.ref || '', status, err, groupId: res?.groupInfo?._id || '', at: FieldValue.serverTimestamp() });
+    await b.commit();
+    return { sent: status === 'sent' ? items.length : 0, skipped: status === 'sent' ? 0 : items.length, status, err };
+  }
+
+  async function onVehicle(id, before, after) {
+    if (!before || !after) return;
+    const link = `${site}car/?id=${id}`, name = await brand();
+    if (becameListed(before, after) && after.model) {
+      const q = await db.collection('leads').where('type', '==', 'want').where('detail.model', '==', after.model).limit(200).get();
+      const T = stockTargets(after, id, q.docs.map(d => ({ id: d.id, ...d.data() }))).slice(0, 50);
+      if (T.length) {
+        await send('stock', T.map(l => ({ to: l.phone, text: stockText(after, link, name), ref: `lead:${l.id}`, vars: { '#{모델}': after.model, '#{링크}': link } })));
+        const b = db.batch(); for (const l of T) b.update(db.doc(`leads/${l.id}`), { alerted: FieldValue.arrayUnion(id) }); await b.commit();
+      }
+    }
+    if (priceDropped(before, after)) {
+      const q = await db.collection('priceAlerts').where('vehicleId', '==', id).limit(300).get();
+      const T = priceTargets(after, q.docs.map(d => ({ id: d.id, ...d.data() })));
+      if (T.length) {
+        await send('price', T.map(s => ({ to: s.phone, text: priceText(after, before.price, link, name, s.want), ref: `price:${s.id}`, vars: { '#{차량}': after.model, '#{가격}': String(after.price), '#{링크}': link } })));
+        const b = db.batch();
+        for (const s of T) b.update(db.doc(`priceAlerts/${s.id}`), { sent: FieldValue.increment(1), lastPrice: after.price, ...(s.want > 0 && after.price <= s.want ? { active: false } : {}) });
+        await b.commit();
+      }
+    }
+  }
+
+  // 업무앱 푸시: 켜 둔 관리자 기기에(대표 상담은 대표 계정만)
+  async function push(kind, d, id) {
+    const p = pushFor(kind, d, id); if (!p || !messaging) return 0;
+    const [tq, uq] = await Promise.all([db.collection('pushTokens').limit(100).get(), db.collection('users').where('role', '==', 'admin').get()]);
+    const ok = new Map(uq.docs.filter(u => u.data().active === true).map(u => [u.id, u.data().owner === true]));
+    const toks = tq.docs.filter(t => ok.has(t.data().uid) && (kind !== 'consult' || ok.get(t.data().uid)));
+    if (!toks.length) return 0;
+    const link = `${site}biz/${p.path}`;
+    const r = await messaging.sendEachForMulticast({ tokens: toks.map(t => t.data().token), data: { title: p.title, body: p.body, link }, webpush: { headers: { Urgency: 'high', TTL: '86400' } } });
+    // 더는 쓸 수 없는 기기 토큰은 지운다
+    const dead = r.responses.map((x, i) => !x.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(x.error?.code || '') ? toks[i].ref : null).filter(Boolean);
+    await Promise.all(dead.map(ref => ref.delete()));
+    return r.successCount;
+  }
+
+  // 운영관리 화면(대표만): 상태·키 등록/삭제·시험 발송
+  const ADMIN = {
+    async status() { return { hasKey: !!(await creds()), test }; },
+    async setKey(a) {
+      const key = String(a.key || '').trim(), secret = String(a.secret || '').trim();
+      if (!/^[A-Za-z0-9]{8,64}$/.test(key) || !/^[A-Za-z0-9]{16,128}$/.test(secret)) throw new NotifyError('invalid-argument', 'API Key와 API Secret을 확인해 주세요.');
+      await secrets.set('solapi', JSON.stringify({ key, secret })); return { hasKey: true };
+    },
+    async removeKey() { await secrets.remove('solapi'); return { hasKey: false }; },
+    async test(a) {
+      const to = String(a.to || '').replace(/\D/g, '');
+      if (!PHONE_RE.test(to)) throw new NotifyError('invalid-argument', '휴대폰 번호를 확인해 주세요.');
+      return send('test', [{ to, text: `[${await brand()}] 알림 발송 시험입니다.`, ref: 'test' }]);
+    },
+  };
+  return {
+    onVehicle, push,
+    async run(action, args, me) {
+      if (!me?.owner) throw new NotifyError('permission-denied', '대표 계정만 사용할 수 있습니다.');
+      if (!ADMIN[action]) throw new NotifyError('invalid-argument', '지원하지 않는 동작입니다.');
+      return ADMIN[action](args || {});
+    },
+  };
+}
