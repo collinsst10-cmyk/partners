@@ -1,11 +1,12 @@
 // 내 차 판매: 비회원 휴대전화 인증(Firebase 전화 로그인)과 본인 견적(sellQuotes) 읽기·쓰기.
-// 관리자·회원(이메일) 로그인과 섞이지 않게 이름 붙인 별도 앱('sell')을 쓴다. 권한은 firestore.rules 의 sellQuotes·leads가 지킨다.
+// 관리자 로그인과 섞이지 않게 이름 붙인 별도 앱('sell')을 쓴다. MEMBERS도 이 로그인을 같이 쓴다. 권한은 firestore.rules 의 sellQuotes·leads가 지킨다.
 // 같은 기기에서는 인증이 유지되어 '내 견적 조회'를 다시 인증 없이 연다.
 import { SDK, namedApp, emulator, demo } from './firebase.js';
 import { quoteId } from './sellspec.js';
 
 let rtP;
-function rt() {
+// MEMBERS(member.js)도 같은 전화 로그인을 쓴다: /sell/에서 인증한 기기는 회원 화면에서도 다시 인증하지 않는다
+export function rt() {
   return rtP ??= (async () => {
     const a = await namedApp('sell');
     const [m, am] = await Promise.all([import(SDK + 'firebase-firestore-lite.js'), import(SDK + 'firebase-auth.js')]);

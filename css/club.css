@@ -168,3 +168,7 @@
 /* 사업자 정보 링크가 하단 메뉴의 솟은 상담 버튼과 겹치지 않게 바로 붙인다 */
 .club{padding-top:8px}.club .infolink{margin-top:0}
 @media (max-height:700px){.club{padding-top:4px;gap:10px}.club__hero{aspect-ratio:5/2}.club__h{font-size:23px}.club__icons li{padding:2px 4px;gap:6px}.club__acts{gap:6px}.club__acts .club__go,.club__ghost{height:46px}.club .infolink{min-height:34px}}
+/* 휴대전화 인증: 번호 칸 옆에 '인증번호 받기' */
+.club__tel{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}
+.club__send{height:48px;padding:0 14px;border-radius:12px;font-size:14px;white-space:nowrap}
+.club__send:disabled{opacity:.5}

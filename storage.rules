@@ -51,7 +51,7 @@ service firebase.storage {
     }
     // 회원 서류(계약서·성능점검기록부 등): 본인(인증 회원, 이메일 로그인)만 열람, 올리기·지우기는 관리자
     match /memberDocs/{uid}/{file} {
-      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password'
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider in ['phone', 'password']
         && firestore.get(/databases/(default)/documents/members/$(uid)).data.status == 'verified');
       allow list, delete: if isAdmin();
       allow create, update: if isAdmin() && file.matches('^[a-z0-9]{12}[.](pdf|jpg|png|webp)$') && request.resource.size < 10 * 1024 * 1024

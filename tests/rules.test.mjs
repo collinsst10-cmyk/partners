@@ -353,6 +353,19 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('초대: 같은 초대 재사용 차단', no(claim(md.firestore(), 'md', 'invaaaaaaaaaaaaaaaaaaaaa1')));
   await t('초대: 인증 후 회원 상품 조회', ok(getDocs(collection(FC, 'memberCatalog'))));
   await t('회원: 직접 인증 상태 만들기 차단', no(setDoc(doc(md.firestore(), 'members/md'), { name: 'D', phone: '01077778888', note: '', status: 'verified', email: 'md@x.com', createdAt: serverTimestamp() })));
+  // 휴대전화 로그인 회원(v3.33): 연락처 = 인증한 번호, 초대는 초대받은 번호로만
+  const tel = (u, n) => env.authenticatedContext(u, { phone_number: n, firebase: { sign_in_provider: 'phone' } });
+  const T1 = tel('t1', '+821055556666').firestore(), T2 = tel('t2', '+821099990000').firestore();
+  await env.withSecurityRulesDisabled(c => Promise.all([setDoc(doc(c.firestore(), 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa3'), { name: 'C', phone: '01055556666', cars: car, memberNo: 'OC-0003', refCode: 'ABC123', used: false, exp: new Date(Date.now() + 864e5) }), setDoc(doc(c.firestore(), 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa4'), { name: 'C', phone: '01055556666', cars: car, memberNo: 'OC-0003', refCode: 'ABC123', used: false, exp: new Date(Date.now() + 864e5) })]));
+  const ask = (n, ph) => ({ name: n, phone: ph, note: '', status: 'pending', requestedAt: serverTimestamp(), email: '', createdAt: serverTimestamp() });
+  await t('전화 회원: 다른 번호로 인증 요청 차단', no(setDoc(doc(T2, 'members/t2'), ask('E', '01011110000'))));
+  await t('전화 회원: 내 번호로 인증 요청', ok(setDoc(doc(T2, 'members/t2'), ask('E', '01099990000'))));
+  await t('전화 회원: 미인증 회원 상품 차단', no(getDocs(collection(T2, 'memberCatalog'))));
+  await t('전화 회원: 남의 번호 초대 사용 차단', no(claim(T2, 't2', 'invaaaaaaaaaaaaaaaaaaaaa4', { email: '' })));
+  await t('전화 회원: 초대받은 번호로 사용 → 인증', ok(claim(T1, 't1', 'invaaaaaaaaaaaaaaaaaaaaa3', { email: '' })));
+  await t('전화 회원: 인증 후 회원 상품 조회', ok(getDocs(collection(T1, 'memberCatalog'))));
+  await t('전화 회원: 본인 문서 조회', ok(getDoc(doc(T1, 'members/t1'))));
+  await t('전화 회원: 남의 문서 차단', no(getDoc(doc(T2, 'members/t1'))));
 }
 // 계약금 결제: 결제 기록·잠금은 서버만 쓴다. 설정은 관리자만, 테스트 키만
 {

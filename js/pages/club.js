@@ -1,8 +1,10 @@
-// PARTNERS MEMBERS: 비회원은 소개(로그인 창 없이 혜택 먼저), 로그인·미인증은 구매 고객 인증, 구매 인증 회원은 MY TESLA(club-member.js).
+// PARTNERS MEMBERS: 비회원은 소개(로그인 창 없이 혜택 먼저), 휴대전화 인증 후 미인증은 구매 고객 인증 요청, 구매 인증 회원은 MY TESLA(club-member.js).
 // 회원 자료(members/{uid})는 본인과 관리자만 읽는다(firestore.rules). 확정되지 않은 혜택·서비스는 보여주지 않는다.
-// 일회용 초대 주소(?invite=)로 들어오면 로그인·가입 뒤 바로 인증 회원이 된다.
+// 일회용 초대 주소(?invite=)로 들어오면 초대받은 번호로 인증한 뒤 바로 인증 회원이 된다.
 import { $, set, html, raw, toast } from '../core/util.js';
 import * as M from '../core/member.js';
+import { sendCode, smsWait, authText } from '../core/sellauth.js';
+const errText = e => M.errText(e, authText);
 import { redrawMember, to } from '../core/site.js';
 import { demo } from '../core/firebase.js';
 
@@ -45,7 +47,7 @@ export default async function (root, ctx) {
     // 초대 주소로 들어와 로그인한 회원: 바로 인증
     if (st.user && st.state !== 'verified' && ss.get()) {
       try { await M.claimInvite(ss.get()); ss.set(''); toast('구매 인증이 완료되었습니다'); st = await M.current(); }
-      catch (x) { console.error(x); ss.set(''); toast(M.errText(x), 'bad'); }
+      catch (x) { console.error(x); ss.set(''); toast(errText(x), 'bad'); }
     }
     redrawMember();
     if (early && st.state === 'guest' && !mode) { early = false; return; } // 이미 소개가 떠 있으면 다시 그리지 않는다
@@ -72,51 +74,57 @@ export default async function (root, ctx) {
         <button type="button" class="club__ghost" data-mode="login">회원 로그인</button></div>`}`);
   }
 
-  /* 로그인·가입(기존 인증 화면) */
+  /* 로그인 = 휴대전화 인증(비밀번호 없음). 처음이면 가입, 이미 회원이면 로그인이 된다 */
   function login() {
-    const join = mode === 'join';
+    const join = mode === 'join', invited = !!ss.get();
+    let conf = null, tm = 0;
     show(html`<button type="button" class="club__back" data-mode="">${I.back}<span>MEMBERS</span></button>
       <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${join ? '구매 고객 인증' : '회원 로그인'}</h1>
-      ${join ? html`<ol class="club__flow" aria-label="이용 순서"><li class="is-now">${I.lock}<span>가입</span></li><li>${I.doc}<span>구매 확인</span></li><li>${I.car}<span>MY TESLA</span></li></ol>` : ''}
+      <p class="club__sub">${invited ? '초대받은 휴대전화 번호로 인증하면 바로 MY TESLA가 열립니다.' : '휴대전화 인증 한 번이면 됩니다. 비밀번호는 없습니다.'}</p>
       <form class="club__form" novalidate>
-        <div class="club__seg" role="tablist"><button type="button" role="tab" data-mode="login" aria-selected="${!join}">로그인</button><button type="button" role="tab" data-mode="join" aria-selected="${join}">회원 가입</button></div>
-        <label class="club__in"><span>이메일</span><input name="email" type="email" autocomplete="email" required></label>
-        <label class="club__in"><span>비밀번호</span><input name="pw" type="password" autocomplete="${join ? 'new-password' : 'current-password'}" minlength="6" required placeholder="${join ? '6자 이상' : ''}"></label>
+        <div class="club__tel"><label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
+          <button type="button" class="club__ghost club__send" data-send>인증번호 받기</button></div>
+        <label class="club__in" data-codebox hidden><span>인증번호 6자리</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
         <p class="club__err" role="alert"></p>
-        <button class="club__go">${join ? (ss.get() ? '가입하고 인증 완료' : '가입하고 구매 인증하기') : '로그인'}</button>
-        ${join ? '' : html`<button type="button" class="club__link" data-reset>비밀번호를 잊으셨나요?</button>`}
+        <button class="club__go" disabled>${join ? '인증하고 시작하기' : '로그인'}</button>
       </form>`);
-    const f = $('.club__form', root);
-    f.onsubmit = async e => {
-      e.preventDefault(); const err = $('.club__err', f), email = f.email.value.trim(), pw = f.pw.value;
-      if (!email || pw.length < 6) { err.textContent = '이메일과 6자 이상 비밀번호를 입력해 주세요.'; return; }
-      const b = $('.club__go', f); b.disabled = true;
-      try { await (join ? M.signUp(email, pw) : M.signIn(email, pw)); mode = ''; await load(); }
-      catch (x) { err.textContent = M.errText(x); b.disabled = false; }
+    const f = $('.club__form', root), err = $('.club__err', f), send = $('[data-send]', f), go = $('.club__go', f);
+    const tick = () => { clearTimeout(tm); const w = smsWait(); send.disabled = !!w; send.textContent = w ? `${Math.ceil(w / 1000)}초 뒤 다시` : conf ? '다시 받기' : '인증번호 받기'; if (w && f.isConnected) tm = setTimeout(tick, 1000); };
+    send.onclick = async () => {
+      err.textContent = ''; send.disabled = true;
+      try { conf = await sendCode(f.phone.value); $('[data-codebox]', f).hidden = false; go.disabled = false; f.code.focus(); toast('인증번호를 보냈습니다'); }
+      catch (x) { console.error(x); err.textContent = errText(x); }
+      tick();
     };
+    f.onsubmit = async e => {
+      e.preventDefault(); if (!conf) return;
+      if (!/^\d{6}$/.test(f.code.value.trim())) { err.textContent = '인증번호 6자리를 입력해 주세요.'; return f.code.focus(); }
+      go.disabled = true;
+      try { await conf.confirm(f.code.value); mode = ''; await load(); }
+      catch (x) { err.textContent = errText(x); go.disabled = false; }
+    };
+    tick();
   }
 
   /* 로그인했지만 인증 전: 구매 고객 인증 요청, 승인 대기 */
   function verify() {
     const d = st.doc || {}, wait = st.state === 'pending';
     show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${wait ? '확인하고 있습니다' : '구매 고객 인증'}</h1>
-      <p class="club__sub">${wait ? '판매 기록을 확인하면 MY TESLA가 열립니다.' : 'PARTNERS에서 구매하신 분만 이용할 수 있습니다.'}</p>
+      <p class="club__sub">${wait ? '판매 기록을 확인하면 MY TESLA가 열립니다.' : 'PARTNERS에서 구매하신 분만 이용할 수 있습니다. 대표가 판매 기록과 이 번호를 확인합니다.'}</p>
       <ol class="club__flow"><li class="is-done">${I.check}<span>가입</span></li><li class="${wait ? 'is-now' : ''}">${I.doc}<span>${wait ? '확인 중' : '구매 확인'}</span></li><li>${I.car}<span>MY TESLA</span></li></ol>
       <form class="club__form" novalidate>
         <label class="club__in"><span>구매자 이름</span><input name="name" maxlength="40" autocomplete="name" value="${d.name || ''}" required></label>
-        <label class="club__in"><span>구매 때 남긴 연락처</span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" value="${d.phone || ''}" placeholder="010-0000-0000" required></label>
         <label class="club__in"><span>차량 번호 <small>선택</small></span><input name="note" maxlength="40" value="${d.note || ''}" placeholder="예: 12가 3456"></label>
         <p class="club__err" role="alert"></p>
         <button class="club__go">${wait ? '정보 고쳐 다시 요청' : '구매 인증 요청'}</button>
       </form>
-      <button type="button" class="club__link club__out" data-out>${I.out}<span>로그아웃 · ${st.user?.email || ''}</span></button>`);
+      <button type="button" class="club__link club__out" data-out>${I.out}<span>로그아웃 · ${st.user?.phone || ''}</span></button>`);
     const f = $('.club__form', root);
     f.onsubmit = async e => {
-      e.preventDefault(); const err = $('.club__err', f), name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, '');
+      e.preventDefault(); const err = $('.club__err', f), name = f.name.value.trim();
       if (!name) { err.textContent = '구매자 이름을 입력해 주세요.'; return f.name.focus(); }
-      if (!/^0\d{8,11}$/.test(phone)) { err.textContent = '연락처를 확인해 주세요.'; return f.phone.focus(); }
       const b = $('.club__go', f); b.disabled = true;
-      try { await M.requestVerify({ name, phone, note: f.note.value.trim() }); toast('인증을 요청했습니다'); await load(); }
+      try { await M.requestVerify({ name, note: f.note.value.trim() }); toast('인증을 요청했습니다'); await load(); }
       catch (x) { console.error(x); err.textContent = '요청하지 못했습니다. 잠시 후 다시 시도해 주세요.'; b.disabled = false; }
     };
   }
@@ -126,10 +134,6 @@ export default async function (root, ctx) {
     if (e.target.closest('[data-retry]')) return location.reload();
     const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; scrollTo(0, 0); return draw(); }
     if (e.target.closest('[data-out]')) return signOut();
-    if (e.target.closest('[data-reset]')) {
-      const email = $('[name=email]', root)?.value.trim(); if (!email) return toast('이메일을 먼저 입력해 주세요');
-      try { await M.resetPw(email); toast('비밀번호 재설정 메일을 보냈습니다'); } catch (x) { toast(M.errText(x), 'bad'); }
-    }
   });
   if (ss.get() && !demo) mode = 'join';
   // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)

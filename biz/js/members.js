@@ -1,0 +1,177 @@
+// 회원(MEMBERS) 업무앱: 새 회원 요청 → 인증 대기 승인 → 회원별 케어 기록 1줄 입력, 판매 완료 차량의 구매 고객 초대 문자, 혜택 설정.
+// PC 관리자(admin/js/members.js)와 같은 자료(members·memberInvites·memberRequests·memberCatalog)를 쓴다. 쓰기 권한은 firestore.rules(관리자만).
+// 초대는 받은 번호로 휴대전화 인증해야만 쓸 수 있다(규칙 samePhone). 확인한 값만 넣는다.
+import { html, set, $, toast, uid, toMs, telHref, num } from '../../js/core/util.js';
+import { fullName } from '../../js/core/model.js';
+import * as api from '../../admin/js/api.js';
+import { list, save, memberCar, today } from '../../admin/js/data.js';
+import { smsHref } from '../../js/core/chat.js';
+import { bar, ic, ago, empty, sheet, busy } from './ui.js';
+
+const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
+const CARE = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '기타 정비' };
+const SITE = new URL('../../', import.meta.url).href;
+const digits = s => String(s || '').replace(/\D/g, '');
+const telFmt = p => { const d = digits(p); return /^01\d{8,9}$/.test(d) ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : p || ''; };
+const safe = (p, d = []) => p.catch(e => { console.error(e); return d; });
+const inviteSms = (name, t) => `[PARTNERS] ${name}님, 구매해 주셔서 감사합니다.\n아래 링크에서 휴대전화 인증만 하면 MY TESLA가 열립니다. 관리 일정·혜택을 확인하세요.\n${SITE}club/?invite=${t}`;
+
+// 업무앱 다른 화면(채팅 목록)에서 쓰는 인증 회원 번호 묶음
+export async function memberPhones() { return new Set((await safe(list('members'))).filter(m => m.status === 'verified').map(m => digits(m.phone)).filter(Boolean)); }
+export async function newRequests() { return (await safe(list('memberRequests'))).filter(r => r.status === 'new').length; }
+
+export default async function (box, ctx) {
+  let [, kind, id] = ctx.parts;
+  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [];
+  const load = async () => { [M, R, INV, V, F, C, CAT] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog'))]); };
+  await load();
+  const nextNo = () => `OC-${String(M.filter(m => m.memberNo).length + INV.filter(i => !i.used).length + 1).padStart(4, '0')}`;
+  const refCode = () => uid(6).toUpperCase();
+  const sold = () => V.filter(v => !v.isTest && !v.deletedAt && v.status === 'sold').sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+  const snap = async vid => { const v = V.find(x => x.id === vid); if (!v) return null; let img = ''; try { img = v.cover ? await api.coverUrl(v) : ''; } catch { /* 사진 없이 */ } return memberCar(v, F.find(x => x.id === vid) || {}, img, fullName(v)); };
+  // 판매 기록에 연결된 고객(이름·연락처)을 초대 칸에 먼저 채운다
+  const buyer = vid => C.find(c => c.id === F.find(f => f.id === vid)?.customerId) || {};
+  const carSel = (sel = '') => html`<select name="vid" required><option value="">선택</option>${sold().map(v => html`<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select>`;
+  const redraw = async () => { await load(); draw(); };
+  const draw = () => kind === 'm' && id ? detail(M.find(m => m.id === id)) : home();
+
+  /* 목록: 새 요청(맨 위) → 인증 대기 → 회원 */
+  function home() {
+    const reqs = R.filter(r => r.status === 'new' || r.status === 'doing').sort((a, b) => toMs(b.at) - toMs(a.at));
+    const wait = M.filter(m => m.status === 'pending'), mem = M.filter(m => m.status === 'verified').sort((a, b) => toMs(b.verifiedAt) - toMs(a.verifiedAt));
+    const invs = INV.filter(i => !i.used && toMs(i.exp) > Date.now());
+    const name = r => M.find(m => m.id === r.uid)?.name || r.name || '회원';
+    set(box, html`${bar('회원 관리', { back: '#/ops' })}<section class="pad">
+      <button class="btn btn--main btn--block" type="button" data-inv>${ic('userplus')} 구매 고객 초대 문자</button>
+      <h2 class="ops-h">회원 요청${reqs.length ? ` ${reqs.length}` : ''}</h2>
+      ${reqs.length ? html`<ul class="list">${reqs.map(r => html`<li><button class="row" type="button" data-req="${r.id}"><span class="av">${name(r)[0]}</span><span class="row__m"><b>${name(r)} <span class="tag tag--amber">${KIND[r.kind] || '요청'}</span></b><small class="muted">${[r.carName, r.itemName, r.note].filter(Boolean).join(' · ').slice(0, 60)}</small></span><small class="muted">${r.status === 'doing' ? '진행 중' : ago(r.at)}</small></button></li>`)}</ul>`
+        : html`<p class="muted small">새 요청이 없습니다.</p>`}
+      ${wait.length ? html`<h2 class="ops-h">인증 대기 ${wait.length}</h2><ul class="list">${wait.map(m => html`<li><button class="row" type="button" data-ok="${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}</small></span><span class="tag">승인</span></button></li>`)}</ul>` : ''}
+      <h2 class="ops-h">회원 ${mem.length}</h2>
+      ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
+        : empty('아직 회원이 없습니다', '판매 완료 후 초대 문자를 보내면 고객이 휴대전화 인증만으로 회원이 됩니다.')}
+      ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
+      <ul class="dh-list"><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+    </section>`);
+    if (kind === 'invite') { kind = ''; invite(id); }
+  }
+  const cfg = () => CAT.find(c => c.id === 'config') || {};
+  const benefitSub = () => { const c = cfg(); return [c.sellText ? '매입 우대 표시' : '매입 우대 없음', c.referOn ? '지인 소개 켜짐' : '지인 소개 꺼짐'].join(' · '); };
+
+  /* 회원 상세: 연락 → 차량별 다음 일정 → 케어 기록 1줄 입력 */
+  async function detail(m) {
+    if (!m) { set(box, html`${bar('회원', { back: '#/members' })}${empty('회원을 찾지 못했습니다')}`); return; }
+    const recs = await safe(list(`members/${m.id}/care`));
+    recs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const tel = telHref(m.phone), sms = smsHref(m.phone);
+    set(box, html`${bar(m.name || '회원', { back: '#/members' })}<section class="pad">
+      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''}${m.notify ? ' · 알림 동의' : ''}</small></span>
+        ${tel ? html`<a class="btn btn--sm" href="${tel}">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}">${ic('msg')}</a>` : ''}</div></div>
+      ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>
+        ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}
+        <form class="card" data-care="${c.id}"><div class="grid2"><label class="f"><span>항목</span><select name="kind">${Object.entries(CARE).map(([k, t]) => html`<option value="${k}">${t}</option>`)}</select></label><label class="f"><span>날짜</span><input type="date" name="date" value="${today()}" required></label></div>
+          <label class="f"><span>메모 <small>회원에게 보임</small></span><input name="note" maxlength="120" placeholder="예: 앞 타이어 2개 교체, 공기압 점검"></label>
+          <div class="grid2"><label class="f"><span>다음 예정일 <small>선택</small></span><input type="date" name="due"></label><label class="f"><span>배터리 SOH <small>진단 시 %</small></span><input name="soh" inputmode="numeric" maxlength="3"></label></div>
+          <button class="btn btn--main btn--block">케어 기록 저장</button></form>`)}
+      <h2 class="ops-h">관리 기록</h2>
+      ${recs.length ? html`<ul class="list">${recs.slice(0, 20).map(r => html`<li><div class="row"><span class="row__m"><b>${r.title || CARE[r.kind] || '관리'}</b><small class="muted">${r.date}${r.soh ? ` · SOH ${r.soh}%` : ''}${r.note ? ` · ${r.note}` : ''}</small></span></div></li>`)}</ul>` : html`<p class="muted small">기록이 없습니다.</p>`}
+    </section>`);
+    box.onsubmit = async e => {
+      const f = e.target.closest('[data-care]'); if (!f) return; e.preventDefault();
+      const cid = f.dataset.care, c = m.cars.find(x => x.id === cid), o = Object.fromEntries(new FormData(f)), soh = +o.soh || 0;
+      if (!o.date) return toast('날짜를 넣어 주세요', 'bad');
+      if (soh && (soh < 50 || soh > 100)) return toast('SOH를 확인해 주세요', 'bad');
+      const r = { carId: cid, kind: o.kind, date: o.date, ...(o.note ? { note: o.note.trim() } : {}), ...(soh ? { soh } : {}) };
+      const t = CARE[o.kind], patch = {};
+      if (o.due) patch.next = [...(c.next || []).filter(n => n.t !== t), { t, due: o.due, from: o.date }];
+      if (o.kind === 'battery' && soh) patch.battery = { soh, at: o.date, method: '' };
+      await busy(f.querySelector('button'), '저장 중', async () => {
+        try {
+          await save(`members/${m.id}/care`, null, r);
+          if (Object.keys(patch).length) await save('members', m.id, { cars: m.cars.map(x => x.id === cid ? { ...x, ...patch } : x) });
+          toast('기록했습니다'); await redraw();
+        } catch (x) { toast(api.errText(x), 'bad'); }
+      });
+    };
+  }
+
+  /* 구매 고객 초대: 차량 → 이름·번호(판매 기록에서 채움) → 문자 앱으로 링크 보내기 */
+  function invite(vid = '') {
+    const b = buyer(vid);
+    const s = sheet(html`<h2>구매 고객 초대</h2><p class="muted">고객이 받은 링크에서 이 번호로 휴대전화 인증하면 바로 회원이 됩니다. 14일 동안, 한 번만 쓸 수 있습니다.</p>
+      <form class="inv"><label class="f"><span>구매 차량</span>${carSel(vid)}</label>
+        <div class="grid2"><label class="f"><span>구매자 이름</span><input name="name" maxlength="40" value="${b.name || ''}" required></label><label class="f"><span>휴대전화</span><input name="phone" type="tel" inputmode="numeric" maxlength="13" value="${telFmt(b.phone)}" placeholder="010-0000-0000" required></label></div>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">초대 문자 보내기</button></div></form>`);
+    const f = $('form', s);
+    f.vid.onchange = () => { const x = buyer(f.vid.value); if (x.name && !f.name.value) f.name.value = x.name; if (x.phone && !f.phone.value) f.phone.value = telFmt(x.phone); };
+    f.onsubmit = async e => {
+      e.preventDefault(); const name = f.name.value.trim(), ph = digits(f.phone.value);
+      if (!f.vid.value) return toast('차량을 골라 주세요', 'bad');
+      if (!name) return toast('이름을 넣어 주세요', 'bad');
+      if (!/^01\d{8,9}$/.test(ph)) return toast('휴대전화 번호를 확인해 주세요', 'bad');
+      await busy(f.querySelector('.btn--main'), '만드는 중', async () => {
+        try {
+          const car = await snap(f.vid.value), t = uid(24), cu = C.find(c => digits(c.phone) === ph);
+          const d = { name, phone: ph, cars: [car], memberNo: nextNo(), refCode: refCode(), used: false, exp: new Date(Date.now() + 14 * 864e5) }; if (cu) d.customerId = cu.id;
+          await save('memberInvites', t, d);
+          s.close(); location.href = smsHref(ph, inviteSms(name, t)); toast('초대를 만들었습니다. 문자 앱에서 보내 주세요'); redraw();
+        } catch (x) { toast(api.errText(x), 'bad'); }
+      });
+    };
+  }
+
+  /* 인증 대기 승인: 연락처가 같은 고객의 판매 차량을 먼저 고른다 */
+  function approve(m) {
+    const cu = C.find(c => digits(c.phone) && digits(c.phone) === digits(m.phone)), guess = cu && F.find(f => f.customerId === cu.id)?.id || '';
+    const s = sheet(html`<h2>${m.name} 승인</h2><p class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}. 판매 기록과 이름·번호가 맞는지 확인하세요.</p>
+      <form><label class="f"><span>구매 차량</span>${carSel(guess)}</label><div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">승인</button></div></form>`);
+    const f = $('form', s);
+    f.onsubmit = async e => {
+      e.preventDefault(); if (!f.vid.value) return toast('차량을 골라 주세요', 'bad');
+      await busy(f.querySelector('.btn--main'), '저장 중', async () => {
+        try {
+          const car = await snap(f.vid.value), patch = { cars: [...(m.cars || []).filter(c => c.id !== car.id), car], status: 'verified', verifiedAt: Date.now(), verifiedBy: api.currentUser()?.email || '' };
+          if (!m.memberNo) patch.memberNo = nextNo(); if (!m.refCode) patch.refCode = refCode(); if (cu) patch.customerId = cu.id;
+          await save('members', m.id, patch); s.close(); toast('승인했습니다'); redraw();
+        } catch (x) { toast(api.errText(x), 'bad'); }
+      });
+    };
+  }
+
+  /* 회원 요청: 바로 연락 + 상태 한 번에 */
+  function request(r) {
+    const m = M.find(x => x.id === r.uid) || {}, ph = m.phone || r.phone, tel = telHref(ph), sms = smsHref(ph);
+    const s = sheet(html`<h2>${m.name || r.name || '회원'} · ${KIND[r.kind] || '요청'}</h2><p class="muted">${[r.carName, r.itemName].filter(Boolean).join(' · ')}</p>${r.note ? html`<p>${r.note}</p>` : ''}
+      <div class="sheet__list">${tel ? html`<a class="btn btn--block" href="${tel}">${ic('phone')} 전화</a>` : ''}${sms ? html`<a class="btn btn--block" href="${sms}">${ic('msg')} 문자</a>` : ''}</div>
+      <div class="sheet__btns">${r.status === 'new' ? html`<button class="btn" type="button" data-st="doing">진행 중</button>` : ''}<button class="btn btn--main" type="button" data-st="done">처리 완료</button></div>`);
+    s.addEventListener('click', async e => {
+      const st = e.target.closest('[data-st]')?.dataset.st; if (!st) return;
+      try { await save('memberRequests', r.id, { status: st }); s.close(); toast('바꿨습니다'); redraw(); } catch (x) { toast(api.errText(x), 'bad'); }
+    });
+  }
+
+  /* 혜택 설정: 회원 BENEFITS에 그대로 보인다. 확정된 조건만 */
+  function benefits() {
+    const c = cfg();
+    const s = sheet(html`<h2>회원 혜택 설정</h2><p class="muted">회원 화면에 그대로 보입니다. 확정된 조건만 넣어 주세요.</p>
+      <form><label class="f"><span>내 차 매입 우대 <small>비우면 안 보임</small></span><input name="sellText" maxlength="80" value="${c.sellText || ''}" placeholder="예: 회원 차량 매입 시 시세보다 50만원 더"></label>
+        <label class="sw"><input type="checkbox" name="referOn" ${c.referOn ? 'checked' : ''}><span><b>지인 소개 켜기</b><small class="muted">회원에게 소개 링크가 보입니다</small></span></label>
+        <label class="f"><span>지인 소개 보상</span><input name="referText" maxlength="120" value="${c.referText || ''}" placeholder="예: 소개한 분이 계약하면 30만원 상품권"></label>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">저장</button></div></form>`);
+    const f = $('form', s);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      try { await save('memberCatalog', 'config', { ...c, sellText: f.sellText.value.trim(), referOn: f.referOn.checked, referText: f.referText.value.trim() }); s.close(); toast('저장했습니다'); redraw(); }
+      catch (x) { toast(api.errText(x), 'bad'); }
+    };
+  }
+
+  box.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('[data-inv]')) return invite();
+    if (t.closest('[data-ben]')) return benefits();
+    const ok = t.closest('[data-ok]')?.dataset.ok; if (ok) return approve(M.find(m => m.id === ok));
+    const rq = t.closest('[data-req]')?.dataset.req; if (rq) return request(R.find(r => r.id === rq));
+  });
+  draw();
+}

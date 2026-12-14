@@ -8,6 +8,9 @@ const sv = v => ({ stringValue: v });
 const enc = v => v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : v instanceof Date ? { timestampValue: v.toISOString() } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) };
 const put = (path, o) => fetch(`${FS}/${path}?${Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&')}`, { method: 'PATCH', headers: owner, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }) }).then(r => r.status);
 const OUT = process.env.OUT || '.';
+const code = async n => { const r = await (await fetch(`${AU}/emulator/v1/projects/${P}/verificationCodes`)).json(); return r.verificationCodes.filter(x => x.phoneNumber === n).at(-1)?.code; };
+// 휴대전화 인증(v3.33): 번호 → 인증번호 받기 → 에뮬레이터 코드 입력
+const phoneIn = async (q, num) => { await q.waitForSelector('[name=phone]'); await q.fill('[name=phone]', num); await q.click('[data-send]'); await q.waitForSelector('[name=code]', { state: 'visible', timeout: 10000 }).catch(async () => { throw new Error('인증번호 받기 실패: ' + await q.textContent('.club__err')); }); await q.waitForTimeout(300); await q.fill('[name=code]', await code('+82' + num.replace(/\D/g, '').slice(1))); await q.click('.club__go'); };
 async function user(email, anon) { const r = await (await fetch(`${AU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(anon ? { returnSecureToken: true } : { email, password: 'secret12', returnSecureToken: true }) })).json(); return { uid: r.localId, tok: r.idToken }; }
 const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).then(r => r.status);
 (async () => {
@@ -25,28 +28,28 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   ck('인증 회원이 차량 목록 직접 수정 차단', await req(a.tok, 'PATCH', `members/${a.uid}?updateMask.fieldPaths=name`, { fields: { name: sv('바꿈') } }) === 403);
   /* 2) 화면: 소개 → 구매 고객 인증(가입) → 요청 → 관리자 승인 → MY TESLA */
   const br = await chromium.launch(), errs = [];
-  const page = async (w, h = 800) => { const p = await br.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); p.on('pageerror', e => errs.push(e.message));
+  const page = async (w, h = 800) => { const p = await br.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); p.on('console', m => m.type() === 'error' && process.env.DBG && console.log('CONSOLE', m.text().slice(0, 300))); p.on('pageerror', e => errs.push(e.message));
     await p.route(/gstatic\.com\/firebasejs\/[^/]+\/(.+\.js)$/, r => { const f = r.request().url().match(/\/([^/]+\.js)$/)[1]; r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync((process.env.FB_DIR || '.') + '/node_modules/firebase/' + f) }); });
-    await p.route(/googleapis\.com\/css|jsdelivr/, r => r.abort());
+    await p.route(/googleapis\.com\/css|jsdelivr|google\.com\/recaptcha/, r => r.abort());
     await p.addInitScript(() => { try { sessionStorage.setItem('intro', '1'); localStorage.setItem('installGuideOff', '1'); } catch {} }); return p; };
   const p = await page(390, 844);
   await p.goto('http://localhost:5520/club/', { waitUntil: 'networkidle' }); await p.waitForSelector('.club__acts', { timeout: 15000 }); await p.waitForTimeout(500);
   ck('비회원: 소개 먼저(로그인 창 없음)', /구매 이후에도, 함께/.test(await p.textContent('.club')) && !(await p.$('.club__form')) && /MEMBERS/.test(await p.textContent('.nav__member')));
   ck('비회원: 일반 하단 메뉴 유지', await p.isVisible('.tabbar') && !(await p.$('.mnav')));
   await p.screenshot({ path: OUT + '/guest-390.png' });
-  await p.click('[data-mode=join]'); await p.waitForSelector('.club__form'); await p.fill('[name=email]', 'new@x.com'); await p.fill('[name=pw]', 'secret12'); await p.click('.club__go');
+  await p.click('[data-mode=join]'); await p.waitForSelector('.club__form'); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
   await p.waitForSelector('[name=name]', { timeout: 10000 }); await p.waitForTimeout(400);
   ck('가입 후: 구매 고객 인증', /구매 고객 인증/.test(await p.textContent('.club__h')));
-  await p.fill('[name=name]', '이회원'); await p.fill('[name=phone]', '010-3333-4444'); await p.fill('[name=note]', '12가3456'); await p.click('.club__go');
+  await p.fill('[name=name]', '이회원'); await p.fill('[name=note]', '12가3456'); await p.click('.club__go');
   await p.waitForFunction(() => /확인하고 있습니다/.test(document.querySelector('.club__h')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
   ck('요청 후: 승인 대기', /확인하고 있습니다/.test(await p.textContent('.club__h')));
-  const list = await (await fetch(`${FS}/members`, { headers: owner })).json(); const m = list.documents.find(d => d.fields.email?.stringValue === 'new@x.com');
+  const list = await (await fetch(`${FS}/members`, { headers: owner })).json(); const m = list.documents.find(d => d.fields.phone?.stringValue === '01033334444');
   ck('인증 요청 저장', m?.fields.status.stringValue === 'pending' && m.fields.phone.stringValue === '01033334444');
   const uid = m.name.split('/').pop(), day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const car = { id: 'car1', name: 'Model Y Long Range', model: 'Model Y', trim: 'Long Range AWD', year: '2023', stockNo: 'P26-0011', purchasedAt: day(-128), price: 4890, km: 21400,
     tire: { front: '255/45R19', at: day(-128) }, battery: { soh: 96, at: day(-130), method: '서비스센터 진단' }, next: [{ t: '타이어 위치 교환', due: day(23), from: day(-128) }] };
   await put(`members/${uid}`, { status: 'verified', cars: [car, { id: 'car2', name: 'Model 3 RWD', model: 'Model 3', year: '2021' }], memberNo: 'OC-0001', refCode: 'K7Q2PM', verifiedAt: Date.now() });
-  await put('memberCatalog/config', { referOn: true, referText: '추천한 분이 계약하면 감사 혜택을 드립니다.' });
+  await put('memberCatalog/config', { referOn: true, referText: '소개한 분이 계약하면 감사 혜택을 드립니다.', sellText: '회원 차량 매입 시 50만원 더' });
   await put('memberCatalog/t1', { kind: 'tire', on: true, name: 'Pilot Sport EV', brand: 'MICHELIN', size: '255/45R19', price: 420000, memberPrice: 378000 });
   await put('memberCatalog/t2', { kind: 'tire', on: true, name: 'Other size', brand: 'X', size: '235/45R18', price: 1 });
   await put('memberCatalog/t3', { kind: 'tire', on: false, name: 'Hidden tire', brand: 'X', size: '255/45R19', price: 1 });
@@ -77,13 +80,13 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   await p.goto('http://localhost:5520/club/#/care/battery'); await p.waitForSelector('.mbat', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
   ck('배터리: 최신 진단 기록', /95/.test(await p.textContent('.mbat')));
   await p.goto('http://localhost:5520/club/#/benefits'); await p.waitForSelector('.mcard', { timeout: 8000 }); await p.waitForTimeout(400);
-  ck('BENEFITS: 카드·혜택·추천 링크', /OC-0001/.test(await p.textContent('.mcard')) && /세차 쿠폰/.test(await p.textContent('.mben')) && /ref=K7Q2PM/.test(await p.textContent('.mref')));
+  ck('BENEFITS: 카드·혜택·추천 링크', /OC-0001/.test(await p.textContent('.mcard')) && /세차 쿠폰/.test(await p.textContent('.mben')) && /ref=K7Q2PM/.test(await p.textContent('.mref')) && /회원 매입 우대/.test(await p.textContent('.mben')));
   await p.screenshot({ path: OUT + '/benefits-390.png' });
   await p.goto('http://localhost:5520/club/#/my'); await p.waitForSelector('.mme', { timeout: 8000 }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/my-390.png' });
   await p.goto('http://localhost:5520/club/#/my/history'); await p.waitForSelector('.mrec', { timeout: 8000 }).catch(() => {}); ck('MY: 요청 이력', /타이어/.test(await p.textContent('.mpage')));
   // 폭별 첫 화면: 같은 계정으로 로그인
   for (const w of [360, 430]) {
-    const q = shots[w]; await q.click('[data-mode=login]'); await q.fill('[name=email]', 'new@x.com'); await q.fill('[name=pw]', 'secret12'); await q.click('.club__go');
+    const q = shots[w]; await q.click('[data-mode=login]'); await phoneIn(q, '010-3333-4444');
     await q.waitForSelector('.mhero', { timeout: 10000 }).catch(() => {}); await q.waitForTimeout(800);
     const over = await q.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     ck(`${w}px: 가로 넘침 없음`, !over); await q.screenshot({ path: `${OUT}/mytesla-${w}.png` });
@@ -91,13 +94,13 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   await shots[390].close();
   await p.goto('http://localhost:5520/club/#/my'); await p.waitForSelector('[data-out]'); await p.click('[data-out]'); await p.waitForTimeout(800);
   ck('로그아웃: 비회원·일반 메뉴 복귀', /MEMBERS/.test(await p.textContent('.nav__member')) && !(await p.$('.mnav')) && await p.isVisible('.tabbar'));
-  /* 3) 일회용 초대 링크: 가입하면 바로 MY TESLA */
+  /* 3) 일회용 초대 링크: 초대받은 번호로 인증하면 바로 MY TESLA (다른 번호는 거절) */
   const tok = 'abcdefghijkmnpqrstuvwxyz2';
   await put(`memberInvites/${tok}`, { name: '박초대', phone: '01099990000', cars: [car], memberNo: 'OC-0002', refCode: 'ZZ88AA', used: false, exp: new Date(Date.now() + 864e5) });
   const iv = await page(390, 844); await iv.goto(`http://localhost:5520/club/?invite=${tok}`, { waitUntil: 'networkidle' }); await iv.waitForSelector('.club__form', { timeout: 10000 });
-  await iv.fill('[name=email]', 'inv@x.com'); await iv.fill('[name=pw]', 'secret12'); await iv.click('.club__go');
+  await phoneIn(iv, '010-9999-0000');
   await iv.waitForSelector('.mhero', { timeout: 10000 }).catch(() => {}); await iv.waitForTimeout(600);
-  ck('초대: 가입 즉시 MY TESLA', !!(await iv.$('.mhero')));
+  ck('초대: 인증 즉시 MY TESLA', !!(await iv.$('.mhero')));
   const ivd = await (await fetch(`${FS}/memberInvites/${tok}`, { headers: owner })).json(); ck('초대: 사용 처리', ivd.fields.used.booleanValue === true);
   console.log('errors', errs); await br.close();
 })();
