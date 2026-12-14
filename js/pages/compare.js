@@ -55,7 +55,7 @@ export default async function (root, { home, dealer }) {
       <div class="cmpg" style="--n:${vs.length}"><div class="cmpg__head">${vs.map(v => html`<a href="${to('car/?id=' + v.id)}"><span class="cmpg__img">${pic(v)}</span><b>${fullName(v)}</b><em>${v.status === 'sold' ? '판매 완료' : man(v.price)}</em></a>`)}</div>
         ${rows.map(r => html`<div class="cmpg__row ${r.diff ? 'is-diff' : 'is-same'}"><h2>${r.l}${r.diff ? html`<span class="sr"> (차이 있음)</span>` : ''}</h2>${r.diff ? html`<div>${vs.map(v => html`<p>${r.fn(v)}</p>`)}</div>` : html`<p class="cmpg__same">${r.fn(vs[0])}</p>`}</div>`)}</div>
       <p class="muted">‘미확인’은 아직 확인하지 않은 항목입니다.${gone > 0 ? ` ${gone}대는 판매 목록에서 내려갔습니다.` : ''}</p>
-      <div class="cmpask"><p>어떤 차량이 더 좋을까요?</p><button type="button" class="wv__askbtn" data-ask>대표에게 추천받기</button><button type="button" class="wv__share" data-share>비교 결과 공유</button></div></section>`);
+      <div class="cmpask"><p>어떤 차량이 더 좋을까요?</p><button type="button" class="wv__askbtn" data-ask>대표에게 물어보기</button><button type="button" class="wv__share" data-share>비교 결과 공유</button></div></section>`);
   };
   draw(); if (!list) track('compare', { page: 'compare', n: cars.length });
   root.addEventListener('change', e => { if (e.target.id === 'od') { onlyDiff = e.target.checked; draw(); $('#od').focus(); } });

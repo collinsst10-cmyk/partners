@@ -46,14 +46,14 @@ export function pickSheet({ title, cars, sel, min = 1, max = 30, act, go }) {
 
 /* 대표에게 한 번에 묻기: 고른 차량의 이름·가격·매물 주소를 문구에 넣고, 고객이 확인한 뒤 문자 앱(또는 복사 후 카카오톡)으로 보낸다.
    자동 발송은 하지 않는다. 문구 열기는 '상담 클릭', 문자·복사는 '상담 시도'로 따로 센다 */
-export const askText = list => ['안녕하세요. 관심 차량 중 어떤 차가 더 좋을지 추천받고 싶습니다.', ...list.map((v, i) => `${i + 1}) ${fullName(v)} · ${man(v.price)}\n${new URL(to('car/?id=' + v.id), location.href).href}`)].join('\n');
+export const askText = list => ['안녕하세요. 관심 차량 중 어떤 차가 더 좋을지 의견을 듣고 싶습니다.', ...list.map((v, i) => `${i + 1}) ${fullName(v)} · ${man(v.price)}\n${new URL(to('car/?id=' + v.id), location.href).href}`)].join('\n');
 export function askSheet(cars, { dealer, home } = {}, page = 'wish', pre) {
   const live = cars.filter(v => v.status !== 'sold'), c = contactLinks(dealer, home), digits = String(dealer?.phone || '').replace(/\D/g, '');
   if (!live.length) return toast('상담할 수 있는 차량이 없습니다');
   const sel = new Set((pre?.length ? pre : live.map(v => v.id)).filter(id => live.some(v => v.id === id)).slice(0, 5));
   track('cta', { page, v: 'ask' });
   const chosen = () => live.filter(v => sel.has(v.id));
-  sheet('대표에게 추천받기', body => {
+  sheet('대표에게 물어보기', body => {
     const msg = askText(chosen()), off = !sel.size;
     set(body, html`${pickList(live, sel, '상담할 차량')}
       <p class="wsh__lbl">보낼 문구 <small>보내기 전 확인해 주세요</small></p><pre class="wsh__msg">${off ? '차량을 골라 주세요' : msg}</pre>
