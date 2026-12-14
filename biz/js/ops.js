@@ -57,6 +57,7 @@ async function main(box, me, alive) {
   const row = (href, i, t, s, r = '') => html`<li><a href="${href}">${ic(i)}<span>${t}<small>${s}</small></span>${r ? html`<small>${r}</small>` : ''}${ic('chev')}</a></li>`;
   const sw = (k, i, t, s) => html`<li><label class="ops-sw">${ic(i)}<span>${t}<small>${s}</small></span><span class="sw ops-sw__in"><input type="checkbox" data-k="${k}" ${h[k] === true ? raw('checked') : ''} aria-label="${t}"></span></label></li>`;
   set(box, html`${bar('운영관리')}<section class="pad ops">
+    ${api.isBoss() ? html`<h2 class="ops-h">대표 전용</h2><ul class="dh-list">${row('#/perf', 'coin', '성과', '월 판매 · 매출 · 이익 · 6개월 추이')}</ul>` : ''}
     <h2 class="ops-h">홈페이지</h2>
     <ul class="dh-list">
       ${row('#/members', 'userplus', '회원 관리', '회원 요청 · 구매 고객 초대 · 케어 기록 · 혜택')}
