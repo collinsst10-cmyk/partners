@@ -32,7 +32,7 @@ function shell() {
     dashboard.dispatchEvent(new Event('reset-home'));
   });
 }
-function badge() { const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach(x => { const k = { chat: state.unread, leads: (state.newLeads || 0) - (state.newBuy || 0), buy: state.newBuy }[x.dataset.n] || 0; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
+function badge() { dispatchEvent(new Event('biz:badge')); const n = (state.unread || 0) + (state.newLeads || 0), b = $('#unread'); if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : n || ''; } document.querySelectorAll('.seg__n').forEach(x => { const k = { chat: state.unread, leads: (state.newLeads || 0) - (state.newBuy || 0), buy: state.newBuy }[x.dataset.n] || 0; x.hidden = !k; x.textContent = k > 9 ? '9+' : k || ''; }); }
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);

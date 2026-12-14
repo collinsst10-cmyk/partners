@@ -35,7 +35,7 @@
 .view--today { padding-bottom: 0; }
 .business-home, .bh-scroller, .bh-page, .view--today + .tab-dock { touch-action: manipulation; }
 .business-home {
-  --bh-bg: var(--ink);
+  --bh-bg: #F3F2EE;
   --bh-text: var(--text);
   --bh-muted: var(--muted);
   --bh-accent: var(--accent);
@@ -130,3 +130,45 @@
 }
 @media (max-width: 350px) { .bh-header .wordmark { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .tabbar a, .tabbar span { transition: none; } }
+
+/* Overview: 한 화면 운영 현황(숫자 중심, 그림자·그라데이션 없음) */
+.bh-page--ov { --ov-muted: #8A8A8A; }
+.bh-page--ov .bh-title { margin-bottom: clamp(6px, 1dvh, 10px); }
+.bh-page--ov .bh-title h2 { font-size: clamp(1.6rem, 3.8dvh, 2rem); margin: 0 0 2px; }
+.bh-meta { display: flex; justify-content: space-between; align-items: baseline; margin: 0; color: var(--ov-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.bh-page--ov .bh-content { gap: clamp(8px, 1.3dvh, 12px); }
+.bh-page--ov .bh-card { padding: clamp(12px, 1.6dvh, 14px) 14px; border-radius: 18px; }
+.bh-page--ov .bh-note { margin-top: 8px; color: var(--ov-muted); font-size: 12px; }
+.ov-head { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-bottom: clamp(6px, 1dvh, 10px); }
+.ov-head h3 { margin: 0; font-size: 14px; font-weight: 750; }
+.ov-head > span, .ov-link { margin-left: auto; color: var(--ov-muted); font-size: 12px; }
+.ov-head > span b { color: #D8E9AD; font-weight: 800; }
+.ov-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-block: -10px; padding: 0 0 0 8px; border: 0; background: none; color: var(--ov-muted); }
+.ov-link .bh-chev { width: 14px; height: 14px; }
+.ov-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ov-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 1.2dvh, 10px) 10px; }
+.ov-cell { display: grid; align-content: start; gap: 2px; min-width: 0; min-height: 44px; padding: clamp(8px, 1.2dvh, 10px) 10px; border-radius: 14px; background: #F3F2EE; color: inherit; }
+.ov-cell strong, .ov-2 .bh-metric strong { font-size: clamp(26px, 3.6dvh, 30px); font-weight: 800; line-height: 1.05; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ov-cell small, .ov-2 .bh-metric small { font-size: 12px; color: var(--ov-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ov-2 .bh-metric strong small { font-size: 13px; font-weight: 600; color: inherit; }
+.ov-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ov-todo .ov-cell { background: #292929; color: #fff; }
+.ov-cell__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; }
+.ov-todo .ov-cell .ov-ic { color: #D8E9AD; }
+.ov-todo .ov-cell small { color: #B9B9B9; }
+.ov-done { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px; border-radius: 14px; background: #292929; font-size: 13px; }
+.ov-done .ov-ic { color: #D8E9AD; }
+.ov-next { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 4px 0 -8px; color: #fff; font-size: 13px; }
+.ov-next > span:first-child { color: #B9B9B9; font-size: 12px; }
+.ov-next b { font-variant-numeric: tabular-nums; }
+.ov-next__who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-next .bh-chev { stroke: #B9B9B9; }
+.ov-live { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #C9C9C9; vertical-align: 1px; }
+.ov-live.is-on { background: #7DB33A; }
+.ov-yt .ov-head { margin-bottom: 4px; }
+.ov-yt .bh-youtube { width: 20px; height: 20px; }
+.ov-2--row .bh-metric strong { font-size: clamp(20px, 2.8dvh, 24px); }
+.ov-cell:active, .ov-link:active { opacity: .7; }
+.bh-chev { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ov-next > span:first-child, .ov-next b { white-space: nowrap; }
+@media (max-width: 350px) { .ov-cell small { white-space: normal; } }
