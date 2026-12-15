@@ -84,7 +84,7 @@ ck('신규 입고는 등록 30일 이내만', await tags('showcar00000') === '�
 ck('가격 인하, 추천, 계약 진행 표시', await tags('showcar00004') === '가격 인하' && await tags('showcar00002') === '추천 차량' && await tags('showcar00003') === '계약 진행');
 ck('모델 선택: 기본 4종', await C.$$eval('#models button', b => b.map(x => x.textContent).join()) === '전체,Model 3,Model Y,Model S,Model X');
 await click(C, '[data-model="Model Y"]'); ck('모델 선택', await cnt(C, '.car') === 3 && /model=Model/.test(C.url())); await click(C, '[data-model=""]');
-const order = async v => { await C.select('#sort', v); await wait(250); return C.$$eval('.car', e => e.map(x => x.dataset.car.slice(-1)).join('')); };
+const order = async v => { await click(C, '#fopen'); await wait(300); await click(C, `.fs [data-k=sort][data-v=${v}]`); await click(C, '.fs [data-go]'); await wait(300); return C.$$eval('.car', e => e.map(x => x.dataset.car.slice(-1)).join('')); };
 ck('정렬 6가지(계약 진행은 뒤로)', await order('low') === '102453' && await order('high') === '542013' && await order('km') === '425013' && (await order('year')).startsWith('24') && await order('pick') === '204513' && await order('new') === '024513', [await order('low'), await order('high'), await order('km'), await order('year'), await order('pick'), await order('new')]);
 
 console.log('\n[구매 목적과 상세 필터]');

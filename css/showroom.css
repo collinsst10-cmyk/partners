@@ -16,7 +16,8 @@
 .models button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);transform:scaleX(0);transition:transform .22s}
 .models button[aria-pressed=true]{color:var(--text)}
 .models button[aria-pressed=true]::after{transform:none}
-.fbtn{flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--pad) 0 14px;border:0;border-left:1px solid var(--line);background:none;font-size:15px;font-weight:600}
+.fbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;font-size:15px;font-weight:600;white-space:nowrap}
+.fbtn[hidden]{display:none}
 .fbtn:active,.models button:active,.purp button:active{opacity:.6}
 .fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .fbtn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--text);color:#101113;font-size:12px;line-height:20px;text-align:center}
@@ -31,11 +32,6 @@
 .act:not(:empty){padding-top:10px}
 .act button{min-height:44px;padding:0 10px 0 14px;border:0;border-radius:8px;background:var(--active);font-size:14px}
 .act i{font-style:normal;color:var(--muted);margin-left:6px;font-size:12px}
-.sorts{flex:none;margin-bottom:-8px}
-/* 제목 오른쪽: 보기 방식(위)과 정렬(아래). 모델 탭이 한 줄을 다 쓰게 한다 */
-.show__tools{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.show__tools[hidden]{display:none}
-.sorts select{min-height:44px;padding:0 2px;border:0;background:var(--bg);color:var(--muted);font-size:15px;text-align:right}
 
 /* 차량 카드: 스마트폰에서는 사진이 화면 너비를 가득 채운다 */
 .cars{display:grid;gap:36px}
@@ -68,10 +64,6 @@
 .car__facts li.is-ok{border-color:rgba(0,201,139,.45);color:var(--good)}
 .car__facts li.is-fsd{border-color:rgba(227,25,55,.5);color:#ff6b7d}
 /* 보기 방식 */
-.views{flex:none;display:flex;border:1px solid var(--line);border-radius:99px;padding:2px}
-.views button{display:grid;place-items:center;width:44px;height:40px;border:0;border-radius:99px;background:none;color:var(--muted)}
-.views button[aria-pressed=true]{background:var(--text);color:#101113}
-.views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .models button span{margin-left:5px;font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 /* 월 납입 예상액: 가격 아래 작게 */
 .car__mo{display:block;margin-top:2px;color:var(--muted);font-size:13px;white-space:nowrap}
@@ -79,32 +71,21 @@
 .show__fine{padding:20px var(--pad) 0;color:var(--muted);font-size:13px;line-height:1.5}
 .empty--want .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 .empty--want .ctas>*{margin:0}
-/* 스마트폰: 모델 탭 5개가 한 줄에 모두 보이게 같은 너비로 나누고 대수는 아래 줄에 둔다. 필터는 아이콘만 */
+/* 스마트폰(v3.70): 모델은 같은 너비 5칸. 이름(위)·대수 또는 '입고 알림'(아래). 가로 스크롤 없음 */
 @media(max-width:719px){
-  /* 모델 고르기(스마트폰): 한 줄 알약 트랙 안에서 고른 칸만 밝게. 글자는 S·3·X·Y, 옆에 대수 */
-  .pickbar{align-items:center;min-height:56px;border-bottom:0}
-  .models{flex:1;gap:2px;margin:0 0 0 var(--pad);padding:4px;border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);mask-image:none;overflow:visible}
-  .models button{flex:1 1 0;min-width:0;min-height:36px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:99px;font-size:15px;font-weight:600;color:#aeb4bf;white-space:nowrap;transition:background .2s,color .2s}
-  .models button i{display:none}
+  .pickbar{display:block;min-height:0;padding:4px var(--pad) 8px;border-bottom:0}
+  .models{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0;overflow:visible;mask-image:none}
+  .models button{min-width:0;min-height:50px;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:15px;font-weight:700;line-height:1.05;transition:background .2s,color .2s,border-color .2s}
   .models button::after{display:none}
-  .models button[aria-pressed=true]{background:#F5F5F7;color:#05070D}
-  /* 고른 칸 표시는 미끄러지는 알약 하나(.models__ind)가 맡는다 */
-  .models{position:relative;isolation:isolate}
-  .models__ind{display:block;position:absolute;z-index:-1;top:4px;bottom:4px;left:0;border-radius:99px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1)}
-  .models.has-ind button[aria-pressed=true]{background:none}
-  /* 고른 칸은 커지며 'Model Y'처럼 이름이 펼쳐진다. 칸 크기·알약 이동은 같은 속도 */
-  .models button{flex:1 1 0;transition:color .3s,flex .42s cubic-bezier(.34,1.32,.5,1)}
-  .models button[aria-pressed=true]{flex:2.4 1 0;font-size:15.5px}
-  .models button[aria-pressed=true] i{display:inline;font-style:normal;font-weight:600}
-  @media(prefers-reduced-motion:reduce){.models button{transition:none}}
-  @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
-  .models button span{margin:0;font-size:11px;font-weight:500;line-height:1;color:#7d8491}
-  .models button[aria-pressed=true] span{color:#4a505c}
-  .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 10px;border-left:0}
-  .fbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .fbtn b{position:absolute;top:8px;right:8px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
+  .models button b{display:flex;flex-direction:column;align-items:center;font-weight:inherit}
+  .models button i{font-style:normal;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+  .models button span{margin:0;font-size:11.5px;font-weight:500;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .models button.is-none b{color:#80858d}
+  .models button .models__bell{color:var(--warn);letter-spacing:-.03em}
+  .models button[aria-pressed=true]{background:#F5F5F7;border-color:#F5F5F7;color:#05070D}
+  .models button[aria-pressed=true] i,.models button[aria-pressed=true] span{color:#4a505c}
+  @media(max-width:350px){.models{gap:4px}.models button span{font-size:10.5px}}
 }
-@media(max-width:380px){.models button{font-size:14px;letter-spacing:-.02em;padding:0 3px}}
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}
 .cars--list .car{display:grid;grid-template-columns:min(40%,180px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad);border-bottom:1px solid var(--line)}
@@ -150,6 +131,8 @@
 .fs h3{font-size:15px;font-weight:400;color:var(--muted);margin-bottom:8px}
 .fchips{display:flex;flex-wrap:wrap;gap:8px}
 .fchips button{min-height:44px;padding:0 15px;border:0;border-radius:8px;background:var(--active);font-size:15px;transition:background .15s,color .15s}
+.fchips--g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fchips--g button{padding:0 8px}
 .fchips button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
 .frow{display:flex;align-items:center;gap:10px}
 .frow label{flex:1}
@@ -183,8 +166,8 @@
   html.feed{scroll-snap-type:y mandatory}
   html.feed .show__head{scroll-snap-align:start;scroll-margin-top:calc(140px + var(--bar))} /* 맨 위로 맞춰 제목·보기 버튼이 메뉴 밑에 가리지 않게 */
   html.feed .want{scroll-snap-align:end;scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
-  .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 54px);gap:0}
-  .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line)}
+  .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 62px);gap:0}
+  .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 62px);border-bottom:1px solid var(--line)}
   .cars--feed .car__img{flex:1 1 auto;min-height:0;aspect-ratio:auto}
   .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(104px + env(safe-area-inset-bottom))}
 }
@@ -196,11 +179,8 @@
   .show__head>div:first-child{display:flex;align-items:baseline;gap:8px;min-width:0}
   .show__head h1{flex:none;font-size:21px;white-space:nowrap}
   .show__head p{min-height:0;font-size:14px}
+  .show__head .fbtn{min-height:40px;padding:0 12px;font-size:14px}
   .show:not(.is-wish) #cnt{display:none} /* 대수는 모델 탭에 있다 */
-  .show__tools{flex-direction:row-reverse;align-items:center;gap:6px}
-  .show__tools .views button{width:32px;height:32px}
-  .sorts{margin:0}
-  .sorts select{min-height:40px;font-size:14px}
   .car__meta{color:#c3c8d1}
   .car__mo{color:#b3b8c2}
   /* 크게 보기: 한 화면에 한 대. 맨 위에서도 정보가 하단 메뉴 위에 보이도록 아래 여백을 위쪽 줄 높이만큼 더 둔다 */
@@ -252,7 +232,7 @@
     .cars--feed .car h2,.cars--feed .car__price b{font-size:22px}
     .cars--feed .car__body{padding-top:12px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   }
-  .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
+  .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish #fopen{display:none}
 }
 .show.is-wish .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 20px;text-align:center}
 .show.is-wish .empty b{font-size:20px}
@@ -296,7 +276,7 @@
 .models__bell svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}/* 2026-12-09 매물조회 첫 화면(스마트폰 크게 보기, 전체): MOST WANTED 한 대 크게 + 새롭게 만나는 테슬라 2대 */
 .pick{display:none}
 @media(max-width:980px){
-  html.feed .pick{display:block;padding:2px var(--pad) 20px;scroll-snap-align:start;scroll-margin-top:calc(64px + var(--bar) + 54px)}
+  html.feed .pick{display:block;padding:2px var(--pad) 20px;scroll-snap-align:start;scroll-margin-top:calc(64px + var(--bar) + 62px)}
   .pick__k{font:600 12px/1 Montserrat,sans-serif;letter-spacing:.14em;color:#c9a86a}
   .pick__h{margin-top:6px;font-size:19px;font-weight:700;letter-spacing:-.02em}
   .pick__img{display:block;overflow:hidden;aspect-ratio:16/10;border-radius:16px;background:#0b0e15;box-shadow:0 0 0 1px rgba(255,255,255,.07)}
