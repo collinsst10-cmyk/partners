@@ -66,15 +66,29 @@ export default async function (root, ctx) {
   addEventListener('hashchange', () => { if (view() === 'my') quotes = null; draw(); });
 
   /* ---------- 진입 ---------- */
+  // 차 사진은 HOME 히어로와 같은 이미지(차체 + 헤드라이트 레이어). 비율 그대로, 남는 높이 안에서 가로 최대
   const entry = () => html`<section class="sq sq-entry">
-    <div class="sq-hero"><img src="${to('assets/hero/hero-car-900.webp')}" alt="" width="900" height="600" fetchpriority="high"></div>
+    <div class="sq-hero"><div class="sq-car">
+      <picture><source type="image/avif" srcset="${to('assets/hero/hero-car-900.avif')} 900w, ${to('assets/hero/hero-car-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__body" src="${to('assets/hero/hero-car-900.webp')}" srcset="${to('assets/hero/hero-car-900.webp')} 900w, ${to('assets/hero/hero-car-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916" fetchpriority="high"></picture>
+      <picture><source type="image/avif" srcset="${to('assets/hero/hero-lamps-900.avif')} 900w, ${to('assets/hero/hero-lamps-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__lamps" src="${to('assets/hero/hero-lamps-900.webp')}" srcset="${to('assets/hero/hero-lamps-900.webp')} 900w, ${to('assets/hero/hero-lamps-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916"></picture>
+      <i class="sq-car__beam sq-car__beam--l"></i><i class="sq-car__beam sq-car__beam--r"></i>
+      <button type="button" class="sq-share" data-share aria-label="이 화면 링크 공유">${I.share}</button>
+    </div></div>
     <div class="sq-entry__in">
-      <div class="sq-entry__top"><p class="sq-eyebrow">SELL YOUR TESLA</p><button type="button" class="sq-share" data-share aria-label="이 화면 링크 공유">${I.share}</button></div>
+      <p class="sq-eyebrow">SELL YOUR TESLA</p>
       <h1>당신의 테슬라,<br>얼마일까요?</h1>
+      <p class="sq-entry__sub">테슬라의 가치를 누구보다 잘 아는 곳.</p>
       <ul class="sq-points">${[['대표 직접 매입', I.shield], ['실차 확인 견적', I.search], ['차량 교체 상담', I.switch]].map(([t, i]) => html`<li>${i}<span>${t}</span></li>`)}</ul>
-      <div class="sq-entry__cta"><a class="sq-btn sq-btn--red" href="#s1">내 차 가격 알아보기</a><a class="sq-btn sq-btn--line" href="#my">내 견적 조회</a></div>
+      <div class="sq-entry__cta"><a class="sq-btn sq-btn--red sq-btn--go" href="#s1">내 차 가격 알아보기${I.next}</a><a class="sq-text" href="#my">내 견적 조회${I.next}</a></div>
     </div>
   </section>`;
+  // 헤드라이트: 레이어 이미지가 준비되면 한 번 켠다(로딩이 늦어도 꺼진 채 튀지 않게)
+  const light = () => {
+    const car = $('.sq-car', root), l = $('.sq-car__lamps', root);
+    if (!car || !l) return;
+    const on = () => requestAnimationFrame(() => car.classList.add('is-lit'));
+    l.complete && l.naturalWidth ? on() : l.addEventListener('load', on, { once: true });
+  };
 
   /* ---------- 상세 정보(아코디언) ---------- */
   function fieldHtml(f, m, y, more) {
@@ -210,6 +224,7 @@ export default async function (root, ctx) {
     document.body.dataset.sq = ['s1', 's2', 'my', 'add', 'done'].includes(v) ? v : 'entry';
     if (focus !== false) scrollTo(0, 0);
     if (v === 'done') $('h1', root)?.focus();
+    if (document.body.dataset.sq === 'entry') light();
   }
   // 상세 영역만 다시 그린다(스크롤 위치 유지)
   const cur = () => view() === 'add' ? st.addFor : st;
