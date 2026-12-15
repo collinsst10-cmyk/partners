@@ -143,7 +143,9 @@ api.watchUser(me => {
   if (me.error) return login('계정 정보를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const first = !state.me; state.me = me;
   if (first) { shell(); watchUnread(); watchLeads(); addEventListener('hashchange', route); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
+  else if (me.owner && !stopChat) watchUnread(); // 뒤에서 확인한 대표 여부가 바뀌었으면 상담 알림을 켜거나 끈다
+  else if (!me.owner && stopChat) { stopChat(); stopChat = null; state.unread = 0; badge(); }
   route();
-}).catch(e => { console.error(e); login('서버에 연결하지 못했습니다.'); });
+}, { fast: true }).catch(e => { console.error(e); login('서버에 연결하지 못했습니다.'); });
 
 if ('serviceWorker' in navigator && !demo && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

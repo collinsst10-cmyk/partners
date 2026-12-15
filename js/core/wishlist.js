@@ -20,6 +20,8 @@ const I = {
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'),
   chat: svg('<path d="M4 5.5h16v10H9l-4 3.5v-3.5H4z"/>'),
   next: svg('<path d="M9 6l6 6-6 6"/>'), chev: svg('<path d="M7 10l5 5 5-5"/>'), check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  sort: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+  pen: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>'),
 };
 const FILTERS = { all: '전체', chg: '가격 변동', down: '가격 인하', sold: '판매 완료' };
 const SORTS = { saved: '최근 저장순', price: '가격순', drop: '가격 인하순' };
@@ -117,15 +119,15 @@ export function wishView(el, listed, { failed } = {}) {
     if (failed) return set(el, html`<section class="wv"><div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div></section>`);
     if (!n) { edit = false; return set(el, html`<section class="wv wv--empty"><span class="wv__eh">${I.heart}</span><p>아직 관심차량이 없습니다.</p><button class="btn btn--light" type="button" data-reset>매물 둘러보기</button></section>`); }
     picked = new Set([...picked].filter(id => wish.has(id)));
-    set(el, html`<section class="wv ${edit ? 'is-edit' : ''}">
+    set(el, html`<section class="wv ${edit ? 'is-edit' : ''}"><div class="wv__main">
       <div class="wv__head"><h1>관심차량 <b>${n}</b>대</h1>
-        <label class="wv__sort"><span class="sr">정렬</span><select data-wsort>${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}" ${k === sort ? raw('selected') : ''}>${l}</option>`)}</select></label>
-        <button type="button" class="wv__edit" data-wedit aria-pressed="${edit}">${edit ? '완료' : '편집'}</button></div>
+        ${edit ? '' : html`<button type="button" class="wv__hb ${sort === 'saved' ? '' : 'is-on'}" data-wsort aria-haspopup="dialog" aria-label="정렬: ${SORTS[sort]}">${I.sort}<span>${sort === 'saved' ? '정렬' : SORTS[sort]}</span></button>`}
+        <button type="button" class="wv__hb wv__edit ${edit ? 'is-on' : ''}" data-wedit aria-pressed="${edit}">${edit ? '완료' : html`${I.pen}<span>편집</span>`}</button></div>
       ${flt.length > 1 && !edit ? html`<div class="wv__flt wv__flt--${flt.length}" role="tablist">${flt.map(([k, l]) => html`<button type="button" role="tab" data-wflt="${k}" aria-selected="${k === filter}">${l}<b>${cnt[k]}</b></button>`)}</div>` : ''}
       <div class="wv__tools ${live.length && !edit ? 'wv__tools--3' : ''}"><button type="button" data-wcmp>${I.cmp}<span>차량 비교</span></button><button type="button" data-walert>${I.bell}<span>희망 가격</span></button>${live.length && !edit ? html`<button type="button" class="wv__askbtn" data-wask aria-label="어떤 차량이 더 좋을까요? 대표에게 물어보기">${I.chat}<span>대표에게 묻기</span></button>` : ''}</div>
       <div class="wv__list">${list.map(card)}</div>
-      ${live.length && !edit ? html`<div class="wv__ask"><button type="button" class="wv__share" data-wshare>${I.share}관심차량 공유</button></div>` : ''}
-      ${more.length && !edit ? html`<section class="wv__more"><h2>함께 볼 만한 차량</h2><ul>${more.map(c => html`<li><a href="${to('car/?id=' + c.id)}"><span class="wv__mimg">${pic(c)}</span><b>${c.model}</b><small>${c.trim || ''}</small><em>${man(c.price)}</em></a></li>`)}</ul></section>` : ''}
+      ${live.length && !edit ? html`<div class="wv__ask"><button type="button" class="wv__share" data-wshare>${I.share}관심차량 공유</button></div>` : ''}</div>
+      ${more.length && !edit ? html`<section class="wv__more"><h2>함께 볼 만한 차량</h2><ul>${more.slice(0, 4).map(c => html`<li><a href="${to('car/?id=' + c.id)}"><span class="wv__mimg">${pic(c)}</span><b>${c.model}</b><small>${c.trim || ''}</small><em>${man(c.price)}</em></a></li>`)}</ul></section>` : ''}
       ${edit ? html`<div class="wv__bar"><button type="button" data-wall>${picked.size === n ? '선택 해제' : '전체 선택'}</button><button type="button" class="btn btn--red" data-wdel ${picked.size ? '' : raw('disabled')}>관심 해제${picked.size ? ` ${picked.size}대` : ''}</button></div>` : ''}
     </section>`);
   }
@@ -174,11 +176,14 @@ export function wishView(el, listed, { failed } = {}) {
   }
 
 
-  el.addEventListener('change', e => { if (e.target.matches('[data-wsort]')) { sort = e.target.value; draw(); } });
+  // 정렬: 기기 기본 선택창 대신 화면 테마의 아래 선택창. 고르면 바로 적용하고 닫는다
+  const sortSheet = () => sheet('정렬', b => set(b, html`<div class="wsh__sort" role="radiogroup" aria-label="정렬">${Object.entries(SORTS).map(([k, l]) => html`<button type="button" role="radio" data-so="${k}" aria-checked="${k === sort}">${l}<i>${I.check}</i></button>`)}</div>`),
+    (e, { close }) => { const b = e.target.closest('[data-so]'); if (!b) return; sort = b.dataset.so; close(); draw(); });
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.wph) return openHist(d.wph);
     if (d.wflt) { filter = d.wflt; return draw(); }
+    if ('wsort' in d) return sortSheet();
     if (d.walert1) return alertOne(d.walert1);
     if (d.wall1) return fullHist(d.wall1);
     if (d.wx) { unwish(d.wx); drawWishCount(); draw(); toast('관심차량에서 뺐습니다'); }
