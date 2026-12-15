@@ -83,6 +83,9 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   ck('BENEFITS: 카드·혜택·추천 링크', /OC-0001/.test(await p.textContent('.mcard')) && /세차 쿠폰/.test(await p.textContent('.mben')) && /ref=K7Q2PM/.test(await p.textContent('.mref')) && /회원 매입 우대/.test(await p.textContent('.mben')));
   await p.screenshot({ path: OUT + '/benefits-390.png' });
   await p.goto('http://localhost:5520/club/#/my'); await p.waitForSelector('.mme', { timeout: 8000 }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/my-390.png' });
+  await p.click('.mtog'); await p.waitForTimeout(1500);
+  const nm = await (await fetch(`${FS}/members/${uid}`, { headers: owner })).json();
+  ck('MY: 관리 일정 알림 켜기 저장(기기 알림 불가면 이유 안내)', nm.fields?.notify?.booleanValue === true && (!!nm.fields.pushToken || !!(await p.textContent('#toast').catch(() => ''))), JSON.stringify(nm.fields?.notify));
   await p.goto('http://localhost:5520/club/#/my/history'); await p.waitForSelector('.mrec', { timeout: 8000 }).catch(() => {}); ck('MY: 요청 이력', /타이어/.test(await p.textContent('.mpage')));
   // 폭별 첫 화면: 같은 계정으로 로그인
   for (const w of [360, 430]) {

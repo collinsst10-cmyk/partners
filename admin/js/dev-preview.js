@@ -6,7 +6,7 @@ import { SAMPLE_ID, SAMPLE_Y, sampleDetail } from './dev-preview-data.js';
 const SCREENS = {
   home: { label: 'HOME', path: '../?demo=1' },
   cars: { label: '매물조회', path: '../cars/?demo=1' },
-  car: { label: '매물 상세조회', path: '../car/?preview=1&dev-preview=1', sample: sampleDetail },
+  car: { label: '매물 상세조회', path: '../car/?preview=1&dev-preview=1', full: '../car/?id=demo0car00&demo=1', sample: sampleDetail },
   contact: { label: '상담문의', path: '../contact/?demo=1' },
   wish: { label: '관심차량', path: '../cars/?wish=1&demo=1' },
   sell: { label: '내 차 판매', path: '../sell/?demo=1' },
@@ -27,6 +27,7 @@ const SECTIONS = [['first', 'HOME'], ['why', '대표 추천'], ['opts', '주요 
 export default function (box, { alive }) {
   set(box, html`<link rel="stylesheet" href="${new URL('../dev-preview.css', import.meta.url).href}"><div class="devpv">
     <aside class="devpv__settings" aria-label="테스트 설정"><h1>개발 미리보기</h1><p>예시 자료 · 실제 접수 없음 · 고객에게는 보이지 않음</p>
+      <button type="button" class="devpv__full" data-full>이 휴대폰에서 전체 화면으로 보기</button>
       <label>화면<select name="screen">${Object.entries(SCREENS).map(([key, x]) => html`<option value="${key}">${x.label}</option>`)}</select></label>
       <label>보기<select name="bar"><option value="app">앱 화면</option><option value="web">브라우저 화면</option></select></label>
       <label class="devpv__dev">기기<select name="size">${DEVICES.map(([k, n, w, h]) => html`<option value="${k}" ${k === 'ip' ? raw('selected') : ''}>${n} · ${w}×${h}</option>`)}</select></label>
@@ -87,6 +88,12 @@ export default function (box, { alive }) {
   // 프레임 안에서 다른 화면으로 옮겨 가도 스크롤 막대가 너비를 차지하지 않게 한다
   frame.addEventListener('load', () => { try { frame.contentDocument.documentElement.style.scrollbarWidth = 'none'; } catch {} });
   select('screen').onchange = open;
+  // 프레임 없이 이 기기에서 실제 고객처럼 쓴다. 떠 있는 작은 버튼으로 화면을 옮기거나 업무앱으로 돌아온다(js/core/demo.js)
+  $('[data-full]', box).onclick = () => {
+    const x = SCREENS[select('screen').value];
+    try { sessionStorage.setItem('partners-demo-full', location.href); } catch {}
+    location.href = new URL(x.full || x.path, location.href).href;
+  };
   addEventListener('message', ready);
   const resize = new ResizeObserver(fit);
   resize.observe(stage);

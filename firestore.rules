@@ -482,8 +482,9 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt']) && memberAsk(request.resource.data))
         || (resource.data.status != 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'status', 'email', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId'])
           && inviteClaim(uid, request.resource.data))
-        || (memberUser(uid) && resource.data.status == 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notify', 'odo'])
-          && request.resource.data.get('notify', false) is bool && request.resource.data.get('odo', {}) is map && request.resource.data.get('odo', {}).size() <= 10);
+        || (memberUser(uid) && resource.data.status == 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notify', 'odo', 'pushToken'])
+          && request.resource.data.get('notify', false) is bool
+          && (!('pushToken' in request.resource.data) || (request.resource.data.pushToken is string && request.resource.data.pushToken.size() >= 20 && request.resource.data.pushToken.size() <= 400)) && request.resource.data.get('odo', {}) is map && request.resource.data.get('odo', {}).size() <= 10);
       // 관리·정비·배터리 진단 기록: 본인(인증 회원)은 읽기만, 쓰기는 관리자
       match /care/{rid} {
         allow read: if isAdmin() || (memberUser(uid) && verifiedMember());

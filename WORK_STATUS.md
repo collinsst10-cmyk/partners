@@ -1,6 +1,6 @@
 # PARTNERS 작업 상태
 
-## 2026-12-15 대표 직접 점검 탑뷰 진단 화면 (v3.61, 미배포 · 디자인 승인 대기)
+## 2026-12-15 대표 직접 점검 탑뷰 진단 화면 (v3.61, 2026-12-15 배포)
 
 - 파일: 새 `js/core/inspect-map.js`(차종·세대별 이미지·좌표), `js/core/cardetail.js`(sCheck 탑뷰·sCheckList 기존 목록형·areaSheet 세부 시트), `css/cardetail.css`(`.dx*`), `admin/js/dev-preview-data.js`·`dev-preview.js`(Model Y 구형 가상 점검 차량). DB·규칙·서버 변경 없음, 새 읽기 없음(기존 `report/main`·`documents`·사진 재사용).
 - 구성: 차 위 6곳(왼쪽 외관·배터리·충전, 오른쪽 소모품·전자장치·실내) + 아이콘 줄(주행·소프트웨어) + 비율 막대·개수 + 전체 점검 결과 + 고지. 상태색 양호 #CBB58A·보통 #AAAAAA·특이사항 #D99A79·미확인 #777777, 문구 병기. 상태도(`marks`)의 개별 흠집은 탑뷰에 찍지 않고 세부 시트 목록으로만(위치 임의 표시 금지).

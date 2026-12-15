@@ -29,7 +29,7 @@ export default async function (box, ctx) {
 }
 // 탭 이름 옆 숫자 = 답을 기다리는 채팅 / 새 문의·예약(하단 배지와 같은 수)
 const segN = (n, k) => html`<i class="seg__n" data-n="${k}" ${n ? '' : 'hidden'}>${n > 9 ? '9+' : n || ''}</i>`;
-const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${segN(app.unread, 'chat')}</a>` : ''}<a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN((app.newLeads || 0) - (app.newBuy || 0), 'leads')}</a><a href="#/talk/buy" role="tab" aria-selected="${on === 'buy'}">매입${segN(app.newBuy, 'buy')}</a></div>`;
+export const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${segN(app.unread, 'chat')}</a>` : ''}<a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN((app.newLeads || 0) - (app.newBuy || 0), 'leads')}</a><a href="#/talk/buy" role="tab" aria-selected="${on === 'buy'}">매입${segN(app.newBuy, 'buy')}</a><a href="#/members" role="tab" aria-selected="${on === 'members'}">회원</a></div>`;
 
 /* ---------- 채팅 목록 ---------- */
 // 지금 상담 가능 스위치(고객 상담문의 화면에 표시). chat.js 에 기능이 있을 때만 보인다
@@ -58,7 +58,7 @@ async function rooms(box, { me, alive }) {
       <div id="livebox">${liveBox(live)}</div>
       ${MR ? html`<a class="alert" href="#/members">회원 요청 <b>${MR}건</b> · MY TESLA 회원이 기다립니다</a>` : ''}
       ${waiting ? html`<p class="alert">답을 기다리는 고객 <b>${waiting}명</b> · 빠른 답장이 계약으로 이어집니다</p>` : ''}
-      <div class="filters">${[['open', '진행 중'], ['closed', '종료'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t}</button>`)}</div>
+      <div class="filters filters--grid">${[['open', '진행 중'], ['closed', '종료'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t}</button>`)}</div>
       ${show.length ? html`<ul class="list">${show.map(c => html`<li><a class="row" href="#/talk/c/${c.id}"><span class="av">${(c.name || '고')[0]}</span><span class="row__m"><b>${c.name || '고객'} ${isMem(c) ? html`<span class="tag tag--gold">회원</span>` : ''}${isCallback(c) ? html`<span class="tag tag--amber">전화 예약</span>` : html`<small class="muted">${chat.TOPICS[c.topic] || ''}</small>`}</b><small>${c.lastFrom === 'o' ? '나: ' : ''}${c.lastText || ''}</small>${c.vehicleName ? html`<small class="muted">${c.vehicleName}</small>` : ''}</span><span class="row__r"><small class="${c.ownerNew && c.status !== 'closed' ? 'wait' : 'muted'}">${c.ownerNew && c.status !== 'closed' ? (ago(c.lastAt) === '방금' ? '방금 도착' : `${ago(c.lastAt).replace(' 전', '')}째 대기`) : ago(c.lastAt)}</small>${c.ownerNew && c.status !== 'closed' ? html`<i class="dot dot--on">N</i>` : ''}</span></a></li>`)}</ul>`
         : empty(st.f === 'open' ? '진행 중인 채팅이 없습니다' : '채팅이 없습니다', '고객이 홈페이지에서 ‘대표와 상담하기’를 누르면 여기로 옵니다.')}
     </section>`);
@@ -137,7 +137,7 @@ async function leads(box, { me, parts = [] }) {
     let show = L.filter(PASS[st.f]);
     if (st.f === 'call') show = [...show].sort((a, b) => (a.nextAt || '9').localeCompare(b.nextAt || '9'));
     set(box, html`${bar('상담문의')}<section class="pad">${seg('leads', me.owner)}
-      <div class="filters">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['call', '후속 연락'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(PASS[k]).length}</small></button>`)}</div>
+      <div class="filters filters--grid">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['call', '후속 연락'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(PASS[k]).length}</small></button>`)}</div>
       ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${LEAD_TYPES[l.type] || '문의'}</span><span class="row__m"><b class="lname"><span>${l.name || '이름 없음'}</span>${(n => n ? html`<span class="tag tag--line" title="같은 번호 문의 ${n + 1}건">${n + 1}건</span>` : '')(samePhone(ALL, l).length)} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
     </section>`);
   };

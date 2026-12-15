@@ -77,3 +77,29 @@ export function pushFor(kind, d, id = '') {
   if (kind === 'consult') return { title: '새 대표 상담', body: d.vehicleName || '고객이 상담을 시작했습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
   return null;
 }
+
+/* ---------- 회원 관리 일정 알림(무료 푸시): 알림에 동의한 인증 회원의 차량별 다음 예정일(cars[].next.due) 7일 전·하루 전 ---------- */
+export const CARE_DAYS = [7, 1];
+// 한국 날짜(YYYY-MM-DD) 사이의 일수
+const dnum = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY : NaN; };
+export const kstDay = (now = Date.now()) => new Date(now + 9 * 36e5).toISOString().slice(0, 10);
+// members: [{ id, status, notify, pushToken, cars: [{ name, next: [{ t, due }] }] }] → 회원마다 한 건(같은 날 여러 일정이면 묶는다)
+export function careTargets(members, today) {
+  const t0 = dnum(today), out = [];
+  for (const m of members) {
+    if (m.status !== 'verified' || m.notify !== true || typeof m.pushToken !== 'string' || m.pushToken.length < 20) continue;
+    const items = [];
+    for (const c of m.cars || []) for (const n of c.next || []) {
+      const d = dnum(n.due) - t0;
+      if (n.t && CARE_DAYS.includes(d)) items.push({ car: c.name || c.model || '', t: n.t, due: n.due, d });
+    }
+    if (items.length) out.push({ id: m.id, token: m.pushToken, items: items.sort((a, b) => a.d - b.d) });
+  }
+  return out;
+}
+// 잠금 화면에 보이므로 차량·항목·날짜만(이름·연락처 없음)
+export function careMsg(items, link) {
+  const f = items[0], [, mo, da] = f.due.split('-').map(Number);
+  return { title: f.d === 1 ? '내일 관리 일정이 있어요' : `관리 일정 ${f.d}일 전이에요`,
+    body: `${[f.car, f.t].filter(Boolean).join(' · ')} ${mo}/${da}${items.length > 1 ? ` 외 ${items.length - 1}건` : ''}`, link };
+}

@@ -70,7 +70,10 @@ export function file(path) {
   const m = path.match(/^vehicles\/([a-z0-9]+)\/([a-z0-9]+)_[sml]\.jpg$/), key = m ? `${m[1]}/${m[2]}` : path;
   if (!URLS.has(key)) {
     const v = m && DB.get(`vehicles/${m[1]}`), d = m && DB.get(`vehicles/${m[1]}/vehicleMedia/${m[2]}`);
-    URLS.set(key, svg(m ? shotSvg({ shot: d?.shot || 'f45', label: SHOT_OF(d), model: v?.model || 'Model 3', color: { gray: 'silver' }[v?.extColorCode] || v?.extColorCode || 'silver' }) : /doc_/.test(path) ? docSvg('증빙 자료') : plainSvg('예시 이미지')));
+    const model = (v?.model || '').replace('Model ', '').toLowerCase();
+    // 대표 사진(전면 45도)은 사이트의 실제 라인업 사진을 쓴다. 나머지 각도는 그림
+    if (m && (d?.shot || 'f45') === 'f45' && 'sy3x'.includes(model) && model) URLS.set(key, new URL(`assets/lineup/model-${model}.webp`, ROOT).href);
+    else URLS.set(key, svg(m ? shotSvg({ shot: d?.shot || 'f45', label: SHOT_OF(d), model: v?.model || 'Model 3', color: { gray: 'silver' }[v?.extColorCode] || v?.extColorCode || 'silver' }) : /doc_/.test(path) ? docSvg('증빙 자료') : plainSvg('예시 이미지')));
   }
   return URLS.get(key);
 }
@@ -103,8 +106,26 @@ const thumb = e => { const i = e.target; if (i.tagName === 'IMG' && /ytimg\.com\
 addEventListener('load', thumb, true); addEventListener('error', thumb, true);
 
 // 고객 화면 위에 항상 보이는 안내 띠
+const FULL = 'partners-demo-full';
+const PAGES = [['HOME', ''], ['매물조회', 'cars/'], ['매물 상세조회', 'car/?id=demo0car00'], ['상담문의', 'contact/'], ['관심차량', 'cars/?wish=1'], ['내 차 판매', 'sell/'], ['MEMBERS', 'club/'], ['사후관리', 'care/']];
+// 업무앱 › 고객 앱 미리보기의 '전체 화면으로 보기': 위 막대 없이 실제 고객 화면 그대로 쓰고, 작은 떠 있는 버튼만 둔다
+function floating() {
+  const back = sessionStorage.getItem(FULL), el = document.createElement('div'); el.className = 'demofab';
+  el.innerHTML = `<style>.demofab{position:fixed;right:0;top:38%;z-index:2147483000;font:600 14px/1.3 Pretendard,system-ui,sans-serif}
+.demofab>button{display:grid;place-items:center;width:22px;height:52px;padding:0 0 0 2px;border:1px solid rgba(255,255,255,.22);border-right:0;border-radius:10px 0 0 10px;background:rgba(20,20,20,.5);color:#fff;font:inherit;font-size:10px;line-height:1.1;writing-mode:vertical-rl;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer}
+.demofab nav{position:absolute;right:28px;top:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(280px,calc(100vw - 24px));padding:10px;border-radius:14px;background:#fff;color:#171717;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.demofab nav[hidden]{display:none}.demofab nav p{grid-column:1/-1;margin:0 0 2px;color:#66685f;font-size:12px;font-weight:500}
+.demofab nav a{display:grid;place-items:center;min-height:42px;border:1px solid #e0e0d6;border-radius:8px;color:inherit;text-decoration:none}
+.demofab nav a[data-x]{grid-column:1/-1;border:0;background:#191919;color:#fff}</style>
+<nav hidden aria-label="예시 미리보기 메뉴"><p>예시 미리보기 · 실제 판매 차량이 아닙니다</p>${PAGES.map(([t, h]) => `<a href="${ROOT}${h}${h.includes('?') ? '&' : '?'}demo=1">${t}</a>`).join('')}<a data-x href="${back}">업무앱으로 돌아가기</a></nav><button type="button" aria-label="예시 미리보기 메뉴" aria-expanded="false">예시</button>`;
+  const nav = el.querySelector('nav'), btn = el.querySelector('button');
+  btn.onclick = () => { nav.hidden = !nav.hidden; btn.setAttribute('aria-expanded', !nav.hidden); };
+  el.querySelector('[data-x]').onclick = async e => { e.preventDefault(); sessionStorage.removeItem(FULL); await clear(); window.name = ''; location.href = back; };
+  document.body.append(el);
+}
 export function bar(device) {
   if (window.parent !== window) return;
+  try { if (sessionStorage.getItem(FULL)) return floating(); } catch {}
   const el = document.createElement('div'); el.className = 'adminbar adminbar--demo'; el.setAttribute('role', 'status');
   el.innerHTML = `<span><b>예시 미리보기</b><span class="adminbar__x"> 실제 판매 차량이 아닙니다</span></span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${ROOT}admin/">관리용</a></div><div class="switch"><a href="${ROOT}?view=customer&demo=0" data-demo-end>끝내기</a></div>`;
   document.body.prepend(el); document.body.classList.add('has-adminbar'); device.deviceSwitch(el); bindEnd(el);

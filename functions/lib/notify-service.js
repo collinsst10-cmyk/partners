@@ -1,5 +1,5 @@
 // 알림 처리: Firestore 변경(새 문의·상담, 차량 공개·가격 변경)에 반응하고, 업무앱 운영관리의 설정·키·시험 발송을 맡는다
-import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE } from './notify.js';
+import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, PHONE_RE, careTargets, careMsg, kstDay } from './notify.js';
 
 export class NotifyError extends Error { constructor(grpc, msg) { super(msg); this.grpc = grpc; } }
 
@@ -69,6 +69,29 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     return r.successCount;
   }
 
+  // 회원 관리 일정 알림(하루 한 번, 예약 함수): 알림 동의 회원만 읽는다. 쓸 수 없는 토큰은 회원 문서에서 지운다
+  async function careReminders(now = Date.now()) {
+    const today = kstDay(now), link = `${site}club/#/care/maint`;
+    const q = await db.collection('members').where('notify', '==', true).limit(1000).get();
+    const T = careTargets(q.docs.map(d => ({ id: d.id, ...d.data() })), today);
+    if (!T.length) return 0;
+    const msgs = T.map(x => ({ m: careMsg(x.items, link), x }));
+    if (!messaging) {
+      await db.collection('notifyLogs').add({ kind: 'care', to: `푸시 ${T.length}명`, text: `${msgs[0].m.title}\n${msgs[0].m.body}`, ref: 'push', status: 'skipped', err: '테스트 서버', at: FieldValue.serverTimestamp() });
+      return 0;
+    }
+    let ok = 0;
+    for (let i = 0; i < msgs.length; i += 500) {
+      const part = msgs.slice(i, i + 500);
+      const r = await messaging.sendEach(part.map(({ m, x }) => ({ token: x.token, data: { title: m.title, body: m.body, link: m.link }, webpush: { headers: { Urgency: 'normal', TTL: '86400' } } })));
+      ok += r.successCount;
+      await Promise.all(r.responses.map((y, j) => !y.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(y.error?.code || '')
+        ? db.doc(`members/${part[j].x.id}`).update({ pushToken: FieldValue.delete() }).catch(() => {}) : null));
+    }
+    await db.collection('notifyLogs').add({ kind: 'care', to: `푸시 ${T.length}명`, text: `${msgs[0].m.title}\n${msgs[0].m.body}${T.length > 1 ? ` 외 ${T.length - 1}명` : ''}`, ref: 'push', status: ok ? 'sent' : 'failed', err: ok < T.length ? `${T.length - ok}명 실패` : '', at: FieldValue.serverTimestamp() });
+    return ok;
+  }
+
   // 업무앱 푸시: 켜 둔 관리자 기기에(대표 상담은 대표 계정만)
   async function push(kind, d, id) {
     const p = pushFor(kind, d, id); if (!p || !messaging) return 0;
@@ -106,7 +129,7 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     },
   };
   return {
-    onVehicle, push,
+    onVehicle, push, careReminders,
     async run(action, args, me) {
       if (!me?.owner) throw new NotifyError('permission-denied', '대표 계정만 사용할 수 있습니다.');
       if (!ADMIN[action]) throw new NotifyError('invalid-argument', '지원하지 않는 동작입니다.');
