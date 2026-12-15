@@ -49,7 +49,7 @@ function renderSold(root, v) {
   set(root, html`<article class="detail detail--sold"><div class="soldbox">
     <span class="st st--sold">판매 완료</span><h1>${fullName(v)}</h1>
     <p>판매가 완료된 차량입니다. 관심 가져주셔서 감사합니다.</p>
-    <a class="btn btn--main" href="../cars/">판매 중인 다른 차량 보기</a> <a class="btn btn--line" href="../contact/?type=want">비슷한 차 추천 요청</a></div>
+    <a class="btn btn--main" href="../cars/">판매 중인 다른 차량 보기</a> <a class="btn btn--line" href="../contact/?type=want">비슷한 차 문의</a></div>
     ${others('지금 구매할 수 있는 차량')}</article>`);
 }
 export function renderMissing(root, msg = '공개되지 않았거나 삭제된 차량입니다.', retry = false) {
