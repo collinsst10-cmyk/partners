@@ -424,6 +424,8 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('푸시: 남의 uid로 등록 차단', no(setDoc(doc(D, 'pushTokens/t2'), tok('boss'))));
   await t('푸시: 고객 등록 차단', no(setDoc(doc(C, 'pushTokens/t3'), tok('cust'))));
   await t('푸시: 다른 관리자 토큰 조회 차단', no(getDoc(doc(B, 'pushTokens/t1'))));
+  await t('푸시: 내 기기 알림 종류 끄기', ok(updateDoc(doc(D, 'pushTokens/t1'), { off: ['visit', 'sell'], at: serverTimestamp() })));
+  await t('푸시: 없는 알림 종류 차단', no(updateDoc(doc(D, 'pushTokens/t1'), { off: ['spam'], at: serverTimestamp() })));
   await t('푸시: 내 토큰 삭제', ok(deleteDoc(doc(D, 'pushTokens/t1'))));
   const pa = (o = {}) => ({ vehicleId: 'pub123', vehicleName: 'Model Y', phone: '01012345678', want: 4000, consent: true, consentVer: '2026-12-01', sid: 's', createdAt: serverTimestamp(), ...o });
   await t('가격 알림: 비로그인 신청', ok(setDoc(doc(A, 'priceAlerts/p1'), pa())));
