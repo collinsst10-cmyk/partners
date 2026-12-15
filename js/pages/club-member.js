@@ -42,10 +42,14 @@ export default async function (root, { home, dealer, st, signOut }) {
 
   const top = (title, back) => html`<header class="mtop">${back ? html`<a class="mtop__b" href="${back}" aria-label="뒤로">${I.back}</a><h1 class="mtop__t">${title}</h1>`
     : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 홈으로">${I.back}<b>PARTNERS</b></a>`}
-    <span class="mtop__end"><button type="button" class="mtop__i" data-bell aria-label="알림">${I.bell}</button><a class="mtop__i" href="#/my" aria-label="설정">${I.gear}</a></span></header>`;
-  const carChips = () => cars.length > 1 ? html`<div class="mchips" role="tablist" aria-label="내 차량">${cars.map(c => html`<button type="button" role="tab" data-car="${c.id}" aria-selected="${c === car()}">${c.model || c.name}${c.year ? ` · ${String(c.year).slice(-2)}` : ''}</button>`)}</div>` : '';
+    <span class="mtop__end"><button type="button" class="mtop__i" data-bell aria-label="알림">${I.bell}</button><a class="mtop__i" href="#/my/settings" aria-label="설정">${I.gear}</a></span></header>`;
+  // 차량 2대 이상: 같은 너비 칸(가로 스크롤 없음)
+  const carChips = () => cars.length > 1 ? html`<div class="mchips" role="tablist" aria-label="내 차량" style="--n:${Math.min(cars.length, 3)}">${cars.map(c => html`<button type="button" role="tab" data-car="${c.id}" aria-selected="${c === car()}">${c.model || c.name}${c.year ? ` · ${String(c.year).slice(-2)}` : ''}</button>`)}</div>` : '';
   const btn = (k, t, extra = '') => html`<button type="button" class="mbtn" data-req="${k}" ${raw(extra)}>${t}</button>`;
   const empty = t => html`<p class="mempty">${t}</p>`;
+  /* 한 화면 = 한 주제. 화면 안에 들어가면 스크롤 없이, 넘치면 화면 단위로 넘긴다(.mstage 세로 스냅).
+     화면은 회원 하단 메뉴 위에서 끝난다(가려지는 내용 없음). 다음 화면이 있으면 맨 아래 작은 화살표 */
+  const stage = (pages, sub = '') => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}${i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
 
   // 다음 관리 일정: 관리자가 정한 항목(t), 예정일(due), 기준일(from)만 쓴다
   const nextOf = c => (c?.next || []).filter(n => n.t && ymd(n.due)).sort((a, b) => ymd(a.due) - ymd(b.due));
@@ -55,42 +59,39 @@ export default async function (root, { home, dealer, st, signOut }) {
     return html`<a class="mnext" href="#/care/maint"><span class="mnext__k">NEXT CARE</span><b>${n.t}</b><span class="mnext__d"><em>${dday(due)}</em>${dstr(due)}</span>
       ${p != null ? html`<i class="mbar" style="--p:${p}%"></i>` : ''}</a>`;
   };
+  const recList = list => list.length ? html`<ul class="mrec">${list.map(r => html`<li><b>${r.title || CARE_KIND[r.kind] || '관리'}</b><span>${[cars.length > 1 && cars.find(c => c.id === r.carId)?.model, r.date && dstr(ymd(r.date)), r.km && `${num(r.km)}km`, r.soh && `SOH ${r.soh}%`].filter(Boolean).join(' · ')}</span>${r.note ? html`<small>${r.note}</small>` : ''}</li>`)}</ul>` : '';
 
-  /* MY TESLA: 내 차 → MY CAR VALUE → NEXT TESLA */
+  /* MY TESLA: 내 차(한 화면) → MY CAR VALUE → NEXT TESLA */
   async function myTesla(box) {
     const c = car();
-    if (!c) return set(box, html`${top()}<section class="msec">${empty('구매 차량을 연결하고 있습니다. 곧 열립니다.')}${btn('talk', '전용 상담')}</section>`);
+    if (!c) return set(box, html`${top()}${stage([['', html`${empty('구매 차량을 연결하고 있습니다. 곧 열립니다.')}<div class="mfoot">${btn('talk', '전용 상담')}</div>`]])}`);
     const since = ymd(c.purchasedAt), stats = [
       since && [`D+${Math.max(0, Math.floor((Date.now() - since) / DAY))}`, '함께한 날'],
       c.year && [`${c.year}`, '연식'],
       c.km != null && c.km !== '' && [`${num(c.km)}`, '구매 당시 km'],
     ].filter(Boolean);
-    const svc = [['#/care/tire', '타이어', 'tire'], ['#/care/maint', '차량 관리', 'wrench'], ['#/care/battery', '배터리', 'battery'], ['#/my/docs', '내 차량 서류', 'doc'], ['#/benefits', '오너 혜택', 'gift'], ['talk', '전용 상담', 'talk']];
+    const svc = [['#/care/tire', '타이어', 'tire'], ['#/care/battery', '배터리', 'battery'], ['#/care/maint', '차량 관리', 'wrench'], ['talk', '전용 상담', 'talk']];
     const n = nextOf(c).find(x => ymd(x.due) >= Date.now() - 30 * DAY);
-    set(box, html`<div class="msnap">
-      <section class="msec mhero">${top()}
-        <p class="mbadge"><span>OWNER'S CLUB</span><em>${I.check}VERIFIED</em></p>
-        ${carChips()}
-        <p class="mhero__k">MY TESLA</p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim ? html`<p class="mhero__t">${c.trim}</p>` : ''}
-        ${carImg(c) ? html`<div class="mhero__img"><img src="${carImg(c)}" alt="${c.name}"></div>` : ''}
+    set(box, html`${top()}${stage([
+      ['', html`<div class="mhero">${carChips()}
+        <p class="mhero__k">MY TESLA <em>${I.check}VERIFIED</em></p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim ? html`<p class="mhero__t">${c.trim}</p>` : ''}
+        ${carImg(c) ? html`<div class="mhero__img"><img src="${carImg(c)}" alt="${c.name}"></div>` : html`<div class="mhero__img"></div>`}
         ${stats.length ? html`<dl class="mstats" style="--n:${stats.length}">${stats.map(([v, l]) => html`<div><dt>${l}</dt><dd>${v}</dd></div>`)}</dl>` : ''}
         <nav class="mgrid" aria-label="주요 서비스">${svc.map(([h, t, ic]) => h === 'talk' ? html`<button type="button" data-req="talk">${I[ic]}<span>${t}</span></button>` : html`<a href="${h}">${I[ic]}<span>${t}</span></a>`)}</nav>
-        ${n ? nextCard(n) : ''}
-        <button type="button" class="mdown" data-down aria-label="내 차 가치 보기">${I.down}</button>
-      </section>
-      <section class="msec" id="value">${valueBlock(c)}</section>
-      <section class="msec" id="nexttesla"><p class="mk">NEXT TESLA</p><div class="mnt" aria-busy="true"></div></section></div>`);
+        ${n ? nextCard(n) : ''}</div>`],
+      ['value', valueBlock(c)],
+      ['nexttesla', html`<p class="mk">NEXT TESLA</p><h2 class="mh">다음 테슬라</h2><div class="mnt" aria-busy="true"></div><div class="mfoot">${btn('switch', '대차·재구매 상담')}</div>`],
+    ])}`);
     const L = await need('listed'), box2 = $('.mnt', box); if (!box2) return;
     // 지금 차보다 같은 급 이상 또는 더 새 차. 실제 판매 중인 차만
     const r = RANK[c.model] || 0, pool = L.filter(v => v.id !== c.id && ((RANK[v.model] || 0) > r || ((RANK[v.model] || 0) === r && +v.year > +c.year)))
       .sort((a, b) => (RANK[a.model] || 0) - (RANK[b.model] || 0) || b.year - a.year).slice(0, 4);
     const api = await import('../core/public-api.js'), est = Number(c.tradeEst) > 0 ? +c.tradeEst : 0;
     box2.removeAttribute('aria-busy');
-    set(box2, html`${pool.length ? html`<ul class="mcars">${pool.map(v => html`<li><a href="${to('car/?id=' + v.id)}">
-        ${v.cover ? html`<img src="${api.urls(v.id, v.cover.mid).s}" alt="" loading="lazy">` : ''}<b>${v.model} ${v.trim || ''}</b>
+    set(box2, pool.length ? html`<ul class="mcars" style="--r:${Math.ceil(pool.length / 2)}">${pool.map(v => html`<li><a href="${to('car/?id=' + v.id)}">
+        ${v.cover ? html`<img src="${api.urls(v.id, v.cover.mid).s}" alt="" loading="lazy">` : html`<i></i>`}<b>${v.model} ${v.trim || ''}</b>
         <span>${v.year ? `${v.year} · ` : ''}${won(v.price)}</span>${est && v.price > est ? html`<em>예상 추가 ${won(v.price - est)}</em>` : ''}</a></li>`)}</ul>
-        ${est ? html`<p class="mnote">추가 비용은 내 차 예상 매입가 ${won(est)} 기준 예상 금액입니다. 실차 확인 후 확정됩니다.</p>` : ''}` : ''}
-      <div class="mrow">${btn('switch', '대차·재구매 상담')}${cfg().referOn ? html`<a class="mbtn mbtn--ghost" href="#/benefits/refer">지인 소개</a>` : ''}</div>`);
+        ${est ? html`<p class="mnote">추가 비용은 내 차 예상 매입가 ${won(est)} 기준이며 실차 확인 후 확정됩니다.</p>` : ''}` : html`<p class="mlead">지금 차보다 한 단계 위 차량이 들어오면 여기에서 먼저 보여 드립니다.</p>`);
   }
   // 시세 자료(관리자 연동 값 value)가 있을 때만 시세·차트. 없으면 상담만
   function valueBlock(c) {
@@ -103,98 +104,97 @@ export default async function (root, { home, dealer, st, signOut }) {
       const pt = hist.map((h, i) => `${(xs[i] - x0) / (x1 - x0 || 1) * 300},${90 - (ys[i] - y0) / (y1 - y0 || 1) * 80}`).join(' ');
       chart = html`<svg class="mchart" viewBox="0 -5 300 100" preserveAspectRatio="none" role="img" aria-label="기간별 시세"><polyline points="${pt}"/></svg>`;
     }
-    return html`<p class="mk">MY CAR VALUE</p>
+    return html`<p class="mk">MY CAR VALUE</p><h2 class="mh">내 차 가치</h2>
       ${ok ? html`<dl class="mstats" style="--n:${chg != null ? 3 : 1}"><div><dt>현재 참고 시세</dt><dd>${won(v.price)}</dd></div>
         ${chg != null ? html`<div><dt>구매 당시</dt><dd>${won(c.price)}</dd></div><div><dt>변동</dt><dd class="${chg < 0 ? 'is-down' : ''}">${chg > 0 ? '+' : ''}${chg}%</dd></div>` : ''}</dl>
         ${chart}<p class="mnote">${dstr(ymd(v.at) || toMs(v.at))} 기준 · ${v.source}${v.cond ? ` · ${v.cond}` : ''}</p>`
         : html`<p class="mlead">내 차, 지금 얼마일까요?<br>대표가 직접 확인해 알려 드립니다.</p>`}
-      <div class="mrow">${btn('value', '차량 가치 상담')}<a class="mbtn mbtn--ghost" href="${to('sell/')}">${I.swap}내 차 판매</a></div>
-      ${btn('switch', '차량 교체 상담', 'data-ghost')}`;
+      <div class="mfoot">${btn('value', '차량 가치 상담')}<a class="mbtn mbtn--ghost" href="${to('sell/')}">${I.swap}내 차 판매</a></div>`;
   }
 
-  /* CARE: 타이어(우선)·배터리·관리 일정·서비스 */
+  // 상품·서비스: 줄 전체를 누르면 견적·요청(따로 큰 버튼 없음). 회원가가 있으면 정가에 줄
+  const prod = (t, kind) => html`<li><button type="button" class="mprod" data-req="${kind}" data-item="${t.id}" aria-label="${t.name} ${kind === 'tire' ? '견적 요청' : '요청'}">
+    <span class="mprod__n">${t.brand ? html`<small>${t.brand}</small>` : ''}<b>${t.name}</b>${t.size ? html`<small>${t.size}</small>` : t.desc ? html`<small>${t.desc}</small>` : ''}</span>
+    <span class="mprod__p">${Number(t.memberPrice) > 0 ? html`${Number(t.price) > Number(t.memberPrice) ? html`<s>${num(t.price)}</s>` : ''}<b>${num(t.memberPrice)}<i>원</i></b><em>회원가</em>` : Number(t.price) > 0 ? html`<b>${num(t.price)}<i>원</i></b>` : html`<em>${kind === 'tire' ? '견적' : '요청'}</em>`}</span>${I.next}</button></li>`;
+
+  /* CARE: 차량·탭은 위에 고정, 아래는 탭별 화면(타이어 우선) */
   async function care(box, sub = 'tire') {
     await Promise.all([need('care'), need('cat')]);
     const c = car(), svcs = items('service');
     const tabs = [['tire', '타이어'], ['battery', '배터리'], ['maint', '관리'], ...(svcs.length ? [['extra', '서비스']] : [])];
     if (!tabs.some(t => t[0] === sub)) sub = 'tire';
     const recs = (D.care || []).filter(r => !c || !r.carId || r.carId === c.id);
-    const recList = list => list.length ? html`<ul class="mrec">${list.map(r => html`<li><b>${r.title || CARE_KIND[r.kind] || '관리'}</b><span>${[r.date && dstr(ymd(r.date)), r.km && `${num(r.km)}km`, r.soh && `SOH ${r.soh}%`].filter(Boolean).join(' · ')}</span>${r.note ? html`<small>${r.note}</small>` : ''}</li>`)}</ul>` : '';
-    let body;
+    let pages;
     if (sub === 'tire') {
       const size = [c?.tire?.front, c?.tire?.rear].filter(Boolean), uniq = [...new Set(size)];
       const fit = uniq.length ? items('tire').filter(t => uniq.includes(String(t.size || '').trim())) : [];
       const tr = recs.filter(r => r.kind === 'tire' || r.kind === 'rotation'), nx = nextOf(c).filter(n => /타이어/.test(n.t));
-      body = html`${uniq.length ? html`<div class="mspec"><span>장착 규격</span><b>${c.tire.front || ''}${c.tire.rear && c.tire.rear !== c.tire.front ? html`<small>앞</small> · ${c.tire.rear}<small>뒤</small>` : ''}</b>${c.tire.at ? html`<em>${dstr(ymd(c.tire.at))} 확인</em>` : ''}</div>`
+      pages = [['', html`${uniq.length ? html`<div class="mspec"><span>장착 규격</span><b>${c.tire.front || ''}${c.tire.rear && c.tire.rear !== c.tire.front ? html`<small>앞</small> · ${c.tire.rear}<small>뒤</small>` : ''}</b>${c.tire.at ? html`<em>${dstr(ymd(c.tire.at))} 확인</em>` : ''}</div>`
           : html`<p class="mlead">실제 장착 규격을 확인한 뒤<br>맞는 타이어만 안내합니다.</p>`}
-        ${fit.length ? html`<ul class="mprod">${fit.map(t => prod(t, 'tire'))}</ul>` : ''}
-        ${btn('tire', uniq.length ? '교체 견적·예약 요청' : '규격 확인·견적 요청')}
-        ${nx.map(nextCard)}${tr.length ? html`<p class="mk">교체 기록</p>${recList(tr)}` : ''}`;
+        ${fit.length ? html`<p class="mk2">회원 전용 가격 <small>누르면 견적 요청</small></p><ul class="mlist mlist--prod">${fit.map(t => prod(t, 'tire'))}</ul>` : ''}
+        <div class="mfoot">${btn('tire', uniq.length ? '교체 견적·예약 요청' : '규격 확인·견적 요청')}</div>`],
+        (tr.length || nx.length) && ['', html`<p class="mk">HISTORY</p><h2 class="mh">교체 일정·기록</h2>${nx.slice(0, 1).map(nextCard)}${recList(tr)}`]];
     } else if (sub === 'battery') {
       const br = recs.filter(r => r.kind === 'battery'), last = br[0] || (c?.battery?.soh ? { soh: c.battery.soh, date: c.battery.at, method: c.battery.method } : null);
-      body = html`${last ? html`<div class="mbat"><span>SOH</span><b>${last.soh}<small>%</small></b><em>${[last.date && dstr(ymd(last.date)), last.method].filter(Boolean).join(' · ')}</em><i class="mbar" style="--p:${Math.min(100, +last.soh)}%"></i></div>`
+      pages = [['', html`${last ? html`<div class="mbat"><span>SOH 배터리 건강도</span><b>${last.soh}<small>%</small></b><em>${[last.date && dstr(ymd(last.date)), last.method].filter(Boolean).join(' · ')}</em><i class="mbar" style="--p:${Math.min(100, +last.soh)}%"></i></div>`
           : html`<p class="mlead">배터리 진단 기록이 생기면<br>여기에 바로 보여 드립니다.</p>`}
         ${c?.warranty ? html`<div class="mspec"><span>확인된 보증</span><b class="is-sm">${c.warranty}</b></div>` : ''}
-        ${btn('battery', '배터리 점검 상담')}
-        <a class="mlink" href="${to('care/')}">충전·관리 가이드${I.next}</a>
-        ${br.length > 1 ? html`<p class="mk">진단 기록</p>${recList(br)}` : ''}`;
+        <div class="mfoot">${btn('battery', '배터리 점검 상담')}<a class="mlink" href="${to('care/')}">충전·관리 가이드${I.next}</a></div>`],
+        br.length > 1 && ['', html`<p class="mk">HISTORY</p><h2 class="mh">진단 기록</h2>${recList(br)}`]];
     } else if (sub === 'maint') {
       const nx = nextOf(c), mr = recs.filter(r => !['tire', 'battery'].includes(r.kind)), odo = me.odo?.[c?.id];
-      body = html`${nx.length ? nx.map(nextCard) : html`<p class="mlead">점검 일정을 잡아 드립니다.<br>필요한 관리를 요청해 주세요.</p>`}
-        <form class="modo" data-odo><label><span>지금 주행거리</span><input name="km" type="number" inputmode="numeric" min="0" max="999999" value="${odo?.km ?? ''}" placeholder="${c?.km ? num(c.km) : ''}"></label><button class="mbtn mbtn--ghost">저장</button></form>
-        ${odo?.at ? html`<p class="mnote">${dstr(odo.at)} 입력 · 점검 시기 안내에 씁니다.</p>` : ''}
-        ${btn('care', '점검·정비 예약 요청')}
-        ${mr.length ? html`<p class="mk">관리 기록</p>${recList(mr)}` : ''}`;
+      pages = [['', html`${nx.length ? nx.slice(0, 2).map(nextCard) : html`<p class="mlead">점검 일정을 잡아 드립니다.<br>필요한 관리를 요청해 주세요.</p>`}
+        <form class="modo" data-odo><label><span>지금 주행거리${odo?.at ? html` <small>· ${dstr(odo.at)} 입력</small>` : ''}</span><input name="km" type="number" inputmode="numeric" min="0" max="999999" value="${odo?.km ?? ''}" placeholder="${c?.km ? num(c.km) : ''}"></label><button class="mbtn mbtn--ghost">저장</button></form>
+        <div class="mfoot">${btn('care', '점검·정비 예약 요청')}</div>`],
+        mr.length && ['', html`<p class="mk">HISTORY</p><h2 class="mh">관리 기록</h2>${recList(mr)}`]];
     } else {
       const groups = Object.entries(SVC_CAT).map(([k, t]) => [t, svcs.filter(s => (s.cat || 'partner') === k)]).filter(g => g[1].length);
-      body = html`${groups.map(([t, l]) => html`<p class="mk">${t}</p><ul class="mprod">${l.map(s => prod(s, 'service'))}</ul>`)}`;
+      pages = [['', html`${groups.map(([t, l]) => html`<p class="mk2">${t}</p><ul class="mlist mlist--prod">${l.map(s => prod(s, 'service'))}</ul>`)}`]];
     }
-    set(box, html`${top('CARE')}${carChips()}<nav class="mtabs" role="tablist">${tabs.map(([k, t]) => html`<a href="#/care/${k}" role="tab" aria-selected="${k === sub}">${t}</a>`)}</nav><section class="msec mpage">${body}</section>`);
+    set(box, html`${top('CARE')}${stage(pages, html`${carChips()}<nav class="mtabs" role="tablist" style="--n:${tabs.length}">${tabs.map(([k, t]) => html`<a href="#/care/${k}" role="tab" aria-selected="${k === sub}">${t}</a>`)}</nav>`)}`);
   }
-  // 상품·서비스 카드: 사진·제조사·이름·규격·가격(회원가가 있으면 정가에 줄)
-  const prod = (t, kind) => html`<li class="mprod__i">${t.img ? html`<img src="${t.img}" alt="" loading="lazy">` : ''}<div><small>${t.brand || ''}</small><b>${t.name}</b>${t.size ? html`<span>${t.size}</span>` : t.desc ? html`<span>${t.desc}</span>` : ''}
-    ${Number(t.memberPrice) > 0 ? html`<p class="mprice">${Number(t.price) > Number(t.memberPrice) ? html`<s>${num(t.price)}원</s>` : ''}<em>회원가</em><b>${num(t.memberPrice)}원</b></p>` : Number(t.price) > 0 ? html`<p class="mprice"><b>${num(t.price)}원</b></p>` : ''}</div>
-    <button type="button" class="mbtn mbtn--sm" data-req="${kind}" data-item="${t.id}">${kind === 'tire' ? '견적' : '요청'}</button></li>`;
 
-  /* BENEFITS: 디지털 멤버십 카드 + 관리자가 켠 혜택만 */
+  /* BENEFITS: 멤버십 카드 + 관리자가 켠 혜택 → 지인 소개 */
   async function benefits(box, sub) {
     await need('cat');
     const y = new Date(toMs(me.verifiedAt) || Date.now()).getFullYear(), bs = items('benefit'), tires = items('tire').filter(t => Number(t.memberPrice) > 0), c = cfg();
     const link = me.refCode ? `${to('')}?ref=${me.refCode}` : '';
-    set(box, html`${top('BENEFITS')}<section class="msec mpage">
-      <div class="mcard"><b class="mcard__l">PARTNERS</b><span class="mcard__c">OWNER'S CLUB</span><em class="mcard__v">${I.check}VERIFIED OWNER</em>
-        <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div></dl><p class="mcard__n">${me.name || ''}</p></div>
-      <ul class="mben">
+    const go = t => html`<em class="mgo">${t}</em>`;
+    set(box, html`${top('BENEFITS')}${stage([
+      ['', html`<div class="mcard"><b class="mcard__l">PARTNERS</b><span class="mcard__c">OWNER'S CLUB</span><em class="mcard__v">${I.check}VERIFIED</em>
+        <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div><div><dt>NAME</dt><dd class="is-n">${me.name || ''}</dd></div></dl></div>
+      <ul class="mlist mben">
         ${c.sellText ? html`<li><a href="${to('sell/')}">${I.swap}<span><b>회원 매입 우대</b><small>${c.sellText}</small></span>${I.next}</a></li>` : ''}
         ${tires.length ? html`<li><a href="#/care/tire">${I.tire}<span><b>회원전용 타이어 가격</b><small>${tires.length}개 제품</small></span>${I.next}</a></li>` : ''}
-        ${bs.map(b => html`<li><div>${I.gift}<span><b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</span>${b.req ? html`<button type="button" class="mbtn mbtn--sm" data-req="benefit" data-item="${b.id}">신청</button>` : ''}</div></li>`)}
+        ${bs.map(b => b.req ? html`<li><button type="button" data-req="benefit" data-item="${b.id}">${I.gift}<span><b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</span>${go('신청')}${I.next}</button></li>`
+          : html`<li><div>${I.gift}<span><b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</span></div></li>`)}
         <li><button type="button" data-req="talk">${I.talk}<span><b>대표 전용 상담</b><small>회원 요청을 먼저 확인합니다</small></span>${I.next}</button></li>
-      </ul>
-      ${c.referOn && link ? html`<div class="mref" id="refer"><p class="mk">지인 소개</p>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
-        <div class="mref__l"><span>${link.replace(/^https?:\/\//, '')}</span></div>
-        <div class="mrow"><button type="button" class="mbtn" data-share="${link}">${I.share}소개 링크 공유</button><button type="button" class="mbtn mbtn--ghost" data-copy="${link}">복사</button></div>
-        <p class="mnote">소개받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p></div>` : ''}
-    </section>`);
+      </ul>`],
+      c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
+        <button type="button" class="mref__l" data-copy="${link}"><span>${link.replace(/^https?:\/\//, '')}</span><em>복사</em></button>
+        <p class="mnote">소개받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p>
+        <div class="mfoot"><button type="button" class="mbtn" data-share="${link}">${I.share}소개 링크 보내기</button></div>`],
+    ])}`);
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
   }
 
-  /* MY: 회원 정보·차량·서류·기록·요청 이력·알림·계정 */
+  /* MY: 회원 정보·차량·서류·기록·요청 이력. 설정(알림·로그아웃)은 톱니 버튼 */
   async function my(box, sub) {
     const [recs, reqs] = await Promise.all([need('care'), need('req')]);
     const docs = (me.docs || []), uses = reqs.filter(r => ['benefit', 'service', 'tire'].includes(r.kind) && r.status === 'done');
-    const row = (h, t, s) => html`<li><a href="${h}"><span><b>${t}</b>${s ? html`<small>${s}</small>` : ''}</span>${I.next}</a></li>`;
+    const row = (h, t, s) => html`<li><a href="${h}"><span><b>${t}</b></span>${s ? html`<em class="mcnt">${s}</em>` : ''}${I.next}</a></li>`;
     let body;
     if (sub === 'docs') body = docs.length ? html`<ul class="mlist">${docs.map((d, i) => html`<li><button type="button" data-doc="${i}">${I.doc}<span><b>${d.name}</b><small>${[cars.find(c => c.id === d.carId)?.name, d.at && dstr(toMs(d.at) || ymd(d.at))].filter(Boolean).join(' · ')}</small></span>${I.next}</button></li>`)}</ul>`
-      : html`${empty('등록된 서류가 없습니다.')}${btn('talk', '서류 요청하기')}`;
+      : html`${empty('등록된 서류가 없습니다.')}<div class="mfoot">${btn('talk', '서류 요청하기')}</div>`;
     else if (sub === 'history') body = reqs.length ? html`<ul class="mrec">${reqs.map(r => html`<li><b>${KIND[r.kind] || '요청'}${r.itemName ? ` · ${r.itemName}` : ''}</b><span>${dstr(toMs(r.at))} · <em class="mst mst--${r.status}">${STATUS[r.status] || '접수'}</em></span>${r.reply ? html`<small>${r.reply}</small>` : ''}</li>`)}</ul>` : empty('아직 요청이 없습니다.');
-    else if (sub === 'records') body = recs.length ? html`<ul class="mrec">${recs.map(r => html`<li><b>${r.title || CARE_KIND[r.kind] || '관리'}</b><span>${[cars.find(c => c.id === r.carId)?.model, r.date && dstr(ymd(r.date)), r.km && `${num(r.km)}km`].filter(Boolean).join(' · ')}</span>${r.note ? html`<small>${r.note}</small>` : ''}</li>`)}</ul>` : empty('관리 기록이 생기면 여기에 쌓입니다.');
-    else body = html`<div class="mme"><b>${me.name || ''}</b><span>${(st.user.phone || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}</span>${me.memberNo ? html`<em>${me.memberNo}</em>` : ''}</div>
-      <p class="mk">내 차량</p><ul class="mlist">${cars.map(c => html`<li><button type="button" data-car="${c.id}" aria-pressed="${c === car()}">${carImg(c) ? html`<img src="${carImg(c)}" alt="">` : ''}<span><b>${c.name}</b><small>${[c.purchasedAt && `구매 ${dstr(ymd(c.purchasedAt))}`, c.deliveredAt && `출고 ${dstr(ymd(c.deliveredAt))}`].filter(Boolean).join(' · ') || c.stockNo || ''}</small></span>${c === car() ? I.check : ''}</button></li>`)}</ul>
-      <ul class="mlist">${row('#/my/docs', '내 차량 서류', docs.length ? `${docs.length}건` : '')}${row('#/my/records', '정비·관리 기록', recs.length ? `${recs.length}건` : '')}${row('#/my/history', '상담·예약 이력', reqs.length ? `${reqs.length}건` : '')}${uses.length ? row('#/my/history', '혜택 이용 내역', `${uses.length}건`) : ''}</ul>
-      <ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림 받기</b><small>점검 일정이 다가오면 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li>
-        <li><button type="button" data-out><span><b>로그아웃</b></span>${I.out}</button></li></ul>`;
-    const T = { docs: '내 차량 서류', history: '상담·예약 이력', records: '정비·관리 기록' };
-    set(box, html`${sub && T[sub] ? top(T[sub], '#/my') : top('MY')}<section class="msec mpage">${body}</section>`);
+    else if (sub === 'records') body = recs.length ? recList(recs) : empty('관리 기록이 생기면 여기에 쌓입니다.');
+    else if (sub === 'settings') body = html`<ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림 받기</b><small>점검 7일 전·하루 전에 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li>
+        <li><button type="button" data-out><span><b>로그아웃</b><small>${(st.user.phone || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}</small></span>${I.out}</button></li></ul>`;
+    else body = html`<div class="mme"><b>${me.name || ''}</b><span>${(st.user.phone || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}${me.memberNo ? html` · <em>${me.memberNo}</em>` : ''}</span></div>
+      <p class="mk2">내 차량</p><ul class="mlist">${cars.map(c => html`<li><button type="button" data-car="${c.id}" aria-pressed="${c === car()}">${carImg(c) ? html`<img src="${carImg(c)}" alt="">` : ''}<span><b>${c.name}</b><small>${[c.purchasedAt && `구매 ${dstr(ymd(c.purchasedAt))}`, c.deliveredAt && `출고 ${dstr(ymd(c.deliveredAt))}`].filter(Boolean).join(' · ') || c.stockNo || ''}</small></span>${c === car() ? I.check : ''}</button></li>`)}</ul>
+      <ul class="mlist">${row('#/my/docs', '내 차량 서류', docs.length ? `${docs.length}` : '')}${row('#/my/records', '정비·관리 기록', recs.length ? `${recs.length}` : '')}${row('#/my/history', uses.length ? '상담·예약·혜택 이력' : '상담·예약 이력', reqs.length ? `${reqs.length}` : '')}</ul>`;
+    const T = { docs: '내 차량 서류', history: '상담·예약 이력', records: '정비·관리 기록', settings: '설정' };
+    set(box, html`${sub && T[sub] ? top(T[sub], '#/my') : top('MY')}${stage([['', body]])}`);
   }
 
   /* 요청 시트: 전용 상담·견적·예약. 전화·카카오톡이 있으면 함께 */
@@ -239,7 +239,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     const t = e.target;
     const r = t.closest('[data-req]'); if (r) return ask(r.dataset.req, r.dataset.item);
     const c = t.closest('[data-car]'); if (c) { pick = c.dataset.car; try { localStorage.setItem(KEY, pick); } catch {} return route(); }
-    if (t.closest('[data-down]')) return $('#value', root)?.scrollIntoView({ behavior: 'smooth' });
+    const dn = t.closest('[data-down]'); if (dn) return dn.closest('.mpg')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
     if (t.closest('[data-bell]')) return bell();
     if (t.closest('[data-out]')) { removeEventListener('hashchange', route); nav.remove(); location.hash = ''; return signOut(); }
     const d = t.closest('[data-doc]'); if (d) {
