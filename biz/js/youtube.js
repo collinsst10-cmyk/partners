@@ -3,12 +3,12 @@ import { SDK, getApp, emulator, demo } from '../../js/core/firebase.js';
 import { bar, busy } from './ui.js';
 
 let callable;
-export async function businessHome(action) {
+export async function businessHome(action, extra) {
   if (demo || emulator) return {};
   callable ||= Promise.all([getApp(), import(SDK + 'firebase-functions.js')])
     .then(([app, fx]) => fx.httpsCallable(fx.getFunctions(app, 'asia-northeast3'), 'businessHome', { timeout: 28000 }))
     .catch(err => { callable = null; throw err; });
-  return (await (await callable)(action ? { action } : {})).data;
+  return (await (await callable)(action ? { action, ...extra } : {})).data;
 }
 
 const STATES = {

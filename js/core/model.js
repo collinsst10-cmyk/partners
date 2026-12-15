@@ -1,5 +1,7 @@
 // 차량 데이터의 구조와 규칙. 고객 화면과 관리자 화면이 함께 쓴다.
 import { toMs } from './util.js';
+// 차량 상세 섹션별 체류 기록('sec' page 'dw.초.초…')의 고정 순서. 화면 순서(cardetail SECTION_ORDER)와 무관, 바꾸지 않는다
+export const DW_KEYS = ['first', 'why', 'opts', 'price', 'video', 'check', 'hist', 'docs', 'spec'];
 export const STATUS = { preparing: '판매 준비 중', available: '판매 가능', contract: '계약 진행', sold: '판매 완료' };
 export const STATUS_ORDER = ['available', 'contract', 'preparing', 'sold'];
 

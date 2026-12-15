@@ -3,6 +3,8 @@ import { fs, configured } from './firebase.js';
 import { uid } from './util.js';
 import { demo } from './demo-flag.js';
 import { siteKeys } from '../config.js';
+import { DW_KEYS } from './model.js';
+export { DW_KEYS };
 
 const ss = { get: k => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 export const ADMIN_HINT = 'partners-admin';
@@ -84,6 +86,25 @@ export const recStart = page => trackOnce('rs', 's', { page });
 export function recDone(c, n, page) { const k = JSON.stringify(cond(c) || {}); trackOnce('find', k, { page, n, c }); }
 // 추천 결과에서 상담·희망 매물로 넘어간 기록(같은 세션·같은 종류는 한 번)
 export const recNext = (kind, page) => trackOnce('rnext', kind, { page, v: kind });
+
+// 차량 상세 섹션별 체류(초): 상세를 한 번 볼 때 기록 1건('sec', page 'dw.초.초…', n=마지막으로 본 섹션 번호).
+// 순서는 화면 순서와 무관하게 고정한다(화면 순서를 바꿔도 지난 기록을 같은 뜻으로 읽기 위해). 섹션당 최대 999초
+let dw = null;
+const dwTick = () => { if (!dw) return; const i = dw.cur(); if (i >= 0 && document.visibilityState === 'visible') dw.s[i] += Math.min(600, (Date.now() - dw.at) / 1000); dw.at = Date.now(); if (i >= 0) dw.last = i; };
+function dwFlush() {
+  if (!dw) return; dwTick();
+  if (dw.s.some(x => x >= 1)) track('sec', { page: 'dw.' + dw.s.map(x => Math.min(999, Math.round(x))).join('.'), v: dw.id, n: dw.last + 1 });
+  dw.s = dw.s.map(() => 0);
+}
+// cur(): 지금 보이는 섹션의 DW_KEYS 번호. 같은 차를 다시 그리면 이어서 센다
+export function dwellStart(id, cur) {
+  if (!on) return;
+  if (dw?.id !== id) { dwFlush(); dw = { id, s: DW_KEYS.map(() => 0), at: Date.now(), last: 0 }; }
+  dw.cur = cur;
+}
+export const dwellMove = () => dwTick();
+addEventListener('pagehide', dwFlush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') dwFlush(); else if (dw) dw.at = Date.now(); });
 
 // 관리자와 미리보기 화면은 집계하지 않는다
 export function startTracking(home, page, vehicleId) {
