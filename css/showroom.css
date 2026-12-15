@@ -1,4 +1,6 @@
 /* 판매 차량 목록(디지털 쇼룸). 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
+/* 모델 줄 S·3·X·Y 글자 전용(네 글자만 받아 온다) */
+@import url("https://fonts.googleapis.com/css2?family=Michroma&text=S3XY&display=swap");
 @media(prefers-reduced-motion:no-preference){
   ::view-transition-group(partners-car){animation-duration:.28s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
   ::view-transition-old(partners-car),::view-transition-new(partners-car){height:100%;object-fit:cover}
@@ -82,7 +84,7 @@
   .models button::after{display:none}
   .models button:first-of-type{position:relative}
   .models button:first-of-type::before{content:"";position:absolute;right:0;top:12px;bottom:12px;width:1px;background:var(--line)}
-  .models button b{font:600 22px/1 var(--en);letter-spacing:.04em}
+  .models button b{font:600 18px/1 "Michroma",var(--en);letter-spacing:.02em}
   .models button:first-of-type b{font:700 14px/1 var(--sans);letter-spacing:0}
   .models button i{display:none}
   .models button span{margin:0;font-size:10.5px;font-weight:500;line-height:1;color:#7d8491;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
