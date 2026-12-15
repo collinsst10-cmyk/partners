@@ -139,7 +139,7 @@ function sWhy(c) {
         ${lead ? html`<p class="why2__full" hidden>${lead}</p>` : ''}
         ${story ? html`<p>${story}</p>` : ''}
       </div>` : ''}
-      ${points.length ? html`<div class="why2__facts"><h3>이 차량의 추천 포인트</h3><ul class="why2__pt">${points.map(point => html`<li>${I.ok}<span>${point}</span></li>`)}</ul></div>` : ''}
+      ${points.length ? html`<div class="why2__facts"><h3>이 차의 포인트</h3><ul class="why2__pt">${points.map(point => html`<li>${I.ok}<span>${point}</span></li>`)}</ul></div>` : ''}
     </div>`;
 }
 
@@ -239,18 +239,18 @@ function sSpec(c) {
     <div class="sx__two"><button type="button" class="sx__more" data-sh="spec">전체 제원·법정 고지</button><button type="button" class="sx__more" data-cmp aria-pressed="false">비교 담기</button></div></div>`;
 }
 
-/* 10 구매 및 사후관리: 관리자가 켠 안내와 실제 있는 메뉴만 */
-/* 마지막 화면의 시세는 공개된 비교 자료만 사용한다. */
+/* 02 시세: 공개된 비교 자료만 사용한다. 시세보다 비싸면 제목을 '이 가격인 이유'로 하고 대표 한 줄(priceWhy)을 보여 준다(v3.17 결정) */
 function sPrice(c) {
   const { v, eval: e } = c, d = e.level === 'none' ? null : diffText(e);
   const accident = v.condition?.accident?.v;
   const { ap, applied } = v.tesla || {};
   const facts = [applied === 'yes' && ['fsd', 'eap'].includes(ap) && `${ap.toUpperCase()} 포함`,
     v.ev?.sohDate && v.ev.soh != null && `배터리 SOH ${num(v.ev.soh)}% 측정`].filter(Boolean);
-  return html`${head('price', c.n, c.total)}<div class="sx__b pc">
+  return html`${head('price', c.n, c.total, d?.k === 'hi' ? '이 가격인 이유' : TITLE.price)}<div class="sx__b pc">
     <div class="pc__mv"><p class="pc__label">현재 판매 가격</p>
       <p class="pc__price">${v.price > 0 ? html`<b>${num(v.price)}</b><span>만원</span>` : html`<b>가격 문의</b>`}</p>
       ${d ? html`<p class="pc__delta is-${d.k}">${d.text}</p><p class="pc__note">${d.detail}</p>
+        ${d.k === 'hi' && v.priceWhy ? html`<p class="pc__why"><span>대표</span>${v.priceWhy}</p>` : ''}
         ${gauge(v.price, e)}
         <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span>비교 ${num(e.n)}대 · ${e.asOf} 조사 · ${e.kind === 'deal' ? '실거래가' : '매물 호가'} 기준</span>${I.next}</button>`
         : html`<p class="pc__note">시세를 비교할 자료가 아직 충분하지 않아요.</p>`}
@@ -294,7 +294,7 @@ export function renderSnap(root, data, opt = {}) {
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
   ctx.fixture = opt.preview ? opt.fixture : null;
   if (ctx.fixture) ctx.videos.forEach(video => { video.poster = media[0]?.s; });
-  const keys = ['first', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.fixture && 'price', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec', !ctx.fixture && 'price'].filter(Boolean);
+  const keys = ['first', 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec'].filter(Boolean);
   ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
