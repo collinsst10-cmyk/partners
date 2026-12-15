@@ -207,7 +207,7 @@ function sCheck(c) {
     <p class="dx__by">${[R.checker || c.dealer?.name, R.checkedAt && `${R.checkedAt} 점검`].filter(Boolean).join(' · ')}</p>
     <div class="dx__stage"><div class="dx__car" style="--ar:${(map.w / map.h).toFixed(4)}">
       ${map.img ? html`<img src="${map.img}" alt="" width="${map.w}" height="${map.h}" decoding="async">` : html`<div class="dx__ph"><b>${map.name}</b><span>탑뷰 이미지<br>준비 중</span></div>`}
-      <svg viewBox="0 0 ${map.w} ${map.h}" aria-hidden="true">${on.map(p => { const X = p.x * map.w / 100, Y = p.y * map.h / 100; return html`<g class="is-${p.tone}"><path class="dx__ln" d="M${X} ${Y}H${p.side === 'l' ? -G : map.w + G}"/><path class="dx__dot" d="M${X} ${Y}h.01"/></g>`; })}</svg>
+      <svg viewBox="0 0 ${map.w} ${map.h}" aria-hidden="true">${on.map(p => { const X = p.x * map.w / 100, Y = p.y * map.h / 100; return html`<g class="is-${p.tone}"><path class="dx__ln" d="M${X} ${Y}H${p.side === 'l' ? -G : map.w + G}"/><path class="dx__dot dx__dot--bg" d="M${X} ${Y}h.01"/><path class="dx__dot" d="M${X} ${Y}h.01"/></g>`; })}</svg>
       ${on.map(p => html`<span class="dx__hit" style="left:${p.x}%;top:${p.y}%" data-dx="${p.k}"></span><button type="button" class="dx__p dx__p--${p.side} is-${p.tone}" style="top:${p.y}%" data-dx="${p.k}"><b>${p.l}</b><em>${p.t}</em>${p.note ? html`<small>${p.note}</small>` : ''}</button>`)}
     </div></div>
     ${off.length ? html`<ul class="dx__ic" style="--n:${off.length}">${off.map(x => html`<li><button type="button" class="is-${x.tone}" data-dx="${x.k}"><span>${DXI[x.k]}</span><b>${x.l}</b><em>${x.t}</em></button></li>`)}</ul>` : ''}
