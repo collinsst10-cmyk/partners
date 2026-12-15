@@ -11,6 +11,7 @@ import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
 import { rankOptions, genOf, optArt } from './options.js';
 import { configured, fileUrl } from './firebase.js';
 import { sheet } from './asksheet.js';
+import { askBtn } from './askbtn.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce, dwellStart, dwellMove, DW_KEYS } from './track.js';
 import { valueBox } from './buyflow.js';
@@ -85,7 +86,7 @@ export const SECTION_ORDER = ['first', 'why', 'opts', 'price', 'video', 'check',
 const TOC = { first: '차량 첫인상', price: '한눈에 보는 시세', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', spec: '차량 상세정보' };
 const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', spec: 'SPECIFICATIONS' };
 const TITLE = { price: TOC.price, ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', spec: '차량 상세정보' };
-const askButton = (first = false) => html`<span class="sx__r"><button type="button" class="sx__ask${first ? '' : ' sx__ask--icon'}" data-askgo aria-label="ASK PARTNERS 질문하기">${I.ai}${first ? 'ASK' : ''}</button></span>`;
+const askButton = (first = false) => html`<span class="sx__r">${askBtn({ small: first })}</span>`;
 const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span>${askButton()}</p><h2>${title}</h2></header>`;
 
 /* 01 차량 첫인상 */
@@ -346,7 +347,7 @@ export function renderSnap(root, data, opt = {}) {
   root._go = go;
   if (!document.getElementById('cd-ai-g')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cd-ai-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E6C2"/><stop offset=".55" stop-color="#D4B87A"/><stop offset="1" stop-color="#A8884E"/></linearGradient></defs></svg>');
   // 처음 온 기기에서 한 번만: '물어보기' 버튼 아래 말풍선(4초, 누르면 바로 닫힘)
-  try { const r0 = $('.sx--first .sx__r', root); if (r0 && !opt.preview && !localStorage.getItem('cd-asktip')) { localStorage.setItem('cd-asktip', '1'); const tip = document.createElement('span'); tip.className = 'sx__tip'; tip.setAttribute('role', 'status'); tip.textContent = '궁금한 건 바로 물어보세요'; r0.append(tip); const ab = $('.sx__ask', r0); if (ab) tip.style.setProperty('--tipx', `${r0.offsetWidth - ab.offsetLeft - ab.offsetWidth / 2 - 6}px`); const bye = () => { tip.classList.add('is-out'); setTimeout(() => tip.remove(), 300); document.removeEventListener('pointerdown', bye, true); }; setTimeout(bye, 4000); document.addEventListener('pointerdown', bye, true); } } catch {}
+  try { const r0 = $('.sx--first .sx__r', root); if (r0 && !opt.preview && !localStorage.getItem('cd-asktip')) { localStorage.setItem('cd-asktip', '1'); const tip = document.createElement('span'); tip.className = 'sx__tip'; tip.setAttribute('role', 'status'); tip.textContent = '궁금한 건 바로 물어보세요'; r0.append(tip); const ab = $('.askb', r0); if (ab) tip.style.setProperty('--tipx', `${r0.offsetWidth - ab.offsetLeft - ab.offsetWidth / 2 - 6}px`); const bye = () => { tip.classList.add('is-out'); setTimeout(() => tip.remove(), 300); document.removeEventListener('pointerdown', bye, true); }; setTimeout(bye, 4000); document.addEventListener('pointerdown', bye, true); } } catch {}
   secs.forEach((s, k) => { s.inert = k !== cur; s.setAttribute('aria-hidden', k !== cur); });
   if (!opt.preview) dwellStart(v.id, () => DW_KEYS.indexOf(keys[cur]));
   const portrait = $('.why2__portrait', root);

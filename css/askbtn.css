@@ -1,0 +1,25 @@
+/* ASK 버튼(공통, js/core/askbtn.js): 무광 차콜 캡슐 + 샴페인 골드. 그림자·글로우·글래스 없음 */
+.askb{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:80px;height:36px;padding:0;border:1px solid #8C7955;border-radius:18px;background:#191A1B;color:#D8BF87;font:500 13px/1 Montserrat,Pretendard,sans-serif;letter-spacing:1.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out;cursor:pointer}
+.askb::after{content:'';position:absolute;inset:-4px -2px}/* 누르는 영역 44px 이상 */
+.askb__t{margin-right:-1.5px}/* 자간 끝 여백 보정 */
+.sx__l .askb:not(.askb--s){margin:4px 0}/* 기존 원형 버튼(44px)과 같은 줄 높이 유지: 헤더 위치 그대로 */
+.askb__ic{flex:none;width:18px;height:18px;overflow:visible}
+.askb__ic path{transform-box:fill-box;transform-origin:center}
+.askb:active{transform:scale(.96)}
+.askb:focus-visible{outline:1px solid #D8BF87;outline-offset:3px}
+/* 낮은 헤더 줄용: 같은 비율로 작게, 누르는 영역은 유지 */
+.askb--s{width:68px;height:28px;gap:5px;border-radius:14px;font-size:11px}
+.askb--s .askb__ic{width:15px;height:15px}
+.askb--s::after{inset:-8px -2px}
+/* 4초마다 큰 별 → 위 작은 별 → 아래 미세한 별 순서로 반짝임(0.3초 간격). 크기·투명도만 바꾼다 */
+@media(prefers-reduced-motion:no-preference){
+  .askb__s1,.askb__s2,.askb__s3{animation:askb-tw 4s ease-in-out infinite}
+  .askb__s2{animation-delay:.3s}
+  .askb__s3{animation-delay:.6s}
+}
+@media(prefers-reduced-motion:reduce){.askb{transition:none}.askb:active{transform:none;opacity:.85}}
+@keyframes askb-tw{
+  0%,18%,100%{transform:scale(1);opacity:1}
+  6%{transform:scale(.62);opacity:.45}
+  12%{transform:scale(1.12);opacity:1}
+}
