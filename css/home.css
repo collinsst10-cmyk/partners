@@ -38,7 +38,7 @@
 .hero__act{position:relative;z-index:2;padding:0 20px clamp(12px,2.6svh,26px)}
 .hero__models{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:0 auto 12px}
 /* S·3·X·Y: 누르면 그 모델을 고르고, 한 번 더 누르거나 아래 버튼으로 매물로 간다 */
-.hero__models a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:84px;padding:10px 4px 9px;border:1px solid rgba(196,202,212,.32);border-radius:16px;background:linear-gradient(rgba(37,52,81,.42),rgba(5,7,13,.6));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);white-space:nowrap;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s}
+.hero__models a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:84px;padding:10px 4px 9px;border:1px solid rgba(196,202,212,.32);border-radius:16px;background:linear-gradient(rgba(37,52,81,.42),rgba(5,7,13,.6));white-space:nowrap;transition:border-color .2s,background .2s,transform .2s,box-shadow .2s}
 .hero__models a:hover,.hero__models a:focus-visible{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 22px rgba(150,175,235,.22)}
 .hero__models a:active{transform:scale(.97)}
 /* 모델 사진(사용자 제공 라인업)을 밝은 카드 그대로 위에 두고, 글자 S·3·X·Y는 사진 왼쪽 위에 얹는다 */
