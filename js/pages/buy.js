@@ -14,6 +14,12 @@ import { loanTerms, guessNote } from '../core/calc.js';
 
 // 정렬·필터 창에서는 한 화면에 들어가게 짧게
 const SORT_SHORT = { new: '최근 입고', pick: '대표 선정', low: '낮은 가격', high: '높은 가격', km: '짧은 주행', year: '최신 연식' };
+const bell = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>');
+/* 모델 칸: 흰 표시가 이전 칸에서 새 칸으로 미끄러진다 */
+const slideInd = (box, from) => { const on = box.querySelector('[aria-pressed=true]'); if (!on) return; const ind = document.createElement('b'); ind.className = 'models__ind'; ind.setAttribute('aria-hidden', 'true'); box.prepend(ind);
+  const put = (x, w) => { ind.style.width = w + 'px'; ind.style.transform = `translateX(${x}px)`; }; const to = [on.offsetLeft, on.offsetWidth];
+  if (from && (from[0] !== to[0] || from[1] !== to[1])) { ind.style.transition = 'none'; put(...from); ind.getBoundingClientRect(); ind.style.transition = ''; } put(...to); box.classList.add('has-ind'); };
+const indAt = box => { const on = box?.querySelector('[aria-pressed=true]'); return on ? [on.offsetLeft, on.offsetWidth] : null; };
 const PURPOSE_SHORT = { first: '첫 테슬라', commute: '출퇴근', family: '가족', long: '장거리', drive: '운전 재미', premium: '프리미엄' };
 const SORTS = { new: '최근 입고순', pick: '대표 선정순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
@@ -75,7 +81,7 @@ export default async function page(root, fresh) {
   const landFirst = () => { let touched = false; const stop = () => { touched = true; }; for (const ev of ['touchstart', 'wheel', 'keydown']) addEventListener(ev, stop, { once: true, passive: true });
     const go = () => { if (!touched && scrollY < 8 && feedMode() && !st.wish && !pickOn) toFirst(); };
     go(); requestAnimationFrame(() => requestAnimationFrame(go)); addEventListener('pagereveal', go, { once: true }); addEventListener('load', go, { once: true }); [150, 400, 900].forEach(t => setTimeout(go, t)); };
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); root.querySelector('.views')?.classList.toggle('is-list', view === 'list'); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -179,7 +185,9 @@ export default async function page(root, fresh) {
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
-    set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" class="${any && k && !cnt(k) ? 'is-none' : ''}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}"><b>${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}</b>${any ? (k && !cnt(k) ? html`<span class="models__bell">입고 알림</span>` : html`<span>${cnt(k)}대</span>`) : ''}</button>`)}`);
+    const was = indAt($('#models'));
+    set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" class="${any && k && !cnt(k) ? 'is-none' : ''}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}"><b>${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}</b>${any ? (k && !cnt(k) ? html`<span class="models__bell">${bell}</span>` : html`<span>${cnt(k)}대</span>`) : ''}</button>`)}`);
+    slideInd($('#models'), was);
     // 정렬·보기 방식·상세 필터는 버튼 하나. 기본 순서(최근 입고순)가 아닐 때만 숫자에 넣는다
     const n = active(st).length + (st.sort !== 'new');
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>정렬·필터</span>${n ? html`<b>${n}</b>` : ''}`);
