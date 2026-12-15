@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../js/core/page-loading.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../js/core/page-loading.js', import.meta.url), 'utf8').replace(/^import .*\n/m, ''); // press.js는 브라우저 전용
 
 function fixture(start = 0) {
   let now = start, next = 0, reloads = 0, Loader;
