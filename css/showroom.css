@@ -17,17 +17,16 @@
 .models button[aria-pressed=true]{color:var(--text)}
 .models button[aria-pressed=true]::after{transform:none}
 .fbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;font-size:15px;font-weight:600;white-space:nowrap}
-.fbtn[hidden]{display:none}
-.fbtn:active,.models button:active,.purp button:active{opacity:.6}
+.show__tools{flex:none;display:flex;align-items:center;gap:6px}
+.show__tools[hidden]{display:none}
+.views{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px}
+.views button{display:grid;place-items:center;width:40px;height:38px;border:0;border-radius:6px;background:none;color:var(--muted)}
+.views button[aria-pressed=true]{background:var(--active);color:var(--text)}
+.views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fbtn:active,.models button:active{opacity:.6}
 .fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .fbtn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--text);color:#101113;font-size:12px;line-height:20px;text-align:center}
 
-.purp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:14px var(--pad) 0}
-.purp button{min-width:0;min-height:44px;padding:0 6px;border:0;border-radius:22px;background:var(--panel);font-size:15px;transition:background .2s,color .2s}
-.purp span{margin-left:6px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.purp button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
-.purp button[aria-pressed=true] span{color:inherit}
-.purp__d{padding:12px var(--pad) 0;font-size:16px}
 .act{display:flex;flex-wrap:wrap;gap:6px;padding:14px var(--pad)}
 .act:not(:empty){padding-top:10px}
 .act button{min-height:44px;padding:0 10px 0 14px;border:0;border-radius:8px;background:var(--active);font-size:14px}
@@ -85,11 +84,6 @@
   .models button[aria-pressed=true]{background:#F5F5F7;border-color:#F5F5F7;color:#05070D}
   .models button[aria-pressed=true] i,.models button[aria-pressed=true] span{color:#4a505c}
   @media(max-width:350px){.models{gap:4px}.models button span{font-size:10.5px}}
-  /* 구매 목적: 3칸씩 두 줄. 이름 위, 대수 아래 */
-  .purp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:6px}
-  .purp button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border-radius:8px;font-size:13.5px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
-  .purp span{margin:0;font-size:11.5px}
-  @media(max-width:350px){.purp button{padding:0 2px;font-size:12.5px;letter-spacing:-.04em}}
 }
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}
@@ -131,18 +125,22 @@
 .fs__top{display:flex;justify-content:space-between;align-items:center;padding:10px 8px 6px 20px}
 .fs__top h2{font-size:20px}
 .fs__top button{width:48px;height:48px;border:0;background:none}
-.fs__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;outline:0}
-.fs section{padding:14px 0}
-.fs h3{font-size:15px;font-weight:400;color:var(--muted);margin-bottom:8px}
-.fchips{display:flex;flex-wrap:wrap;gap:8px}
-.fchips button{min-height:44px;padding:0 15px;border:0;border-radius:8px;background:var(--active);font-size:15px;transition:background .15s,color .15s}
-.fchips--g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.fchips--g button{padding:0 8px}
+.fs__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 10px;outline:0}
+.fs section{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:start;gap:8px;padding:4px 0}
+.fs h3{margin:0;padding-top:9px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;letter-spacing:-.02em}
+.fmore summary{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer;list-style:none}
+.fmore summary::-webkit-details-marker{display:none}
+.fmore summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.fmore[open] summary::after{transform:rotate(-135deg)}
+.fmore summary b{min-width:18px;padding:0 5px;border-radius:9px;background:var(--text);color:#101113;font-size:11px;line-height:18px;text-align:center}
+.fchips{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));gap:6px}
+.fchips button{min-width:0;min-height:36px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:8px;background:var(--active);font-size:14px;transition:background .15s,color .15s}
+.fchips[style="--c:2"] button{font-size:13px;letter-spacing:-.02em}
 .fchips button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
 .frow{display:flex;align-items:center;gap:10px}
 .frow label{flex:1}
 .frow i{font-style:normal;color:var(--muted)}
-.frow select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.frow select{width:100%;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 .fs__foot{display:flex;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .fs__foot .btn{min-height:52px;padding:0 20px;border-radius:8px}
 .fs__foot [data-go]{flex:1}
@@ -185,6 +183,7 @@
   .show__head h1{flex:none;font-size:21px;white-space:nowrap}
   .show__head p{min-height:0;font-size:14px}
   .show__head .fbtn{min-height:40px;padding:0 12px;font-size:14px}
+  .views button{width:34px;height:34px}
   .show:not(.is-wish) #cnt{display:none} /* 대수는 모델 탭에 있다 */
   .car__meta{color:#c3c8d1}
   .car__mo{color:#b3b8c2}
@@ -232,12 +231,12 @@
   /* 관심차량: 모델·정렬·보기·필터 없이 담은 차만 */
   /* 화면이 낮은 폰(iPhone SE·mini 등): 목적 칩·설명·'자세히 보기'를 빼고 글자를 줄여 한 화면에 들어가게 */
   @media(max-height:720px){
-    .cars--feed .car__note,.cars--feed .car__body::after,html.feed #purposes{display:none}
+    .cars--feed .car__note,.cars--feed .car__body::after{display:none}
     .cars--feed .car__img{min-height:140px}
     .cars--feed .car h2,.cars--feed .car__price b{font-size:22px}
     .cars--feed .car__body{padding-top:12px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   }
-  .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish #fopen{display:none}
+  .show.is-wish .pickbar,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
 }
 .show.is-wish .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 20px;text-align:center}
 .show.is-wish .empty b{font-size:20px}
@@ -278,6 +277,8 @@
 .car__bat.is-miss{color:var(--muted)}.car__bat.is-miss svg{stroke:currentColor}
 .cars--list .car__bat{margin-top:4px;font-size:12px}.cars--list .car__bat svg{width:15px;height:15px}
 @media(max-width:980px){.show__find{margin:2px var(--pad) 8px;padding:9px 12px 9px 14px}}
+.fs__find{display:flex;align-items:center;gap:2px;min-height:44px;margin-left:auto;padding:0 4px 0 10px;color:#7fe3bf;font-size:14px;font-weight:600;white-space:nowrap}
+.fs__find svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .models__bell svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}/* 2026-12-09 매물조회 첫 화면(스마트폰 크게 보기, 전체): MOST WANTED 한 대 크게 + 새롭게 만나는 테슬라 2대 */
 .pick{display:none}
 @media(max-width:980px){
@@ -303,7 +304,6 @@
   .pick__new b{margin-top:6px;font:600 15px/1.2 Montserrat,Pretendard,sans-serif}
   .pick__new span:last-child{font-size:13px;color:#aeb4bf}
   .pick__new .pick__img{border-radius:12px}
-  html.feed .show:has(.pick) #purposes,html.feed .show:has(.pick) .show__find{display:none} /* 첫 화면은 추천만 깔끔하게. 모델을 고르면 다시 보인다 */
 }
 /* 2026-12-09 첫 화면이 하단 메뉴에 가리지 않게: 화면 높이에 맞추고 큰 사진이 남은 높이를 채움. 차 이름은 사진 위에 */
 @media(max-width:980px){
