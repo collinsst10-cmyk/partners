@@ -6,7 +6,7 @@ import { leadForm, shrink } from '../core/leadform.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { CONSENT, fullName } from '../core/model.js';
-import { contactLinks, shareLink } from '../core/detail.js';
+import { contactLinks } from '../core/detail.js';
 import { to } from '../core/site.js';
 import { sid, src, track, trackOnce } from '../core/track.js';
 import * as M from '../core/member.js';
@@ -19,7 +19,6 @@ const I = {
   down: svg('<path d="M6 9l6 6 6-6"/>', 18),
   next: svg('<path d="M9 6l6 6-6 6"/>', 18),
   back: svg('<path d="M15 6l-6 6 6 6"/>', 18),
-  share: svg('<path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/>', 18),
   cam: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 14),
   // 판매 목적 아이콘
@@ -72,7 +71,6 @@ export default async function (root, ctx) {
       <picture><source type="image/avif" srcset="${to('assets/hero/hero-car-900.avif')} 900w, ${to('assets/hero/hero-car-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__body" src="${to('assets/hero/hero-car-900.webp')}" srcset="${to('assets/hero/hero-car-900.webp')} 900w, ${to('assets/hero/hero-car-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916" fetchpriority="high"></picture>
       <picture><source type="image/avif" srcset="${to('assets/hero/hero-lamps-900.avif')} 900w, ${to('assets/hero/hero-lamps-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__lamps" src="${to('assets/hero/hero-lamps-900.webp')}" srcset="${to('assets/hero/hero-lamps-900.webp')} 900w, ${to('assets/hero/hero-lamps-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916"></picture>
       <i class="sq-car__beam sq-car__beam--l"></i><i class="sq-car__beam sq-car__beam--r"></i>
-      <button type="button" class="sq-share" data-share aria-label="이 화면 링크 공유">${I.share}</button>
     </div></div>
     <div class="sq-entry__in">
       <p class="sq-eyebrow">SELL YOUR TESLA</p>
@@ -239,7 +237,6 @@ export default async function (root, ctx) {
 
   root.addEventListener('click', async e => {
     const t = e.target;
-    if (t.closest('[data-share]')) { track('share', { page: 'sell' }); return shareLink('테슬라 직거래 매입 | PARTNERS', new URL('?utm_source=share&utm_medium=sell', location.href.split(/[?#]/)[0]).href); }
     const mc = t.closest('[data-mcar]'); if (mc) { const x = member[+mc.dataset.mcar]; Object.assign(st.car, x.car); st.more = prune(st.more, st.car.model, st.car.year); st.member = true; save(); return draw(false); }
     const ch = t.closest('[data-k]');
     if (ch) {
