@@ -28,9 +28,11 @@ export async function askCar(id, q) {
   catch (e) { if (/failed-precondition|resource-exhausted|permission-denied|unavailable/.test(e?.code || '')) ss.set('ai:off', 1); return null; }
 }
 // 상담문의 ASK PARTNERS 일반 질문(차량 없음). ids: 화면이 고른 판매 중 차량 번호(서버가 다시 확인)
-export async function askGeneral(q, ids) {
+// h: 앞선 대화 [{q, c}] 최대 2개(이어서 묻기)
+export async function askGeneral(q, ids, h = []) {
   if (demo || !configured || ss.get('ai:off')) return null;
-  const k = 'ai:askg:' + q, c = ss.get(k); if (c) return JSON.parse(c);
-  try { const r = (await (await fn())({ action: 'run', task: 'askg', sid, data: { q, ids } })).data?.text; if (!r?.c) return null; ss.set(k, JSON.stringify(r)); return r; }
+  h = h.slice(-2).map(t => ({ q: String(t.q).slice(0, 200), c: String(t.c).slice(0, 200) }));
+  const k = 'ai:askg:' + JSON.stringify([q, h]), c = ss.get(k); if (c) return JSON.parse(c);
+  try { const r = (await (await fn())({ action: 'run', task: 'askg', sid, data: { q, ids, ...(h.length ? { h } : {}) } })).data?.text; if (!r?.c) return null; ss.set(k, JSON.stringify(r)); return r; }
   catch (e) { if (/failed-precondition|resource-exhausted|permission-denied|unavailable/.test(e?.code || '')) ss.set('ai:off', 1); return null; }
 }

@@ -240,4 +240,11 @@ const FQ = [{ q: '배터리 괜찮나요', n: 3 }, { q: '배터리 상태 어때
 await t('질문 묶기: 관리자만, 3개 미만이면 호출 없음, 전화번호는 지움', async () => { const m = await make({ handler: () => faqJson([{ t: '배터리 상태는 괜찮나요?', qs: ['배터리 괜찮나요', '배터리 상태 어때요'], fix: '배터리 건강도를 채우세요.' }]) }); await code(m.run('run', { task: 'faq', data: { qs: FQ } }, CUST()), 'denied'); await code(m.run('run', { task: 'faq', data: { qs: FQ.slice(0, 2) } }), 'bad-request'); assert.equal(m.calls.length, 0); const r = (await m.run('run', { task: 'faq', data: { qs: FQ } })).text; assert.equal(r.groups[0].qs.length, 2); assert.ok(!/1234-5678/.test(JSON.stringify(m.calls[0].b))); });
 await t('질문 묶기: 받은 적 없는 질문·중복은 버리고 빈 묶음은 뺌', async () => { const m = await make({ handler: () => faqJson([{ t: 'A', qs: ['배터리 괜찮나요', '지어낸 질문'], fix: '' }, { t: 'B', qs: ['배터리 괜찮나요'], fix: '' }, { t: 'C', qs: ['시승 가능한가요'], fix: '방문 안내!' }]) }); const g = (await m.run('run', { task: 'faq', data: { qs: FQ } })).text.groups; assert.deepEqual(g.map(x => [x.t, x.qs]), [['A', ['배터리 괜찮나요']], ['C', ['시승 가능한가요']]]); assert.equal(g[1].fix, '방문 안내.'); });
 await t('고객 질문은 월별로 세고(캐시 답이어도), 관리자 질문은 세지 않음', async () => { const m = await make({ cars: ASKCAR, handler: () => askJson('무사고 차량이에요.', ['사고 없음 확인'], 'hist') }); await m.run('run', { task: 'ask', data: { id: 'a', q: '사고 났었나요? 010-1111-2222' } }, CUST()); await m.run('run', { task: 'ask', data: { id: 'a', q: '사고 났었나요? 010-1111-2222' } }, CUST('sess02')); await m.run('run', { task: 'ask', data: { id: 'a', q: '관리자 시험' } }); const L = [...m.store.raw].filter(([k]) => k.startsWith('a:')).map(([, v]) => v); assert.equal(L.length, 1); assert.equal(L[0].n, 2); assert.equal(L[0].car, 'a'); assert.ok(!/1111-2222/.test(L[0].q)); });
+await t('ASK 일반 상담 이어 묻기: 앞선 대화는 2개까지, 전화번호 지움, 없으면 h 없음', async () => {
+  const st = { vehicles: async () => [] };
+  const d = await TASKS.askg.load({ q: '그럼 더 싼 건요', h: [{ q: '첫 질문', c: '첫 답' }, { q: 'Model Y 있나요 010-1234-5678', c: '2대 있어요' }, { q: '셋째', c: '셋째 답' }, { q: 3 }] }, st);
+  assert.equal(d.h.length, 2); assert.ok(!JSON.stringify(d.h).includes('1234')); assert.equal(d.h[1].q, '셋째');
+  assert.ok(!('h' in await TASKS.askg.load({ q: '배터리 괜찮나요' }, st)));
+  assert.ok(TASKS.askg.build(d).instructions.includes('data.h'));
+});
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);
