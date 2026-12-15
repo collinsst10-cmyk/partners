@@ -1,6 +1,6 @@
 // 휴대폰 기기별 화면 점검(예시 미리보기, 에뮬레이터 불필요).
 // 기기·브라우저마다 실제로 보이는 화면 크기(주소창·툴바 제외)로 고객 화면과 업무앱을 열어
-// 가로 넘침, 화면 밖으로 잘린 요소, 하단 탭에 가려진 버튼, 잘린 글자를 찾고 화면을 저장한다.
+// 가로 넘침, 화면 밖으로 잘린 요소, 하단 탭에 가려진 버튼, 탭 경계에 반쯤 걸린 글자(화면 단위 넘김 화면), 잘린 글자를 찾고 화면을 저장한다.
 //   node tests/serve.cjs  (다른 창)
 //   SITE=http://localhost:5520 OUT=저장폴더 [ONLY=home,cars] [DEV=se,a] [FB=firebase 설치 폴더] node tests/device-matrix.cjs
 // PRETENDARD: cdn.jsdelivr에 접속할 수 없는 환경이면 npm pretendard@1.3.9 폴더.
@@ -28,7 +28,7 @@ const DEVICES = pick(process.env.DEV, [
 const PAGES = pick(process.env.ONLY, [
   { id: 'home', u: '/?view=customer', one: true }, { id: 'cars', u: '/cars/', one: true },
   { id: 'wish', u: '/cars/?wish=1' }, { id: 'car', u: '/car/?id=demo0car00', one: true }, { id: 'car-sold', u: '/car/?id=demo0car08' },
-  { id: 'contact', u: '/contact/' }, { id: 'contact-visit', u: '/contact/?type=visit&v=demo0car00' }, { id: 'contact-buy', u: '/contact/?type=buy&v=demo0car00' },
+  { id: 'contact', u: '/contact/', snap: true }, { id: 'contact-visit', u: '/contact/?type=visit&v=demo0car00' }, { id: 'contact-buy', u: '/contact/?type=buy&v=demo0car00' },
   { id: 'sell', u: '/sell/', one: true }, { id: 'club', u: '/club/' }, { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
   { id: 'report', u: '/report/?id=demo0car00' }, { id: 'compare', u: '/compare/?ids=demo0car00,demo0car01,demo0car04' },
   { id: 'cost', u: '/cost/?id=demo0car00' }, { id: 'find', u: '/find/' }, { id: 'reviews', u: '/reviews/' }, { id: 'guide', u: '/guide/' },
@@ -37,7 +37,7 @@ const PAGES = pick(process.env.ONLY, [
 ]);
 
 // 화면 안에서 실행: 문제 목록을 돌려준다
-function inspect(one) {
+function inspect([one, snap]) {
   const W = innerWidth, H = innerHeight, out = [];
   const name = el => (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '')) + (el.textContent ? ` "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)}"` : '');
   const shown = el => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05; };
@@ -67,6 +67,24 @@ function inspect(one) {
       // 고정 요소(시트·고정 버튼)는 탭과 겹치면 늘 가려진다. 흐르는 요소는 끝까지 내린 상태에서만 판단한다.
       const atEnd = Math.ceil(scrollY + H) >= document.documentElement.scrollHeight - 2;
       if (r.bottom > top + 2 && r.top < b.bottom && (fixed || atEnd || one)) out.push({ k: '하단 탭에 가림', d: `${name(el)} 아래끝 ${Math.round(r.bottom)} > 탭 ${Math.round(top)}` });
+    }
+  }
+  // 탭 경계에 반쯤 걸린 글자·버튼(화면 단위 넘김·한 화면 화면): 일부는 보이고 일부는 탭·가운데 솟은 버튼에 덮인 것.
+  // 탭 양옆(솟은 버튼 높이)과 가운데 파인 곳으로 비쳐 보이는 다음 화면 글자도 여기서 잡힌다.
+  if (bar && shown(bar) && barTop && (one || snap)) {
+    const top = Math.min(bar.getBoundingClientRect().top, ...[...bar.querySelectorAll('*')].map(x => x.getBoundingClientRect().top).filter(t => t > 0));
+    let k = 0;
+    for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,li,strong,b,span,small,em,dd,dt,input,output')) {
+      if (k > 4) break;
+      if (bar.contains(el) || !shown(el) || el.closest('svg,[hidden],dialog:not([open]),.sheet:not(.open),[aria-hidden="true"]')) continue;
+      if (!el.textContent.trim() && !/^(INPUT|BUTTON|A)$/.test(el.tagName)) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom <= top + 1 || r.top >= H - 1) continue;
+      let seen = false, hid = false;
+      for (let y = Math.max(r.top, top) + 1; y < Math.min(r.bottom, H) - 1; y += 4) for (let x = Math.max(r.left, 0) + 1; x < Math.min(r.right, W) - 1; x += 6) {
+        const t = document.elementFromPoint(x, y); if (!t) continue;
+        if (bar.contains(t)) hid = true; else if (t === el || el.contains(t)) seen = true;
+      }
+      if (seen && hid) { out.push({ k: '탭 경계에 걸림', d: `${name(el)} ${Math.round(r.top)}~${Math.round(r.bottom)}, 탭 ${Math.round(top)}` }); k++; }
     }
   }
   // 말줄임 없이 잘린 글자(한 줄 강제 + 숨김)
@@ -106,6 +124,8 @@ function inspect(one) {
     await ctx.route(/^https?:\/\/[^/]*(youtube\.com|ytimg\.com|googletagmanager|google-analytics)/, r => r.abort());
     // 예시 미리보기 띠는 고객에게 보이지 않으므로 빼고 잰다(실제 고객 화면 높이)
     // 관심차량은 3대 담긴 상태로 잰다(빈 화면만 보면 하단 탭 걸림을 놓친다)
+    // 앱 설치 안내는 닫아 둔다(화면을 덮어 아래 글자가 가려졌는지 잴 수 없다)
+    await ctx.addInitScript(() => { try { localStorage.setItem('partners-install', 'off'); } catch {} });
     await ctx.addInitScript(() => { try { if (!localStorage.getItem('demo-wish')) localStorage.setItem('demo-wish', '["demo0car00","demo0car01","demo0car02"]'); } catch {} });
     await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.adminbar--demo{display:none!important}.has-adminbar{--bar:0px!important}'; document.head.append(st); }));
     const p = await ctx.newPage();
@@ -116,12 +136,12 @@ function inspect(one) {
         await p.goto(BASE + pg.u, { waitUntil: 'load' });
         if (pg.biz) await p.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange')));
         await p.waitForTimeout(pg.biz ? 1800 : 1400);
-        const issues = (await p.evaluate(inspect, !!pg.one)).map(x => ({ ...x, at: '첫 화면' }));
+        const issues = (await p.evaluate(inspect, [!!pg.one, !!pg.snap])).map(x => ({ ...x, at: '첫 화면' }));
         if (OUT) await p.screenshot({ path: `${OUT}/${d.id}--${pg.id}.png` });
         // 끝까지 내려서 다시 확인(스냅 화면은 마지막 화면)
         await p.evaluate(() => { const s = document.scrollingElement; s.scrollTop = s.scrollHeight; document.querySelectorAll('*').forEach(e => { if (e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight * 0.6) e.scrollTop = e.scrollHeight; }); });
         await p.waitForTimeout(700);
-        for (const x of await p.evaluate(inspect)) if (!issues.some(y => y.d === x.d)) issues.push({ ...x, at: '맨 아래' });
+        for (const x of await p.evaluate(inspect, [false, !!pg.snap])) if (!issues.some(y => y.d === x.d)) issues.push({ ...x, at: '맨 아래' });
         if (OUT && issues.some(x => x.at === '맨 아래')) await p.screenshot({ path: `${OUT}/${d.id}--${pg.id}--end.png` });
         report.push({ device: d.id, page: pg.id, issues });
         if (issues.length) console.log(`${issues.some(x => x.k !== '작은 글자') ? 'NG' : '참고'} ${d.name} ${pg.id}\n   ` + issues.map(x => `[${x.k}·${x.at}] ${x.d}`).join('\n   '));
