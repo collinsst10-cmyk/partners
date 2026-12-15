@@ -37,7 +37,7 @@ export async function list(box, { seg, parts = [] }) {
         : empty('해당하는 매입 접수가 없습니다', '고객이 홈페이지 ‘내 차 판매’에서 접수하면 여기로 옵니다.')}
     </section>`);
   };
-  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; draw(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; if (location.hash !== `#/talk/buy/${st.f}`) history.replaceState(null, '', `#/talk/buy/${st.f}`); draw(); } });
   draw();
 }
 
