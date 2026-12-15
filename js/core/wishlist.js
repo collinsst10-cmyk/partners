@@ -139,7 +139,7 @@ export function wishView(el, listed, { failed } = {}) {
     if (cars.length < 2) return toast('판매 중인 관심차량이 2대 이상이면 비교할 수 있습니다');
     const open = ids => { location.href = to('compare/?ids=' + ids.join(',')); };
     if (cars.length === 2) return open(cars.map(v => v.id));
-    pickSheet({ title: '비교할 차량', cars, sel: new Set(cars.slice(0, 2).map(v => v.id)), min: 2, max: 3, act: k => k < 2 ? '2대 이상 골라 주세요' : `${k}대 비교하기`, go: open });
+    pickSheet({ title: '비교할 차량', cars, sel: new Set(cars.slice(0, 2).map(v => v.id)), min: 2, max: matchMedia('(max-width:600px)').matches ? 2 : 3, act: k => k < 2 ? '2대 이상 골라 주세요' : `${k}대 비교하기`, go: open });
   }
   function shareFlow() {
     const cars = rows().filter(r => r.v && r.st !== 'gone').map(r => r.v);
