@@ -97,7 +97,11 @@
 @keyframes wshin{from{transform:translateY(100%)}}
 .wsh__top{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px 20px}
 .wsh__top h2{font-size:17px;font-weight:600}
-.wsh__top button{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--muted)}
+.wsh__top button{display:grid;place-items:center;width:44px;height:44px;margin-right:-4px;border:0;border-radius:50%;background:none;color:#F2F3F5}
+/* 닫기: 어두운 화면에서도 바로 보이게 밝은 원 안에 굵은 X */
+.wsh__top button[data-x]::before{content:'';grid-area:1/1;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.12)}
+.wsh__top button[data-x] svg{grid-area:1/1;position:relative;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.wsh--full .wsh__top button[data-x]::before{content:none}
 .wsh__body{overflow-y:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom))}
 .wsh__hint{font-size:13.5px;color:var(--muted);margin-bottom:8px}
 .wsh__cars{display:grid;gap:8px}
