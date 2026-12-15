@@ -96,7 +96,7 @@ async function room(box, { me, alive }, cid) {
   // 고객 이름·전화·문자를 상단 한 줄에 둔다(별도 고객 줄 없이)
   set(box, html`<header class="bar chatbar"><a class="bar__btn" href="#/talk" aria-label="뒤로">${ic('back')}</a><div class="chatbar__who" id="ch"><b>채팅</b></div><span class="chatbar__acts" id="cha"></span><button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button></header>
     <div class="chatcar" id="cc" hidden></div><ol class="msgs" id="msgs" aria-live="polite"></ol>
-    <form class="composer" id="cf"><div class="qr" id="qr" hidden></div><div class="composer__in"><button class="composer__qr" type="button" id="qrt" aria-expanded="false" aria-controls="qr">빠른 답장</button><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="composer__send" type="submit" aria-label="보내기" disabled>${ic('send')}</button></div></form>`);
+    <form class="composer" id="cf"><div class="qr" id="qr" hidden></div><div class="composer__in"><button class="composer__qr" type="button" id="qrt" aria-label="빠른 답장" aria-expanded="false" aria-controls="qr">${ic('bolt')}</button><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="composer__send" type="submit" aria-label="보내기" disabled>${ic('send')}</button></div></form>`);
   const ta = $('textarea', box), cf = $('#cf', box), sendB = $('.composer__send', box), qr = $('#qr', box), qrt = $('#qrt', box), head = () => {
     if (!C || !alive()) return;
     const tel = telHref(C.phone), sms = chat.smsHref(C.phone);
