@@ -3,9 +3,23 @@
 .wv__head{display:flex;align-items:center;gap:4px;min-height:48px}
 .wv__head h1{flex:1;font-size:22px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 .wv__head h1 b{font-family:var(--en);font-weight:600}
-.wv__sort select{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 22px 0 8px;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A1A5AD' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center/14px;color:var(--muted);font-size:14px}
-.wv__sort option{background:var(--panel);color:var(--text)}
-.wv__edit{min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--text);font-size:14px;font-weight:600}
+.wv__head h1{min-width:0}
+/* v3.73: 정렬·편집 = 제목 줄 오른쪽의 같은 모양 버튼(기기 기본 선택창 대신 아래 선택창) */
+.wv__hb{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;min-width:64px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--text);font-size:14px;font-weight:600;white-space:nowrap}
+.wv__hb+.wv__hb{margin-left:4px}
+.wv__hb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wv__hb.is-on{border-color:#F5F5F7;background:#F5F5F7;color:#05070D}
+@media(max-width:350px){.wv__head h1{font-size:20px}.wv__hb{min-width:0;padding:0 9px}}
+.wsh__sort{display:grid;gap:6px}
+.wsh__sort button{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--text);font-size:16px;font-weight:600;text-align:left}
+.wsh__sort button i{display:flex;opacity:0}.wsh__sort svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2}
+.wsh__sort button[aria-checked=true]{border-color:#F5F5F7;background:#F5F5F7;color:#05070D}
+.wsh__sort button[aria-checked=true] i{opacity:1}
+/* 첫 화면(목록·공유)은 하단 탭 위에서 끝나고, '함께 볼 만한 차량'은 다음 화면에서 시작한다(하단 탭에 걸쳐 보이지 않게) */
+.wv__main{display:flex;flex-direction:column;min-height:calc(100svh - 72px);padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+.wv__main>.wv__ask{margin-top:auto;padding-top:24px}
+.wv.is-edit .wv__main{min-height:0;padding-bottom:0}
+.wv__main:last-child{min-height:calc(100svh - 184px - env(safe-area-inset-bottom));padding-bottom:0}
 .wv__tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}
 .wv__tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid var(--line);border-radius:16px;background:var(--wcard);font-size:14px;font-weight:600}
 .wv__tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -58,7 +72,7 @@
 .wv__tools--3{grid-template-columns:repeat(3,1fr)}
 .wv__tools--3 button{flex-direction:column;gap:2px;min-height:52px;padding:4px 2px;font-size:13px;letter-spacing:-.02em;white-space:nowrap}
 .wv__tools .wv__askbtn{border-color:var(--gold,#CBB58A);background:var(--gold,#CBB58A);color:#16140f;font-weight:700}
-.wv__ask{margin-top:48px;text-align:center}
+.wv__ask{text-align:center}
 .wv:has(.wv__tools--3) .wv__head{min-height:44px}.wv:has(.wv__tools--3) .wv__list{gap:10px}
 .cmpask .wv__askbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--gold,#CBB58A);color:#16140f;font-size:16px;font-weight:700}
 .cmpask .wv__askbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
@@ -66,11 +80,10 @@
 .wv__share svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* 함께 볼 만한 차량: 가로로 넘기는 작은 카드 */
-.wv__more{margin-top:28px}
+.wv__more{padding-top:8px}
 .wv__more h2{font-size:16px;font-weight:600;margin-bottom:10px}
-.wv__more ul{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
-.wv__more ul::-webkit-scrollbar{display:none}
-.wv__more li{flex:0 0 42%;max-width:180px;scroll-snap-align:start}
+.wv__more ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wv__more li{min-width:0}
 .wv__more a{display:block;padding:8px;border-radius:16px;background:var(--wcard)}
 .wv__mimg{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#0b0c0e;margin-bottom:6px}
 .wv__mimg img{width:100%;height:100%;object-fit:contain;display:block}
@@ -180,3 +193,4 @@
 .wsh__phone span{flex:none;color:var(--muted)}
 .wsh__phone input{flex:1;min-width:0;height:36px;border:0;background:none;color:var(--text);font-size:16px;text-align:right}
 .wsh__note a{color:inherit;text-decoration:underline}
+@media(max-width:350px){.wv__hb.is-on svg{display:none}}
