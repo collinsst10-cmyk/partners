@@ -4,7 +4,7 @@ import { SDK, getApp, namedApp, emulator, demo, demoStore } from './firebase.js'
 import { uid, toMs } from './util.js';
 import { CONSENT } from './model.js';
 
-export const TOPICS = { buy: '차량 구매', sell: '내 차 판매', other: '기타 문의' };
+export const TOPICS = { buy: '차량 구매', sell: '내 차 판매', other: '기타 문의', wish: '관심차량 문의' };
 const DEMO_UID = 'demo-guest';
 
 const rtP = {};

@@ -218,7 +218,10 @@ service cloud.firestore {
     match /pushTokens/{id} {
       allow read, delete: if isAdmin() && resource.data.uid == request.auth.uid;
       allow create, update: if isAdmin() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'token', 'at', 'ua'])
+        && request.resource.data.keys().hasOnly(['uid', 'token', 'at', 'ua', 'off'])
+        // 이 기기에서 끈 알림 종류
+        && (!('off' in request.resource.data) || (request.resource.data.off is list && request.resource.data.off.size() <= 4
+          && request.resource.data.off.hasOnly(['consult', 'buy', 'visit', 'sell'])))
         && request.resource.data.token is string && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 400
         && str(request.resource.data, 'ua', 120) && request.resource.data.at == request.time;
     }
@@ -375,7 +378,7 @@ service cloud.firestore {
         && d.uid == request.auth.uid && d.status == 'open' && d.consent == true && d.consentVer is string && d.consentVer.size() <= 20
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
         && (!('phone' in d) || (d.phone is string && d.phone.matches('^[0-9]{9,12}$')))
-        && (!('topic' in d) || d.topic in ['buy', 'sell', 'other'])
+        && (!('topic' in d) || d.topic in ['buy', 'sell', 'other', 'wish'])
         && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && str(d, 'sid', 20)
         && d.createdAt == request.time && d.lastAt == request.time && d.lastFrom == 'c' && d.ownerNew == true && d.custNew == false
         && d.lastText is string && d.lastText.size() <= 200;

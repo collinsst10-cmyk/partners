@@ -36,7 +36,7 @@ export default async function (root, ctx) {
     <p class="lead-p">${cb ? `전화 받기 편한 시간과 연락처를 남겨 주시면 ${boss}가 직접 전화드립니다.` : `궁금한 점을 남기면 ${boss}가 이 화면으로 답장합니다. 연락처를 남기면 답장 소식을 문자로도 받을 수 있습니다.`}</p>
     ${vehicle ? html`<p class="lead__car">문의 차량 <b>${vehicle.name}</b></p>` : ''}
     ${cb ? html`<div class="chips chips--type" role="group" aria-label="전화 받기 편한 시간">${Object.entries(C.CALLBACK).map(([k, l], i) => html`<button type="button" data-slot="${k}" aria-pressed="${!i}">${l}</button>`)}</div>` : ''}
-    <div class="chips chips--type" role="group" aria-label="상담 주제">${Object.entries(C.TOPICS).map(([k, l]) => html`<button type="button" data-topic="${k}" aria-pressed="${k === topic0}">${l}</button>`)}</div>
+    <div class="chips chips--type" role="group" aria-label="상담 주제">${Object.entries(C.TOPICS).filter(([k]) => k !== 'wish').map(([k, l]) => html`<button type="button" data-topic="${k}" aria-pressed="${k === topic0}">${l}</button>`)}</div>
     <div class="lead__grid"><label class="fld"><span>이름 <i>필수</i></span><input name="name" maxlength="40" autocomplete="name" required></label>
     <label class="fld"><span>연락처 <i>${cb ? '필수' : '선택'}</i></span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="010-0000-0000"><small>${cb ? '대표가 이 번호로 전화드립니다' : '답장이 오면 문자로 알려 드릴 때만 씁니다'}</small></label>
     <label class="fld fld--w"><span>${cb ? '미리 전할 말' : '첫 질문'} <i>${cb ? '선택' : '필수'}</i></span><textarea name="text" rows="4" maxlength="900" placeholder="${cb ? '예: 배터리 상태와 할부 조건을 전화로 듣고 싶습니다' : '예: 이 차량 배터리 상태와 사고 이력이 궁금합니다'}">${quick}</textarea></label></div>
