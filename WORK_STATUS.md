@@ -1,6 +1,14 @@
 # PARTNERS 작업 상태
 
-## 2026-12-15 업무앱 데이터 분석 PARTNERS INSIGHT (v3.51, 미배포)
+## 2026-12-15 BUSINESS HOME Inventory 개선 (v3.54)
+
+- `biz/js/today.js`(Inventory 페이지만), `biz/js/home-data.js`(보유 재고·보유 기간·정보 보완 기준 공용 함수), `biz/js/cars.js`(매물조회 HOME 조건 필터), `biz/home.css`(`.iv-*`). 새 조회·리스너·DB·규칙 변경 없음(기존 차량 목록 재사용).
+- 기준: 보유 = 판매 중+계약 진행. 공개율 = 공개 중/보유. 보유 기간 = 등록일(createdAt) 하나로만 계산, 등록일 없는 차량은 '등록일 미상'(회색 칸, 비율 분모 포함, 헤더에 표시). 매입일(vehicleFinance)은 일부 차량만 있고 관리자 전용이라 섞지 않음. 정보 보완 = 공개 조건(`publishProblems`) 중 차량별 항목(사진·개인정보 확인·법정 게재·증빙·기본 정보), 딜러 공통·번호판·공개 여부 제외.
+- 필터: `#/cars/model/S|3|X|Y`, `#/cars/age/0|30|60|30+|none`, `#/cars/hidden`, `#/cars/fix`, `#/cars/month`(이달 등록, 전체 상태). HOME 숫자와 매물조회 칩 숫자가 같은 함수를 씀.
+- 판매 관리: 1대 이상 항목만 한 줄(최대 2줄, 나머지 '더 보기'), 0대는 한 줄 요약, 고객 반응 높음·낮음은 '준비 중'(분석 데이터 확보 후 활성화). 관심 차량 TOP 3는 HOME에서 빼고 계산값(`inventory().favorites`)은 유지.
+- 검수: 예시 모드 390×844·430×932 한 화면(세로 넘침 0), 360×640·375×667은 페이지 안 세로 스크롤, 가로 넘침 0. 13개 링크 → 매물조회 칩·목록 수 일치. 재고 0대(0 나누기 없음, '—'), 미상·장기·미공개 많은 경우(390×844에서 45px 스크롤) 확인. 실기기 미검수.
+
+## 2026-12-15 업무앱 데이터 분석 PARTNERS INSIGHT (v3.51, 2026-12-15 배포)
 
 - 파일: 새 `biz/js/analysis.js`(화면)·`biz/js/analysis-calc.js`(계산)·`biz/analysis.css`·`tests/analysis.test.mjs`, `biz/js/app.js`(메뉴), `biz/index.html`(CSS), `biz/js/youtube.js`(호출 인자), `js/core/track.js`·`cardetail.js`·`model.js`(섹션 체류), `functions/lib/business-home.js`·`functions/index.js`(GA4 insight).
 - 실제 수집(기존): 방문·유입(UTM·이전 사이트)·기기(휴대폰/PC)·매물 조회·관심·검색·결과 없음·차량 찾기·섹션 진입·사진·점검·상담/예약/구매/대출/보험 버튼·전화·카카오톡·공유·가격 알림·신청 완료. 새로 수집: 섹션별 체류·이탈. 신청·계약·출고는 `leads` 진행 상태, 판매는 차량 상태, 판매 금액은 `vehicleFinance`(대표만).

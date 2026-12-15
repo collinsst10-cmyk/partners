@@ -1,5 +1,5 @@
 import { toMs } from '../../js/core/util.js';
-import { isListed } from '../../js/core/model.js';
+import { isListed, publishProblems } from '../../js/core/model.js';
 import { count } from '../../admin/js/data.js';
 import { aggregate } from '../../admin/js/interest-calc.js';
 
@@ -41,26 +41,34 @@ export function audience(records, days, now) {
   };
 }
 
+// 보유 재고 = 판매 중 + 계약 진행. HOME 숫자와 매물조회 필터(#/cars/model·age·hidden·fix)가 같은 기준을 쓴다
+export const inStock = v => ['available', 'contract'].includes(v.status);
+// 보유 기간: 등록일(createdAt) 하나로만 센다. 매입일(vehicleFinance)은 관리자 전용이고 일부 차량만 있어 섞지 않는다
+export const ageDays = (v, now = Date.now()) => toMs(v.createdAt) ? Math.floor((now - toMs(v.createdAt)) / DAY) : null;
+export const AGE_KEYS = ['0', '30', '60', 'none'];
+export const ageKey = (v, now) => { const d = ageDays(v, now); return d === null ? 'none' : d < 30 ? '0' : d < 60 ? '30' : '60'; };
+// 차량 정보 보완 필요: 공개에 필요한 차량별 항목(사진·개인정보 확인·법정 게재·기본 정보) 중 빠진 것. 딜러 공통 정보·번호판(비공개 문서)·공개 여부는 뺀다
+export const missingInfo = v => publishProblems({ ...v, legal: v.legal || {} }, null, null, null)
+  .filter(p => p.tab !== 'dealer' && !['pub', 'status', 'plate'].includes(p.key));
+
 export function inventory(vehicles, records, now) {
   const all = vehicles.filter(v => !v.isTest && !v.deletedAt);
-  const stock = all.filter(v => ['available', 'contract'].includes(v.status));
+  const stock = all.filter(inStock);
   const selling = stock.filter(v => v.status === 'available').length;
   const published = stock.filter(isListed).length;
   const ages = [0, 0, 0, 0];
-  for (const v of stock) {
-    const created = toMs(v.createdAt);
-    const age = created ? Math.floor((now - created) / DAY) : null;
-    ages[age === null ? 3 : age < 30 ? 0 : age < 60 ? 1 : 2]++;
-  }
+  for (const v of stock) ages[AGE_KEYS.indexOf(ageKey(v, now))]++;
   const month = koreaDay(now).slice(0, 7);
   const interest = records && aggregate(records, now);
+  // 관심 차량 TOP 3: HOME에서는 보여 주지 않지만 데이터 분석 메뉴가 쓰도록 그대로 계산해 둔다
   const favorites = interest && stock.map(v => ({ v, n: interest.get(v.id)?.now || 0 }))
     .filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
   return {
-    selling, published, hidden: stock.length - published, rate: stock.length ? Math.round(100 * published / stock.length) : null,
+    total: stock.length, selling, published, hidden: stock.length - published, rate: stock.length ? Math.round(100 * published / stock.length) : null,
     contract: stock.length - selling, added: all.filter(v => toMs(v.createdAt) && koreaDay(toMs(v.createdAt)).startsWith(month)).length,
     models: ['S', '3', 'X', 'Y'].map(m => [m, stock.filter(v => v.model === 'Model ' + m).length]),
     ages: ['30일 미만', '30~59일', '60일 이상', '등록일 미상'].map((s, i) => [s, ages[i]]), favorites,
+    long: ages[1] + ages[2], fix: stock.filter(v => missingInfo(v).length).length,
   };
 }
 
