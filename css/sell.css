@@ -25,9 +25,6 @@
 .sq-car.is-lit .sq-car__lamps{opacity:1;transition:opacity .45s .1s ease-out}
 .sq-car.is-lit .sq-car__beam{opacity:1;transition:opacity .5s .3s ease-out}
 @media(prefers-reduced-motion:reduce){.sq-car.is-lit .sq-car__lamps,.sq-car.is-lit .sq-car__beam{transition:none}}
-/* 공유: 사진 오른쪽 위에 겹쳐 둔다(따로 자리 차지 없음, 터치 44px) */
-.sq-share{position:absolute;top:0;right:8px;z-index:1;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;cursor:pointer}
-.sq-share svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.7}
 .sq-entry__in{position:relative;flex:none;margin-top:-6px}
 .sq-eyebrow{font:600 11px/1 var(--en);letter-spacing:.28em;color:var(--gold);margin:0 0 10px}
 .sq-entry h1{font-size:clamp(26px,7.6vw,32px);line-height:1.25;font-weight:700;letter-spacing:-.02em}
