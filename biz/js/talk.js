@@ -96,7 +96,7 @@ async function room(box, { me, alive }, cid) {
   // 고객 이름·전화·문자를 상단 한 줄에 둔다(별도 고객 줄 없이)
   set(box, html`<header class="bar chatbar"><a class="bar__btn" href="#/talk" aria-label="뒤로">${ic('back')}</a><div class="chatbar__who" id="ch"><b>채팅</b></div><span class="chatbar__acts" id="cha"></span><button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button></header>
     <div class="chatcar" id="cc" hidden></div><ol class="msgs" id="msgs" aria-live="polite"></ol>
-    <form class="composer" id="cf"><div class="qr" id="qr" hidden></div><div class="composer__in"><button class="composer__qr" type="button" id="qrt" aria-label="빠른 답장" aria-expanded="false" aria-controls="qr">${ic('plus')}</button><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="composer__send" type="submit" aria-label="보내기" disabled>${ic('send')}</button></div></form>`);
+    <form class="composer" id="cf"><div class="qr" id="qr" hidden></div><div class="composer__in"><button class="composer__qr" type="button" id="qrt" aria-expanded="false" aria-controls="qr">빠른 답장</button><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="composer__send" type="submit" aria-label="보내기" disabled>${ic('send')}</button></div></form>`);
   const ta = $('textarea', box), cf = $('#cf', box), sendB = $('.composer__send', box), qr = $('#qr', box), qrt = $('#qrt', box), head = () => {
     if (!C || !alive()) return;
     const tel = telHref(C.phone), sms = chat.smsHref(C.phone);
@@ -106,7 +106,7 @@ async function room(box, { me, alive }, cid) {
     if (C.vehicleId) set(cc, html`<a class="carlink" href="#/car/${C.vehicleId}">${ic('cars')}<span>${C.vehicleName || '문의 차량'}</span>${ic('chev')}</a>`);
   };
   const quick = () => { if (alive()) set(qr, html`${car ? html`<button type="button" data-q="car" class="is-key">차량 정보 넣기 <small>배터리·주행거리·가격</small></button>` : ''}${QUICK.map(([t, q], i) => html`<button type="button" data-q="${i}" title="${q}">${t}</button>`)}`); };
-  const openQr = v => { qr.hidden = !v; qrt.setAttribute('aria-expanded', v); pad(); };
+  const openQr = v => { qr.hidden = !v; qrt.setAttribute('aria-expanded', v); pad(); if (v) scrollTo(0, document.body.scrollHeight); };
   // 메시지 목록 아래 여백 = 입력창 높이(빠른 답장을 열어도 마지막 메시지가 가려지지 않게)
   const pad = () => { box.style.setProperty('--cmp', cf.offsetHeight + 'px'); };
   const draw = () => {
