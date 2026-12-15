@@ -1,6 +1,6 @@
 /* 관심차량(구매 후보 비교·상담)과 아래 선택창. 고객용 다크 테마 */
 .wv{--wcard:#1B1D20;--gold:#CBB58A;max-width:760px;margin:0 auto;padding:8px 16px calc(112px + env(safe-area-inset-bottom))}
-.wv__head{display:flex;align-items:center;gap:4px;min-height:48px}
+.wv__head{display:flex;align-items:center;gap:4px;min-height:48px;margin-bottom:12px}
 .wv__head h1{flex:1;font-size:22px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 .wv__head h1 b{font-family:var(--en);font-weight:600}
 .wv__head h1{min-width:0}
@@ -20,7 +20,7 @@
 .wv__main>.wv__ask{margin-top:auto;padding-top:24px}
 .wv.is-edit .wv__main{min-height:0;padding-bottom:0}
 .wv__main:last-child{min-height:calc(100svh - 184px - env(safe-area-inset-bottom));padding-bottom:0}
-.wv__tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}
+.wv__tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 18px}
 .wv__tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid var(--line);border-radius:16px;background:var(--wcard);font-size:14px;font-weight:600}
 .wv__tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .wv__tools i{margin-left:6px;font:600 10px/1 var(--en);font-style:normal;color:var(--good);letter-spacing:.08em}
@@ -165,7 +165,7 @@
 /* 가격 추적(관심 등록 이후): 한 줄 요약 + 오른쪽 펼치기, 펼치면 계단 그래프(내림 민트·올림 골드·변동 없음 실버) */
 .wv{--mint:#66D1B2;--mgold:#C6A06C;--sil:#8A9099;--wline:#303236}
 .wc__price .is-down{color:var(--mint)}.wc__price .is-up{color:var(--mgold)}
-.wv__flt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 10px}.wv__flt--2{grid-template-columns:repeat(2,1fr)}.wv__flt--3{grid-template-columns:repeat(3,1fr)}
+.wv__flt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.wv__flt--2{grid-template-columns:repeat(2,1fr)}.wv__flt--3{grid-template-columns:repeat(3,1fr)}
 .wv__flt button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:0 4px;border:1px solid var(--wline);border-radius:10px;background:none;color:#A7ABB2;font-size:13px;font-weight:600;white-space:nowrap}
 .wv__flt b{font:600 12px var(--en);color:inherit}
 .wv__flt [aria-selected=true]{border-color:#fff;color:#fff}
