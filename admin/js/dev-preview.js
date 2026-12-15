@@ -1,5 +1,5 @@
 import { $, $$, html, raw, set } from '../../js/core/util.js';
-import { SAMPLE_ID, sampleDetail } from './dev-preview-data.js';
+import { SAMPLE_ID, SAMPLE_Y, sampleDetail } from './dev-preview-data.js';
 
 // 고객 화면은 예시 모드(demo=1)로 연다. 예시 자료는 이 프레임의 탭 메모리에만 있고, 접수·저장은 실제로 일어나지 않는다.
 // 예시 모드는 관리자 로그인 표시(partners-admin)가 있는 기기에서만 켜지므로 고객은 볼 수 없다.
@@ -31,7 +31,7 @@ export default function (box, { alive }) {
       <label>화면<select name="screen">${Object.entries(SCREENS).map(([key, x]) => html`<option value="${key}">${x.label}</option>`)}</select></label>
       <label>보기<select name="bar"><option value="app">앱 화면</option><option value="web">브라우저 화면</option></select></label>
       <label class="devpv__dev">기기<select name="size">${DEVICES.map(([k, n, w, h]) => html`<option value="${k}" ${k === 'ip' ? raw('selected') : ''}>${n} · ${w}×${h}</option>`)}</select></label>
-      <label data-car>테스트 차량<select name="vehicle"><option value="${SAMPLE_ID}">Model 3 Highland</option></select></label>
+      <label data-car>테스트 차량<select name="vehicle"><option value="${SAMPLE_ID}">Model 3 Highland</option><option value="${SAMPLE_Y}">Model Y 구형 · 탑뷰 점검</option></select></label>
       <label data-car>테스트 데이터<select name="state"><option value="complete">정상 데이터</option><option value="partial">일부 데이터 누락</option><option value="empty">데이터 없음</option></select></label>
       <nav data-car aria-label="상세조회 섹션">${SECTIONS.map(([key, label]) => html`<button type="button" data-section="${key}" disabled>${label}</button>`)}</nav>
     </aside>

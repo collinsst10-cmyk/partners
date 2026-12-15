@@ -12,6 +12,9 @@ import { rankOptions, genOf, optArt } from './options.js';
 import { configured, fileUrl } from './firebase.js';
 import { sheet } from './asksheet.js';
 import { askBtn } from './askbtn.js';
+import { inspectMap } from './inspect-map.js';
+import { VIEWS, MARKS } from './report-view.js';
+import { demo } from './demo-flag.js';
 import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce, dwellStart, dwellMove, DW_KEYS } from './track.js';
 import { valueBox } from './buyflow.js';
@@ -84,8 +87,8 @@ const DOWNS = [0, 10, 20, 30, 50];
 // 공식 증빙자료는 v3.55부터 과거이력 화면 아래에 함께 보여 준다(독립 섹션 없음)
 export const SECTION_ORDER = ['first', 'why', 'opts', 'price', 'video', 'check', 'hist', 'spec'];
 const TOC = { first: '차량 첫인상', price: '한눈에 보는 시세', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', spec: '차량 상세정보' };
-const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', spec: 'SPECIFICATIONS' };
-const TITLE = { price: TOC.price, ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', spec: '차량 상세정보' };
+const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'DIRECT INSPECTION', hist: 'HISTORY', spec: 'SPECIFICATIONS' };
+const TITLE = { price: TOC.price, ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표 직접 점검', hist: '차량 과거이력', spec: '차량 상세정보' };
 const askButton = (first = false) => html`<span class="sx__r">${askBtn({ small: first })}</span>`;
 const head = (k, n, total, title = TITLE[k]) => html`<header class="sx__h"><p class="sx__l"><span>${k === 'ask' ? I.ai : ''}${EN[k]}</span>${askButton()}</p><h2>${title}</h2></header>`;
 
@@ -185,7 +188,35 @@ function sVideo(c) {
 const CHECK8 = [['battery', '배터리'], ['charging', '충전'], ['exterior', '외관'], ['interior', '실내'], ['driving', '주행'], ['electronics', '전자장치'], ['tire', '소모품'], ['software', '소프트웨어']];
 const ST = { ok: ['양호', 'ok', I.ok], fair: ['보통', 'fair', I.dot], note: ['특이사항', 'warn', I.warn], check: ['특이사항', 'warn', I.warn], unknown: ['미확인', 'unk', I.dash] };
 const stOf = s => ST[s] || ST.unknown;
+/* 탑뷰 진단: 차종·세대 이미지와 좌표(inspect-map.js)가 있을 때. 위치는 영역 단위로만 표시하고, 개별 흠집은 임의 부위에 찍지 않는다 */
+const TONES = ['ok', 'fair', 'warn', 'unk'], TONE_T = { ok: '양호', fair: '보통', warn: '특이사항', unk: '미확인' };
+const DXI = {
+  battery: svg('<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M7 11v3M10.5 11v3"/>'), charging: svg('<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>'),
+  exterior: svg('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>'), interior: svg('<path d="M8 4v9h8M7.5 13L6 19h11"/>'),
+  driving: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.4M13.8 10.5h6.4M12 14v6.5"/>'), electronics: svg('<rect x="3.5" y="5" width="17" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>'),
+  tire: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>'), software: svg('<path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/>'),
+};
 function sCheck(c) {
+  const map = inspectMap(c.v.model, genOf(c.v));
+  if (!map || (!map.img && !c.mock)) return sCheckList(c);
+  const R = c.rep, it = R.items || {}, G = map.w * .07;
+  const list = CHECK8.map(([k, l]) => { const x = it[k] || {}, tone = stOf(x.s)[1]; return { k, l, tone, t: TONE_T[tone], note: x.note || '' }; });
+  const on = list.filter(x => map.points[x.k]).map(x => ({ ...x, ...map.points[x.k] })), off = list.filter(x => !map.points[x.k]);
+  const cnt = t => list.filter(x => x.tone === t).length;
+  return html`${head('check', c.n, c.total)}<div class="sx__b dx">
+    <p class="dx__by">${[R.checker || c.dealer?.name, R.checkedAt && `${R.checkedAt} 점검`].filter(Boolean).join(' · ')}</p>
+    <div class="dx__stage"><div class="dx__car" style="--ar:${(map.w / map.h).toFixed(4)}">
+      ${map.img ? html`<img src="${map.img}" alt="" width="${map.w}" height="${map.h}" decoding="async">` : html`<div class="dx__ph"><b>${map.name}</b><span>탑뷰 이미지<br>준비 중</span></div>`}
+      <svg viewBox="0 0 ${map.w} ${map.h}" aria-hidden="true">${on.map(p => { const X = p.x * map.w / 100, Y = p.y * map.h / 100; return html`<g class="is-${p.tone}"><path class="dx__ln" d="M${X} ${Y}H${p.side === 'l' ? -G : map.w + G}"/><path class="dx__dot dx__dot--bg" d="M${X} ${Y}h.01"/><path class="dx__dot" d="M${X} ${Y}h.01"/></g>`; })}</svg>
+      ${on.map(p => html`<span class="dx__hit" style="left:${p.x}%;top:${p.y}%" data-dx="${p.k}"></span><button type="button" class="dx__p dx__p--${p.side} is-${p.tone}" style="top:${p.y}%" data-dx="${p.k}"><b>${p.l}</b><em>${p.t}</em>${p.note ? html`<small>${p.note}</small>` : ''}</button>`)}
+    </div></div>
+    ${off.length ? html`<ul class="dx__ic" style="--n:${off.length}">${off.map(x => html`<li><button type="button" class="is-${x.tone}" data-dx="${x.k}"><span>${DXI[x.k]}</span><b>${x.l}</b><em>${x.t}</em></button></li>`)}</ul>` : ''}
+    <div class="dx__sum"><p class="dx__bar" role="img" aria-label="${TONES.map(t => `${TONE_T[t]} ${cnt(t)}`).join(', ')}">${TONES.filter(cnt).map(t => html`<i class="is-${t}" style="flex:${cnt(t)}"></i>`)}</p>
+      <ul class="dx__cnt">${TONES.map(t => html`<li class="is-${t}"><span>${TONE_T[t]}</span><b>${cnt(t)}</b></li>`)}</ul></div>
+    <button type="button" class="sx__more" data-sh="check">전체 점검 결과 보기</button>
+    <p class="sx__fine">법정 성능·상태점검과 별개인 자체 점검입니다. 차량 이미지는 위치 안내용 ${map.name} 모델 이미지로, 이 차량의 사진이 아닙니다.</p></div>`;
+}
+function sCheckList(c) {
   const R = c.rep, it = R.items || {}, d = c.dealer, sum = R.summary || String(R.pros || '').split(/\n+/)[0] || '';
   // 특이사항을 먼저 보여 준다
   const list = CHECK8.map(([k, l]) => ({ k, l, ...(it[k] || { s: 'unknown', note: '' }) })).sort((a, b) => (stOf(b.s)[1] === 'warn') - (stOf(a.s)[1] === 'warn'));
@@ -312,7 +343,7 @@ export function renderSnap(root, data, opt = {}) {
     const p = cash ? null : loanPlan({ price: v.price, down: v.price * S.down / 100, rate, months: S.months });
     return { ...ci, rate, cash, pay: p ? Math.round(p.pay) : 0, principal: p ? Math.round(p.principal) : 0, interest: p ? Math.round(p.interest) : 0 };
   };
-  const ctx = { v, media, dealer, profile, home, art, wait, tag, docs, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
+  const ctx = { v, media, dealer, profile, home, art, wait, tag, docs, mock: !!opt.preview || demo, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
   ctx.opts = optList(ctx);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
   ctx.fixture = opt.preview ? opt.fixture : null;
@@ -359,7 +390,7 @@ export function renderSnap(root, data, opt = {}) {
   const busy = () => Date.now() - lock < 650 || document.querySelector('dialog[open]');
   // 내용이 화면보다 긴 경우(작은 화면) 그 안에서 스크롤하고, 끝에 닿은 뒤 한 번 더 밀면 다음 화면으로 넘어간다
   const scrollableWhy = target => {
-    const body = target.closest?.('.why2, .sx--price .sx__b, .sx--hist .sx__b');
+    const body = target.closest?.('.why2, .sx--price .sx__b, .sx--hist .sx__b, .sx__b.dx');
     return body && body.scrollHeight > body.clientHeight + 1 ? body : null;
   };
   vp.addEventListener('wheel', e => {
@@ -420,6 +451,7 @@ export function renderSnap(root, data, opt = {}) {
     if (t.closest('[data-next]')) return go(cur + 1);
     if (t.closest('[data-askgo]')) { if (!opt.preview) track('ask', { page: 'ask:header', v: v.id }); return askSheet(ctx, c, form, opt, null, calc, go); }
     const g = t.closest('[data-go]'); if (g) return go(keys.indexOf(g.dataset.go));
+    const dx = t.closest('[data-dx]'); if (dx) { if (!opt.preview) trackOnce('report', `${v.id}:dx:${dx.dataset.dx}`, { page: `car:check:${dx.dataset.dx}`, v: v.id }); return areaSheet(ctx, dx.dataset.dx, opt); }
     const sh = t.closest('[data-sh]'); if (sh) { const k = sh.dataset.sh; if (!opt.preview) trackOnce('report', `${v.id}:${k}`, { page: `car:${k}`, v: v.id }); return SH[k]?.(sh.dataset.tab); }
     const vd = t.closest('[data-vid]'); if (vd) return playVideo(ctx.videos[+vd.dataset.vid], v, opt);
     const dc = t.closest('[data-doc]'); if (dc) return openDoc(docs.find(d => d.id === dc.dataset.doc), v, opt);
@@ -484,6 +516,25 @@ function checkSheet({ rep: R, v }) {
   open('전체 점검 결과', b => set(b, html`<p class="wsh__hint">${[R.checker, R.checkedAt && `${R.checkedAt} 점검`].filter(Boolean).join(' · ')}</p><ul class="ck2__g ck2__g--all">${Object.keys(names).filter(k => it[k]).map(k => { const [t, tone, ic] = stOf(it[k].s); return html`<li class="is-${tone}"><span>${ic}</span><b>${names[k]}</b><em>${t}</em>${it[k].note ? html`<small>${it[k].note}</small>` : ''}</li>`; })}</ul>
     <div class="shx">${R.summary ? html`<h3>종합 의견</h3>${para(R.summary)}` : ''}${R.pros ? html`<h3>좋은 점</h3>${para(R.pros)}` : ''}${R.cons ? html`<h3>아쉬운 점</h3>${para(R.cons)}` : ''}${(R.flaws || []).map(f => html`<h3>${f.title}</h3>${para(f.note)}`)}${R.battery?.method || R.battery?.cond ? html`<h3>배터리 측정</h3><p>${[R.battery.method, R.battery.cond, R.battery.note].filter(Boolean).join(' · ')}</p>` : ''}</div>
     <a class="sx__more" href="../report/?id=${v.id}">PARTNERS REPORT 자세히</a><p class="sx__fine">법정 성능·상태점검기록부와 별개인 PARTNERS 자체 점검입니다. 미확인은 양호로 보지 않습니다.</p>`));
+}
+/* 점검 영역 하나의 세부 결과: 등록된 값만 보여 준다. 없는 값은 만들지 않는다 */
+function areaSheet(ctx, k, opt) {
+  const { rep: R, v, docs, media } = ctx, x = (R.items || {})[k] || {}, tone = stOf(x.s)[1], ev = v.ev || {}, B = R.battery || {};
+  const nums = k === 'battery' ? [['배터리 건강도(SOH)', ev.soh != null && ev.soh !== '' && `${ev.soh}%`], ['완충 주행거리', ev.range > 0 && `약 ${num(ev.range)}km`], ['측정일', ev.soh != null && ev.sohDate], ['측정 방법', B.method || (ev.soh != null && ev.sohMethod)], ['측정 조건', B.cond], ['비고', B.note]].filter(r => r[1]) : [];
+  const marks = (R.marks || []).filter(m => k === 'tire' ? m.kind === 'wheel' : k === 'exterior' && m.kind !== 'wheel');
+  const ds = k === 'battery' ? docs.filter(d => /배터리/.test(`${d.kind} ${d.title}`)) : [];
+  const has = m => m.mid && media.some(p => p.id === m.mid);
+  open(CHECK8.find(c => c[0] === k)?.[1] || '점검 결과', b => set(b, html`<p class="dxs__st is-${tone}"><i></i>${TONE_T[tone]}</p><div class="shx">
+    ${x.note ? html`<h3>대표 소견</h3>${para(x.note)}` : ''}
+    ${nums.length ? html`<h3>측정 수치</h3><dl class="rows">${nums.map(([a, c]) => row(a, c))}</dl>` : ''}
+    ${marks.length ? html`<h3>확인한 위치</h3><ul class="dxs__m">${marks.map(m => html`<li><span><b>${[VIEWS[m.view], MARKS[m.kind]].filter(Boolean).join(' ')}</b>${m.note ? html`<small>${m.note}</small>` : ''}</span>${has(m) ? html`<button type="button" data-pic="${m.mid}">사진 보기</button>` : ''}</li>`)}</ul>` : ''}
+    ${ds.length ? html`<h3>증빙자료</h3><ul class="dc__l">${ds.map(d => docItem({ t: d.title || d.kind, list: [d] }))}</ul>` : ''}
+    ${!x.note && !nums.length && !marks.length && !ds.length ? html`<p class="wsh__hint">${tone === 'unk' ? '아직 확인하지 않은 항목입니다. 양호로 보지 않습니다.' : '등록된 세부 내용이 없습니다.'}</p>` : ''}</div>
+    <p class="sx__fine">법정 성능·상태점검과 별개인 PARTNERS 자체 점검입니다.</p>`), e => {
+    const dc = e.target.closest('[data-doc]'), pc = e.target.closest('[data-pic]');
+    if (dc) openDoc(docs.find(d => d.id === dc.dataset.doc), v, opt);
+    if (pc) { const i = media.findIndex(p => p.id === pc.dataset.pic); if (i >= 0) openViewer(media.map(p => ({ src: p.l, low: p.m, group: photoGroup(p.category), label: photoLabel(p) })), i); }
+  });
 }
 function histSheet({ v }) {
   const c = v.condition, l = v.legal || {};

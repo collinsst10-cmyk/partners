@@ -1,5 +1,13 @@
 # PARTNERS 작업 상태
 
+## 2026-12-15 대표 직접 점검 탑뷰 진단 화면 (v3.61, 2026-12-15 배포)
+
+- 파일: 새 `js/core/inspect-map.js`(차종·세대별 이미지·좌표), `js/core/cardetail.js`(sCheck 탑뷰·sCheckList 기존 목록형·areaSheet 세부 시트), `css/cardetail.css`(`.dx*`), `admin/js/dev-preview-data.js`·`dev-preview.js`(Model Y 구형 가상 점검 차량). DB·규칙·서버 변경 없음, 새 읽기 없음(기존 `report/main`·`documents`·사진 재사용).
+- 구성: 차 위 6곳(왼쪽 외관·배터리·충전, 오른쪽 소모품·전자장치·실내) + 아이콘 줄(주행·소프트웨어) + 비율 막대·개수 + 전체 점검 결과 + 고지. 상태색 양호 #CBB58A·보통 #AAAAAA·특이사항 #D99A79·미확인 #777777, 문구 병기. 상태도(`marks`)의 개별 흠집은 탑뷰에 찍지 않고 세부 시트 목록으로만(위치 임의 표시 금지).
+- 차량 이미지: 자체 제작. `tools/topview-model-y-1.py`가 Model Y 구형 치수(길이 4,751·미러 포함 폭 2,129mm)로 차체 높이 지도를 만들고 법선·스튜디오 조명으로 음영을 계산한다(정투영 탑뷰, 펄 화이트, 유리 루프·패널 라인·램프·미러, 투명 배경). 결과 `assets/inspect/model-y-1.webp`(640×1431, 39KB). 외부 이미지·로고 없음. 사진 기반 렌더가 아니라 계산으로 그린 3D 음영 이미지라 실차 사진 수준의 세부(휠·반사 디테일)는 없다.
+- 검수(예시 모드 Model Y, Playwright): 320×640·360×640·375×667·390×844·430×932 가로 넘침 0, 좌우 설명 겹침·글자 잘림 0, 연결선 교차 0. 390×844·430×932 한 화면, 높이 667 이하는 화면 안 세로 스크롤(끝에서 다음 화면). 세부 시트(배터리 수치·증빙, 외관 위치) 확인. 다른 섹션 회귀 없음(Model 3는 기존 목록형).
+- 남은 과제: ① 이미지 품질 사용자 확인(더 사실적인 이미지를 원하면 프로젝트 파일 `car-detail/model-y-topview-chatgpt.md` 요청서로 교체 가능, 파일만 바꾸고 좌표 조정) ② 관리자 로그인 상태의 개발 미리보기 프레임 실기 확인 ③ iOS Safari·카카오톡 인앱 실기기 ④ 나머지 차종·세대(Model Y 주니퍼, Model 3 구형·하이랜드, Model S, Model X) 이미지·좌표: 같은 렌더러에 치수·윤곽만 바꿔 제작.
+
 ## 2026-12-15 차량 상세 시세·과거이력·상세정보 개선 (v3.55)
 
 - `js/core/cardetail.js`(sPrice·valueItems·sHist·docRows·sSpec, SECTION_ORDER에서 docs 제거), `js/core/pricecomp.js`(PRICE_TIER_PCT·TIERS·tierOf, gauge), `css/cardetail.css`, `admin/js/dev-preview.js`(섹션 버튼에서 증빙자료 제거), 예시 데이터. DB·규칙·서버 변경 없음, 새 읽기 없음.
