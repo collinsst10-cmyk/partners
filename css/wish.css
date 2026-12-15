@@ -54,10 +54,14 @@
 .wc__pick[aria-checked=true] svg{background:var(--text);border-color:var(--text);stroke:#0b0c0e}
 
 /* 대표에게 물어보기: 절제된 샴페인 골드 */
-.wv__ask{margin-top:20px;padding:18px 16px 8px;border:1px solid #4a4335;border-radius:20px;background:linear-gradient(180deg,#1d1b17,#17171a);text-align:center}
-.wv__ask p{font-size:16px;font-weight:600}
-.wv__askbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--gold,#CBB58A);color:#16140f;font-size:16px;font-weight:700}
-.wv__askbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
+/* v3.63: 질문 버튼은 위 도구 줄 3번째 칸(하단 탭에 걸리지 않게). 아래엔 공유만 */
+.wv__tools--3{grid-template-columns:repeat(3,1fr)}
+.wv__tools--3 button{flex-direction:column;gap:2px;min-height:52px;padding:4px 2px;font-size:13px;letter-spacing:-.02em;white-space:nowrap}
+.wv__tools .wv__askbtn{border-color:var(--gold,#CBB58A);background:var(--gold,#CBB58A);color:#16140f;font-weight:700}
+.wv__ask{margin-top:48px;text-align:center}
+.wv:has(.wv__tools--3) .wv__head{min-height:44px}.wv:has(.wv__tools--3) .wv__list{gap:10px}
+.cmpask .wv__askbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--gold,#CBB58A);color:#16140f;font-size:16px;font-weight:700}
+.cmpask .wv__askbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
 .wv__share{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:4px;padding:0 12px;border:0;background:none;color:var(--muted);font-size:14px}
 .wv__share svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
