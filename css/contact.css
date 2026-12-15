@@ -6,6 +6,19 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 .pg--cx{--cx-gap:10px;display:grid;gap:var(--cx-gap);max-width:520px;padding-block:4px 8px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
 @media (min-width:400px){.pg--cx{padding-inline:max(20px,env(safe-area-inset-left,0px)) max(20px,env(safe-area-inset-right,0px))}}
 @media (max-height:700px){.pg--cx{--cx-gap:8px}.cx__mascot{height:clamp(112px,21dvh,150px)}.cx__goal{min-height:74px;gap:8px;padding:12px}.cx__goal>svg:last-child{top:12px}.cx__btn{min-height:48px}.cx__ask{padding:12px}.cx__askin{margin-top:8px}}
+@media (max-height:540px){.pg--cx{--cx-gap:6px}.cx__goal:not(.cx__goal--wide){min-height:62px;padding:10px}.cx__goal:not(.cx__goal--wide)>svg:last-child{top:10px}.cx__who{margin-top:2px}.cx__on{margin-top:4px;padding-block:3px}}
+/* 화면 단위 넘김(모바일): 한 화면 = 머리글 아래 ~ 화면 맨 아래. 하단 탭과 가운데 솟은 상담문의 버튼(탭 윗변 위 24px),
+   탭 가운데 파인 곳으로 다음 내용이 비쳐 보이지 않게 각 화면 안쪽 아래를 탭 높이만큼 비우고 다음 화면은 화면 밖에서 시작한다 */
+@media (max-width:980px){
+  html:has(body[data-page="contact"]){scroll-snap-type:y mandatory;scroll-padding-top:calc(64px + var(--bar))}
+  body[data-page="contact"].has-tabbar{padding-bottom:0}
+  body[data-page="contact"] main{min-height:0}
+  .pg--cx{gap:0;padding-block:0}
+  .cx__s1,.cx__s2{display:flex;flex-direction:column;gap:var(--cx-gap);min-width:0;min-height:calc(100svh - 64px - var(--bar));padding:4px 0 var(--cx-clearance);scroll-snap-align:start}
+  .cx__s1>.cx__me{flex:1 0 auto}
+  .cx__s2[hidden]{display:none}
+}
+@media (min-width:981px){.cx__s1,.cx__s2{display:grid;gap:var(--cx-gap);min-width:0}}
 .pg--cx svg,.cx__sheet svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .pg--cx #lf:empty,.cx__direct:empty{display:none}
 
@@ -17,8 +30,11 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 .cx__who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px}
 .cx__who small{font-size:13px;color:var(--cx-sub)}
 .cx__who b{font-size:17px;font-weight:600;color:var(--cx-text)}
-.cx__on{flex-basis:100%;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--good)}
-.cx__on::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good)}
+/* 지금 상담 가능: 초록 테두리 알약 + 살아 있는 점(퍼지는 고리). 움직임 줄이기 설정이면 점만 */
+.cx__on{display:inline-flex;align-items:center;gap:7px;justify-self:start;margin-top:6px;padding:5px 11px 5px 9px;border:1px solid rgba(0,201,139,.5);border-radius:8px;background:rgba(0,201,139,.12);font-size:13px;font-weight:700;line-height:1.2;color:var(--good)}
+.cx__on::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(0,201,139,.6);animation:cx-live 1.8s ease-out infinite}
+@keyframes cx-live{0%{box-shadow:0 0 0 0 rgba(0,201,139,.6)}70%,100%{box-shadow:0 0 0 7px rgba(0,201,139,0)}}
+@media (prefers-reduced-motion:reduce){.cx__on::before{animation:none}}
 .cx__on[hidden]{display:none}
 .cx__mascot{display:block;width:auto;height:clamp(128px,24dvh,190px);max-width:44vw;aspect-ratio:4/5;object-fit:contain;object-position:bottom}
 
@@ -80,9 +96,11 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 .cx__cars span{min-width:0}.cx__cars b,.cx__cars small{display:block}.cx__cars b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cx__cars small{color:var(--cx-sub);font-size:13px}
 .cx__sold{opacity:.45}
 .cx__wait{margin-bottom:16px;color:var(--cx-sub);font-size:14px}
-.cx__copy{background:none;border:0;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;color:var(--cx-sub);font-size:14px}
-.cx__copy svg{width:16px;height:16px}
-.cx__copy.is-on{order:-1;margin:0 0 8px;border:1px solid var(--cx-line);border-radius:14px;color:var(--cx-text)}
+/* 내용 복사: 문자 앱이 내용을 못 채우는 곳(앱 안 브라우저·PC)에서만 작게 */
+.cx__copy{background:none;border:0;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:40px;margin-top:4px;color:var(--cx-sub);font-size:12.5px}
+.cx__copy svg{width:14px;height:14px}
+/* 문의 버튼은 창 아래에 붙여 둔다(키보드가 올라와도 보이게) */
+.cx__panel .cx__acts{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));z-index:1;margin:0 -20px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:var(--cx-card)}
 #cxsb{display:flex;flex-direction:column}
 /* 맞춤 차량: 같은 너비 칸, 고른 값은 화이트 */
 .cx__fit{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
@@ -90,6 +108,15 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 .cx__fit div{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
 .cx__fit button{min-height:44px;padding:0 2px;border:1px solid var(--cx-line);border-radius:10px;background:var(--cx-bg);color:var(--cx-text);font-size:13px;white-space:nowrap}
 .cx__fit button[aria-pressed="true"]{border-color:#fff;background:#fff;color:#111214;font-weight:600}
+.cx__fit--rng{align-items:start}.cx__fit--rng>p{padding-top:2px}
+.cx__rng{display:grid;gap:6px}
+.cx__rng output{font-size:15px;font-weight:600;color:var(--cx-text);font-variant-numeric:tabular-nums}
+.cx__rng input{--p:100%;-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:linear-gradient(#fff,#fff) 0 50%/var(--p) 4px no-repeat,linear-gradient(var(--cx-line),var(--cx-line)) 0 50%/100% 4px no-repeat;border-radius:2px;touch-action:pan-x;cursor:pointer}
+.cx__rng input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cx__rng input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#fff}
+.cx__rng input:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.cx__etc{display:block;width:calc(100% - 60px);margin:-2px 0 10px 60px;min-height:46px;padding:0 14px;border:1px solid #fff;border-radius:10px;background:var(--cx-bg);color:var(--cx-text);font-size:16px;outline:0}
+.cx__etc::placeholder{color:#6E727A}
 .cx__fitn{margin:6px 0 10px;font-size:14px;color:var(--cx-text)}
 .cx__q{margin-bottom:4px;padding:12px;border-radius:12px;background:var(--cx-bg);font-size:15px;white-space:pre-wrap}
 .cx__qn{margin-bottom:14px;font-size:13px;color:var(--cx-sub)}

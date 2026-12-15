@@ -42,13 +42,18 @@ const GOALS = {
 };
 // 맞춤 차량: 예산·모델·용도(차량 찾기와 같은 값). 고르는 일은 실제 판매 중 차량에서 정해진 규칙으로만 한다
 const FIT = [
-  ['budget', '예산', [['3500', '3,500'], ['4500', '4,500'], ['6000', '6,000'], ['9000', '9,000']]],
+  ['budget', '예산', []],
   ['model', '모델', [['Model 3', 'Model 3'], ['Model Y', 'Model Y'], ['Model S', 'Model S'], ['Model X', 'Model X']]],
-  ['purpose', '용도', [['commute', '출퇴근'], ['family', '가족용'], ['trip', '여행·주말']]]
+  ['purpose', '용도', [['commute', '출퇴근'], ['family', '가족용'], ['trip', '여행·주말'], ['etc', '기타']]]
 ];
-const fitLabel = (k, v) => FIT.find(f => f[0] === k)[2].find(x => x[0] === v)?.[1] || '';
+// 예산은 슬라이드바(만원, 500 단위). 맨 오른쪽 = 상관없음
+const BUD = { min: 2500, max: 12000, step: 500 };
+const budText = b => b ? `${(+b).toLocaleString()}만원 이하` : '상관없음';
+const fitLabel = (k, v) => k === 'budget' ? budText(v) : FIT.find(f => f[0] === k)[2].find(x => x[0] === v)?.[1] || '';
+// 문자 앱이 내용을 못 채우는 곳(카카오톡 등 앱 안 브라우저, PC)에서만 '내용 복사'를 작게 둔다
 // 문자 내용 자동 입력이 잘 안 되는 앱 안 브라우저(카카오톡 등)에서는 복사 버튼을 앞에 둔다
 const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent);
+const needCopy = inApp || matchMedia('(hover:hover) and (pointer:fine)').matches;
 const MASCOT = 'assets/brand/partners-mascot.webp';
 
 export default async function (root, ctx) {
@@ -84,11 +89,13 @@ export default async function (root, ctx) {
   const live = home.askLive === true;
 
   set(root, html`<section class="pg pg--cx">
+    <div class="cx__s1">
     <div class="cx__me" id="cxme">
       <div class="cx__id">
         <p class="cx__en">TESLA ONLY</p>
         <h1>테슬라에 관한<br>모든 이야기.</h1>
-        <p class="cx__who"><small>${home.brandName || 'PARTNERS'} ${role}</small>${name ? html`<b>${name}</b>` : ''}<span class="cx__on" hidden>지금 상담 가능</span></p>
+        <p class="cx__who"><small>${home.brandName || 'PARTNERS'} ${role}</small>${name ? html`<b>${name}</b>` : ''}</p>
+        <p class="cx__on" hidden>지금 상담 가능</p>
       </div>
       <img class="cx__mascot" src="${mascot}" alt="${name ? `${name} ${role} 캐릭터` : `${role} 캐릭터`}" width="300" height="375" decoding="async" fetchpriority="high">
     </div>
@@ -100,6 +107,8 @@ export default async function (root, ctx) {
     <div class="cx__goals" role="group" aria-label="목적별 상담">${goalBtn('pick')}${goalBtn('visit')}
       <button type="button" class="cx__goal cx__goal--wide" data-goal="wish">${I.heart}<b>관심차량 상담</b><span class="cx__n" aria-label="관심차량 ${wishIds.length}대">${wishIds.length}</span>${I.up}</button>
     </div>
+    </div>
+    <div class="cx__s2">
     <button type="button" class="cx__ask" data-askopen aria-label="ASK PARTNERS 질문하기">
       <span class="cx__askh">${I.spark}ASK PARTNERS${live ? html`<i>AI</i>` : ''}</span>
       <b>무엇이든 물어보세요.</b><small>테슬라 구매부터 차량 관리까지</small>
@@ -111,19 +120,37 @@ export default async function (root, ctx) {
       ${addr ? html`<a class="cx__map" href="${mapHref}" target="_blank" rel="noopener" data-ev="cta" data-v="map">${I.pin}<span><b>오시는 길</b><small>${addr}</small></span>${I.next}</a>` : ''}
       <button type="button" class="infolink" data-info>사업자 정보</button>
     </div>
+    </div>
   </section>
   <div class="cx__sheet" id="cxs" hidden><div class="cx__dim" data-close></div><div class="cx__panel" role="dialog" aria-modal="true" aria-labelledby="cxst"><span class="cx__grip" aria-hidden="true"></span><div id="cxsb"></div></div></div>`);
+
+  /* ---------- 화면 단위 넘김 ----------
+     첫 화면(대표 소개·직접 상담·목적별 상담)은 하단 탭(가운데 솟은 버튼 포함) 위에서 끝나고, 다음 내용은 다음 화면부터 시작한다.
+     키가 큰 화면은 ASK PARTNERS·오시는 길도 첫 화면에 다 들어가면 첫 화면에 둔다(빈 화면을 만들지 않는다) */
+  const s1 = $('.cx__s1', root), s2 = $('.cx__s2', root), moving = [$('.cx__ask', root), $('.cx__foot', root)];
+  const fixedForm = legacy || (form && !(c.tel || c.kakao));
+  const place = () => {
+    if (fixedForm || !s1.isConnected) return;
+    s2.prepend(...moving); s2.hidden = false;
+    if (!matchMedia('(max-width:980px)').matches) return;
+    const cs = getComputedStyle(s1), room = s1.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.rowGap) || 0;
+    s1.style.minHeight = '0'; let used = s1.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); s1.style.minHeight = '';
+    for (const el of moving) { if (used + gap + el.offsetHeight > room) break; s1.append(el); used += gap + el.offsetHeight; }
+    s2.hidden = !s2.querySelector('.cx__ask,.cx__foot,.cx__form') && !$('#lf', root)?.childElementCount;
+  };
+  place(); document.fonts?.ready.then(place);
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(place, 120); });
 
   /* ---------- 선택창 ---------- */
   // 선택창은 body로 옮겨 하단 메뉴보다 위에 뜨게 한다(본문은 쌓임 맥락이 따로 있다)
   const sheet = $('#cxs', root), body = $('#cxsb', root); document.body.append(sheet);
   let cars = null, pickId = '', goal = '', askQ = '', stock = null;
-  const fit = {};
-  const fitCars = () => stock ? findFit({ ...fit, budget: fit.budget ? +fit.budget : 0, model: fit.model || 'any' }, stock).slice(0, 3).map(r => r.v) : [];
+  const fit = { etc: '' };
+  const fitCars = () => stock ? findFit({ ...fit, purpose: fit.purpose === 'etc' ? '' : fit.purpose, budget: fit.budget ? +fit.budget : 0, model: fit.model || 'any' }, stock).slice(0, 3).map(r => r.v) : [];
   const msgFor = () => {
     if (goal === 'ask') return askQ ? `안녕하세요. ASK PARTNERS에서 남긴 질문입니다.\n${askQ}` : GOALS.ask[2];
     if (goal === 'pick') {
-      const cond = FIT.map(([k, l]) => fit[k] ? `${l}: ${fitLabel(k, fit[k])}${k === 'budget' ? '만원 이하' : ''}` : '').filter(Boolean).join(' · ');
+      const cond = FIT.map(([k, l]) => fit[k] ? `${l}: ${k === 'purpose' && fit[k] === 'etc' ? (fit.etc.trim() || '기타') : fitLabel(k, fit[k])}` : '').filter(Boolean).join(' · ');
       const list = cond ? fitCars().map(v => `- ${fullName(v)} · ${man(v.price)}`) : [];
       return [GOALS.pick[2], cond, ...(list.length ? ['함께 보고 싶은 차량', ...list] : [])].filter(Boolean).join('\n');
     }
@@ -138,9 +165,13 @@ export default async function (root, ctx) {
     const [ic, label] = goal === 'wish' ? loanQ ? [I.wallet, '할부 상담'] : [I.heart, carQ ? '이 차량 상담' : '관심 차량 상담'] : GOALS[goal];
     const live = cars?.filter(v => v.status !== 'sold') || [], sold = cars?.filter(v => v.status === 'sold') || [];
     const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
-    const fr = goal === 'pick' ? fitCars() : [], anyFit = FIT.some(([k]) => fit[k]);
+    const fr = goal === 'pick' ? fitCars() : [], anyFit = FIT.some(([k]) => fit[k] && fit[k] !== 'etc');
+    const bv = +fit.budget || BUD.max, bp = (bv - BUD.min) / (BUD.max - BUD.min) * 100;
     set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}</h2>
-      ${goal === 'pick' ? html`${FIT.map(([k, l, opts]) => html`<div class="cx__fit" role="group" aria-label="${l}"><p>${l}${k === 'budget' ? html`<small>만원 이하</small>` : ''}</p><div style="--n:${opts.length}">${opts.map(([val, t]) => html`<button type="button" data-fit="${k}" data-val="${val}" aria-pressed="${fit[k] === val}">${t}</button>`)}</div></div>`)}
+      ${goal === 'pick' ? html`${FIT.map(([k, l, opts]) => k === 'budget'
+          ? html`<div class="cx__fit cx__fit--rng"><p>${l}</p><label class="cx__rng"><output id="cxbo">${budText(fit.budget)}</output><input type="range" min="${BUD.min}" max="${BUD.max}" step="${BUD.step}" value="${bv}" data-budget style="--p:${bp}%" aria-label="예산(만원 이하)" aria-valuetext="${budText(fit.budget)}"></label></div>`
+          : html`<div class="cx__fit" role="group" aria-label="${l}"><p>${l}</p><div style="--n:${opts.length}">${opts.map(([val, t]) => html`<button type="button" data-fit="${k}" data-val="${val}" aria-pressed="${fit[k] === val}">${t}</button>`)}</div></div>`)}
+        ${fit.purpose === 'etc' ? html`<input class="cx__etc" id="cxetc" type="text" data-etc maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="예: 캠핑, 장거리 출장" aria-label="기타 용도" value="${fit.etc}">` : ''}
         <p class="cx__fitn" aria-live="polite">${!stock ? '판매 중인 차량을 불러오는 중' : !anyFit ? `지금 판매 중인 차량 ${stock.length}대` : fr.length ? `조건에 맞는 판매 차량 ${fr.length}대` : '조건에 맞는 판매 차량이 없어요. 대표가 찾아 드려요.'}</p>
         ${fr.length && anyFit ? html`<ul class="cx__cars cx__cars--fit">${fr.map(x => html`<li><a href="${to(`car/?id=${x.id}`)}">${x.cover?.mid ? html`<img src="${api.urls(x.id, x.cover.mid).s}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`}<span><b>${fullName(x)}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`, man(x.price)].filter(Boolean).join(' · ')}</small></span></a></li>`)}</ul>` : ''}` : ''}
       ${goal === 'ask' && askQ ? html`<p class="cx__q">${askQ}</p><p class="cx__qn">대표가 직접 확인하고 답해 드려요.</p>` : ''}
@@ -148,7 +179,7 @@ export default async function (root, ctx) {
       ${noCar ? '' : digits ? html`<div class="cx__acts">
         <a class="cx__btn cx__btn--sms" href="${C.smsHref(digits, msgFor())}" data-ev="cta" data-v="${v}">${I.sms}<b>문자로 문의하기</b></a>
         <a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel" data-v="${v}">${I.tel}<b>전화로 문의하기</b></a></div>
-        <button type="button" class="cx__copy${inApp ? ' is-on' : ''}" data-copy>${I.copy}<span>${inApp ? '문구 복사 후 문자에 붙여 넣기' : '문구 복사'}</span></button>`
+        ${needCopy ? html`<button type="button" class="cx__copy" data-copy>${I.copy}<span>문자에 내용이 안 채워지면 복사</span></button>` : ''}`
         : c.kakao ? html`<div class="cx__acts"><a class="cx__btn cx__btn--tel" href="${c.kakao}" target="_blank" rel="noopener" data-ev="kakao"><b>카카오톡으로 문의하기</b></a></div>` : ''}`);
   };
   const open = async g => {
@@ -162,7 +193,7 @@ export default async function (root, ctx) {
       if (goal === 'wish') drawSheet();
     }
   };
-  const close = () => { sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
+  const close = () => { const p = $('.cx__panel', sheet); p.style.bottom = p.style.maxHeight = ''; sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
   const onClick = async e => {
     const g = e.target.closest('[data-goal]');
     // 온라인 접수가 켜져 있으면 내 차 판매는 전용 화면(차량·사진·연락처)으로 보낸다
@@ -171,7 +202,7 @@ export default async function (root, ctx) {
     if (g?.dataset.goal === 'wish') return wishConsult();
     if (g) { if (g.dataset.goal === 'ask') askQ = ''; return open(g.dataset.goal); }
     if (e.target.closest('[data-askopen]')) return ask();
-    const f = e.target.closest('[data-fit]'); if (f) { const k = f.dataset.fit; fit[k] = fit[k] === f.dataset.val ? '' : f.dataset.val; return drawSheet(); }
+    const f = e.target.closest('[data-fit]'); if (f) { const k = f.dataset.fit; fit[k] = fit[k] === f.dataset.val ? '' : f.dataset.val; drawSheet(); if (k === 'purpose' && fit[k] === 'etc') { const t = $('#cxetc', body); t.focus({ preventScroll: true }); } return; }
     if (e.target.closest('[data-close]')) return close();
     const car = e.target.closest('[data-car]'); if (car) { pickId = car.dataset.car; return drawSheet(); }
     const cp = e.target.closest('[data-copy]');
@@ -180,6 +211,18 @@ export default async function (root, ctx) {
     const t = e.target.closest('[data-t]'); if (t) { type = t.dataset.t; draw(); }
   };
   root.addEventListener('click', onClick); sheet.addEventListener('click', onClick);
+  // 예산 슬라이드바·기타 용도: 끄는 동안·입력하는 동안 다시 그리지 않고 글자·문자 내용만 바꾼다. 손을 떼면 맞는 차량을 다시 찾는다
+  const smsSync = () => { const a = $('.cx__btn--sms', body); if (a) a.href = C.smsHref(digits, msgFor()); };
+  sheet.addEventListener('input', e => {
+    const r = e.target.closest('[data-budget]');
+    if (r) { fit.budget = +r.value >= BUD.max ? '' : r.value; r.style.setProperty('--p', `${(r.value - BUD.min) / (BUD.max - BUD.min) * 100}%`); r.setAttribute('aria-valuetext', budText(fit.budget)); $('#cxbo', body).textContent = budText(fit.budget); return smsSync(); }
+    if (e.target.matches('[data-etc]')) { fit.etc = e.target.value.slice(0, 40); smsSync(); }
+  });
+  sheet.addEventListener('change', e => { if (e.target.closest('[data-budget]')) drawSheet(); });
+  sheet.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-etc]')) e.target.blur(); });
+  // 키보드가 올라오면 선택창을 키보드 위로 올리고 높이를 줄인다(문의 버튼은 창 아래에 붙어 있다)
+  const vv = window.visualViewport, kb = () => { if (sheet.hidden || !vv) return; const p = $('.cx__panel', sheet), off = Math.max(0, innerHeight - vv.height - vv.offsetTop); p.style.bottom = off ? `${off}px` : ''; p.style.maxHeight = off ? `${vv.height - 8}px` : ''; };
+  vv?.addEventListener('resize', kb); vv?.addEventListener('scroll', kb);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(); });
   // 손잡이를 아래로 끌어 닫기
   let y0 = null;
@@ -198,11 +241,11 @@ export default async function (root, ctx) {
   /* ---------- 진행 중인 채팅, 대표 상담 가능 표시 ---------- */
   let stop = null;
   if (configured && menuOn(home, 'chat')) {
-    if (form) C.watchLive(x => { const on = C.liveOn(x); $('#cxme', root)?.classList.toggle('is-live', on); const b = $('.cx__on', root); if (b) b.hidden = !on; }).then(s => { stop = s; }).catch(() => {});
+    if (form) C.watchLive(x => { const on = C.liveOn(x); $('#cxme', root)?.classList.toggle('is-live', on); const b = $('.cx__on', root); if (b && b.hidden === on) { b.hidden = !on; place(); } }).then(s => { stop = s; }).catch(() => {});
     C.peek().then(async me => {
       const m = me && await C.myConsult(me); if (!m || m.status === 'closed') return;
       const r = $('#cxr', root); r.href = to('chat/'); r.hidden = false; r.classList.toggle('is-new', !!m.custNew);
-      set(r, html`${I.sms}<b>${m.custNew ? '대표 답장 도착' : '진행 중인 상담'}</b>${I.next}`);
+      set(r, html`${I.sms}<b>${m.custNew ? '대표 답장 도착' : '진행 중인 상담'}</b>${I.next}`); place();
     }).catch(() => {});
   }
   addEventListener('pagehide', () => stop?.(), { once: true });
