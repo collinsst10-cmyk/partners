@@ -88,6 +88,8 @@
 .wantbox h2{font-size:21px}
 .wantbox p{color:var(--muted)}
 .ctas{display:flex;flex-wrap:wrap;gap:8px}
+/* 안내 상자의 버튼 묶음: 들쭉날쭉한 너비 대신 같은 너비 2칸, 홀수면 마지막 버튼이 한 줄 전체 */
+@media(max-width:719px){.wantbox .ctas{display:grid;grid-template-columns:1fr 1fr;width:100%}.wantbox .ctas>*{margin:0;padding:0 8px;justify-content:center;text-align:center}.wantbox .ctas>:last-child:nth-child(odd){grid-column:1/-1}}
 .cmpbar{position:fixed;inset:auto 0 calc(96px + env(safe-area-inset-bottom));z-index:18;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line)}
 .cmpbar span{flex:1;font-size:15px}
 .cmpbar .btn{min-height:44px;padding:0 16px}
@@ -260,6 +262,9 @@
 .chat__head h1{font-size:clamp(24px,4vw,34px)}
 .chat__head p{color:var(--muted);font-size:14px}
 .chat__start .lead-p{margin:0 0 16px}
+/* 상담 주제·시간: 세 칸 같은 너비로 한 줄에 (가로 스크롤로 마지막 칸이 잘려 보이지 않게) */
+.chat__start .chips--type{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible;margin:0 0 16px;padding:0}
+.chat__start .chips--type button{padding:0 6px}
 .chat__start .err{min-height:1.5em;margin:12px 0 4px;color:#ff8d92;font-size:14px}
 .chat__go{width:100%}
 .chat{display:flex;flex-direction:column;height:calc(100dvh - 64px - var(--bar) - 190px);min-height:360px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}

@@ -4,6 +4,9 @@ import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
+import { list as listCol, listLeads, median } from '../../admin/js/data.js';
+import { allEvents } from '../../admin/js/evcache.js';
+import { aggregate } from '../../admin/js/interest-calc.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet, setCarHome, carHome } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
 import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
@@ -144,7 +147,7 @@ const oldDays = v => Math.floor((Date.now() - (toMs(v.statusAt) || toMs(v.create
 const pass = (v, f, d) => f === 'all' || (f === 'old' ? v.status === 'available' && oldDays(v) > d : f === 'live' ? v.status === 'available' : v.status === f);
 let lastFilter = 'live';
 
-async function list(box, { parts = [] } = {}) {
+async function list(box, { parts = [], alive } = {}) {
   from = location.hash || '#/cars';
   const vs = (await api.listVehicles()).filter(v => !v.isTest && !v.deletedAt)
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
@@ -154,8 +157,8 @@ async function list(box, { parts = [] } = {}) {
     set($('#res', box), show.length ? html`<ul class="cars">${show.map(v => html`<li><a class="car" href="#/car/${v.id}">
         <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
         <span class="car__m"><b>${fullName(v)}</b><small class="muted">${carMeta(v)} · ${km(v.km)}</small>
-          <span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}</span>
-          ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span></span><span class="car__arrow">${ic('chev')}</span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
+          <span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}${held(v)}</span>
+          ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span>${pulse(v)}</span><span class="car__arrow">${ic('chev')}</span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
     fillCovers(box, show);
   };
   set(box, html`${carBar()}${seg('cars')}<section class="pad">
@@ -165,7 +168,31 @@ async function list(box, { parts = [] } = {}) {
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.f = lastFilter = b.dataset.f; box.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   $('#q', box).oninput = e => { st.q = e.target.value.trim(); draw(); };
   draw();
+  // 차량별 반응은 목록을 먼저 보여 준 뒤 채운다(이용 기록은 기기에 쌓아 둔 것을 쓰고 새 기록만 받는다)
+  P = await signals(vs).catch(() => null); if (P && alive?.()) draw();
 }
+// 차량별 한 줄: 7일 조회·지금 관심·문의·보유일. 장기 재고(60일+)는 같은 모델·연식 최근 30일 호가 중앙값과 비교(3건 이상일 때만)
+let P = null;
+const OLD = 60;
+async function signals(vs) {
+  const stock = vs.filter(v => ['available', 'contract'].includes(v.status)); if (!stock.length) return null;
+  const old = stock.filter(v => v.status === 'available' && v.price > 0 && oldDays(v) >= OLD);
+  const [ev, leads, mk] = await Promise.all([allEvents().catch(() => null), listLeads().catch(() => null), old.length ? listCol('marketListings').catch(() => []) : []]);
+  const A = ev && aggregate(ev), cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), out = new Map();
+  for (const v of stock) {
+    const a = A?.get(v.id), asks = old.includes(v) ? mk.filter(x => x.kind === 'ask' && x.price > 0 && (x.date || '') >= cut && String(x.model || '').includes(v.model) && +x.year === +v.year).map(x => +x.price) : [];
+    out.set(v.id, { view: A ? a?.view7 || 0 : null, wish: A ? a?.now || 0 : null, ask: leads ? leads.filter(l => l.vehicleId === v.id && !l.isTest).length : null, mkt: asks.length >= 3 ? v.price - median(asks) : null });
+  }
+  return out;
+}
+const dash = n => n == null ? '—' : num(n);
+function pulse(v) {
+  const x = P?.get(v.id); if (!x) return '';
+  const m = x.mkt;
+  return html`<small class="pulse">7일 조회 <b>${dash(x.view)}</b> · 관심 <b>${dash(x.wish)}</b> · 문의 <b>${dash(x.ask)}</b>${m != null ? html` · <span class="${m > 0 ? 'pulse__old' : ''}">시세 ${m > 0 ? '+' : m < 0 ? '−' : '±'}${num(Math.abs(m))}만</span>` : ''}</small>`;
+}
+// 보유일은 상태 칩 옆에(판매 중·계약 진행만, 60일 이상은 강조)
+const held = v => { if (!['available', 'contract'].includes(v.status) || !toMs(v.statusAt) && !toMs(v.createdAt)) return ''; const d = Math.floor((Date.now() - (toMs(v.createdAt) || toMs(v.statusAt))) / 864e5); return html`<small class="held ${v.status === 'available' && d >= OLD ? 'pulse__old' : ''}">보유 ${d}일</small>`; };
 
 /* ---------- 빠른 수정 ---------- */
 const publicUrl = id => new URL(`../car/?id=${encodeURIComponent(id)}`, location.href).href;

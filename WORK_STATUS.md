@@ -1,5 +1,12 @@
 # PARTNERS 작업 상태
 
+## 2026-12-15 내 차 판매 첫 화면 개선 (v3.44)
+
+- `js/pages/sell.js`(진입 화면·점등 시작), `css/sell.css`(진입 부분만), `sell/index.html`(차 사진 preload). 견적 신청·조회 흐름, 데이터, 규칙·서버, 다른 메뉴 변경 없음.
+- 차 사진: `assets/hero/hero-car`·`hero-lamps`(HOME과 같은 파일, 새 이미지 없음). 사진 영역이 남는 높이를 받고 차는 container query(`cqw`·`cqh`)로 원본 비율 유지하며 가로 최대. 첫 화면 높이는 고정 계산(`100svh` − 헤더 − 하단 메뉴), 최소 420px.
+- 점등: 헤드라이트 레이어 이미지 로드 후 `.is-lit` → 불투명도 전환(0.1~0.8초), 은은한 빔 2개(HOME 위치 14.5%·86%). 반복 없음.
+- 검수: 예시 모드 360×640·360×740·390×844·430×932 세로·가로 스크롤 0, 장점 3칸 글자 넘침 0, 점등 후 켜짐 유지, 버튼 → #s1·#my 이동과 뒤로 가기 후 재점등 확인. iOS Safari·카카오톡 인앱·Android 실기기 미검수.
+
 ## 2026-12-14 BUSINESS HOME Overview 개편 (v3.30)
 
 - `biz/js/today.js`(Overview만), `biz/home.css`(Overview 전용 `.ov-*`, HOME 배경 #F3F2EE). 다른 HOME 페이지·메뉴·DB·규칙·서버 변경 없음, 새 읽기 없음(기존 차량·문의·방문 기록·YouTube 캐시 재사용, 채팅 수는 앱이 이미 구독 중인 값).

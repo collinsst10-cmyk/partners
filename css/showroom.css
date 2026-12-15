@@ -336,3 +336,10 @@
   .pick__nm b{margin:0!important}
   @media(max-height:720px){.pick__more{display:none}}
 }
+/* 확인된 정보(무사고·HW·FSD)는 눌리지 않으므로 테두리·배경 없이 글자로만. 테두리는 누를 수 있는 것에만 쓴다 (v3.39) */
+.car__facts,.cars--feed .car__facts,.cars--list .car__facts{gap:2px 0}
+.car__facts li,.cars--feed .car__facts li,.cars--list .car__facts li{padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.car__facts li:not(:last-child)::after{content:"·";padding:0 7px;color:var(--muted);font-weight:400}
+.cars--feed .car__facts li.is-ok,.car__facts li.is-ok{border:0;background:none;color:var(--good)}
+.cars--feed .car__facts li.is-fsd,.car__facts li.is-fsd{border:0;background:none;color:#ff7a8a}
+.cars--feed .car__facts li:not(:last-child)::after{padding-left:2px}
