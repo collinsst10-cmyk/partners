@@ -1,5 +1,13 @@
 # PARTNERS 작업 상태
 
+## 2026-12-15 대표 직접 점검 탑뷰 진단 화면 (v3.61, 미배포 · 디자인 승인 대기)
+
+- 파일: 새 `js/core/inspect-map.js`(차종·세대별 이미지·좌표), `js/core/cardetail.js`(sCheck 탑뷰·sCheckList 기존 목록형·areaSheet 세부 시트), `css/cardetail.css`(`.dx*`), `admin/js/dev-preview-data.js`·`dev-preview.js`(Model Y 구형 가상 점검 차량). DB·규칙·서버 변경 없음, 새 읽기 없음(기존 `report/main`·`documents`·사진 재사용).
+- 구성: 차 위 6곳(왼쪽 외관·배터리·충전, 오른쪽 소모품·전자장치·실내) + 아이콘 줄(주행·소프트웨어) + 비율 막대·개수 + 전체 점검 결과 + 고지. 상태색 양호 #CBB58A·보통 #AAAAAA·특이사항 #D99A79·미확인 #777777, 문구 병기. 상태도(`marks`)의 개별 흠집은 탑뷰에 찍지 않고 세부 시트 목록으로만(위치 임의 표시 금지).
+- 차량 이미지: 저장소에 탑뷰 에셋 없음, 권한이 확인된 외부 이미지도 확보 못 함. 임의 그림으로 대체하지 않고 점선 자리 표시만 둠. `inspect-map.js`의 `img`가 비어 있는 동안 고객 화면은 기존 목록형으로 나오고, 예시 모드(`?demo=1`)·개발 미리보기에서만 새 화면이 보인다.
+- 검수(예시 모드 Model Y, Playwright): 320×640·360×640·375×667·390×844·430×932 가로 넘침 0, 좌우 설명 겹침·글자 잘림 0, 연결선 교차 0. 390×844·430×932 한 화면, 높이 667 이하는 화면 안 세로 스크롤(끝에서 다음 화면). 세부 시트(배터리 수치·증빙, 외관 위치) 확인. 다른 섹션 회귀 없음(Model 3는 기존 목록형).
+- 남은 과제: ① Model Y 구형 탑뷰 이미지 제작(요청서: 프로젝트 파일 `car-detail/model-y-topview-chatgpt.md`) → `assets/inspect/model-y-1.webp`로 넣고 `img` 지정, 실제 이미지에 맞춰 좌표 미세 조정 ② 관리자 로그인 상태의 개발 미리보기 프레임 실기 확인 ③ iOS Safari·카카오톡 인앱 실기기 ④ 나머지 차종·세대(Model Y 주니퍼, Model 3 구형·하이랜드, Model S, Model X) 이미지·좌표.
+
 ## 2026-12-15 차량 상세 시세·과거이력·상세정보 개선 (v3.55)
 
 - `js/core/cardetail.js`(sPrice·valueItems·sHist·docRows·sSpec, SECTION_ORDER에서 docs 제거), `js/core/pricecomp.js`(PRICE_TIER_PCT·TIERS·tierOf, gauge), `css/cardetail.css`, `admin/js/dev-preview.js`(섹션 버튼에서 증빙자료 제거), 예시 데이터. DB·규칙·서버 변경 없음, 새 읽기 없음.
