@@ -104,6 +104,7 @@ https://www.encar-api.com/ko 에서 이메일로 무료 키를 받습니다. 결
 
     npm --prefix functions install
     npx firebase-tools deploy --only firestore:rules --project partners-8333e
+    (v3.40 notifyCare 예약 함수) Cloud Scheduler API 사용: https://console.cloud.google.com/apis/library/cloudscheduler.googleapis.com?project=partners-8333e — 배포 뒤 notifycare Cloud Run 서비스에도 notify-fn의 run.invoker 부여(위와 같은 명령)
     npx firebase-tools deploy --only functions:market --project partners-8333e
 
 함수 이미지 정리 정책을 묻는 질문에는 1일을 선택합니다. 사이트 주소가 바뀌면 `functions/.env` 의 `MARKET_ORIGINS` 에 새 주소를 쉼표로 적고 다시 배포합니다.
@@ -166,7 +167,7 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
     gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager" --project partners-8333e
     gcloud secrets add-iam-policy-binding notify-solapi-key --member="serviceAccount:notify-fn@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionAdder" --project partners-8333e
     npx firebase-tools deploy --only firestore:rules --project partners-8333e
-    $env:FUNCTIONS_DISCOVERY_TIMEOUT=90; npx firebase-tools deploy --only functions:share,functions:notifyLead,functions:notifyConsult,functions:notifyVehicle,functions:notifyAdmin --project partners-8333e
+    $env:FUNCTIONS_DISCOVERY_TIMEOUT=90; npx firebase-tools deploy --only functions:share,functions:notifyLead,functions:notifyConsult,functions:notifyVehicle,functions:notifyAdmin,functions:notifyCare --project partners-8333e
 
 공개 키(`js/config.js` `siteKeys`, 비밀 아님):
 - App Check: reCAPTCHA 클래식은 지원 중단이라 Fraud Defense(reCAPTCHA Enterprise)를 쓴다. https://console.cloud.google.com/security/recaptcha?project=partners-8333e 에서 웹 키(도메인 collinsst10-cmyk.github.io, 체크박스 문제 끔)를 만들고, https://console.firebase.google.com/project/partners-8333e/appcheck 웹 앱 등록에서 Fraud Defense에 그 사이트 키를 넣는다. 같은 키 → `appCheck`. 며칠 '확인된 요청' 비율을 본 뒤 적용(enforce)을 켠다.

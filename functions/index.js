@@ -1,4 +1,4 @@
-// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기·검색용 차량 목록), pay(계약금 결제·환불), notify(업무앱 푸시·고객 입고/가격 알림). 외부 API 키는 이 안에서만 쓴다
+// 서버 함수: market(시장분석, 관리자 전용), ai(AI 작업, 관리자·고객 예산 분리), share(차량 링크 미리보기·검색용 차량 목록), pay(계약금 결제·환불), notify(업무앱 푸시·고객 입고/가격 알림·회원 관리 일정 알림). 외부 API 키는 이 안에서만 쓴다
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { onCall, onRequest, HttpsError } from 'firebase-functions/https';
@@ -15,6 +15,7 @@ import { createPayService, PayError } from './lib/pay.js';
 import { createBusinessHome } from './lib/business-home.js';
 import { createYouTubeOAuth } from './lib/youtube-oauth.js';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
+import { onSchedule } from 'firebase-functions/scheduler';
 import { getMessaging } from 'firebase-admin/messaging';
 import { createNotify, NotifyError } from './lib/notify-service.js';
 import { sitemap } from './lib/share.js';
@@ -154,6 +155,8 @@ const quiet = (what, fn) => async ev => { try { await fn(ev); } catch (e) { logg
 export const notifyLead = onDocumentCreated({ ...nOpt, document: 'leads/{id}' }, quiet('lead', ev => ev.data?.data()?.origin === 'web' && notify.push('lead', ev.data.data(), ev.params.id)));
 export const notifyConsult = onDocumentCreated({ ...nOpt, document: 'consults/{id}' }, quiet('consult', ev => notify.push('consult', ev.data?.data() || {}, ev.params.id)));
 export const notifyVehicle = onDocumentUpdated({ ...nOpt, document: 'vehicles/{id}' }, quiet('vehicle', ev => notify.onVehicle(ev.params.id, ev.data?.before?.data(), ev.data?.after?.data())));
+// 회원 관리 일정 알림: 매일 오전 10시(한국) 한 번. 예약(Cloud Scheduler)은 실행 계정 전체 주소만 받는다. 알림 동의 회원 문서만 읽어 7일 전·하루 전 일정을 푸시. 재시도 없음(중복 발송 방지)
+export const notifyCare = onSchedule({ ...nOpt, ...(emulator ? {} : { serviceAccount: 'notify-fn@partners-8333e.iam.gserviceaccount.com' }), maxInstances: 1, schedule: '0 10 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, quiet('care', () => notify.careReminders()));
 export const notifyAdmin = onCall({ ...nOpt, maxInstances: 1, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();

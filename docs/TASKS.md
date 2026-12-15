@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 회원 관리 일정 알림 푸시(v3.40, 미배포) | 브랜치 `claude/project-thread-ek9ku5` | notify 단위·규칙 524건·e2e-club 29건 통과. 배포 순서: 규칙 → notifyCare(+Cloud Scheduler API) → 사이트. 실제 휴대폰 수신 미확인 |
 | 차량 상세 시세·과거이력(증빙 통합)·상세정보 개선(v3.55) | 브랜치 `claude/project-thread-8w8b3v` | 예시 모드 6대 × 360~430 검수, pricecomp 테스트 5개 통과. 사이트만. 배포 대기(사용자 승인). 실기기(iOS Safari·카카오톡) 미검수 |
 | 업무앱 데이터 분석 PARTNERS INSIGHT(v3.51) | 브랜치 `claude/project-thread-5t78re` | 하단 메뉴·6개 화면·설정·섹션 체류 수집·GA4 고객 지표 서버 조회 구현, 단위 테스트 28건, 예시 모드 360·390·430 검수. 배포: 서버 함수 `businessHome` → 사이트(규칙 변경 없음). 사용자 준비: GA4 서버 연동(`appSettings/businessHomeSources` 속성·스트림 번호, 서비스 계정 키 `biz-ga4-key`, 속성 뷰어 권한) |
 | 많이 묻는 질문 모아 보기(v3.42) | 브랜치 `claude/project-thread-a26b80` | 규칙 집계·AI 묶기(`faq`)·ASK 질문 월별 집계 구현, 단위 테스트(faq 6·AI 75) 통과, 예시 모드 360·390·430 검수. 2026-12-15 사용자 승인으로 배포(서버 함수 `ai` → 사이트, 규칙 변경 없음). 남은 것: 실제 문의 데이터로 주제 분류 확인, 고객 ASK 자유 질문은 고객 AI가 켜져야 쌓임 |
