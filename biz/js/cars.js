@@ -18,6 +18,7 @@ export default async function (box, ctx) {
   if (name === 'new') return id === 'info' ? editor(box, ctx, null) : newStart(box, ctx);
   if (name === 'car' && id && sub === 'edit') return editor(box, ctx, id);
   if (name === 'car' && id && sub === 'photos') return (await import('./shoot.js')).photos(box, ctx, id);
+  if (name === 'car' && id && sub === 'check') return (await import('./check.js')).default(box, ctx, id);
   if (name === 'car' && id) return detail(box, ctx, id);
   return list(box, ctx);
 }
@@ -222,6 +223,7 @@ async function detail(box, { alive }, id) {
         <p class="sub">${chip(v.status)} <span class="muted">${v.stockNo} · ${v.year || '연식 미입력'} · ${v.trim || '등급 미입력'}</span></p>
         <a class="card fill" href="#/car/${id}/edit"><span><b>정보 채우기</b><small class="muted">차량·가격·배터리·이력·법정 게재·소개를 화면별로</small>
           <small class="${todo.length ? 'bad' : 'ok'}">${todo.length ? `공개까지 ${todo.length}개 남음: ${todo.map(p => p.label).join(', ')}` : '공개 필수 정보 완료'}</small></span>${ic('chev')}</a>
+        <a class="card fill" href="#/car/${id}/check"><span><b>점검·증빙자료</b><small class="muted">대표 직접 점검 · 성능점검기록부 등 공식 자료 올리기</small></span>${ic('chev')}</a>
         <form class="card form" id="qf">
           <fieldset class="f"><legend>판매 상태</legend><div class="segs">${STATUS_ORDER.map(s => html`<label><input type="radio" name="status" value="${s}" ${v.status === s ? 'checked' : ''}><span>${STATUS[s]}</span></label>`)}</div></fieldset>
           <label class="sw"><input type="checkbox" name="published" ${v.published ? 'checked' : ''} ${v.status === 'preparing' ? 'disabled' : ''}><span><b>홈페이지 공개</b><small class="muted">${v.status === 'preparing' ? '판매 준비 중에는 공개할 수 없습니다' : '끄면 고객 화면에서 바로 내려갑니다'}</small></span></label>
