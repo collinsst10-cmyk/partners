@@ -25,7 +25,7 @@
 | Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
-| `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
+| `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략(`insights/faqAsk-YYYYMM`: 서버가 센 고객 ASK 질문 문장·횟수, `insights/faq`: AI 질문 묶음), 매입 후보 |
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
 | `priceAlerts` | 접수가 켜진 동안 작성만(휴대폰·동의 필수) | (지금 화면에서 쓰지 않음, 문자 알림용) 관심차량 가격 인하 알림 신청(차량·번호·희망 가격). 발송 횟수·마지막 가격은 서버만, 관리자는 중지(`active`)만 |
 | `pushAlerts` | 작성만(이름·연락처 없음) | 고객 휴대폰 알림 신청: `kind` price(차량·희망 가격)·stock(모델), 기기 토큰. 발송 횟수·마지막 가격은 서버만, 입고는 보내면 삭제 |
