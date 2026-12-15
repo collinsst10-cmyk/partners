@@ -74,35 +74,65 @@ export default async function (root, ctx) {
         <button type="button" class="club__ghost" data-mode="login">회원 로그인</button></div>`}`);
   }
 
-  /* 로그인 = 휴대전화 인증(비밀번호 없음). 처음이면 가입, 이미 회원이면 로그인이 된다 */
+  /* 로그인 = 휴대전화 인증(비밀번호 없음). 처음이면 가입, 이미 회원이면 로그인이 된다.
+     /sell/ 인증과 같은 흐름: 번호 한 칸 → 아래 큰 버튼이 문자를 보내고 → 6자리 입력 시트(다 채우면 바로 확인) */
   function login() {
     const join = mode === 'join', invited = !!ss.get();
-    let conf = null, tm = 0;
+    let conf = null, tm = 0, busy = false;
     show(html`<button type="button" class="club__back" data-mode="">${I.back}<span>MEMBERS</span></button>
       <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${join ? '구매 고객 인증' : '회원 로그인'}</h1>
-      <p class="club__sub">${invited ? '초대받은 휴대전화 번호로 인증하면 바로 MY TESLA가 열립니다.' : '휴대전화 인증 한 번이면 됩니다. 비밀번호는 없습니다.'}</p>
-      <form class="club__form" novalidate>
-        <div class="club__tel"><label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
-          <button type="button" class="club__ghost club__send" data-send>인증번호 받기</button></div>
-        <label class="club__in" data-codebox hidden><span>인증번호 6자리</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <p class="club__sub">${invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '문자 인증 한 번이면 됩니다. 비밀번호는 없습니다.'}</p>
+      <form class="club__form club__form--auth" novalidate>
+        <label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
         <p class="club__err" role="alert"></p>
-        <button class="club__go" disabled>${join ? '인증하고 시작하기' : '로그인'}</button>
-      </form>`);
-    const f = $('.club__form', root), err = $('.club__err', f), send = $('[data-send]', f), go = $('.club__go', f);
-    const tick = () => { clearTimeout(tm); const w = smsWait(); send.disabled = !!w; send.textContent = w ? `${Math.ceil(w / 1000)}초 뒤 다시` : conf ? '다시 받기' : '인증번호 받기'; if (w && f.isConnected) tm = setTimeout(tick, 1000); };
-    send.onclick = async () => {
-      err.textContent = ''; send.disabled = true;
-      try { conf = await sendCode(f.phone.value); $('[data-codebox]', f).hidden = false; go.disabled = false; f.code.focus(); toast('인증번호를 보냈습니다'); }
-      catch (x) { console.error(x); err.textContent = errText(x); }
+        <ol class="club__flow"><li class="is-now">${I.user}<span>번호 인증</span></li><li>${I.doc}<span>${invited ? '초대 확인' : '구매 확인'}</span></li><li>${I.car}<span>MY TESLA</span></li></ol>
+        <button class="club__go" data-send>인증번호 받기</button>
+        <p class="club__fine">처음이면 가입, 이미 회원이면 로그인됩니다. 문자 인증은 Google Firebase로 처리돼요.</p>
+      </form><div class="club__shbox"></div>`);
+    const f = $('.club__form', root), box = $('.club__shbox', root), send = $('[data-send]', f);
+    const err = t => { const e = $('.club-sh .club__err', root) || $('.club__err', f); if (e) e.textContent = t; };
+    const fmt = v => { const d = v.replace(/\D/g, '').slice(0, 11); return d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`; };
+    f.phone.oninput = () => { f.phone.value = fmt(f.phone.value); err(''); };
+    // 다시 받기까지 남은 시간(이 기기 제한: 60초, 30분에 3번)
+    const tick = () => {
+      clearTimeout(tm); const w = Math.ceil(smsWait() / 1000), r = $('[data-resend]', root), t = $('[data-timer]', root);
+      send.disabled = busy || !!w; send.textContent = busy ? '보내는 중' : w ? `${w}초 뒤 다시 받기` : '인증번호 받기';
+      if (r) r.disabled = !!w || busy; if (t) t.textContent = w ? `${w}초 뒤 다시 받을 수 있어요` : '문자가 오지 않았나요?';
+      if (w && root.contains(f)) tm = setTimeout(tick, 1000);
+    };
+    // 키보드가 올라와도 시트가 보이는 높이 안에 있게
+    const vv = window.visualViewport, fit = () => { if (!vv) return; const r = document.documentElement.style; r.setProperty('--vvh', `${vv.height}px`); r.setProperty('--vvt', `${vv.offsetTop}px`); };
+    const close = () => { set(box, ''); conf = null; document.documentElement.classList.remove('club-sh-on'); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); tick(); f.phone.focus(); };
+    const paint = () => { const i = $('.club-otp input', box); if (!i) return; const v = i.value; box.querySelectorAll('.club-otp i').forEach((x, k) => { x.textContent = v[k] || ''; x.classList.toggle('is-cur', k === Math.min(v.length, 5) && document.activeElement === i); }); $('[data-verify]', box).disabled = busy || v.length !== 6; };
+    function openCode(phone) {
+      set(box, html`<div class="club-sh"><div class="club-sh__bg" data-shx></div><div class="club-sh__p" role="dialog" aria-modal="true" aria-label="인증번호 입력">
+        <header class="club-sh__hd"><b>인증번호 입력</b><button type="button" class="club-sh__x" data-shx aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <div class="club-sh__in"><p class="club-sh__sent"><b>${phone}</b>로 보낸 6자리를 입력해 주세요 <button type="button" class="club__lk" data-shx>번호 수정</button></p>
+          <label class="club-otp"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" aria-label="인증번호 6자리"><span aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(() => html`<i></i>`)}</span></label>
+          <p class="club-sh__meta"><span data-timer></span><button type="button" class="club__lk" data-resend>다시 받기</button></p><p class="club__err" role="alert"></p></div>
+        <footer class="club-sh__ft"><button type="button" class="club__go" data-verify disabled>${join ? '인증하고 시작하기' : '로그인'}</button></footer></div></div>`);
+      document.documentElement.classList.add('club-sh-on'); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit();
+      const i = $('.club-otp input', box);
+      i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); err(''); paint(); if (i.value.length === 6) verify(); };
+      i.onfocus = i.onblur = paint; paint(); tick(); setTimeout(() => i.focus(), 60);
+    }
+    async function sendSms() {
+      if (busy) return; err('');
+      if (!/^01\d{8,9}$/.test(f.phone.value.replace(/\D/g, ''))) { err('휴대전화 번호를 확인해 주세요.'); return f.phone.focus(); }
+      busy = true; tick();
+      try { const c = await sendCode(f.phone.value); busy = false; const had = !!conf; conf = c; had ? (toast('인증번호를 다시 보냈습니다'), ($('.club-otp input', box).value = ''), paint()) : openCode(f.phone.value); }
+      catch (x) { console.error(x); busy = false; err(errText(x)); }
       tick();
-    };
-    f.onsubmit = async e => {
-      e.preventDefault(); if (!conf) return;
-      if (!/^\d{6}$/.test(f.code.value.trim())) { err.textContent = '인증번호 6자리를 입력해 주세요.'; return f.code.focus(); }
-      go.disabled = true;
-      try { await conf.confirm(f.code.value); mode = ''; await load(); }
-      catch (x) { err.textContent = errText(x); go.disabled = false; }
-    };
+    }
+    async function verify() {
+      const i = $('.club-otp input', box); if (!conf || busy || !i || i.value.length !== 6) return;
+      busy = true; paint(); const b = $('[data-verify]', box); b.textContent = '확인 중';
+      try { await conf.confirm(i.value); busy = false; close(); mode = ''; await load(); }
+      catch (x) { busy = false; b.textContent = join ? '인증하고 시작하기' : '로그인'; err(errText(x)); i.value = ''; paint(); i.focus(); }
+    }
+    f.onsubmit = e => { e.preventDefault(); sendSms(); };
+    box.onclick = e => { if (e.target.closest('[data-shx]')) return close(); if (e.target.closest('[data-resend]')) return sendSms(); if (e.target.closest('[data-verify]')) return verify(); };
+    box.onkeydown = e => { if (e.key === 'Escape') close(); };
     tick();
   }
 
@@ -137,6 +167,8 @@ export default async function (root, ctx) {
     if (e.target.closest('[data-out]')) return signOut();
   });
   if (ss.get() && !demo) mode = 'join';
+  // club/#login: 바로 로그인 화면(헤더·안내 링크, 기기 점검용)
+  else if (location.hash === '#login' || location.hash === '#join') mode = location.hash.slice(1);
   // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)
   if (!M.cached() && !mode) { early = true; intro(); } else show(html`<p class="club__wait" role="status">불러오는 중</p>`);
   await load();

@@ -37,6 +37,15 @@ export async function market(alive) {
   const W = ['wish', 'compare'], wf = [['관심 해제', e => e.t === 'unwish'], ['비교', e => e.t === 'compare'], ['공유', e => e.t === 'share' && W.includes(e.page)],
     ['상담 클릭', e => e.t === 'cta' && e.page === 'wish' && ['ask', 'wish-car'].includes(e.v) || e.t === 'cta' && e.page === 'compare' && e.v === 'ask'], ['문구 보내기', e => e.t === 'consult' && W.includes(e.page)], ['알림 신청', e => e.t === 'cta' && e.v === 'alert']].map(([l, f]) => [l, ev.filter(f).length]);
 
+  // 내 차 판매 단계(익명 이벤트, 번호 없음) + 최근 30일 신청 분포(leads type sell)
+  const sv = k => ev.filter(e => e.t === 'cta' && e.page === 'sell_' + k).length;
+  const sellL = L30.filter(l => l.type === 'sell' && l.origin === 'web');
+  const funnel = [['내 차 판매 진입', sv('view')], ['STEP 01 시작', sv('s1')], ['STEP 01 완료', sv('s1_done')], ['STEP 02 완료(신청 버튼)', sv('s2_done')], ['인증번호 발송', sv('code')], ['인증 성공', sv('code_ok')], ['신청 완료', ev.filter(e => e.t === 'lead' && e.page === 'sell').length]];
+  const visits = ev.filter(e => e.t === 'visit').length, base = funnel[0][1];
+  const ERR = { 'auth/invalid-verification-code': '인증번호 틀림', 'auth/code-expired': '인증번호 만료', 'auth/too-many-requests': '요청 많음', 'auth/quota-exceeded': '문자 한도', 'auth/captcha-check-failed': 'reCAPTCHA 실패', 'auth/network-request-failed': '네트워크', 'auth/operation-not-allowed': '전화 인증 꺼짐', 'auth/invalid-phone-number': '번호 오류', 'sell/wait': '재발송 대기', 'sell/tries': '입력 횟수 초과', 'permission-denied': '저장 거부' };
+  const errs = count(ev.filter(e => e.t === 'cta' && ['sell_auth_err', 'sell_save_err'].includes(e.page)), e => (e.page === 'sell_save_err' ? '저장 · ' : '') + (ERR[e.v] || e.v || '기타'));
+  const wantM = count(sellL.flatMap(l => (String(l.detail?.summary || '').match(/희망 모델: ([^·]+)/)?.[1] || '').split(',').map(x => x.trim()).filter(Boolean).map(x => ({ x }))), o => o.x);
+  const chips = (t, list) => html`<p class="small"><b>${t}</b> ${list.length ? list.map(([k, n]) => `${k} ${n}`).join(' · ') : '—'}</p>`;
   // 데이터 분석 › 시장(한 화면 = 한 주제). 기존 시장분석 내용 그대로, 화면만 나눴다
   const secs = [
     ['테슬라 시세', html`<div class="market-quote-head"><p class="muted small">엔카 판매 희망가 중앙값 · 날마다 쌓인 기록</p>
@@ -48,6 +57,11 @@ export async function market(alive) {
       <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div><div class="kpi"><b>${sold30.length}</b><span>판매 완료</span></div></div>
       <h3 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h3>
       <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>`],
+    ['내 차 판매 단계', html`<p class="muted small">최근 30일 · 이용 통계가 켜져 있을 때 모은 익명 기록(번호·인증번호 없음). 비율은 진입 대비${visits ? ` · 방문 대비 진입 ${Math.round(base / visits * 100)}%` : ''}</p>
+      <ul class="bars">${funnel.map(([l, n]) => html`<li><span>${l}</span><i style="width:${base ? Math.round(n / base * 100) : 0}%"></i><b>${num(n)}${base ? ` · ${Math.round(n / base * 100)}%` : ''}</b></li>`)}</ul>
+      <h3 class="h">신청 분포 <small class="muted">최근 30일 ${sellL.length}건</small></h3>
+      ${chips('모델', count(sellL, l => modelOf(l.detail?.model)))}${chips('목적', count(sellL, l => l.detail?.kind))}${chips('희망 시기', count(sellL, l => l.detail?.timing || '미선택'))}${chips('교체 희망 모델', wantM)}
+      <h3 class="h">인증 오류 유형</h3>${errs.length ? chips('', errs) : empty('최근 30일 인증 오류가 없습니다')}`],
     ['관심 많은 차량 · 문의 많은 모델', html`${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다')}
       <h3 class="h">문의 많은 모델</h3>${byModel.length ? html`<ul class="bars">${byModel.map(([m, n]) => html`<li><span>${m}</span><i style="width:${Math.round(n / maxM * 100)}%"></i><b>${n}</b></li>`)}</ul>` : empty('최근 30일 문의가 없습니다')}`],
     ['AI 전략 분석', html`${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}

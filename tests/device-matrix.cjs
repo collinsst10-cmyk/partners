@@ -29,11 +29,11 @@ const PAGES = pick(process.env.ONLY, [
   { id: 'home', u: '/?view=customer', one: true }, { id: 'cars', u: '/cars/', one: true },
   { id: 'wish', u: '/cars/?wish=1' }, { id: 'car', u: '/car/?id=demo0car00', one: true }, { id: 'car-sold', u: '/car/?id=demo0car08' },
   { id: 'contact', u: '/contact/', snap: true }, { id: 'contact-visit', u: '/contact/?type=visit&v=demo0car00' }, { id: 'contact-buy', u: '/contact/?type=buy&v=demo0car00' },
-  { id: 'sell', u: '/sell/', one: true }, { id: 'club', u: '/club/' }, { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
+  { id: 'sell', u: '/sell/', one: true }, { id: 'sell-s1', u: '/sell/#s1', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true }, { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
   { id: 'report', u: '/report/?id=demo0car00' }, { id: 'compare', u: '/compare/?ids=demo0car00,demo0car01,demo0car04' },
   { id: 'cost', u: '/cost/?id=demo0car00' }, { id: 'find', u: '/find/' }, { id: 'reviews', u: '/reviews/' }, { id: 'guide', u: '/guide/' },
   { id: 'story', u: '/story/' }, { id: 'for', u: '/for/?p=demo0proposal0001' }, { id: 'privacy', u: '/privacy/' },
-  ...['today', 'reg', 'cars', 'talk', 'stats', 'ops'].map(h => ({ id: 'biz-' + h, u: '/biz/#/' + h, biz: true })),
+  ...['today', 'reg', 'cars', 'talk', 'talk/c/demochat0001', 'stats', 'ops'].map(h => ({ id: 'biz-' + h.split('/')[0] + (h.includes('/c/') ? '-chat' : ''), u: '/biz/#/' + h, biz: true })),
 ]);
 
 // 화면 안에서 실행: 문제 목록을 돌려준다
@@ -134,6 +134,8 @@ function inspect([one, snap]) {
     for (const pg of PAGES) {
       try {
         await p.goto(BASE + pg.u, { waitUntil: 'load' });
+        // 예시 회원으로 열리는 /club/을 비회원(로그인 화면)으로 보기
+        if (pg.guest) { await p.evaluate(() => sessionStorage.setItem('demo-member', 'guest')); await p.reload({ waitUntil: 'load' }); }
         if (pg.biz) await p.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange')));
         await p.waitForTimeout(pg.biz ? 1800 : 1400);
         const issues = (await p.evaluate(inspect, [!!pg.one, !!pg.snap])).map(x => ({ ...x, at: '첫 화면' }));
@@ -144,6 +146,7 @@ function inspect([one, snap]) {
         for (const x of await p.evaluate(inspect, [false, !!pg.snap])) if (!issues.some(y => y.d === x.d)) issues.push({ ...x, at: '맨 아래' });
         if (OUT && issues.some(x => x.at === '맨 아래')) await p.screenshot({ path: `${OUT}/${d.id}--${pg.id}--end.png` });
         report.push({ device: d.id, page: pg.id, issues });
+        if (pg.guest) await p.evaluate(() => sessionStorage.removeItem('demo-member'));
         if (issues.length) console.log(`${issues.some(x => x.k !== '작은 글자') ? 'NG' : '참고'} ${d.name} ${pg.id}\n   ` + issues.map(x => `[${x.k}·${x.at}] ${x.d}`).join('\n   '));
       } catch (e) { report.push({ device: d.id, page: pg.id, issues: [{ k: '열기 실패', d: e.message.slice(0, 120) }] }); console.log(`NG ${d.name} ${pg.id} 열기 실패 ${e.message.slice(0, 80)}`); }
     }

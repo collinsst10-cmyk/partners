@@ -18,6 +18,7 @@ import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firesto
 import { onSchedule } from 'firebase-functions/scheduler';
 import { getMessaging } from 'firebase-admin/messaging';
 import { createNotify, NotifyError } from './lib/notify-service.js';
+import { freshMsg } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
 
 const db = getFirestore(initializeApp());
@@ -154,6 +155,8 @@ const nOpt = { region: 'asia-northeast3', maxInstances: 2, memory: '256MiB', tim
 const quiet = (what, fn) => async ev => { try { await fn(ev); } catch (e) { logger.error(`notify ${what} 실패`, { name: e?.name, code: e?.code, msg: String(e?.message).slice(0, 120) }); } };
 export const notifyLead = onDocumentCreated({ ...nOpt, document: 'leads/{id}' }, quiet('lead', ev => ev.data?.data()?.origin === 'web' && notify.push('lead', ev.data.data(), ev.params.id)));
 export const notifyConsult = onDocumentCreated({ ...nOpt, document: 'consults/{id}' }, quiet('consult', ev => notify.push('consult', ev.data?.data() || {}, ev.params.id)));
+// 진행 중인 상담에 고객이 새 글(관심차량 문의를 이어서 보낸 경우 포함)을 남기면 대표에게. 대표가 읽은 뒤 첫 글만
+export const notifyConsultMsg = onDocumentUpdated({ ...nOpt, document: 'consults/{id}' }, quiet('consult-msg', ev => freshMsg(ev.data?.before?.data(), ev.data?.after?.data()) && notify.push('msg', ev.data.after.data(), ev.params.id)));
 export const notifyVehicle = onDocumentUpdated({ ...nOpt, document: 'vehicles/{id}' }, quiet('vehicle', ev => notify.onVehicle(ev.params.id, ev.data?.before?.data(), ev.data?.after?.data())));
 // 회원 관리 일정 알림: 매일 오전 10시(한국) 한 번. 예약(Cloud Scheduler)은 실행 계정 전체 주소만 받는다. 알림 동의 회원 문서만 읽어 7일 전·하루 전 일정을 푸시. 재시도 없음(중복 발송 방지)
 export const notifyCare = onSchedule({ ...nOpt, ...(emulator ? {} : { serviceAccount: 'notify-fn@partners-8333e.iam.gserviceaccount.com' }), maxInstances: 1, schedule: '0 10 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, quiet('care', () => notify.careReminders()));

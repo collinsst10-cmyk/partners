@@ -17,10 +17,11 @@ test('uses the exact inclusive ±1% band for the market comparison', () => {
   assert.equal(quote(4200).detail, '중앙값 대비 +200만원 (+5%)');
 });
 
-test('keeps actual prices proportional along one axis and supports tied prices', () => {
+test('puts the median at the visual center and supports tied prices', () => {
   const chart = String(gauge(4100, evaluate(4100, range, now)));
-  assert.match(chart, /pc-gauge__tick--1" style="left:60%/);
-  assert.match(chart, /pc-gauge__car" style="left:70%/);
+  assert.match(chart, /pc-gauge__tick--1" style="left:50%/);
+  assert.match(chart, /pc-gauge__car" style="left:62.5%/);
+  assert.match(chart, /pc-gauge__gap" style="left:50%;width:12.5%/);
   assert.match(chart, /최저 호가/);
   assert.match(chart, /최고 호가/);
   const outside = String(gauge(4600, evaluate(4600, range, now)));
@@ -50,6 +51,7 @@ test('PREMIUM / BALANCED / SMART use the ±PRICE_TIER_PCT band around the median
 test('price outside the market range widens the axis and is labelled', () => {
   const below = String(gauge(3000, evaluate(3000, range, now)));
   assert.match(below, /pc-gauge__car" style="left:0%/);
+  assert.match(below, /pc-gauge__tick--0" style="left:12%/);
   assert.match(below, /최저가보다 낮음/);
   assert.match(String(gauge(4600, evaluate(4600, range, now))), /최고가보다 높음/);
 });

@@ -19,24 +19,36 @@ const okN = x => x !== '' && x != null && Number.isFinite(+x);
 const total = v => okN(D?.taxRate) && okN(D?.reg) && v.price > 0 ? Math.round(v.price * (1 + D.taxRate / 100) + +D.reg + (okN(D.fee) ? +D.fee : 0)) : null;
 // 할부: 관리자가 금리를 실제로 확인한 날(rateAt)이 있을 때만 보인다
 const monthly = v => D?.rateAt ? monthlyGuess(v.price, LT) : null;
-// [항목, 보이는 값, 같은지 비교할 값]
-export const ROWS = [
-  ['판매 가격', v => html`<b>${man(v.price)}</b>`, v => v.price], ['판매 상태', v => STATUS[v.status], v => v.status],
-  ['연식 · 주행거리', v => `${v.year}년 · ${km(v.km)}`, v => `${v.year}|${v.km}`], ['구동 방식', v => v.drive || unk, v => v.drive],
-  ['사고 이력', v => U(HV, v.condition.accident.v), v => v.condition.accident.v], ['침수 이력', v => U(HV, v.condition.flood.v), v => v.condition.flood.v],
-  ['배터리 SOH', v => v.ev.soh != null ? `${v.ev.soh}%` : unk, v => v.ev.soh], ['하드웨어', v => U(HW, v.tesla.hw), v => v.tesla.hw], ['EAP · FSD', v => U(AP, v.tesla.ap), v => v.tesla.ap],
-  ['보증', v => v.ev.warranty || unk, v => v.ev.warranty],
-  ['예상 총구매 비용', v => { const t = total(v); return t ? html`약 ${t.toLocaleString()}만원<small>취득세·이전 등록 포함</small>` : unk; }, v => total(v)],
-  ['예상 월 납입', v => { const m = monthly(v); return m ? html`${m.toLocaleString()}만원<small>${guessNote(LT)}</small>` : unk; }, v => monthly(v)],
-  ['외장 / 내장', v => `${v.extColor || '-'} / ${v.intColor || '-'}`, v => v.extColor + v.intColor], ['주요 옵션', v => v.condition.options || '-', v => v.condition.options], ['대표 한마디', v => v.dealerNote || '-', v => v.dealerNote],
+// 주제별 화면(한 화면 한 주제). 행 = [항목, 보이는 값, 같은지 비교할 값, 유리한 쪽(1 큰 값, -1 작은 값)]
+const LONG = new Set(['주요 옵션', '대표 한마디']); // 문장형 값은 작고 가늘게
+const hwN = x => ({ 'HW2.5': 2.5, HW3: 3, HW4: 4 })[x];
+export const GROUPS = [
+  ['가격 · 조건', [
+    ['예상 총비용', v => { const t = total(v); return t ? html`약 ${t.toLocaleString()}만원<small>취득세·등록 포함</small>` : unk; }, v => total(v), -1],
+    ['예상 월 납입', v => { const m = monthly(v); return m ? html`${m.toLocaleString()}만원<small>${guessNote(LT)}</small>` : unk; }, v => monthly(v), -1],
+    ['판매 상태', v => STATUS[v.status], v => v.status], ['보증', v => v.ev.warranty || unk, v => v.ev.warranty]]],
+  ['배터리 · 주행', [
+    ['배터리 SOH', v => v.ev.soh != null ? `${v.ev.soh}%` : unk, v => v.ev.soh, 1], ['연식', v => v.year ? `${v.year}년` : unk, v => v.year, 1],
+    ['주행거리', v => v.km != null ? km(v.km) : unk, v => v.km, -1], ['구동 방식', v => v.drive || unk, v => v.drive],
+    ['하드웨어', v => U(HW, v.tesla.hw), v => v.tesla.hw, 1, hwN], ['EAP · FSD', v => U(AP, v.tesla.ap), v => v.tesla.ap]]],
+  ['이력 · 옵션', [
+    ['사고 이력', v => U(HV, v.condition.accident.v), v => v.condition.accident.v], ['침수 이력', v => U(HV, v.condition.flood.v), v => v.condition.flood.v],
+    ['외장 / 내장', v => `${v.extColor || '-'} / ${v.intColor || '-'}`, v => v.extColor + v.intColor], ['주요 옵션', v => v.condition.options || '-', v => v.condition.options],
+    ['대표 한마디', v => v.dealerNote || '-', v => v.dealerNote]]],
 ];
+// 숫자로 비교할 수 있는 항목만 더 유리한 차를 고른다(모두 값이 있고 하나만 최고일 때)
+const best = (vs, key, dir, num = x => x) => {
+  if (!dir) return -1; const n = vs.map(v => { const x = num(key(v)); return okN(x) ? +x : null; });
+  if (n.some(x => x == null)) return -1; const top = dir > 0 ? Math.max(...n) : Math.min(...n);
+  return n.filter(x => x === top).length === 1 ? n.indexOf(top) : -1;
+};
 export default async function (root, { home, dealer }) {
   const q = new URLSearchParams(location.search), list = q.get('view') === 'list';
   const ids = (q.get('ids') || '').split(',').filter(x => /^[a-z0-9]{6,40}$/.test(x)).slice(0, list ? 30 : 3), use = ids.length ? ids : list ? wish.list() : compare.list().slice(0, 3);
   const cars = configured && use.length ? await S.getVehicles(use) : [];
   if (configured) { D = await api.getCost().catch(() => null); LT = loanTerms(D); }
   const t = list ? '관심 차량' : '차량 비교', gone = use.length - cars.length;
-  // 스마트폰은 기본 2대를 나란히 본다. 3대면 위의 차량 버튼으로 바꿔 본다
+  // 스마트폰은 2대를 나란히 본다(관심차량에서 2대를 골라 들어온다). 3대 공유 링크는 앞의 2대
   const narrow = matchMedia('(max-width:600px)'); let onlyDiff = false, show = cars.map((_, i) => i).slice(0, narrow.matches ? 2 : 3);
   const share = () => { track('share', { page: 'compare', n: cars.length }); shareLink(`${t} | ${home.brandName}`, `${to('compare/')}?ids=${cars.map(c => c.id).join(',')}${list ? '&view=list' : ''}`); };
   const none = (title, sub) => html`<section class="pg"><div class="empty"><b>${title}</b>${sub}<br><a class="btn btn--light" href="${to('cars/')}">차량 둘러보기</a></div></section>`;
@@ -48,23 +60,29 @@ export default async function (root, { home, dealer }) {
     if (list) return set(root, html`<section class="pg"><div class="pg__head"><h1>관심 차량 ${cars.length}대</h1><p class="muted">가격과 판매 상태는 지금 기준입니다. 관심 목록은 이 기기에만 저장됩니다.</p></div>
       <div class="wl">${cars.map(v => html`<a class="mini" href="${to('car/?id=' + v.id)}">${pic(v)}<span><span class="st st--${v.status}">${STATUS[v.status]}</span><b>${fullName(v)}</b><small>${v.year}년, ${km(v.km)}</small><em>${v.status === 'sold' ? '판매 완료' : man(v.price)}</em></span></a>`)}</div>${gone > 0 ? html`<p class="muted">${gone}대는 판매 목록에서 내려갔습니다.</p>` : ''}
       <div class="fact">${cars.filter(v => v.status !== 'sold').length > 1 ? html`<a class="btn btn--line" href="${to('compare/?ids=' + cars.filter(v => v.status !== 'sold').slice(0, 3).map(c => c.id).join(','))}">앞의 ${Math.min(3, cars.length)}대 비교</a>` : ''}<button class="btn btn--light" type="button" data-share>목록 공유</button></div></section>`);
-    const vs = show.map(i => cars[i]);
-    const rows = ROWS.map(([l, fn, key]) => ({ l, fn, diff: new Set(vs.map(v => String(key(v) ?? ''))).size > 1 })).filter(r => !onlyDiff || r.diff);
-    set(root, html`<section class="pg pg--cmp"><div class="pg__head"><h1>차량 비교</h1><label class="cmpdiff"><input type="checkbox" ${onlyDiff ? html`checked` : ''} id="od"> 다른 항목만</label></div>
-      ${cars.length > vs.length ? html`<div class="cmpsw" role="group" aria-label="비교할 2대 고르기">${cars.map((v, i) => html`<button type="button" data-sw="${i}" aria-pressed="${show.includes(i)}">${v.model}${v.trim ? ' ' + v.trim : ''}</button>`)}</div>` : ''}
-      <div class="cmpg" style="--n:${vs.length}"><div class="cmpg__head">${vs.map(v => html`<a href="${to('car/?id=' + v.id)}"><span class="cmpg__img">${pic(v)}</span><b>${fullName(v)}</b><em>${v.status === 'sold' ? '판매 완료' : man(v.price)}</em></a>`)}</div>
-        ${rows.map(r => html`<div class="cmpg__row ${r.diff ? 'is-diff' : 'is-same'}"><h2>${r.l}${r.diff ? html`<span class="sr"> (차이 있음)</span>` : ''}</h2>${r.diff ? html`<div>${vs.map(v => html`<p>${r.fn(v)}</p>`)}</div>` : html`<p class="cmpg__same">${r.fn(vs[0])}</p>`}</div>`)}</div>
-      <p class="muted">‘미확인’은 아직 확인하지 않은 항목입니다.${gone > 0 ? ` ${gone}대는 판매 목록에서 내려갔습니다.` : ''}</p>
-      <div class="cmpask"><p>어떤 차량이 더 좋을까요?</p><button type="button" class="wv__askbtn" data-ask>대표에게 물어보기</button><button type="button" class="wv__share" data-share>비교 결과 공유</button></div></section>`);
+    const vs = show.map(i => cars[i]), n = vs.length;
+    const secs = GROUPS.map(([g, rs]) => [g, rs.map(([l, fn, key, dir, num]) => ({ l, fn, diff: new Set(vs.map(v => String(key(v) ?? ''))).size > 1, win: best(vs, key, dir, num) })).filter(r => !onlyDiff || r.diff)]).filter(([, rs]) => rs.length);
+    const pwin = best(vs.filter(v => v.status !== 'sold').length === n ? vs : [], v => v.price, -1);
+    const cell = (r, v, i) => html`<p class="${i === r.win ? 'is-win' : ''}">${r.fn(v)}${i === r.win ? html`<span class="sr"> (더 유리)</span>` : ''}</p>`;
+    const row = r => html`<div class="cmpr ${r.diff ? 'is-diff' : 'is-same'}${LONG.has(r.l) ? ' is-long' : ''}">${n === 2 ? html`${cell(r, vs[0], 0)}<h3>${r.l}</h3>${cell(r, vs[1], 1)}` : html`<h3>${r.l}</h3>${vs.map((v, i) => cell(r, v, i))}`}</div>`;
+    const ask = html`<div class="cmpx__act"><button type="button" class="cmpx__ask" data-ask>대표에게 묻기</button><button type="button" class="cmpx__share" data-share>비교 공유</button></div>`;
+    set(root, html`<section class="pg pg--cmp cmpx" style="--n:${n}">
+      <div class="cmpx__bar"><button type="button" class="cmpx__x" data-close aria-label="비교 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>차량 비교</h1>
+        <button type="button" class="cmpx__tg" role="switch" aria-checked="${onlyDiff}" id="od">다른 항목만<i aria-hidden="true"></i></button></div>
+      <div class="cmpx__cars">${vs.map((v, i) => html`<a href="${to('car/?id=' + v.id)}"><span class="cmpx__img">${pic(v)}</span><span><b>${v.model}${v.trim ? html`<br>${v.trim}` : ''}</b><em class="${i === pwin ? 'is-win' : ''}">${v.status === 'sold' ? '판매 완료' : man(v.price).replace('만원', '만')}${i === pwin ? html`<span class="sr"> (더 낮은 가격)</span>` : ''}</em></span></a>`)}</div>
+      <div class="cmpx__scr">${secs.length ? secs.map(([g, rs], k) => html`<div class="cmpx__sec" id="cs${k}"><div class="cmpx__sh"><h2>${g}</h2><span>${k + 1} / ${secs.length}${onlyDiff ? ` · 다른 항목 ${rs.length}개` : ''}</span></div>
+          ${rs.map(row)}
+          ${k === 0 ? html`<p class="cmpx__leg"><i></i>금색 = 더 유리한 쪽 · 회색 = 같은 값${gone > 0 ? ` · ${gone}대는 판매 목록에서 내려갔습니다` : ''}</p>` : ''}
+          ${k === secs.length - 1 ? ask : html`<button type="button" class="cmpx__next" data-next="${k + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${secs[k + 1][0]}</button>`}</div>`)
+        : html`<div class="cmpx__sec"><p class="cmpx__none">두 차량의 항목이 모두 같습니다.</p>${ask}</div>`}</div></section>`);
   };
   draw(); if (!list) track('compare', { page: 'compare', n: cars.length });
-  root.addEventListener('change', e => { if (e.target.id === 'od') { onlyDiff = e.target.checked; draw(); $('#od').focus(); } });
   root.addEventListener('click', e => {
+    if (e.target.closest('#od')) { onlyDiff = !onlyDiff; draw(); return $('#od').focus(); }
+    if (e.target.closest('[data-close]')) return document.referrer.startsWith(location.origin) && history.length > 1 ? history.back() : location.assign(to('cars/?wish=1'));
+    const nx = e.target.closest('[data-next]'); if (nx) return $('#cs' + nx.dataset.next)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (e.target.closest('[data-share]')) return share();
     if (e.target.closest('[data-ask]')) return askSheet(cars, { dealer, home }, 'compare', show.map(i => cars[i].id));
-    const sw = e.target.closest('[data-sw]'); if (!sw) return; const i = +sw.dataset.sw;
-    // 고르지 않은 차를 누르면 먼저 고른 차와 바꾼다
-    if (!show.includes(i)) { show = [show[1], i]; draw(); root.querySelector(`[data-sw="${i}"]`)?.focus(); }
   });
   narrow.onchange = () => { show = cars.map((_, i) => i).slice(0, narrow.matches ? 2 : 3); if (!list) draw(); };
 }

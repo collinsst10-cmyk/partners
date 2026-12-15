@@ -10,32 +10,30 @@
 
 .pickbar{position:sticky;top:calc(64px + var(--bar));z-index:6;display:flex;align-items:stretch;min-height:53px;background:var(--bg);border-bottom:1px solid var(--line)}
 .models{flex:1;min-width:0;display:flex;gap:22px;overflow-x:auto;padding:0 24px 0 var(--pad);scrollbar-width:none;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.models::-webkit-scrollbar,.purp::-webkit-scrollbar{display:none}
+.models::-webkit-scrollbar{display:none}
 .models__ind{display:none}
 .models button{flex:none;position:relative;min-height:52px;padding:0;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;transition:color .2s}
 .models button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);transform:scaleX(0);transition:transform .22s}
 .models button[aria-pressed=true]{color:var(--text)}
 .models button[aria-pressed=true]::after{transform:none}
-.fbtn{flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--pad) 0 14px;border:0;border-left:1px solid var(--line);background:none;font-size:15px;font-weight:600}
-.fbtn:active,.models button:active,.purp button:active{opacity:.6}
+.fbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;font-size:15px;font-weight:600;white-space:nowrap}
+.show__tools{flex:none;display:flex;align-items:center;gap:6px}
+.show__tools[hidden]{display:none}
+.views{position:relative;isolation:isolate;display:flex;border:1px solid var(--line);border-radius:8px;padding:2px}
+.views::before{content:"";position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:6px;background:var(--active);transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
+.views.is-list::before{transform:translateX(100%)}
+@media(prefers-reduced-motion:reduce){.views::before{transition:none}}
+.views button{display:grid;place-items:center;width:40px;height:38px;border:0;border-radius:6px;background:none;color:var(--muted);transition:color .3s}
+.views button[aria-pressed=true]{color:var(--text)}
+.views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fbtn:active,.models button:active{opacity:.6}
 .fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .fbtn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--text);color:#101113;font-size:12px;line-height:20px;text-align:center}
 
-.purp{display:flex;gap:8px;overflow-x:auto;padding:14px var(--pad) 0;scrollbar-width:none;overscroll-behavior-x:contain}
-.purp button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--panel);font-size:15px;transition:background .2s,color .2s}
-.purp span{margin-left:6px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.purp button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
-.purp button[aria-pressed=true] span{color:inherit}
-.purp__d{padding:12px var(--pad) 0;font-size:16px}
 .act{display:flex;flex-wrap:wrap;gap:6px;padding:14px var(--pad)}
 .act:not(:empty){padding-top:10px}
 .act button{min-height:44px;padding:0 10px 0 14px;border:0;border-radius:8px;background:var(--active);font-size:14px}
 .act i{font-style:normal;color:var(--muted);margin-left:6px;font-size:12px}
-.sorts{flex:none;margin-bottom:-8px}
-/* 제목 오른쪽: 보기 방식(위)과 정렬(아래). 모델 탭이 한 줄을 다 쓰게 한다 */
-.show__tools{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.show__tools[hidden]{display:none}
-.sorts select{min-height:44px;padding:0 2px;border:0;background:var(--bg);color:var(--muted);font-size:15px;text-align:right}
 
 /* 차량 카드: 스마트폰에서는 사진이 화면 너비를 가득 채운다 */
 .cars{display:grid;gap:36px}
@@ -68,10 +66,6 @@
 .car__facts li.is-ok{border-color:rgba(0,201,139,.45);color:var(--good)}
 .car__facts li.is-fsd{border-color:rgba(227,25,55,.5);color:#ff6b7d}
 /* 보기 방식 */
-.views{flex:none;display:flex;border:1px solid var(--line);border-radius:99px;padding:2px}
-.views button{display:grid;place-items:center;width:44px;height:40px;border:0;border-radius:99px;background:none;color:var(--muted)}
-.views button[aria-pressed=true]{background:var(--text);color:#101113}
-.views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .models button span{margin-left:5px;font-size:13px;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 /* 월 납입 예상액: 가격 아래 작게 */
 .car__mo{display:block;margin-top:2px;color:var(--muted);font-size:13px;white-space:nowrap}
@@ -79,32 +73,29 @@
 .show__fine{padding:20px var(--pad) 0;color:var(--muted);font-size:13px;line-height:1.5}
 .empty--want .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
 .empty--want .ctas>*{margin:0}
-/* 스마트폰: 모델 탭 5개가 한 줄에 모두 보이게 같은 너비로 나누고 대수는 아래 줄에 둔다. 필터는 아이콘만 */
+/* 스마트폰(v3.70): 모델은 같은 너비 5칸. 이름(위)·대수 또는 '입고 알림'(아래). 가로 스크롤 없음 */
 @media(max-width:719px){
-  /* 모델 고르기(스마트폰): 한 줄 알약 트랙 안에서 고른 칸만 밝게. 글자는 S·3·X·Y, 옆에 대수 */
-  .pickbar{align-items:center;min-height:56px;border-bottom:0}
-  .models{flex:1;gap:2px;margin:0 0 0 var(--pad);padding:4px;border-radius:99px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);mask-image:none;overflow:visible}
-  .models button{flex:1 1 0;min-width:0;min-height:36px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:99px;font-size:15px;font-weight:600;color:#aeb4bf;white-space:nowrap;transition:background .2s,color .2s}
-  .models button i{display:none}
+  .pickbar{display:block;min-height:0;padding:4px var(--pad) 8px;border-bottom:0}
+  /* S·3·X·Y가 한 트랙에 이어 보이게(S3XY). 전체는 얇은 선으로 나눈다. 흰 표시(.models__ind)가 칸 사이를 미끄러진다 */
+  .models{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:3px;border:1px solid var(--line);border-radius:12px;overflow:visible;mask-image:none}
+  .models button{min-width:0;min-height:50px;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:9px;background:none;color:var(--text);line-height:1;transition:color .3s}
   .models button::after{display:none}
+  .models button:first-of-type{position:relative}
+  .models button:first-of-type::before{content:"";position:absolute;right:0;top:12px;bottom:12px;width:1px;background:var(--line)}
+  .models button b{font:600 22px/1 var(--en);letter-spacing:.04em}
+  .models button:first-of-type b{font:700 14px/1 var(--sans);letter-spacing:0}
+  .models button i{display:none}
+  .models button span{margin:0;font-size:10.5px;font-weight:500;line-height:1;color:#7d8491;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
+  .models button.is-none b{color:#5d626a}
+  .models button .models__bell svg{width:11px;height:11px;vertical-align:0}
   .models button[aria-pressed=true]{background:#F5F5F7;color:#05070D}
-  /* 고른 칸 표시는 미끄러지는 알약 하나(.models__ind)가 맡는다 */
-  .models{position:relative;isolation:isolate}
-  .models__ind{display:block;position:absolute;z-index:-1;top:4px;bottom:4px;left:0;border-radius:99px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1)}
   .models.has-ind button[aria-pressed=true]{background:none}
-  /* 고른 칸은 커지며 'Model Y'처럼 이름이 펼쳐진다. 칸 크기·알약 이동은 같은 속도 */
-  .models button{flex:1 1 0;transition:color .3s,flex .42s cubic-bezier(.34,1.32,.5,1)}
-  .models button[aria-pressed=true]{flex:2.4 1 0;font-size:15.5px}
-  .models button[aria-pressed=true] i{display:inline;font-style:normal;font-weight:600}
-  @media(prefers-reduced-motion:reduce){.models button{transition:none}}
-  @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
-  .models button span{margin:0;font-size:11px;font-weight:500;line-height:1;color:#7d8491}
   .models button[aria-pressed=true] span{color:#4a505c}
-  .fbtn{position:relative;padding:0 calc(var(--pad) - 4px) 0 10px;border-left:0}
-  .fbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .fbtn b{position:absolute;top:8px;right:8px;min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
+  .models__ind{display:block;position:absolute;z-index:-1;top:3px;bottom:3px;left:0;border-radius:9px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s}
+  .models:has(.models__ind) button:first-of-type::before{transition:opacity .2s}
+  .models:has(button:first-of-type[aria-pressed=true]) button:first-of-type::before,.models:has(button:nth-of-type(2)[aria-pressed=true]) button:first-of-type::before{opacity:0}
+  @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
 }
-@media(max-width:380px){.models button{font-size:14px;letter-spacing:-.02em;padding:0 3px}}
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}
 .cars--list .car{display:grid;grid-template-columns:min(40%,180px) minmax(0,1fr);gap:14px;align-items:start;padding:14px var(--pad);border-bottom:1px solid var(--line)}
@@ -145,16 +136,22 @@
 .fs__top{display:flex;justify-content:space-between;align-items:center;padding:10px 8px 6px 20px}
 .fs__top h2{font-size:20px}
 .fs__top button{width:48px;height:48px;border:0;background:none}
-.fs__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;outline:0}
-.fs section{padding:14px 0}
-.fs h3{font-size:15px;font-weight:400;color:var(--muted);margin-bottom:8px}
-.fchips{display:flex;flex-wrap:wrap;gap:8px}
-.fchips button{min-height:44px;padding:0 15px;border:0;border-radius:8px;background:var(--active);font-size:15px;transition:background .15s,color .15s}
+.fs__body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 10px;outline:0}
+.fs section{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:start;gap:8px;padding:4px 0}
+.fs h3{margin:0;padding-top:9px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;letter-spacing:-.02em}
+.fmore summary{display:flex;align-items:center;gap:6px;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer;list-style:none}
+.fmore summary::-webkit-details-marker{display:none}
+.fmore summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.fmore[open] summary::after{transform:rotate(-135deg)}
+.fmore summary b{min-width:18px;padding:0 5px;border-radius:9px;background:var(--text);color:#101113;font-size:11px;line-height:18px;text-align:center}
+.fchips{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));gap:6px}
+.fchips button{min-width:0;min-height:36px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:8px;background:var(--active);font-size:14px;transition:background .15s,color .15s}
+.fchips[style="--c:2"] button{font-size:13px;letter-spacing:-.02em}
 .fchips button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
 .frow{display:flex;align-items:center;gap:10px}
 .frow label{flex:1}
 .frow i{font-style:normal;color:var(--muted)}
-.frow select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+.frow select{width:100%;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 .fs__foot{display:flex;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .fs__foot .btn{min-height:52px;padding:0 20px;border-radius:8px}
 .fs__foot [data-go]{flex:1}
@@ -183,8 +180,8 @@
   html.feed{scroll-snap-type:y mandatory}
   html.feed .show__head{scroll-snap-align:start;scroll-margin-top:calc(140px + var(--bar))} /* 맨 위로 맞춰 제목·보기 버튼이 메뉴 밑에 가리지 않게 */
   html.feed .want{scroll-snap-align:end;scroll-margin-bottom:calc(100px + env(safe-area-inset-bottom))}
-  .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 54px);gap:0}
-  .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 54px);border-bottom:1px solid var(--line)}
+  .cars--feed{--feed-h:calc(100svh - 64px - var(--bar) - 62px);gap:0}
+  .cars--feed .car{display:flex;flex-direction:column;height:var(--feed-h);min-height:420px;scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:calc(64px + var(--bar) + 62px);border-bottom:1px solid var(--line)}
   .cars--feed .car__img{flex:1 1 auto;min-height:0;aspect-ratio:auto}
   .cars--feed .car__body{flex:none;padding:14px var(--pad) calc(104px + env(safe-area-inset-bottom))}
 }
@@ -196,11 +193,9 @@
   .show__head>div:first-child{display:flex;align-items:baseline;gap:8px;min-width:0}
   .show__head h1{flex:none;font-size:21px;white-space:nowrap}
   .show__head p{min-height:0;font-size:14px}
+  .show__head .fbtn{min-height:40px;padding:0 12px;font-size:14px}
+  .views button{width:34px;height:34px}
   .show:not(.is-wish) #cnt{display:none} /* 대수는 모델 탭에 있다 */
-  .show__tools{flex-direction:row-reverse;align-items:center;gap:6px}
-  .show__tools .views button{width:32px;height:32px}
-  .sorts{margin:0}
-  .sorts select{min-height:40px;font-size:14px}
   .car__meta{color:#c3c8d1}
   .car__mo{color:#b3b8c2}
   /* 크게 보기: 한 화면에 한 대. 맨 위에서도 정보가 하단 메뉴 위에 보이도록 아래 여백을 위쪽 줄 높이만큼 더 둔다 */
@@ -247,12 +242,12 @@
   /* 관심차량: 모델·정렬·보기·필터 없이 담은 차만 */
   /* 화면이 낮은 폰(iPhone SE·mini 등): 목적 칩·설명·'자세히 보기'를 빼고 글자를 줄여 한 화면에 들어가게 */
   @media(max-height:720px){
-    .cars--feed .car__note,.cars--feed .car__body::after,html.feed #purposes{display:none}
+    .cars--feed .car__note,.cars--feed .car__body::after{display:none}
     .cars--feed .car__img{min-height:140px}
     .cars--feed .car h2,.cars--feed .car__price b{font-size:22px}
     .cars--feed .car__body{padding-top:12px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   }
-  .show.is-wish .pickbar,.show.is-wish #purposes,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
+  .show.is-wish .pickbar,.show.is-wish #act,.show.is-wish .want,.show.is-wish .show__tools{display:none}
 }
 .show.is-wish .empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 20px;text-align:center}
 .show.is-wish .empty b{font-size:20px}
@@ -293,10 +288,12 @@
 .car__bat.is-miss{color:var(--muted)}.car__bat.is-miss svg{stroke:currentColor}
 .cars--list .car__bat{margin-top:4px;font-size:12px}.cars--list .car__bat svg{width:15px;height:15px}
 @media(max-width:980px){.show__find{margin:2px var(--pad) 8px;padding:9px 12px 9px 14px}}
+.fs__find{display:flex;align-items:center;gap:2px;min-height:44px;margin-left:auto;padding:0 4px 0 10px;color:#7fe3bf;font-size:14px;font-weight:600;white-space:nowrap}
+.fs__find svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .models__bell svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1px}/* 2026-12-09 매물조회 첫 화면(스마트폰 크게 보기, 전체): MOST WANTED 한 대 크게 + 새롭게 만나는 테슬라 2대 */
 .pick{display:none}
 @media(max-width:980px){
-  html.feed .pick{display:block;padding:2px var(--pad) 20px;scroll-snap-align:start;scroll-margin-top:calc(64px + var(--bar) + 54px)}
+  html.feed .pick{display:block;padding:2px var(--pad) 20px;scroll-snap-align:start;scroll-margin-top:calc(64px + var(--bar) + 62px)}
   .pick__k{font:600 12px/1 Montserrat,sans-serif;letter-spacing:.14em;color:#c9a86a}
   .pick__h{margin-top:6px;font-size:19px;font-weight:700;letter-spacing:-.02em}
   .pick__img{display:block;overflow:hidden;aspect-ratio:16/10;border-radius:16px;background:#0b0e15;box-shadow:0 0 0 1px rgba(255,255,255,.07)}
@@ -318,7 +315,6 @@
   .pick__new b{margin-top:6px;font:600 15px/1.2 Montserrat,Pretendard,sans-serif}
   .pick__new span:last-child{font-size:13px;color:#aeb4bf}
   .pick__new .pick__img{border-radius:12px}
-  html.feed .show:has(.pick) #purposes,html.feed .show:has(.pick) .show__find{display:none} /* 첫 화면은 추천만 깔끔하게. 모델을 고르면 다시 보인다 */
 }
 /* 2026-12-09 첫 화면이 하단 메뉴에 가리지 않게: 화면 높이에 맞추고 큰 사진이 남은 높이를 채움. 차 이름은 사진 위에 */
 @media(max-width:980px){

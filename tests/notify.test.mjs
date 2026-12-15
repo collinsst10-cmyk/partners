@@ -1,7 +1,7 @@
 // 알림 판정·문구·발송 형식 단위 테스트: node tests/notify.test.mjs (에뮬레이터 불필요)
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { careTargets, careMsg, kstDay, becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, canSend, TEMPLATES } from '../functions/lib/notify.js';
+import { careTargets, careMsg, kstDay, becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, pushKind, freshMsg, canSend, TEMPLATES } from '../functions/lib/notify.js';
 import { createNotify } from '../functions/lib/notify-service.js';
 import { sitemap } from '../functions/lib/share.js';
 
@@ -51,6 +51,14 @@ assert.ok(!canSend({ on: false, from: '0212345678' }, 'stock'));
 const p = pushFor('lead', { type: 'visit', name: '홍길동', phone: '01012345678', vehicleName: 'Model Y LR', detail: { visitDate: '2026-12-20', visitTime: '14:00' } }, 'L1');
 assert.equal(p.title, '새 방문 예약'); assert.equal(p.body, 'Model Y LR · 2026-12-20 14:00'); assert.equal(p.path, '#/talk/l/L1');
 assert.ok(!JSON.stringify(p).includes('홍길동') && !JSON.stringify(p).includes('0101234'));
+
+// 관심차량 문의·이어진 메시지·알림 종류
+assert.equal(pushFor('consult', { topic: 'wish', vehicleName: 'Model Y 외 2대', name: '홍길동' }, 'c1').title, '새 관심차량 문의');
+assert.equal(pushFor('msg', { vehicleName: 'Model 3' }, 'c1').path, '#/talk/c/c1');
+assert.deepEqual(['msg', 'consult'].map(k => pushKind(k, {})).concat(['want', 'buy', 'visit', 'sell'].map(type => pushKind('lead', { type }))), ['consult', 'consult', 'buy', 'buy', 'visit', 'sell']);
+assert.ok(freshMsg({ ownerNew: false }, { status: 'open', lastFrom: 'c', ownerNew: true }));
+assert.ok(!freshMsg({ ownerNew: true }, { status: 'open', lastFrom: 'c', ownerNew: true }), '연달아 보낸 글은 한 번만');
+assert.ok(!freshMsg({ ownerNew: false }, { status: 'open', lastFrom: 'o', ownerNew: false }), '대표 답장은 알리지 않음');
 
 // sitemap: 공개 판매 중 차량만
 const xml = sitemap('https://s/', [{ id: 'abc123', ...v }, { id: 'hidden1', ...v, published: false }]);

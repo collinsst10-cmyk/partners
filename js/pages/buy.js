@@ -11,38 +11,16 @@ import { keepScroll, morphFrom } from '../core/move.js';
 import { track, trackOnce, trackWish } from '../core/track.js';
 import { loanTerms, guessNote } from '../core/calc.js';
 // 판매 중인 차가 없는 모델 탭: 0 대신 종 모양. 누르면 '입고 알림 받기' 안내가 나온다
-const bell = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>');
 
-/* 모델 알약(스마트폰): 고른 모델 칸이 커지며 'Model Y'처럼 이름이 펼쳐지고, 흰 알약이 그 칸으로 미끄러져 간다(모핑).
-   다시 그려도 이전 크기·위치에서 출발해 새 자리로 함께 움직인다(FLIP) */
-const pillAt = box => {
-  if (!box) return null;
-  const br = box.getBoundingClientRect(), b = box.querySelector('.models__ind') || box.querySelector('[aria-pressed=true]');
-  const ws = {}; box.querySelectorAll('button').forEach(x => { ws[x.dataset.model] = x.getBoundingClientRect().width; });
-  if (!b) return { ws };
-  const r = b.getBoundingClientRect(); return { x: r.left - br.left, w: r.width, ws };
-};
-function slidePill(box, from) {
-  const on = box.querySelector('[aria-pressed=true]'); if (!on) return;
-  const ind = document.createElement('b'); ind.className = 'models__ind'; ind.setAttribute('aria-hidden', 'true'); box.prepend(ind); box.classList.add('has-ind');
-  const btns = [...box.querySelectorAll('button')], to = { x: on.offsetLeft, w: on.offsetWidth };
-  const put = (x, w) => { ind.style.width = w + 'px'; ind.style.transform = `translateX(${x}px)`; };
-  const still = el => { el.style.transition = 'none'; };
-  // 이전 크기로 잠시 되돌린 뒤 풀어 주면 칸 크기와 알약이 같은 속도로 새 자리로 간다
-  const old = from?.ws || {}, moved = from && from.x != null && (Math.round(from.x) !== to.x || Math.round(from.w) !== to.w);
-  [ind, ...btns].forEach(still);
-  if (moved) { btns.forEach(x => { if (old[x.dataset.model]) x.style.flex = `0 0 ${old[x.dataset.model]}px`; }); put(from.x, from.w); } else put(to.x, to.w);
-  box.getBoundingClientRect();
-  [ind, ...btns].forEach(el => { el.style.transition = ''; });
-  if (moved) { btns.forEach(x => { x.style.flex = ''; }); put(to.x, to.w); }
-  if (!window.ResizeObserver) return;
-  pillRO ||= new ResizeObserver(() => { const i = box.querySelector('.models__ind'); if (!i?.getAnimations?.().length && !box.querySelector('button')?.getAnimations?.().length) fitPill(box); });
-  pillRO.disconnect(); pillRO.observe(box);
-}
-// 글꼴이 늦게 오거나 화면 폭이 바뀌어 칸 크기가 달라지면 애니메이션 없이 다시 맞춘다
-const fitPill = box => { const on = box.querySelector('[aria-pressed=true]'), ind = box.querySelector('.models__ind'); if (!on || !ind) return; ind.style.transition = 'none'; ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.getBoundingClientRect(); ind.style.transition = ''; };
-addEventListener('resize', () => { const box = document.getElementById('models'); if (box) fitPill(box); });
-let pillRO;
+// 정렬·필터 창에서는 한 화면에 들어가게 짧게
+const SORT_SHORT = { new: '최근 입고', pick: '대표 선정', low: '낮은 가격', high: '높은 가격', km: '짧은 주행', year: '최신 연식' };
+const bell = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>');
+/* 모델 칸: 흰 표시가 이전 칸에서 새 칸으로 미끄러진다 */
+const slideInd = (box, from) => { const on = box.querySelector('[aria-pressed=true]'); if (!on) return; const ind = document.createElement('b'); ind.className = 'models__ind'; ind.setAttribute('aria-hidden', 'true'); box.prepend(ind);
+  const put = (x, w) => { ind.style.width = w + 'px'; ind.style.transform = `translateX(${x}px)`; }; const to = [on.offsetLeft, on.offsetWidth];
+  if (from && (from[0] !== to[0] || from[1] !== to[1])) { ind.style.transition = 'none'; put(...from); ind.getBoundingClientRect(); ind.style.transition = ''; } put(...to); box.classList.add('has-ind'); };
+const indAt = box => { const on = box?.querySelector('[aria-pressed=true]'); return on ? [on.offsetLeft, on.offsetWidth] : null; };
+const PURPOSE_SHORT = { first: '첫 테슬라', commute: '출퇴근', family: '가족', long: '장거리', drive: '운전 재미', premium: '프리미엄' };
 const SORTS = { new: '최근 입고순', pick: '대표 선정순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
 // 한 가지만 고르는 조건과 여러 개를 고르는 조건
@@ -69,10 +47,8 @@ export default async function page(root, fresh) {
       live.then(v => { if (!signal.aborted && v.some((x, i) => JSON.stringify(x) !== snap[i])) page(root, v); }, e => console.error(e));
     } else try { [cars, feats, hot, cost] = await live; } catch (e) { console.error(e); failed = true; }
   }
-  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">매물조회</h1><p id="cnt" aria-live="polite"></p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
-    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
-    <div id="purposes"></div>
-    <a class="show__find" href="${to('find/')}"><b>나에게 맞는 차 찾기</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+  set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">매물조회</h1><p id="cnt" aria-live="polite"></p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div></div>
+    <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델별 보기"></div></div>
     <div class="act" id="act"></div>
     <div id="pick"></div>
     <div class="cars" id="cards"></div>
@@ -105,7 +81,7 @@ export default async function page(root, fresh) {
   const landFirst = () => { let touched = false; const stop = () => { touched = true; }; for (const ev of ['touchstart', 'wheel', 'keydown']) addEventListener(ev, stop, { once: true, passive: true });
     const go = () => { if (!touched && scrollY < 8 && feedMode() && !st.wish && !pickOn) toFirst(); };
     go(); requestAnimationFrame(() => requestAnimationFrame(go)); addEventListener('pagereveal', go, { once: true }); addEventListener('load', go, { once: true }); [150, 400, 900].forEach(t => setTimeout(go, t)); };
-  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); };
+  const drawView = () => { $('#cards').classList.toggle('cars--list', view === 'list'); $('#cards').classList.toggle('cars--feed', view === 'big'); document.documentElement.classList.toggle('feed', view === 'big'); for (const b of root.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view); root.querySelector('.views')?.classList.toggle('is-list', view === 'list'); };
   function match(c, s) {
     const [lo, hi] = s.price.split('-'), has = (k, v) => !s[k].length || s[k].includes(v);
     return (!s.model || c.model === s.model) && (!+lo || c.price >= +lo) && (!+hi || c.price <= +hi) && (!s.year || c.year >= +s.year) && (!s.km || c.km <= +s.km)
@@ -113,9 +89,9 @@ export default async function page(root, fresh) {
       && s.opt.every(o => OPT.get(c.id).includes(o)) && (!st.wish || wish.has(c.id));
   }
   const priceLabel = p => { const [lo, hi] = p.split('-').map(Number); return lo && hi ? `${num(lo)}~${num(hi)}만원` : hi ? `${num(hi)}만원 이하` : `${num(lo)}만원 이상`; };
-  const label = (k, v) => k === 'price' ? priceLabel(v) : k === 'km' ? `${num(v)}km 이하` : k === 'year' ? `${v}년 이후` : k === 'status' ? STATUS[v] || v : v;
-  // 화면에 따로 드러나는 조건(모델, 구매 목적)은 적용한 필터 수에서 뺀다
-  const active = s => [...ONE.filter(k => !['model', 'purpose'].includes(k) && s[k]).map(k => [k, s[k]]), ...MANY.flatMap(k => s[k].map(v => [k, v]))];
+  const label = (k, v) => k === 'sort' ? SORTS[v] : k === 'purpose' ? PURPOSES[v]?.[0] || v : k === 'price' ? priceLabel(v) : k === 'km' ? `${num(v)}km 이하` : k === 'year' ? `${v}년 이후` : k === 'status' ? STATUS[v] || v : v;
+  // 화면에 따로 드러나는 조건(모델)은 적용한 필터 수에서 뺀다
+  const active = s => [...ONE.filter(k => k !== 'model' && s[k]).map(k => [k, s[k]]), ...MANY.flatMap(k => s[k].map(v => [k, v]))];
 
   // 카드는 한 번만 만들어 다시 쓴다. 조건을 바꿔도 사진을 새로 그리지 않아 반응이 빠르다
   const nodes = new Map();
@@ -209,16 +185,14 @@ export default async function page(root, fresh) {
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
-    const was = pillAt($('#models'));
-    set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}">${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}${any ? (k && !cnt(k) ? html`<span class="models__bell">${bell}</span>` : html`<span>${cnt(k)}</span>`) : ''}</button>`)}`);
-    slidePill($('#models'), was);
-    const n = active(st).length;
-    set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>필터</span>${n ? html`<b>${n}</b>` : ''}`);
-    const ps = Object.keys(PURPOSES).map(k => [k, cars.filter(c => c.purposes.includes(k) && (!st.model || c.model === st.model)).length]).filter(x => x[1] || x[0] === st.purpose);
-    set($('#purposes'), ps.length && !st.wish ? html`<div class="purp" role="group" aria-label="구매 목적">${ps.map(([k, c]) => html`<button type="button" data-purpose="${k}" aria-pressed="${st.purpose === k}">${PURPOSES[k][0]}<span>${c}</span></button>`)}</div>${st.purpose ? html`<p class="purp__d">${PURPOSES[st.purpose][1]}</p>` : ''}` : '');
-    const act = st.wish ? [] : active(st); $('.show').classList.toggle('is-wish', st.wish);
+    const was = indAt($('#models'));
+    set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" class="${any && k && !cnt(k) ? 'is-none' : ''}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}"><b>${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}</b>${any ? (k && !cnt(k) ? html`<span class="models__bell">${bell}</span>` : html`<span>${cnt(k)}대</span>`) : ''}</button>`)}`);
+    slideInd($('#models'), was);
+    // 정렬·보기 방식·상세 필터는 버튼 하나. 기본 순서(최근 입고순)가 아닐 때만 숫자에 넣는다
+    const n = active(st).length + (st.sort !== 'new');
+    set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>정렬·필터</span>${n ? html`<b>${n}</b>` : ''}`);
+    const act = st.wish ? [] : [...(st.sort !== 'new' ? [['sort', st.sort]] : []), ...active(st)]; $('.show').classList.toggle('is-wish', st.wish);
     set($('#act'), html`${act.map(([k, v]) => html`<button type="button" data-clear="${k}" data-v="${v}" aria-label="${k === 'wish' ? '관심 차량만' : label(k, v)} 조건 해제">${k === 'wish' ? '관심 차량만' : label(k, v)}<i aria-hidden="true">✕</i></button>`)}`);
-    $('#sort').value = st.sort;
     drawPick(failed ? [] : list); if (list.length && !failed) { renderCards(list); marks(); nexts(list); }
     else set($('#cards'), failed ? html`<div class="empty" role="alert"><b>차량 정보를 불러오지 못했습니다</b>인터넷 연결을 확인해 주세요.<br><button type="button" data-reload>다시 시도</button></div>`
       : any && st.model && !st.wish ? html`<div class="empty empty--want"><b>${cnt(st.model) ? '조건에 맞는 차가 없습니다' : `지금 판매 중인 ${st.model} 매물이 없습니다`}</b>${st.model} 입고 소식을 가장 먼저 알려 드릴게요.<span class="ctas">${pushState() === 'ok' ? html`<button type="button" class="btn btn--light" data-stockpush="${st.model}">휴대폰 알림으로 받기</button><a class="btn btn--line" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">상담으로 신청</a>` : html`<a class="btn btn--light" href="${to(`contact/?type=want&model=${encodeURIComponent(st.model)}`)}">${st.model} 입고 알림 받기</a>`}<button type="button" data-reset>전체 차량 보기</button></span></div>`
@@ -233,38 +207,41 @@ export default async function page(root, fresh) {
 
   /* 상세 필터: 아래에서 올라오는 창. 적용을 눌러야 목록이 바뀐다 */
   function openFilter() {
-    const s = structuredClone(Object.fromEntries([...ONE, ...MANY].map(k => [k, st[k]]))), d = document.createElement('dialog');
-    d.className = 'fs'; d.setAttribute('aria-label', '상세 필터');
-    set(d, html`<div class="fs__top"><h2>상세 필터</h2><button type="button" data-x aria-label="닫기">✕</button></div><div class="fs__body" tabindex="-1"></div><div class="fs__foot"><button class="btn btn--line" type="button" data-init>초기화</button><button class="btn btn--light" type="button" data-go></button></div>`);
-    const body = $('.fs__body', d), chips = (k, list, many) => html`<div class="fchips">${list.map(([v, l]) => html`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${many ? s[k].includes(v) : s[k] === v}">${l}</button>`)}</div>`;
-    const group = (title, inner) => html`<section><h3>${title}</h3>${inner}</section>`, sel = (k, lab, list, v) => html`<label><span class="sr">${lab}</span><select data-s="${k}">${list.map(([x, l]) => html`<option value="${x}" ${String(x) === String(v) ? raw('selected') : ''}>${l}</option>`)}</select></label>`;
+    const s = { ...structuredClone(Object.fromEntries([...ONE, ...MANY].map(k => [k, st[k]]))), sort: st.sort }, d = document.createElement('dialog');
+    d.className = 'fs'; d.setAttribute('aria-label', '정렬·필터');
+    set(d, html`<div class="fs__top"><h2>정렬·필터</h2><a class="fs__find" href="${to('find/')}">나에게 맞는 차 찾기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><button type="button" data-x aria-label="닫기">✕</button></div><div class="fs__body" tabindex="-1"></div><div class="fs__foot"><button class="btn btn--line" type="button" data-init>초기화</button><button class="btn btn--light" type="button" data-go></button></div>`);
+    const body = $('.fs__body', d), chips = (k, list, many, cols = 3) => html`<div class="fchips" style="--c:${cols}">${list.map(([v, l]) => html`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${many ? s[k].includes(v) : s[k] === v}">${l}</button>`)}</div>`;
+    const group = (title, inner) => html`<section><h3>${title}</h3><div>${inner}</div></section>`, more = { open: false }, sel = (k, lab, list, v) => html`<label><span class="sr">${lab}</span><select data-s="${k}">${list.map(([x, l]) => html`<option value="${x}" ${String(x) === String(v) ? raw('selected') : ''}>${l}</option>`)}</select></label>`;
     function paint() {
       const y = body.scrollTop, inModel = cars.filter(c => !s.model || c.model === s.model), vals = f => uniq(inModel.map(f)).sort().map(x => [x, x]);
       const trims = vals(c => c.trim), ext = vals(c => c.extColor), int = vals(c => c.intColor), drv = vals(c => c.drive), sts = uniq(cars.map(c => c.status)).map(x => [x, STATUS[x]]), op = uniq([...s.opt, ...inModel.flatMap(c => OPT.get(c.id))]).slice(0, 24).map(x => [x, x]);
       s.trim = s.trim.filter(x => trims.some(y => y[0] === x));
       const [lo, hi] = s.price ? s.price.split('-') : ['', ''], pl = v => uniq([...PRICES, +v]).sort((a, b) => a - b), years = uniq(cars.map(c => c.year)).sort((a, b) => b - a), pp = Object.entries(PURPOSES).filter(([k]) => cars.some(c => c.purposes.includes(k))).map(([k, [n]]) => [k, n]);
-      set(body, html`${group('차량 모델', chips('model', [['', '전체'], ...models.map(m => [m, m])]))}
-        ${trims.length ? group('세부 등급', chips('trim', trims, 1)) : ''}
-        ${group('판매 가격', html`<div class="frow">${sel('lo', '최저 가격', [['', '최저'], ...pl(lo).map(n => [n, `${num(n)}만원`])], lo)}<i aria-hidden="true">~</i>${sel('hi', '최고 가격', [['', '최고'], ...pl(hi).map(n => [n, `${num(n)}만원`])], hi)}</div>`)}
-        ${group('연식', chips('year', [['', '전체'], ...years.map(y => [String(y), `${y}년 이후`])]))}
-        ${group('주행거리', chips('km', [['', '전체'], ...uniq([...KM, +s.km]).sort((a, b) => a - b).map(n => [String(n), `${num(n)}km 이하`])]))}
-        ${pp.length ? group('구매 목적', chips('purpose', [['', '전체'], ...pp])) : ''}
-        ${ext.length ? group('외장 색상', chips('ext', ext, 1)) : ''}${int.length ? group('내장 색상', chips('int', int, 1)) : ''}${drv.length ? group('구동 방식', chips('drive', drv, 1)) : ''}
-        ${op.length ? group('확인된 주요 옵션', chips('opt', op, 1)) : ''}${sts.length > 1 ? group('판매 상태', chips('status', sts, 1)) : ''}`);
+      // 자주 쓰는 조건은 한 화면에(이름 왼쪽, 칸 오른쪽). 색상·구동·옵션·상태는 접어 둔다
+      const extra = [ext.length ? group('외장', chips('ext', ext, 1, 4)) : '', int.length ? group('내장', chips('int', int, 1, 4)) : '', drv.length ? group('구동', chips('drive', drv, 1, 2)) : '',
+        op.length ? group('옵션', chips('opt', op.slice(0, 9), 1)) : '', sts.length > 1 ? group('상태', chips('status', sts, 1, 2)) : ''].filter(Boolean);
+      const nx = ['ext', 'int', 'drive', 'opt', 'status'].reduce((n, k) => n + s[k].length, 0);
+      set(body, html`${group('정렬', chips('sort', Object.entries(SORT_SHORT), 0, 3))}
+        ${trims.length ? group('등급', chips('trim', trims, 1, 2)) : ''}
+        ${group('가격', html`<div class="frow">${sel('lo', '최저 가격', [['', '최저'], ...pl(lo).map(n => [n, `${num(n)}만원`])], lo)}<i aria-hidden="true">~</i>${sel('hi', '최고 가격', [['', '최고'], ...pl(hi).map(n => [n, `${num(n)}만원`])], hi)}</div>`)}
+        ${group('연식·주행', html`<div class="frow">${sel('year', '연식', [['', '연식 전체'], ...years.map(y => [String(y), `${y}년 이후`])], s.year)}${sel('km', '주행거리', [['', '주행 전체'], ...uniq([...KM, +s.km].filter(Boolean)).sort((a, b) => a - b).map(n => [String(n), `${num(n)}km 이하`])], s.km)}</div>`)}
+        ${pp.length ? group('목적', chips('purpose', pp.map(([k, n]) => [k, PURPOSE_SHORT[k] || n]))) : ''}
+        ${extra.length ? html`<details class="fmore" ${more.open || nx ? raw('open') : ''}><summary>색상·구동·옵션${nx ? html` <b>${nx}</b>` : ''}</summary>${extra}</details>` : ''}`);
       body.scrollTop = y;
       const n = cars.filter(c => match(c, s)).length, b = $('[data-go]', d); b.textContent = n ? `차량 ${n}대 보기` : '조건에 맞는 차가 없습니다'; b.disabled = !n;
     }
     const close = () => { if (d.classList.contains('is-out')) return; d.classList.add('is-out'); setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180); };
-    d.addEventListener('change', e => { const k = e.target.dataset.s; if (!k) return; let [lo, hi] = s.price ? s.price.split('-') : ['', '']; if (k === 'lo') lo = e.target.value; else hi = e.target.value; if (+lo && +hi && +lo > +hi) [lo, hi] = [hi, lo]; s.price = lo || hi ? `${lo}-${hi}` : ''; paint(); $(`[data-s=${k}]`, d).focus({ preventScroll: true }); });
+    d.addEventListener('change', e => { const k = e.target.dataset.s; if (!k) return; if (k === 'year' || k === 'km') { s[k] = e.target.value; paint(); $(`[data-s=${k}]`, d).focus({ preventScroll: true }); return; } let [lo, hi] = s.price ? s.price.split('-') : ['', '']; if (k === 'lo') lo = e.target.value; else hi = e.target.value; if (+lo && +hi && +lo > +hi) [lo, hi] = [hi, lo]; s.price = lo || hi ? `${lo}-${hi}` : ''; paint(); $(`[data-s=${k}]`, d).focus({ preventScroll: true }); });
     d.onclick = e => {
       const b = e.target.closest('button');
       if (e.target === d || (b && 'x' in b.dataset)) return close();
       if (!b) return;
       const { k, v } = b.dataset;
-      if (k) { if (MANY.includes(k)) s[k] = s[k].includes(v) ? s[k].filter(x => x !== v) : [...s[k], v]; else s[k] = v; if (k === 'model') s.trim = []; paint(); $(`.fchips [data-k="${k}"][data-v="${CSS.escape(v)}"]`, d)?.focus({ preventScroll: true }); }
-      else if ('init' in b.dataset) { Object.assign(s, blank()); paint(); }
+      if (k) { if (MANY.includes(k)) s[k] = s[k].includes(v) ? s[k].filter(x => x !== v) : [...s[k], v]; else s[k] = k === 'purpose' && s[k] === v ? '' : v; if (k === 'model') s.trim = []; paint(); $(`.fchips [data-k="${k}"][data-v="${CSS.escape(v)}"]`, d)?.focus({ preventScroll: true }); }
+      else if ('init' in b.dataset) { Object.assign(s, blank(), { sort: 'new' }); paint(); }
       else if ('go' in b.dataset) { Object.assign(st, s); close(); draw(1); toTop(); }
     };
+    d.addEventListener('toggle', e => { if (e.target.classList?.contains('fmore')) more.open = e.target.open; }, true);
     d.oncancel = e => { e.preventDefault(); close(); }; d.onclose = () => { document.documentElement.style.overflow = ''; d.remove(); $('#fopen').focus({ preventScroll: true }); };
     document.body.append(d);
     // 누른 표시를 먼저 보여준 다음 창을 연다
@@ -286,14 +263,12 @@ export default async function page(root, fresh) {
     document.body.append(d); d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => d.remove(); d.showModal();
   }
 
-  $('#sort').onchange = e => { st.sort = e.target.value; draw(1); };
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'fopen') openFilter();
     else if (d.view) { view = d.view; try { localStorage.setItem(VK, view); } catch {} drawView(); prioritizeCards(); }
-    else if ('model' in d) { const x = $('#models').scrollLeft; st.model = d.model; st.trim = []; draw(1); $('#models').scrollLeft = x; $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
-    else if (d.purpose) { const x = $('.purp').scrollLeft; st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); if ($('.purp')) $('.purp').scrollLeft = x; $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
-    else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = ''; draw(1); }
+    else if ('model' in d) { st.model = d.model; st.trim = []; draw(1); $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
+    else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = d.clear === 'sort' ? 'new' : ''; draw(1); }
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     // 판매 중인 차가 없는 모델: 이름·연락처 없이 휴대폰 알림(무료 푸시)으로 입고 소식 받기
     else if (d.stockpush) { b.disabled = true; subscribeAlerts([{ kind: 'stock', model: d.stockpush }]).then(() => { toast(`${d.stockpush} 입고 시 휴대폰 알림으로 알려 드릴게요`); b.textContent = '알림 신청 완료'; track('cta', { page: 'buy', v: 'stock_push' }); }, err => { console.error(err); b.disabled = false; toast(err.message?.includes('허용') ? err.message : '휴대폰 알림을 켜지 못했어요. 상담으로 신청해 주세요'); }); }

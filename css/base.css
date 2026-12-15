@@ -32,3 +32,11 @@ dialog:focus-visible{outline:0}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 .toast.good{border-color:var(--good)}.toast.bad{border-color:var(--bad)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto!important}}
+
+/* 누름 반응(v3.74, js/core/press.js): 눌린 순간 바로 작아지고 흐려짐, 손을 떼면 부드럽게 복귀. scale 속성이라 기존 transform과 겹치지 않는다 */
+:where(a[href],button,[role=button],[role=tab],label,summary,select,[data-press]){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.has-press .is-press{scale:.97;opacity:.78}
+.has-press .is-press.is-press-lg{scale:.99;opacity:.86}
+.has-press .is-rel{animation:press-rel .18s ease-out}
+@keyframes press-rel{from{scale:.97;opacity:.78}to{scale:1;opacity:1}}
+@media (prefers-reduced-motion:reduce){.has-press .is-press,.has-press .is-press.is-press-lg{scale:none}.has-press .is-rel{animation:none}}
