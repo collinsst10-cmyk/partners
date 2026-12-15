@@ -172,7 +172,35 @@
 /* 사업자 정보 링크가 하단 메뉴의 솟은 상담 버튼과 겹치지 않게 바로 붙인다 */
 .club{padding-top:8px}.club .infolink{margin-top:0}
 @media (max-height:700px){.club{padding-top:4px;gap:10px}.club__hero{aspect-ratio:5/2}.club__h{font-size:23px}.club__icons li{padding:2px 4px;gap:6px}.club__acts{gap:6px}.club__acts .club__go,.club__ghost{height:46px}.club .infolink{min-height:34px}}
-/* 휴대전화 인증: 번호 칸 옆에 '인증번호 받기' */
-.club__tel{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}
-.club__send{height:48px;padding:0 14px;border-radius:12px;font-size:14px;white-space:nowrap}
-.club__send:disabled{opacity:.5}
+/* 휴대전화 인증(v3.76, /sell/ 인증과 같은 흐름): 번호 한 칸은 전체 너비, 큰 버튼이 문자를 보내고 6자리 입력은 아래 시트.
+   첫 화면 높이를 하단 메뉴 위까지 채워 버튼이 엄지 위치(아래)에 오게 한다 */
+.club:has(.club__form--auth){min-height:calc(100dvh - 64px - var(--bar,0px) - 104px - env(safe-area-inset-bottom));padding-bottom:8px}
+.club__form--auth{flex:1;display:flex;flex-direction:column;gap:12px}
+.club__form--auth .club__in input{width:100%;min-width:0;height:54px;font:500 18px var(--en);letter-spacing:.04em}
+.club__form--auth .club__in input::placeholder{color:#55585e}
+.club__form--auth .club__flow{margin-top:auto}
+.club__form--auth .club__go{width:100%;flex:none}
+.club__fine{font-size:12px;line-height:1.5;color:var(--muted);text-align:center;opacity:.8}
+.club__lk{min-height:40px;padding:0 0 0 4px;border:0;background:none;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.club__lk:disabled{opacity:.45;text-decoration:none}
+@media (max-height:600px){.club__form--auth .club__flow{display:none}}
+@media (max-height:700px){.club__back{margin-top:-2px}.club__form--auth{gap:8px}.club__form--auth .club__flow{padding:8px 0}.club__fine{font-size:11.5px}}
+/* 인증번호 시트: 화면 위에 고정. 키보드가 올라오면 보이는 높이(--vvh)에 맞춘다 */
+.club-sh{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);z-index:60;display:flex;align-items:flex-end}
+.club-sh-on .tabbar{visibility:hidden}
+.club-sh__bg{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.club-sh__p{--gold:#CBB58A;--gold-line:#71654D;--gold-bg:#24221E;position:relative;display:flex;flex-direction:column;width:100%;max-width:520px;max-height:calc(100% - 24px);margin:0 auto;border-radius:18px 18px 0 0;background:#141517;padding-bottom:env(safe-area-inset-bottom);animation:clubsh .22s ease-out}
+@keyframes clubsh{from{transform:translateY(100%)}}
+.club-sh__hd{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:4px 4px 0 18px}.club-sh__hd b{font-size:16px;font-weight:600}
+.club-sh__x{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text)}
+.club-sh__x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.club-sh__in{display:grid;gap:12px;padding:0 18px 8px;overflow-y:auto}
+.club-sh__sent{font-size:14px;color:var(--muted)}.club-sh__sent b{color:var(--text);font-family:var(--en);font-weight:500}
+.club-otp{position:relative;display:block;height:56px}
+.club-otp input{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:0}
+.club-otp span{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;pointer-events:none}
+.club-otp i{display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--panel);font:600 22px/1 var(--en);font-style:normal;color:var(--text)}
+.club-otp i.is-cur{border-color:var(--gold)}
+.club-sh__meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.club-sh__ft{padding:6px 18px 14px}.club-sh__ft .club__go{width:100%}
+@media (prefers-reduced-motion:reduce){.club-sh__p{animation:none}}

@@ -32,7 +32,10 @@ export default async function (box, ctx) {
   const snap = async vid => { const v = V.find(x => x.id === vid); if (!v) return null; let img = ''; try { img = v.cover ? await api.coverUrl(v) : ''; } catch { /* 사진 없이 */ } return memberCar(v, F.find(x => x.id === vid) || {}, img, fullName(v)); };
   // 판매 기록에 연결된 고객(이름·연락처)을 초대 칸에 먼저 채운다
   const buyer = vid => C.find(c => c.id === F.find(f => f.id === vid)?.customerId) || {};
-  const carSel = (sel = '') => html`<select name="vid" required><option value="">선택</option>${sold().map(v => html`<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select>`;
+  const opt = (v, sel) => html`<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`;
+  // 승인할 때만: 판매 기록이 없는 직원·개발자 본인 번호도 MY TESLA를 확인할 수 있게 판매 전 차량을 따로 묶어 보인다(관리자가 직접 고를 때만)
+  const carSel = (sel = '', staff = false) => { const rest = staff ? V.filter(v => !v.isTest && !v.deletedAt && v.status !== 'sold') : [];
+    return html`<select name="vid" required><option value="">선택</option>${sold().map(v => opt(v, sel))}${rest.length ? html`<optgroup label="직원·테스트 확인용 (판매 전 차량)">${rest.map(v => opt(v, sel))}</optgroup>` : ''}</select>`; };
   const redraw = async () => { await load(); draw(); };
   const draw = () => kind === 'm' && id ? detail(M.find(m => m.id === id)) : home();
 
@@ -125,7 +128,7 @@ export default async function (box, ctx) {
   function approve(m) {
     const cu = C.find(c => digits(c.phone) && digits(c.phone) === digits(m.phone)), guess = cu && F.find(f => f.customerId === cu.id)?.id || '';
     const s = sheet(html`<h2>${m.name} 승인</h2><p class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}. 판매 기록과 이름·번호가 맞는지 확인하세요.</p>
-      <form><label class="f"><span>구매 차량</span>${carSel(guess)}</label><div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">승인</button></div></form>`);
+      <form><label class="f"><span>구매 차량</span>${carSel(guess, true)}</label><div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">승인</button></div></form>`);
     const f = $('form', s);
     f.onsubmit = async e => {
       e.preventDefault(); if (!f.vid.value) return toast('차량을 골라 주세요', 'bad');

@@ -15,6 +15,26 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <!-- 첫 화면 빠르게(v3.67): 부품이 부품을 부르는 단계를 기다리지 않고 처음부터 한꺼번에 받는다. SDK 주소는 js/core/firebase.js 의 SDK 버전과 같아야 한다 -->
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="../js/core/util.js">
+  <link rel="modulepreload" href="../js/core/firebase.js">
+  <link rel="modulepreload" href="../js/config.js">
+  <link rel="modulepreload" href="../js/core/demo-flag.js">
+  <link rel="modulepreload" href="../admin/js/api.js">
+  <link rel="modulepreload" href="../js/core/model.js">
+  <link rel="modulepreload" href="../js/core/track.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/today.js">
+  <link rel="modulepreload" href="../admin/js/data.js">
+  <link rel="modulepreload" href="../admin/js/evcache.js">
+  <link rel="modulepreload" href="../admin/js/interest-calc.js">
+  <link rel="modulepreload" href="js/home-data.js">
+  <link rel="modulepreload" href="js/youtube.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="biz.css">
   <link rel="stylesheet" href="home.css">
