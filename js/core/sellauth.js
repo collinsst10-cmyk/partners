@@ -27,8 +27,12 @@ export async function me() {
   if (demo) return null;
   const f = await rt(); await f.au.authStateReady();
   const u = f.au.currentUser;
-  return u && u.phoneNumber && u.providerData.some(p => p.providerId === 'phone') ? { uid: u.uid, phone: u.phoneNumber } : null;
+  if (!(u && u.phoneNumber && u.providerData.some(p => p.providerId === 'phone'))) return null;
+  const t = await u.getIdTokenResult().catch(() => null);
+  return { uid: u.uid, phone: u.phoneNumber, authAt: +t?.claims?.auth_time || 0 };
 }
+// 접수는 최근에 문자 인증한 경우만 받는다(서버 규칙: 1시간). 여유를 두어 50분이 지나면 다시 인증한다
+export const fresh = w => !!w?.authAt && Date.now() / 1000 - w.authAt < 50 * 60;
 export async function signOut() { const f = await rt(); await f.am.signOut(f.au); }
 
 /* 인증번호 요청 제한(이 기기): 다시 보내기 60초, 30분에 3번. 서버(Firebase)도 번호·기기별로 자체 제한한다 */
@@ -54,7 +58,7 @@ export async function sendCode(phone) {
     try { localStorage.setItem(SK, JSON.stringify([...sent(), Date.now()])); } catch { /* 저장 불가 기기 */ }
     let tries = 0;
     // 인증번호 입력은 5번까지
-    return { async confirm(code) { if (++tries > 5) throw Object.assign(new Error('tries'), { code: 'sell/tries' }); const r = await c.confirm(String(code).replace(/\D/g, '')); return { uid: r.user.uid, phone: r.user.phoneNumber }; } };
+    return { async confirm(code) { if (++tries > 5) throw Object.assign(new Error('tries'), { code: 'sell/tries' }); const r = await c.confirm(String(code).replace(/\D/g, '')); const t = await r.user.getIdTokenResult().catch(() => null); return { uid: r.user.uid, phone: r.user.phoneNumber, authAt: +t?.claims?.auth_time || Math.floor(Date.now() / 1000) }; } };
   } catch (e) { try { verifier.clear(); } catch { /* 이미 정리됨 */ } verifier = null; throw e; }
 }
 // 인증 서비스가 아직 켜지지 않았거나 설정이 맞지 않는 경우(이때는 접수 완료처럼 처리하지 않는다)
@@ -74,12 +78,14 @@ export async function myQuotes() {
   const s = await f.getDocs(f.query(f.collection(f.db, 'sellQuotes'), f.where('uid', '==', u.uid), f.limit(20)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 }
-// 접수: 고객용 견적 문서와 관리자용 상담(leads)을 한 번에 쓴다. 같은 번호·같은 모델·연식이면 서버가 거부한다(중복 접수 방지)
+// 접수: 고객용 견적 문서와 관리자용 상담(leads)을 한 번에 쓴다. 문서 번호 = 번호·모델·연식이라 같은 차는 한 번만 저장된다(멱등, 중복 접수 방지).
+// 서버 규칙이 인증 번호와 신청 번호 일치, 최근 인증(auth_time), 동의 시각을 확인한다. 인증 없이 Firestore에 직접 쓰는 것은 막힌다
 export async function submit(quote, lead) {
   const f = await rt(), u = f.au.currentUser; if (!u) throw Object.assign(new Error('login'), { code: 'sell/login' });
+  const t = await u.getIdTokenResult(), authAt = +t.claims.auth_time;
   const id = quoteId(u.uid, quote.car.model, quote.car.year), now = f.serverTimestamp(), phone = local(u.phoneNumber), b = f.writeBatch(f.db);
-  b.set(f.doc(f.db, 'sellQuotes', id), { ...quote, uid: u.uid, phone, status: 'new', photos: 0, createdAt: now, updatedAt: now });
-  b.set(f.doc(f.db, 'leads', id), { ...lead, type: 'sell', origin: 'web', status: 'new', phone, verified: 'phone', createdAt: now });
+  b.set(f.doc(f.db, 'sellQuotes', id), { ...quote, uid: u.uid, phone, status: 'new', photos: 0, authAt, consentAt: now, createdAt: now, updatedAt: now });
+  b.set(f.doc(f.db, 'leads', id), { ...lead, type: 'sell', origin: 'web', status: 'new', phone, verified: 'phone', authAt, consentAt: now, createdAt: now });
   await b.commit();
   return id;
 }
