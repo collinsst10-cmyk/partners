@@ -1,10 +1,9 @@
 import { $, $$, html, set, num, toMs } from '../../js/core/util.js';
-import { fullName } from '../../js/core/model.js';
 import { demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads } from '../../admin/js/data.js';
 import { allEvents } from '../../admin/js/evcache.js';
-import { coverImg, fillCovers, sheet } from './ui.js';
+import { sheet } from './ui.js';
 import { logout, state as app } from './app.js';
 import { audience, inventory, koreaDay, callDue } from './home-data.js';
 import { businessHome } from './youtube.js';
@@ -27,6 +26,50 @@ const message = text => html`<p class="bh-note">${text}</p>`;
 const checkedAt = ts => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(ts);
 const group = (label, body, link = '') => html`<div class="bh-group"><h3>${label}${link}</h3>${body}</div>`;
 const youtubeMark = html`<svg class="bh-youtube" viewBox="0 0 24 24" aria-hidden="true"><rect y="4" width="24" height="16" rx="5"/><path d="m10 8 6 4-6 4z" fill="white"/></svg>`;
+
+// ---------- Inventory ----------
+// 비율 막대: 칸 안에는 충분히 넓을 때만 이름·%를 쓰고, 나머지는 아래 칸(같은 색 점)이 범례가 된다
+const pct = (n, total) => total ? Math.round(100 * n / total) : 0;
+const stack = (rows, total, label) => html`<div class="iv-stack" role="img" aria-label="${label}: ${rows.map(r => `${r.name} ${r.n}대`).join(', ')}">${total ? rows.filter(r => r.n).map(r => html`<i class="iv-c${r.c}" style="flex:${r.n}">${pct(r.n, total) >= (r.inside || 12) ? html`<span>${r.tag ? r.tag + ' ' : ''}${pct(r.n, total)}%</span>` : ''}</i>`) : html`<i class="iv-c0" style="flex:1"></i>`}</div>`;
+const MODEL_IMG = { S: 's', 3: '3', X: 'x', Y: 'y' };
+const IVI = { hidden: 'M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.5 2.4-3 3.7M6.6 7.6C4.6 8.9 3.2 10.8 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 0 0 4.2 4.2', long: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z', hot: 'M3 17l6-6 4 4 8-8M15 7h6v6', cold: 'M3 7l6 6 4-4 8 8M15 17h6v-6', fix: 'M9 4h6M9 4a1 1 0 0 0-1 1v1h8V5a1 1 0 0 0-1-1M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 12h6M9 16h4' };
+function inventoryPage(st) {
+  const T = st.total, A = Object.fromEntries(st.ages.map(([, n], i) => [['0', '30', '60', 'none'][i], n]));
+  const models = st.models.map(([m, n], i) => ({ m, n, name: 'Model ' + m, tag: m, c: [1, 2, 3, 4][i], inside: 12 }));
+  const ages = [['0', '30일 미만', 1], ['30', '30~59일', 2], ['60', '60일 이상', 5]].map(([k, name, c]) => ({ k, name, n: A[k], c }));
+  // 판매 관리: 조치가 필요한 항목(1대 이상)만 한 줄씩, 0건·미수집은 아래 한 줄로 요약
+  const items = [['hidden', '홈페이지 미공개', '공개 준비 상태를 확인하세요', st.hidden, '#/cars/hidden', '미공개'],
+    ['long', '장기 보유 차량', '30일 이상 · 가격과 노출을 점검하세요', st.long, '#/cars/age/30+', '장기 보유'],
+    ['fix', '차량 정보 보완 필요', '사진·법정 게재·증빙 항목이 비었어요', st.fix, '#/cars/fix', '정보 보완'],
+    ['hot', '고객 반응 높은 매물', '', null, ''], ['cold', '고객 반응 낮은 매물', '', null, '']];
+  const row = ([k, t, d, n, h]) => html`<a class="iv-row ${k === 'long' ? 'is-warn' : ''}" href="${h}">${svg(IVI[k])}<span><b>${t}</b><small>${d}</small></span><strong>${num(n)}<small>대</small></strong>${chev}</a>`;
+  const act = items.filter(x => x[3] > 0), zero = items.filter(x => x[3] === 0), wait = items.filter(x => x[3] == null);
+  return html`
+    <section class="bh-card bh-lime iv-sale" aria-label="판매 현황">
+      <div class="iv-sale__top">
+        <a href="#/cars/live"><small>판매 중인 차량</small><strong>${num(st.selling)}<small>대</small></strong></a>
+        <a href="#/cars/all" class="iv-sale__rate"><small>홈페이지 공개율</small><span class="iv-sale__pct"><span>공개 ${num(st.published)} / 보유 ${num(T)}대</span><strong>${st.rate == null ? '—' : st.rate}${st.rate == null ? '' : html`<small>%</small>`}</strong></span></a>
+      </div>
+      <div class="iv-bar" role="progressbar" aria-label="홈페이지 공개율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${st.rate ?? 0}"><i style="width:${st.rate ?? 0}%"></i></div>
+      <div class="iv-3">${[['#/cars/month', '이달 신규', st.added], ['#/cars/contract', '계약 진행', st.contract], ['#/cars/hidden', '미공개', st.hidden]].map(([h, l, n]) => html`<a href="${h}"><strong>${num(n)}</strong><small>${l}</small></a>`)}</div>
+    </section>
+    <section class="bh-card iv-card" aria-label="모델별 보유 현황">
+      <div class="ov-head"><h3>모델별 보유</h3><span>보유 ${num(T)}대 기준</span></div>
+      ${stack(models, T, '모델별 보유 비율')}
+      <div class="iv-4">${models.map(r => html`<a href="#/cars/model/${r.m}" class="${r.n ? '' : 'is-off'}"><img src="../assets/lineup/model-${MODEL_IMG[r.m]}.webp?v=2" alt="" width="480" height="360" loading="lazy" decoding="async"><span><i class="iv-dot iv-c${r.c}"></i>${r.name}</span><strong>${num(r.n)}<small>대</small></strong></a>`)}</div>
+    </section>
+    <section class="bh-card iv-card" aria-label="재고 보유 기간">
+      <div class="ov-head"><h3>재고 보유 기간</h3>${A.none ? html`<a class="iv-none" href="#/cars/age/none"><i class="iv-dot iv-c4"></i>등록일 미상 ${num(A.none)}대 포함 · 등록일 기준${chev}</a>` : html`<span>등록일 기준</span>`}</div>
+      ${stack([...ages, { name: '등록일 미상', n: A.none, c: 4 }], T, '보유 기간 비율')}
+      <div class="iv-3 iv-3--age">${ages.map(r => html`<a href="#/cars/age/${r.k}" class="${r.n ? '' : 'is-off'}"><span><i class="iv-dot iv-c${r.c}"></i>${r.name}</span><strong>${num(r.n)}<small>대</small></strong></a>`)}</div>
+    </section>
+    <section class="bh-card iv-card iv-mgmt" aria-label="판매 관리">
+      <div class="ov-head"><h3>판매 관리</h3><span>${act.length ? html`확인할 항목 <b>${act.length}</b>개` : T ? '모두 정상' : ''}</span></div>
+      ${act.slice(0, 2).map(row)}${act.length > 2 ? html`<details class="iv-more"><summary>더 보기 · ${act.slice(2).map(x => x[1]).join(' · ')}</summary>${act.slice(2).map(row)}</details>` : ''}
+      ${zero.length ? html`<p class="iv-sum"><span>0대</span>${zero.map(x => x[5]).join(' · ')}</p>` : ''}
+      ${wait.length ? html`<p class="iv-sum"><span>준비 중</span>고객 반응 높음·낮음 (분석 데이터 확보 후)</p>` : ''}
+    </section>`;
+}
 
 // ---------- Overview ----------
 // 값 표시: 실제 0건은 0, 수집 안 됨·조회 실패는 — (이유는 카드 아래 한 줄로만)
@@ -70,12 +113,6 @@ function bars(rows, label) {
   return html`<ul class="bh-bars" aria-label="${label}">${rows.map(([key, n]) => html`<li><span>${key}</span><meter min="0" max="${max}" value="${n}" aria-label="${key}"></meter><b>${num(n)}</b></li>`)}</ul>`;
 }
 
-function publicCard(stock) {
-  if (!stock) return card(message('매물 집계 대기'));
-  const { rate, published, hidden } = stock;
-  return card(html`<div class="bh-public"><div class="bh-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${rate ?? 0} 100"/></svg><b>${rate == null ? '—' : rate + '%'}</b></div><div><small>공개율</small><span>공개 ${num(published)}대</span><span>미공개 ${num(hidden)}대</span></div></div>`);
-}
-
 function visitCard(stats, status, label, live) {
   const delta = stats?.change;
   return card(html`<div class="bh-visit-head"><b>${label}</b><span>LIVE · 최근 30분</span></div>
@@ -100,11 +137,10 @@ export default function (box, { me, alive }) {
   let days = 1, current = 0;
   const state = key => data[key] || { value: null, pending: true };
   const status = key => state(key).error ? '일시적 오류' : state(key).pending ? '불러오는 중' : key === 'events' && state('settings').value && state('settings').value.analytics !== true ? OFF : NOT_COLLECTED;
-  const link = html`<a href="#/cars">매물 조회 ↗</a>`;
   set(box, html`<div class="business-home">
     <header class="bh-header"><p class="wordmark">PARTNERS <small>BUSINESS</small></p><time datetime="${date}">${date.replaceAll('-', '.')}</time><button type="button" class="bh-account" aria-label="계정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg></button></header>
     <div class="bh-scroller" tabindex="0" role="region" aria-label="HOME 페이지">
-      ${TITLES.map((title, i) => html`<section class="bh-page ${i ? '' : 'bh-page--ov'}" aria-labelledby="bh-title-${i}">
+      ${TITLES.map((title, i) => html`<section class="bh-page ${['bh-page--ov', 'bh-page--inv'][i] || ''}" aria-labelledby="bh-title-${i}">
         <header class="bh-title"><h2 id="bh-title-${i}">${title}.</h2>${i ? '' : html`<p class="bh-meta"><time datetime="${date}">${date.replaceAll('-', '.')} (${'일월화수목금토'[new Date(date + 'T00:00:00').getDay()]})</time><span class="bh-upd"></span></p>`}
           ${i ? html`<p>${['', '매물 현황', '고객 방문과 반응', '채널 및 홍보 현황'][i]}</p>` : ''}</header><div class="bh-content"></div>
       </section>`)}
@@ -114,7 +150,7 @@ export default function (box, { me, alive }) {
   const root = $('.business-home', box), scroller = $('.bh-scroller', root);
   const pages = $$('.bh-page', root), contents = $$('.bh-content', root);
   const dots = $$('[data-page]', root);
-  let stats = new Map(), stock, analytics;
+  let stats = new Map(), stock, analytics, lastInv = '';
   const visit = n => analytics?.periods?.[n]?.status === 'ok' ? analytics.periods[n] : stats.get(n);
   const live = () => {
     const now = Date.now();
@@ -152,14 +188,9 @@ export default function (box, { me, alive }) {
         ${inflowNote ? message(inflowNote) : ''}</section>
       <section class="bh-card ov-yt" aria-label="YouTube"><div class="ov-head">${youtubeMark}<h3>YouTube</h3><span>${ytState}</span></div>
         <div class="ov-2 ov-2--row">${info('구독자', yt.subscribers, '명')}${info('최근 30일 조회', yt.views, '회')}</div></section>`);
-    set(contents[1], html`
-      <div class="bh-grid bh-grid--inventory">${card(html`${info('판매 중', stock?.selling, '대')}<div class="bh-grid">${info('계약 진행', stock?.contract, '대')}${info('월 신규', stock?.added, '대')}</div>`, 'bh-lime')}${publicCard(stock)}</div>
-      ${stock ? html`<div class="bh-grid">${group('모델별 보유', card(bars(stock.models, '모델별 보유')))}${group('보유 기간', card(bars(stock.ages, '재고 보유 기간')))}</div>`
-        : message(status('vehicles'))}
-      ${group('관심 차량 TOP 3', card(stock?.favorites?.length ? html`<div class="bh-cars">${stock.favorites.map(({ v, n }) => html`<a href="#/car/${v.id}">${coverImg(v)}<b>${fullName(v)}</b><small>관심 ${num(n)}명</small></a>`)}</div>`
-        : message(stock?.favorites ? '관심 등록 0건' : audStatus)), link)}
-    `);
-    if (stock?.favorites?.length) fillCovers(contents[1], stock.favorites.map(x => x.v));
+    // Inventory: 같은 값이면 다시 그리지 않는다(데이터가 하나씩 도착할 때마다 render가 불린다)
+    const inv = stock ? inventoryPage(stock) : html`<div class="bh-card iv-card">${message(status('vehicles'))}</div>`;
+    if (String(inv) !== lastInv) { lastInv = String(inv); set(contents[1], inv); }
     renderAudience();
     const videos = (list, failure, top = false) => list?.length ? html`<div class="bh-videos ${top ? 'bh-videos--top' : ''}">${list.map(v => html`<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" width="80" height="45" loading="lazy"><b>${v.title}</b><small>${v.views == null ? '—' : num(v.views) + '회'}</small></a>`)}</div>` : message(list ? '영상 0개' : STATUS[failure] || ytStatus);
     const month = stats.get(30);
