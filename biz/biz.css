@@ -708,18 +708,18 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .mkc__tip{margin-top:4px;min-height:1.3em}
 
 /* BUSINESS 시장분석 */
-.view--stats .market-mobile{display:none}
+:is(.view--stats,.pi-market) .market-mobile{display:none}
 .market-quote-head,.market-filters,#market-more{display:contents}
 .market-chart{display:grid;gap:10px}
 @media(min-width:600px){.market-chart[data-empty=true]{display:none}}
 @media(max-width:599px){
   .view--stats{--page-gutter:max(16px,env(safe-area-inset-left),env(safe-area-inset-right));min-height:100dvh}
-  .view--stats .market-desktop{display:none}
-  .view--stats .market-mobile{display:inline}
-  .view--stats .bar--top{min-height:calc(40px + env(safe-area-inset-top))}
-  .view--stats .view-title{margin-bottom:8px}
-  .view--stats .title{font-size:24px;line-height:1.2}
-  .view--stats .view-title .small{font-size:12px}
+  :is(.view--stats,.pi-market) .market-desktop{display:none}
+  :is(.view--stats,.pi-market) .market-mobile{display:inline}
+  :is(.view--stats,.pi-market) .bar--top{min-height:calc(40px + env(safe-area-inset-top))}
+  :is(.view--stats,.pi-market) .view-title{margin-bottom:8px}
+  :is(.view--stats,.pi-market) .title{font-size:24px;line-height:1.2}
+  :is(.view--stats,.pi-market) .view-title .small{font-size:12px}
   .market-dashboard{padding-inline:var(--page-gutter)}
   .market-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:6px 2px;border-radius:14px;background:var(--card)}
   .market-kpis .kpi{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:62px;border:0;border-radius:0;padding:0 2px;background:none;box-shadow:none;text-align:center}
@@ -753,12 +753,12 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
   .market-chart .mkc__tip,.market-own{margin:0;min-height:0;font-size:11px}
   .market-chart .empty{margin:0;padding:14px 4px}
   .market-chart .empty p{font-size:12px}
-  .view--stats .market-more-toggle{display:block;width:100%;min-height:44px;padding:4px 0;border:0;background:none;color:var(--text);font-size:12px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+  :is(.view--stats,.pi-market) .market-more-toggle{display:block;width:100%;min-height:44px;padding:4px 0;border:0;background:none;color:var(--text);font-size:12px;text-align:left;text-decoration:underline;text-underline-offset:3px}
   .market-more-toggle[aria-expanded=false]+#market-more{display:none}
 }
 @media(max-width:599px) and (max-height:550px){
-  .view--stats .bar--top{min-height:calc(32px + env(safe-area-inset-top))}
-  .view--stats .view-title{margin-bottom:5px}
+  :is(.view--stats,.pi-market) .bar--top{min-height:calc(32px + env(safe-area-inset-top))}
+  :is(.view--stats,.pi-market) .view-title{margin-bottom:5px}
   .market-kpis .kpi{min-height:52px}
   .market-chart{gap:4px}
   .market-chart .mk-line svg{height:90px}

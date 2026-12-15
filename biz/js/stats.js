@@ -13,7 +13,7 @@ const DAY = 864e5;
 const within = (t, d) => Date.now() - toMs(t) < d * DAY;
 const modelOf = s => (String(s || '').match(/Model [3SXY]/) || [])[0] || '';
 
-export default async function (box, { alive }) {
+export async function market(alive) {
   const [vs, leads, ev, ins, mk] = await Promise.all([api.listVehicles(), listLeads(), listEvents(30), list('insights').catch(() => []), list('marketListings').catch(() => []), D.ensure().catch(() => {})]);
   if (!alive()) return;
   const cars = vs.filter(v => !v.isTest && !v.deletedAt), A = aggregate(ev);
@@ -37,38 +37,26 @@ export default async function (box, { alive }) {
   const W = ['wish', 'compare'], wf = [['관심 해제', e => e.t === 'unwish'], ['비교', e => e.t === 'compare'], ['공유', e => e.t === 'share' && W.includes(e.page)],
     ['상담 클릭', e => e.t === 'cta' && e.page === 'wish' && ['ask', 'wish-car'].includes(e.v) || e.t === 'cta' && e.page === 'compare' && e.v === 'ask'], ['문구 보내기', e => e.t === 'consult' && W.includes(e.page)], ['알림 신청', e => e.t === 'cta' && e.v === 'alert']].map(([l, f]) => [l, ev.filter(f).length]);
 
-  set(box, html`${bar('시장분석', { right: html`<span class="market-mobile muted small">최근 30일 기준</span>` })}<section class="pad market-dashboard">
-    <p class="market-desktop muted small">최근 30일 기준</p>
-    <div class="kpis market-kpis">
-      <div class="kpi market-kpis__inquiries"><span class="market-mobile">${ic('talk')}</span><b>${L30.length}</b><span><span class="market-mobile">상담 </span>문의 <small class="market-desktop">(7일 ${L7.length})</small></span></div>
-      <div class="kpi market-kpis__sold"><span class="market-mobile">${ic('check')}</span><b>${sold30.length}</b><span>판매 완료</span></div>
-      <div class="kpi market-kpis__views"><span class="market-mobile">${ic('eye')}</span><b>${num(views)}</b><span>차량 조회</span></div>
-      <div class="kpi market-kpis__wishes"><span class="market-mobile">${ic('plus')}</span><b>${num(wishes)}</b><span>관심 추가</span></div>
-    </div>
-    <div class="market-quote-head"><h2 class="h"><span class="market-mobile">테슬라 시세</span><span class="market-desktop">시세 차트 <small class="muted">엔카 판매 희망가 중앙값</small></span></h2>
-    <button id="mk-refresh" class="btn btn--main btn--block" type="button"><svg class="market-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><span>시세 조회</span></button></div>
-    <p id="mk-status" class="muted small" role="status"></p>
-    <div id="mkc"></div>
-    <button class="market-mobile market-more-toggle" type="button" aria-expanded="false" aria-controls="market-more">상세 분석 보기</button>
-    <div id="market-more">
-    <p class="market-mobile muted small">최근 7일 문의 ${L7.length}건</p>
-    <h2 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h2>
-    <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>
-    <h2 class="h">관심 많은 차량</h2>
-    ${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다', 'PC 관리자 › 사업 설정 › 데이터 연동에서 통계를 켜면 쌓입니다.')}
-    <h2 class="h">문의 많은 모델</h2>
-    ${byModel.length ? html`<ul class="bars">${byModel.map(([m, n]) => html`<li><span>${m}</span><i style="width:${Math.round(n / maxM * 100)}%"></i><b>${n}</b></li>`)}</ul>` : empty('최근 30일 문의가 없습니다')}
-    <h2 class="h">시세 비교 <small class="muted">직접 입력한 호가 중앙값</small></h2>
-    ${mkt.length ? html`<table class="tbl"><thead><tr><th>모델</th><th>시장 호가</th><th>우리 가격</th></tr></thead><tbody>${mkt.map(x => html`<tr><td>${x.m}</td><td>${x.med != null ? man(Math.round(x.med)) : '-'} <small class="muted">${x.n}건</small></td><td>${x.mine != null ? man(Math.round(x.mine)) : '-'} <small class="muted">${x.k}대</small></td></tr>`)}</tbody></table>` : empty('최근 30일 시세 자료가 없습니다', 'PC 관리자 › 중고차 시장분석에서 입력하거나 불러옵니다.')}
-    <h2 class="h">AI 전략 분석</h2>
-    ${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
-    <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a></div>
-  </section>`);
+  // 데이터 분석 › 시장(한 화면 = 한 주제). 기존 시장분석 내용 그대로, 화면만 나눴다
+  const secs = [
+    ['테슬라 시세', html`<div class="market-quote-head"><p class="muted small">엔카 판매 희망가 중앙값 · 날마다 쌓인 기록</p>
+      <button id="mk-refresh" class="btn btn--main" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><span>시세 조회</span></button></div>
+      <p id="mk-status" class="muted small" role="status"></p><div id="mkc"></div>`],
+    ['시세 비교', html`<p class="muted small">최근 30일 직접 입력한 호가 중앙값과 우리 판매 중 가격</p>${mkt.length ? html`<table class="tbl"><thead><tr><th>모델</th><th>시장 호가</th><th>우리 가격</th></tr></thead><tbody>${mkt.map(x => html`<tr><td>${x.m}</td><td>${x.med != null ? man(Math.round(x.med)) : '-'} <small class="muted">${x.n}건</small></td><td>${x.mine != null ? man(Math.round(x.mine)) : '-'} <small class="muted">${x.k}대</small></td></tr>`)}</tbody></table>` : empty('최근 30일 시세 자료가 없습니다', 'PC 관리자 › 중고차 시장분석에서 입력하거나 불러옵니다.')}`],
+    ['최근 30일 반응', html`<div class="kpis market-kpis">
+      <div class="kpi"><b>${num(views)}</b><span>차량 조회</span></div><div class="kpi"><b>${num(wishes)}</b><span>관심 추가</span></div>
+      <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div><div class="kpi"><b>${sold30.length}</b><span>판매 완료</span></div></div>
+      <h3 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h3>
+      <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>`],
+    ['관심 많은 차량 · 문의 많은 모델', html`${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다')}
+      <h3 class="h">문의 많은 모델</h3>${byModel.length ? html`<ul class="bars">${byModel.map(([m, n]) => html`<li><span>${m}</span><i style="width:${Math.round(n / maxM * 100)}%"></i><b>${n}</b></li>`)}</ul>` : empty('최근 30일 문의가 없습니다')}`],
+    ['AI 전략 분석', html`${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
+      <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a>`],
+  ];
+  return { secs, after: box => {
   const chartBox = $('#mkc', box);
   const button = $('#mk-refresh', box);
   const status = $('#mk-status', box);
-  const more = $('.market-more-toggle', box);
-  more.onclick = () => more.setAttribute('aria-expanded', String(more.getAttribute('aria-expanded') !== 'true'));
   const updateChart = chart(chartBox, cars);
   button.onclick = () => busy(button, '조회 중…', async () => {
     status.textContent = '';
@@ -81,7 +69,10 @@ export default async function (box, { alive }) {
       status.textContent = error.message || '시세를 조회하지 못했습니다. 다시 눌러 주세요.';
     }
   });
+  } };
 }
+// 예전 주소(#/stats)는 데이터 분석 › 시장으로
+export default () => { location.replace('#/data/market'); };
 
 /* 시세 차트: 시장분석 서버에 날마다 쌓인 기록(불러온 날만)으로 그린 선 차트. 외부 API는 부르지 않는다(저장 자료만 읽음) */
 const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'];
