@@ -105,6 +105,8 @@ function inspect(one) {
     if (PRETENDARD) await ctx.route(/cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard@[^/]+\/(.+)$/, r => { const f = path.join(PRETENDARD, r.request().url().split(/pretendard@[^/]+\//)[1].replace('.min.css', '.css')); fs.existsSync(f) ? r.fulfill({ path: f, contentType: f.endsWith('.css') ? 'text/css' : 'font/woff2' }) : r.abort(); });
     await ctx.route(/^https?:\/\/[^/]*(youtube\.com|ytimg\.com|googletagmanager|google-analytics)/, r => r.abort());
     // 예시 미리보기 띠는 고객에게 보이지 않으므로 빼고 잰다(실제 고객 화면 높이)
+    // 관심차량은 3대 담긴 상태로 잰다(빈 화면만 보면 하단 탭 걸림을 놓친다)
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem('demo-wish')) localStorage.setItem('demo-wish', '["demo0car00","demo0car01","demo0car02"]'); } catch {} });
     await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.adminbar--demo{display:none!important}.has-adminbar{--bar:0px!important}'; document.head.append(st); }));
     const p = await ctx.newPage();
     p.on('pageerror', e => errs.push(`${d.id} ${p.url()} ${e.message}`));
