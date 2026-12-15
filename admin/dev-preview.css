@@ -3,6 +3,7 @@
 .devpv__settings h1{margin:0;font-size:24px}
 .devpv__settings p{margin:0;color:var(--muted);font-size:13px}
 .devpv [hidden]{display:none!important}
+.devpv__full{min-height:48px;border:0;border-radius:10px;background:#191919;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .devpv__settings label{display:grid;gap:3px;font-size:13px;font-weight:600}
 .devpv__settings select{width:100%;min-width:0;min-height:36px}
 .devpv__settings nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -19,9 +20,9 @@
 @media(max-width:760px){
   .biz-dev-preview .devpv{gap:8px}
   .biz-dev-preview .devpv__settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .biz-dev-preview .devpv__settings p,.biz-dev-preview .devpv__dev,.biz-dev-preview .devpv__settings nav{grid-column:1/-1}
+  .biz-dev-preview .devpv__settings p,.biz-dev-preview .devpv__dev,.biz-dev-preview .devpv__full,.biz-dev-preview .devpv__settings nav{grid-column:1/-1}
   .biz-dev-preview .devpv__settings select,.biz-dev-preview .devpv__settings nav button{min-height:44px}
   .biz-dev-preview .devpv__settings nav{display:flex;overflow-x:auto;scrollbar-width:thin}
   .biz-dev-preview .devpv__settings nav button{flex:none;padding-inline:10px}
-  .biz-dev-preview .devpv__stage{height:max(420px,calc(100dvh - var(--dock-space) - 300px - env(safe-area-inset-top)))}
+  .biz-dev-preview .devpv__stage{height:max(420px,calc(100dvh - var(--dock-space) - 356px - env(safe-area-inset-top)))}
 }
