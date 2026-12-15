@@ -65,8 +65,9 @@ export function startScenes() {
     root.classList.remove('scenes'); layer.textContent = ''; dots.innerHTML = ''; S = [];
     $$('.sc').forEach(e => { e.classList.remove('sc'); e.style.removeProperty('--v'); e.style.removeProperty('--d'); });
     $$('.msgsrc').forEach(e => e.classList.remove('msgsrc')); rig.style.transform = rig.style.opacity = '';
+    hero.style.removeProperty('--lamp'); hero.style.removeProperty('--h'); lastLamp = lastH = undefined;
   }
-  const P = [0, 0, 0, 0, 0];
+  const P = [0, 0, 0, 0, 0]; let lastLamp, lastH;
   function draw() {
     raf = 0; if (!S.length) return;
     let W = 0, best = 0, bw = -1, mix = 1; P.fill(0);
@@ -93,7 +94,10 @@ export function startScenes() {
     const flash = clamp((1 - mix) * 2) * .14, h = clamp(S[0].r.bottom / vh);
     rig.style.transform = `translate(-50%,0) translate3d(${(P[0] * vw / 100).toFixed(1)}px,${(P[1] * vh / 100).toFixed(1)}px,0) scale(${P[2].toFixed(4)})`;
     rig.style.opacity = clamp(P[3] + flash).toFixed(3);
-    root.style.setProperty('--lamp', P[4].toFixed(3)); root.style.setProperty('--h', span(.2, 1, h).toFixed(3));
+    // 첫 화면 안에서만 쓰는 값이라 문서 전체(html)가 아닌 첫 화면에, 바뀐 때만 넣는다. 매 프레임 문서 전체 스타일을 다시 계산하던 것(버벅임)을 줄인다
+    const lamp = P[4].toFixed(2), hv = span(.2, 1, h).toFixed(2);
+    if (lamp !== lastLamp) { lastLamp = lamp; hero.style.setProperty('--lamp', lamp); }
+    if (hv !== lastH) { lastH = hv; hero.style.setProperty('--h', hv); }
     rest = Math.abs(S[best].r.top) < 3 ? S[best].el : null;
     if (best !== cur) { cur = best; $$('[data-i]', dots).forEach((b, i) => b.setAttribute('aria-current', i === cur)); root.classList.toggle('scenes-in', cur > 0); }
   }
