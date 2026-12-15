@@ -80,34 +80,52 @@ function carFacts(v) {
   const e = v.ev || {}, soh = e.soh != null ? `${e.soh}%` : '미확인', rng = e.range != null ? `${num(e.range)}km` : '미확인';
   return `${fullName(v)} 안내드립니다.\n· 배터리 건강도(SOH): ${soh}${e.sohDate ? ` (${e.sohDate} 측정)` : ''}\n· 완충 주행가능거리: ${rng}\n· 주행거리: ${v.km != null ? num(v.km) + 'km' : '미확인'}\n· 판매 가격: ${man(v.price)}`;
 }
-const QUICK = ['문의 감사합니다. 확인 후 바로 안내드릴게요.', '방문 가능한 날짜와 시간을 알려 주세요.', '전화로 자세히 설명드려도 될까요?', '배터리 진단 자료를 보내드릴게요.'];
+// 빠른 답장: 짧은 이름(격자 버튼) + 넣을 문장
+const QUICK = [['확인 후 안내', '문의 감사합니다. 확인 후 바로 안내드릴게요.'], ['방문 일정', '방문 가능한 날짜와 시간을 알려 주세요.'], ['전화 상담', '전화로 자세히 설명드려도 될까요?'], ['배터리 자료', '배터리 진단 자료를 보내드릴게요.']];
+// 키보드가 열리면 입력창을 키보드 바로 위로 올리고 하단 메뉴는 숨긴다(iOS Safari·안드로이드 공통: visualViewport)
+function keyboard(root) {
+  const vv = window.visualViewport; if (!vv) return () => {};
+  const on = () => { const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)); root.style.setProperty('--kb', kb + 'px'); root.classList.toggle('kb-open', kb > 80); };
+  vv.addEventListener('resize', on); vv.addEventListener('scroll', on); on();
+  return () => { vv.removeEventListener('resize', on); vv.removeEventListener('scroll', on); root.classList.remove('kb-open'); root.style.removeProperty('--kb'); };
+}
 
 async function room(box, { me, alive }, cid) {
   if (!me.owner) { set(box, html`${bar('채팅', { back: '#/talk/leads' })}<section class="pad">${empty('대표 계정만 볼 수 있습니다', '상담 채팅은 대표 계정만 읽고 답할 수 있습니다.')}</section>`); return; }
   let C = null, M = [], car = null, first = true;
-  set(box, html`${bar('채팅', { back: '#/talk', right: html`<button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button>` })}
-    <div class="chathead" id="ch"></div><ol class="msgs" id="msgs" aria-live="polite"></ol>
-    <form class="composer" id="cf"><div class="qr" id="qr"></div><div class="composer__in"><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="btn btn--main btn--icon" type="submit" aria-label="보내기">${ic('send')}</button></div></form>`);
-  const ta = $('textarea', box), head = () => {
-    if (!C) return;
+  // 고객 이름·전화·문자를 상단 한 줄에 둔다(별도 고객 줄 없이)
+  set(box, html`<header class="bar chatbar"><a class="bar__btn" href="#/talk" aria-label="뒤로">${ic('back')}</a><div class="chatbar__who" id="ch"><b>채팅</b></div><span class="chatbar__acts" id="cha"></span><button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button></header>
+    <div class="chatcar" id="cc" hidden></div><ol class="msgs" id="msgs" aria-live="polite"></ol>
+    <form class="composer" id="cf"><div class="qr" id="qr" hidden></div><div class="composer__in"><button class="composer__qr" type="button" id="qrt" aria-label="빠른 답장" aria-expanded="false" aria-controls="qr">${ic('bolt')}</button><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="composer__send" type="submit" aria-label="보내기" disabled>${ic('send')}</button></div></form>`);
+  const ta = $('textarea', box), cf = $('#cf', box), sendB = $('.composer__send', box), qr = $('#qr', box), qrt = $('#qrt', box), head = () => {
+    if (!C || !alive()) return;
     const tel = telHref(C.phone), sms = chat.smsHref(C.phone);
-    set($('#ch', box), html`<div class="row"><span class="av">${(C.name || '고')[0]}</span><span class="row__m"><b>${C.name || '고객'}</b><small class="muted">${chat.TOPICS[C.topic] || ''}${C.status === 'closed' ? ' · 종료됨' : ''}</small></span>
-      ${tel ? html`<a class="btn btn--icon" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="btn btn--icon" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}</div>
-      ${C.vehicleId ? html`<a class="carlink" href="#/car/${C.vehicleId}">${ic('cars')} ${C.vehicleName || '문의 차량'}</a>` : ''}`);
+    set($('#ch', box), html`<span class="av">${(C.name || '고')[0]}</span><span class="chatbar__m"><b>${C.name || '고객'}</b><small>${chat.TOPICS[C.topic] || '상담'}${C.status === 'closed' ? ' · 종료됨' : ''}</small></span>`);
+    set($('#cha', box), html`${tel ? html`<a class="bar__btn" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="bar__btn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}`);
+    const cc = $('#cc', box); cc.hidden = !C.vehicleId;
+    if (C.vehicleId) set(cc, html`<a class="carlink" href="#/car/${C.vehicleId}">${ic('cars')}<span>${C.vehicleName || '문의 차량'}</span>${ic('chev')}</a>`);
   };
-  const quick = () => set($('#qr', box), html`${car ? html`<button type="button" data-q="car" class="is-key">차량 배터리·주행거리 넣기</button>` : ''}${QUICK.map((q, i) => html`<button type="button" data-q="${i}">${q}</button>`)}`);
+  const quick = () => { if (alive()) set(qr, html`${car ? html`<button type="button" data-q="car" class="is-key">차량 정보 넣기 <small>배터리·주행거리·가격</small></button>` : ''}${QUICK.map(([t, q], i) => html`<button type="button" data-q="${i}" title="${q}">${t}</button>`)}`); };
+  const openQr = v => { qr.hidden = !v; qrt.setAttribute('aria-expanded', v); pad(); if (v) scrollTo(0, document.body.scrollHeight); };
+  // 메시지 목록 아래 여백 = 입력창 높이(빠른 답장을 열어도 마지막 메시지가 가려지지 않게)
+  const pad = () => { box.style.setProperty('--cmp', cf.offsetHeight + 'px'); };
   const draw = () => {
+    if (!alive() || !C) return;
     const ol = $('#msgs', box), near = innerHeight + scrollY > document.body.scrollHeight - 120;
-    set(ol, html`${M.map(m => html`<li class="msg msg--${m.from === 'o' ? 'me' : 'them'} ${m.from !== 'o' && String(m.text).startsWith(CB) ? 'msg--cb' : ''}"><p>${m.text}</p><small>${chat.clock(m.at)}</small></li>`)}`);
+    // 같은 사람이 같은 분에 연달아 보낸 메시지는 시간을 마지막에만 표시
+    set(ol, html`${M.map((m, i) => { const me = m.from === 'o', t = chat.clock(m.at), nx = M[i + 1], last = !nx || (nx.from === 'o') !== me || chat.clock(nx.at) !== t;
+      return html`<li class="msg msg--${me ? 'me' : 'them'} ${!me && String(m.text).startsWith(CB) ? 'msg--cb' : ''} ${last ? '' : 'msg--cont'}"><p>${m.text}</p>${last ? html`<small>${t}</small>` : ''}</li>`; })}`);
     if (first || near) { scrollTo(0, document.body.scrollHeight); first = false; }
   };
-  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; };
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; sendB.disabled = !ta.value.trim(); pad(); };
   ta.addEventListener('input', fit);
-  $('#qr', box).onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; ta.value = q === 'car' ? carFacts(car) : (ta.value ? ta.value + ' ' : '') + QUICK[q]; fit(); ta.focus(); };
-  $('#cf', box).onsubmit = async e => {
+  ta.addEventListener('focus', () => setTimeout(() => scrollTo(0, document.body.scrollHeight), 300));
+  qrt.onclick = () => openQr(qr.hidden);
+  qr.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; ta.value = q === 'car' ? carFacts(car) : (ta.value ? ta.value + ' ' : '') + QUICK[q][1]; openQr(false); fit(); ta.focus(); };
+  cf.onsubmit = async e => {
     e.preventDefault(); const t = ta.value.trim(); if (!t) return;
-    const b = $('[type=submit]', box); b.disabled = true;
-    try { await chat.send('owner', cid, t); ta.value = ''; fit(); } catch (err) { toast(api.errText(err), 'bad'); } finally { b.disabled = false; }
+    sendB.disabled = true;
+    try { await chat.send('owner', cid, t); ta.value = ''; } catch (err) { toast(api.errText(err), 'bad'); } finally { fit(); }
   };
   $('#menu', box).onclick = () => {
     if (!C) return;
@@ -118,13 +136,16 @@ async function room(box, { me, alive }, cid) {
     $('[data-del]', s).onclick = async () => { s.close(); if (!await ask('대화 삭제', '이 고객과의 대화를 모두 지웁니다. 되돌릴 수 없습니다.', '삭제', true)) return; try { await chat.remove(cid); location.hash = '#/talk'; } catch (err) { toast(api.errText(err), 'bad'); } };
   };
   const s1 = await chat.watchConsult('owner', cid, c => {
-    if (!alive()) return; C = c; if (!c) { set(box, html`${bar('채팅', { back: '#/talk' })}<section class="pad">${empty('삭제된 대화입니다')}</section>`); return; }
-    head(); if (c.ownerNew) chat.seen('owner', cid).catch(() => {});
-    if (c.vehicleId && !car) api.loadVehicle(c.vehicleId).then(r => { car = r?.vehicle || null; if (alive()) quick(); }).catch(() => {});
+    if (!alive()) return; C = c; cf.hidden = !c;
+    // 지워진 대화: 화면 틀은 두고 안내만(예시 모드처럼 대화가 뒤늦게 생기면 그대로 이어서 보인다)
+    if (!c) { set($('#msgs', box), html`<li>${empty('삭제된 대화입니다')}</li>`); return; }
+    head(); draw(); if (c.ownerNew) chat.seen('owner', cid).catch(() => {});
+    if (c.vehicleId && !car) api.loadVehicle(c.vehicleId).then(r => { car = r?.vehicle || null; quick(); }).catch(() => {});
   });
   const s2 = await chat.watchMessages('owner', cid, (list, err) => { if (!alive()) return; if (err) return toast(api.errText(err), 'bad'); M = list; draw(); });
-  quick();
-  return () => { s1?.(); s2?.(); };
+  quick(); pad();
+  const kb = keyboard(document.documentElement);
+  return () => { s1?.(); s2?.(); kb(); };
 }
 
 /* ---------- 문의·예약 목록 ---------- */
