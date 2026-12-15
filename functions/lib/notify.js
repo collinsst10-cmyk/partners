@@ -74,9 +74,15 @@ const LEAD = { buy: '구매 상담', sell: '내 차 판매', visit: '방문 예�
 // 잠금 화면에 보이므로 이름·연락처는 넣지 않는다
 export function pushFor(kind, d, id = '') {
   if (kind === 'lead') return { title: `새 ${LEAD[d.type] || '문의'}`, body: [d.vehicleName || d.detail?.model, d.type === 'visit' && [d.detail?.visitDate, d.detail?.visitTime].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || '업무앱에서 확인해 주세요', path: id ? `#/talk/l/${id}` : '#/talk/leads' };
-  if (kind === 'consult') return { title: '새 대표 상담', body: d.vehicleName || '고객이 상담을 시작했습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
+  if (kind === 'consult') return { title: d.topic === 'wish' ? '새 관심차량 문의' : '새 대표 상담', body: d.vehicleName || '고객이 상담을 시작했습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
+  if (kind === 'msg') return { title: '고객 새 메시지', body: d.vehicleName || '상담 대화에 새 글이 있습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
   return null;
 }
+// 업무앱 알림 종류(기기마다 끌 수 있다: pushTokens.off). 대표 상담·관심차량 문의·이어진 메시지는 한 종류
+export const PUSH_KINDS = ['consult', 'buy', 'visit', 'sell'];
+export const pushKind = (kind, d) => kind === 'consult' || kind === 'msg' ? 'consult' : d.type === 'want' ? 'buy' : d.type;
+// 고객이 대표가 읽은(또는 답한) 뒤 처음 보낸 글만 알린다(연달아 보낸 글마다 울리지 않게)
+export const freshMsg = (b, a) => !!a && !!b && a.status === 'open' && a.lastFrom === 'c' && a.ownerNew === true && b.ownerNew !== true;
 
 /* ---------- 회원 관리 일정 알림(무료 푸시): 알림에 동의한 인증 회원의 차량별 다음 예정일(cars[].next.due) 7일 전·하루 전 ---------- */
 export const CARE_DAYS = [7, 1];

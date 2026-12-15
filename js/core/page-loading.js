@@ -1,3 +1,4 @@
+import "./press.js";
 const SHOW_DELAY = 200;
 const LOAD_TIMEOUT = 20000;
 
