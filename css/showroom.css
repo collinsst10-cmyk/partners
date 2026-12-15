@@ -19,9 +19,12 @@
 .fbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;font-size:15px;font-weight:600;white-space:nowrap}
 .show__tools{flex:none;display:flex;align-items:center;gap:6px}
 .show__tools[hidden]{display:none}
-.views{display:flex;border:1px solid var(--line);border-radius:8px;padding:2px}
-.views button{display:grid;place-items:center;width:40px;height:38px;border:0;border-radius:6px;background:none;color:var(--muted)}
-.views button[aria-pressed=true]{background:var(--active);color:var(--text)}
+.views{position:relative;isolation:isolate;display:flex;border:1px solid var(--line);border-radius:8px;padding:2px}
+.views::before{content:"";position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:6px;background:var(--active);transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
+.views.is-list::before{transform:translateX(100%)}
+@media(prefers-reduced-motion:reduce){.views::before{transition:none}}
+.views button{display:grid;place-items:center;width:40px;height:38px;border:0;border-radius:6px;background:none;color:var(--muted);transition:color .3s}
+.views button[aria-pressed=true]{color:var(--text)}
 .views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .fbtn:active,.models button:active{opacity:.6}
 .fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
@@ -73,17 +76,25 @@
 /* 스마트폰(v3.70): 모델은 같은 너비 5칸. 이름(위)·대수 또는 '입고 알림'(아래). 가로 스크롤 없음 */
 @media(max-width:719px){
   .pickbar{display:block;min-height:0;padding:4px var(--pad) 8px;border-bottom:0}
-  .models{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0;overflow:visible;mask-image:none}
-  .models button{min-width:0;min-height:50px;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:15px;font-weight:700;line-height:1.05;transition:background .2s,color .2s,border-color .2s}
+  /* S·3·X·Y가 한 트랙에 이어 보이게(S3XY). 전체는 얇은 선으로 나눈다. 흰 표시(.models__ind)가 칸 사이를 미끄러진다 */
+  .models{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:3px;border:1px solid var(--line);border-radius:12px;overflow:visible;mask-image:none}
+  .models button{min-width:0;min-height:50px;padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:9px;background:none;color:var(--text);line-height:1;transition:color .3s}
   .models button::after{display:none}
-  .models button b{display:flex;flex-direction:column;align-items:center;font-weight:inherit}
-  .models button i{font-style:normal;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.02em}
-  .models button span{margin:0;font-size:11.5px;font-weight:500;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .models button.is-none b{color:#80858d}
-  .models button .models__bell{color:var(--warn);letter-spacing:-.03em}
-  .models button[aria-pressed=true]{background:#F5F5F7;border-color:#F5F5F7;color:#05070D}
-  .models button[aria-pressed=true] i,.models button[aria-pressed=true] span{color:#4a505c}
-  @media(max-width:350px){.models{gap:4px}.models button span{font-size:10.5px}}
+  .models button:first-of-type{position:relative}
+  .models button:first-of-type::before{content:"";position:absolute;right:0;top:12px;bottom:12px;width:1px;background:var(--line)}
+  .models button b{font:600 22px/1 var(--en);letter-spacing:.04em}
+  .models button:first-of-type b{font:700 14px/1 var(--sans);letter-spacing:0}
+  .models button i{display:none}
+  .models button span{margin:0;font-size:10.5px;font-weight:500;line-height:1;color:#7d8491;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
+  .models button.is-none b{color:#5d626a}
+  .models button .models__bell svg{width:11px;height:11px;vertical-align:0}
+  .models button[aria-pressed=true]{background:#F5F5F7;color:#05070D}
+  .models.has-ind button[aria-pressed=true]{background:none}
+  .models button[aria-pressed=true] span{color:#4a505c}
+  .models__ind{display:block;position:absolute;z-index:-1;top:3px;bottom:3px;left:0;border-radius:9px;background:#F5F5F7;box-shadow:0 4px 14px -4px rgba(0,0,0,.5);transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s}
+  .models:has(.models__ind) button:first-of-type::before{transition:opacity .2s}
+  .models:has(button:first-of-type[aria-pressed=true]) button:first-of-type::before,.models:has(button:nth-of-type(2)[aria-pressed=true]) button:first-of-type::before{opacity:0}
+  @media(prefers-reduced-motion:reduce){.models__ind{transition:none}}
 }
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}
