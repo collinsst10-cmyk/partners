@@ -2,7 +2,7 @@
 import { html, raw, set, $, $$, man, km, num, uid, toast, copyText, toMs } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
-import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
+import { EXT_COLORS, INT_COLORS, OTHER_COLOR, colorsFor } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
 import { list as listCol, listLeads, median } from '../../admin/js/data.js';
 import { allEvents } from '../../admin/js/evcache.js';
@@ -281,6 +281,7 @@ const PAGES = ['car', 'bat', 'hist', 'legal', 'intro'].map((k, i) => [k, REG[i]]
 const PAGE_OF = { model: 'car', trim: 'car', year: 'car', km: 'bat', price: 'bat', plate: 'legal', 'legal.showPlate': 'legal', 'legal.lien': 'legal', 'legal.presentationNo': 'legal', 'legal.inspectionNo': 'legal', 'legal.saleType': 'legal' };
 const req = html`<i class="req">필수</i>`;
 const SNAP = { soft: '차량 소프트웨어 화면으로 자동생성', charge: '차량 충전화면으로 자동생성', car: '차량 번호판 사진으로 자동생성' }, LAST = 'biz.regLast';
+const DRIVES = ['후륜(RWD)', '사륜(AWD)'], FX = ['flood', 'total', 'usage'];
 const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${pick(name, list, cur, `segs--${list.length} segs--sm`)}</div>`;
 // 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
 const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {} return F; };
@@ -346,11 +347,12 @@ async function editor(box, { alive, parts }, id) {
   // 읽는 중·읽은 결과를 차량 단계 맨 위 한 줄로 알린다(넣기 확인은 그대로)
   let autoWait = 0, autoNone = false;
   if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }).then(items => { if (items?.length) AUTO[k] = items; }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
-  let iv = F.intro || F.dealerNote ? 'copy' : 'think';
+  let iv = F.intro || F.dealerNote ? 'copy' : 'think', fxOpen = false;
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
     const years = F.year && !YEARS.includes(F.year) ? [...YEARS, F.year] : YEARS;
+    const ints = colorsFor(INT_COLORS, F).filter(x => x.code !== 'beige' || F.intColorCode === 'beige');
     const e = F.ev, t = F.tesla, c = F.condition, l = F.legal, left = leftNow();
     set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back, right: stepN(cur + 2) })}
       ${regCap(cur + 1, i => !i ? { href: id ? `#/car/${id}/photos` : '#/new', attr: 'id="toPh"' } : { href: '#', attr: `data-go="${i - 1}"`, badge: left.filter(p => PAGE_OF[p.key] === PAGES[i - 1][0]).length })}
@@ -361,6 +363,8 @@ async function editor(box, { alive, parts }, id) {
         <fieldset class="f"><legend>모델 ${req}</legend><div class="segs segs--4 mpick">${['Model S', 'Model 3', 'Model X', 'Model Y'].map(m => html`<label><input type="radio" name="model" value="${m}" ${F.model === m ? 'checked' : ''}><span><img src="../assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"><b>${m.toUpperCase()}</b></span></label>`)}</div></fieldset>
         <fieldset class="f"><legend>세부 등급 ${req}</legend>${F.model ? pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(x => [x, x]), F.trim) : html`<p class="muted small">모델을 먼저 고르세요</p>`}</fieldset>
         <fieldset class="f"><legend>연식 ${req}</legend><div class="segs segs--row">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
+        ${row('drive', '구동', DRIVES.map(x => [x, x.slice(0, 2)]), F.drive)}
+        ${row('intColor', '실내', ints.map(x => [x.code, x.name.replace(' & ', '·')]), F.intColorCode)}
       </section>
       <section class="page" data-p="bat"><h2 class="pgh">가격·배터리${stepTag(3)}</h2>
         ${snapBtn('charge')}
@@ -380,8 +384,10 @@ async function editor(box, { alive, parts }, id) {
         <button class="optgo" type="button" id="optGo"><b>주요 옵션</b><span>${countYes(P) ? `${countYes(P)}개 확인` : '스마트 옵션 등록'}</span><i aria-hidden="true">›</i></button>
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
         ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).filter(([v]) => v !== 'unknown').map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
+        ${c.accident.v === 'yes' ? '' : html`${fxOpen || FX.some(k => c[k].v === 'yes') ? FX.map(k => row(`h_${k}`, HISTORY[k].replace(' 이력', ''), [['none', '없음'], ['yes', '있음']], c[k].v)) : row('h_fx', '특수 이력', [['none', '없음'], ['yes', '있음']], FX.every(k => c[k].v === 'none') ? 'none' : '')}${row('h_insurance', '보험처리', [['none', '없음'], ['yes', '있음']], c.insurance.v)}`}
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
           <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
+        <label class="f"><span>최초 등록일 <small class="muted">운행 기간으로 보여요</small></span><input name="firstReg" type="date" value="${F.firstReg || ''}"></label>
       </section>
       <section class="page" data-p="legal"><h2 class="pgh">법정 게재${stepTag(5)}</h2>
         ${snapBtn('car')}
@@ -418,7 +424,14 @@ async function editor(box, { alive, parts }, id) {
       Object.assign(F.ev, { soh: numOr(val('soh'), x => Math.round(x * 10) / 10), range: numOr(val('range')), sohDate: val('sohDate') });
       if (F.ev.soh != null && !F.ev.sohDate) f.sohDate.value = F.ev.sohDate = dayKey(Date.now());
       Object.assign(F.tesla, { ap: on('ap') || 'unknown', hw: on('hw') || 'unknown' });
-      for (const k in HISTORY) { F.condition[k].v = on(`h_${k}`) || 'unknown'; if (f.elements[`hn_${k}`]) F.condition[k].note = val(`hn_${k}`).trim(); }
+      // 대표가 EAP·FSD를 고르면 그 차에 적용된 것으로 본다(고객 화면 주요 옵션·시세 화면에 나오게)
+      if (['eap', 'fsd'].includes(F.tesla.ap) && F.tesla.applied === 'unknown') F.tesla.applied = 'yes';
+      F.drive = on('drive') ?? F.drive; const ic0 = on('intColor'); if (ic0) { F.intColorCode = ic0; F.intColor = INT_COLORS.find(x => x.code === ic0)?.name || F.intColor; }
+      F.firstReg = val('firstReg');
+      // 화면에 없는 항목은 그대로 둔다(사고 없음이면 세부 항목은 묻지 않음)
+      for (const k in HISTORY) { const x = on(`h_${k}`); if (x || f.elements[`h_${k}`]) F.condition[k].v = x || 'unknown'; if (f.elements[`hn_${k}`]) F.condition[k].note = val(`hn_${k}`).trim(); }
+      if (f.elements.h_fx) { const x = on('h_fx'); if (x === 'yes') fxOpen = true; else if (x) FX.forEach(k => { F.condition[k].v = x; }); }
+      if (F.condition.accident.v === 'none') F.condition.frame.v = 'none';
       P.plate = val('plate').trim();
       Object.assign(F.legal, { showPlate: f.showPlate.checked, lien: on('lien') || 'unknown', presentationNo: val('presentationNo').trim(), inspectionNo: val('inspectionNo').trim(), saleType: on('saleType') || '', owners: /^\d+$/.test(val('owners').trim()) ? +val('owners').trim() : null, region: val('region').trim() });
       if (f.elements.lienNote) F.legal.lienNote = val('lienNote').trim();
