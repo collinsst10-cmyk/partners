@@ -65,7 +65,7 @@ console.log('\n[고객용: 차량 찾기]');
 await go(C, '/cars/'); ck('전체 8대', /7대, 계약 진행 1대/.test(await txt(C, '#cnt'))); await shot(C, 'm2-cars');
 await C.click('#filter [data-model="Model Y"]'); await wait(200); ck('모델 필터', await C.$$eval('.car', e => e.length) === 3 && /model=Model/.test(C.url()));
 await C.click('#fopen'); await wait(400); ck('등급은 해당 모델 것만', await C.$$eval('.fs [data-k=trim]', o => o.length) === 3);
-await C.select('.fs [data-s=lo]', '4000'); await wait(100); await C.select('.fs [data-s=hi]', '5000'); await wait(100); await C.click('.fs [data-go]'); await wait(500); ck('가격대 필터', await C.$$eval('.car', e => e.length) === 2, await txt(C, '#cnt'));
+await C.$eval('.fs [data-r=lo]', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, 5); await wait(100); await C.$eval('.fs [data-r=hi]', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, 7); await wait(100); await C.click('.fs [data-go]'); await wait(500); ck('가격대 필터', await C.$$eval('.car', e => e.length) === 2, await txt(C, '#cnt'));
 await C.reload({ waitUntil: 'networkidle0' }); ck('새로고침해도 조건 유지', await C.$$eval('.car', e => e.length) === 2);
 await go(C, '/cars/?model=Model%20Y&price=4000-5000&year=2024'); ck('결과 없음 안내', /조건에 맞는 차가 없습니다/.test(await txt(C, '#cards'))); await C.click('[data-reset]'); await wait(200);
 await C.evaluate(() => document.querySelectorAll('[data-cmp]')[0].click()); await wait(150); await C.evaluate(() => document.querySelectorAll('[data-cmp]')[2].click()); await wait(200); await shot(C, 'm2-cmpbar');

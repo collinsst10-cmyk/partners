@@ -15,14 +15,9 @@ import { loanTerms, guessNote } from '../core/calc.js';
 // 정렬·필터 창에서는 한 화면에 들어가게 짧게
 const SORT_SHORT = { new: '최근 입고', pick: '대표 선정', low: '낮은 가격', high: '높은 가격', km: '짧은 주행', year: '최신 연식' };
 const bell = raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>');
-/* 모델 칸: 흰 표시가 이전 칸에서 새 칸으로 미끄러진다 */
-const slideInd = (box, from) => { const on = box.querySelector('[aria-pressed=true]'); if (!on) return; const ind = document.createElement('b'); ind.className = 'models__ind'; ind.setAttribute('aria-hidden', 'true'); box.prepend(ind);
-  const put = (x, w) => { ind.style.width = w + 'px'; ind.style.transform = `translateX(${x}px)`; }; const to = [on.offsetLeft, on.offsetWidth];
-  if (from && (from[0] !== to[0] || from[1] !== to[1])) { ind.style.transition = 'none'; put(...from); ind.getBoundingClientRect(); ind.style.transition = ''; } put(...to); box.classList.add('has-ind'); };
-const indAt = box => { const on = box?.querySelector('[aria-pressed=true]'); return on ? [on.offsetLeft, on.offsetWidth] : null; };
 const PURPOSE_SHORT = { first: '첫 테슬라', commute: '출퇴근', family: '가족', long: '장거리', drive: '운전 재미', premium: '프리미엄' };
 const SORTS = { new: '최근 입고순', pick: '대표 선정순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
-const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
+const PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
 // 한 가지만 고르는 조건과 여러 개를 고르는 조건
 const ONE = ['model', 'price', 'year', 'km', 'purpose'], MANY = ['trim', 'ext', 'int', 'drive', 'status', 'opt'];
 const blank = () => ({ model: '', price: '', year: '', km: '', purpose: '', trim: [], ext: [], int: [], drive: [], status: [], opt: [] });
@@ -185,9 +180,8 @@ export default async function page(root, fresh) {
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
-    const was = indAt($('#models'));
     set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" class="${any && k && !cnt(k) ? 'is-none' : ''}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}"><b>${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}</b>${any ? (k && !cnt(k) ? html`<span class="models__bell">${bell}</span>` : html`<span>${cnt(k)}대</span>`) : ''}</button>`)}`);
-    slideInd($('#models'), was);
+    { const bs = [...$$('#models button')]; $('#models').style.setProperty('--i', Math.max(0, bs.findIndex(b => b.getAttribute('aria-pressed') === 'true'))); } // 흰 표시(::before)가 고른 칸으로 미끄러진다
     // 정렬·보기 방식·상세 필터는 버튼 하나. 기본 순서(최근 입고순)가 아닐 때만 숫자에 넣는다
     const n = active(st).length + (st.sort !== 'new');
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>정렬·필터</span>${n ? html`<b>${n}</b>` : ''}`);
@@ -211,38 +205,54 @@ export default async function page(root, fresh) {
     d.className = 'fs'; d.setAttribute('aria-label', '정렬·필터');
     set(d, html`<div class="fs__top"><h2>정렬·필터</h2><a class="fs__find" href="${to('find/')}">나에게 맞는 차 찾기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a><button type="button" data-x aria-label="닫기">✕</button></div><div class="fs__body" tabindex="-1"></div><div class="fs__foot"><button class="btn btn--line" type="button" data-init>초기화</button><button class="btn btn--light" type="button" data-go></button></div>`);
     const body = $('.fs__body', d), chips = (k, list, many, cols = 3) => html`<div class="fchips" style="--c:${cols}">${list.map(([v, l]) => html`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${many ? s[k].includes(v) : s[k] === v}">${l}</button>`)}</div>`;
-    const group = (title, inner) => html`<section><h3>${title}</h3><div>${inner}</div></section>`, more = { open: false }, sel = (k, lab, list, v) => html`<label><span class="sr">${lab}</span><select data-s="${k}">${list.map(([x, l]) => html`<option value="${x}" ${String(x) === String(v) ? raw('selected') : ''}>${l}</option>`)}</select></label>`;
+    const group = (title, inner) => html`<section><h3>${title}</h3><div>${inner}</div></section>`, more = { open: false };
+    /* 가격·연식·주행거리는 밀어서 고르는 막대. 양 끝은 '제한 없음' */
+    const P = PRICES, NP = P.length, YS = uniq(cars.map(c => c.year)).sort((a, b) => a - b), KMS = [10000, 20000, 30000, 50000, 80000, 100000, 150000];
+    const pct = (i, n) => `${n ? (i / n) * 100 : 0}%`;
+    const ix = () => { const [lo, hi] = s.price ? s.price.split('-') : ['', ''], li = lo ? P.findIndex(x => x >= +lo) + 1 : 0, hj = hi ? P.findLastIndex(x => x <= +hi) + 1 : NP + 1;
+      return { lo: Math.max(0, li), hi: Math.max(1, hj), year: s.year ? Math.max(0, YS.indexOf(+s.year)) : 0, km: s.km ? Math.max(0, KMS.findIndex(x => x >= +s.km)) : KMS.length }; };
+    const rtext = { price: () => s.price ? label('price', s.price) : '전체', year: () => s.year ? `${s.year}년 이후` : '전체', km: () => s.km ? `${num(+s.km / 10000)}만km 이하` : '전체' };
+    const rng = (key, inputs, a, b) => html`<div class="frng"><div class="frng__t" style="--a:${a};--b:${b}">${inputs}</div><output data-o="${key}">${rtext[key]()}</output></div>`;
+    const inp = (r, max, v, lab) => html`<input type="range" min="0" max="${max}" step="1" value="${v}" data-r="${r}" aria-label="${lab}">`;
+    const count = () => { const n = cars.filter(c => match(c, s)).length, b = $('[data-go]', d); b.textContent = n ? `차량 ${n}대 보기` : '조건에 맞는 차가 없습니다'; b.disabled = !n; };
     function paint() {
       const y = body.scrollTop, inModel = cars.filter(c => !s.model || c.model === s.model), vals = f => uniq(inModel.map(f)).sort().map(x => [x, x]);
       const trims = vals(c => c.trim), ext = vals(c => c.extColor), int = vals(c => c.intColor), drv = vals(c => c.drive), sts = uniq(cars.map(c => c.status)).map(x => [x, STATUS[x]]), op = uniq([...s.opt, ...inModel.flatMap(c => OPT.get(c.id))]).slice(0, 24).map(x => [x, x]);
       s.trim = s.trim.filter(x => trims.some(y => y[0] === x));
-      const [lo, hi] = s.price ? s.price.split('-') : ['', ''], pl = v => uniq([...PRICES, +v]).sort((a, b) => a - b), years = uniq(cars.map(c => c.year)).sort((a, b) => b - a), pp = Object.entries(PURPOSES).filter(([k]) => cars.some(c => c.purposes.includes(k))).map(([k, [n]]) => [k, n]);
-      // 자주 쓰는 조건은 한 화면에(이름 왼쪽, 칸 오른쪽). 색상·구동·옵션·상태는 접어 둔다
+      const pp = Object.entries(PURPOSES).filter(([k]) => cars.some(c => c.purposes.includes(k))).map(([k, [n]]) => [k, n]), i = ix();
+      // 자주 쓰는 조건만 펼쳐 두고, 색상·구동·옵션·상태는 '더 보기'를 눌렀을 때만
       const extra = [ext.length ? group('외장', chips('ext', ext, 1, 4)) : '', int.length ? group('내장', chips('int', int, 1, 4)) : '', drv.length ? group('구동', chips('drive', drv, 1, 2)) : '',
         op.length ? group('옵션', chips('opt', op.slice(0, 9), 1)) : '', sts.length > 1 ? group('상태', chips('status', sts, 1, 2)) : ''].filter(Boolean);
-      const nx = ['ext', 'int', 'drive', 'opt', 'status'].reduce((n, k) => n + s[k].length, 0);
+      const nx = ['ext', 'int', 'drive', 'opt', 'status'].reduce((n, k) => n + s[k].length, 0), open = more.open || nx > 0;
       set(body, html`${group('정렬', chips('sort', Object.entries(SORT_SHORT), 0, 3))}
         ${trims.length ? group('등급', chips('trim', trims, 1, 2)) : ''}
-        ${group('가격', html`<div class="frow">${sel('lo', '최저 가격', [['', '최저'], ...pl(lo).map(n => [n, `${num(n)}만원`])], lo)}<i aria-hidden="true">~</i>${sel('hi', '최고 가격', [['', '최고'], ...pl(hi).map(n => [n, `${num(n)}만원`])], hi)}</div>`)}
-        ${group('연식·주행', html`<div class="frow">${sel('year', '연식', [['', '연식 전체'], ...years.map(y => [String(y), `${y}년 이후`])], s.year)}${sel('km', '주행거리', [['', '주행 전체'], ...uniq([...KM, +s.km].filter(Boolean)).sort((a, b) => a - b).map(n => [String(n), `${num(n)}km 이하`])], s.km)}</div>`)}
+        ${group('가격', rng('price', html`${inp('lo', NP + 1, i.lo, '최저 가격')}${inp('hi', NP + 1, i.hi, '최고 가격')}`, pct(i.lo, NP + 1), pct(i.hi, NP + 1)))}
+        ${YS.length > 1 ? group('연식', rng('year', inp('year', YS.length - 1, i.year, '연식'), pct(i.year, YS.length - 1), '100%')) : ''}
+        ${group('주행', rng('km', inp('km', KMS.length, i.km, '주행거리'), '0%', pct(i.km, KMS.length)))}
         ${pp.length ? group('목적', chips('purpose', pp.map(([k, n]) => [k, PURPOSE_SHORT[k] || n]))) : ''}
-        ${extra.length ? html`<details class="fmore" ${more.open || nx ? raw('open') : ''}><summary>색상·구동·옵션${nx ? html` <b>${nx}</b>` : ''}</summary>${extra}</details>` : ''}`);
-      body.scrollTop = y;
-      const n = cars.filter(c => match(c, s)).length, b = $('[data-go]', d); b.textContent = n ? `차량 ${n}대 보기` : '조건에 맞는 차가 없습니다'; b.disabled = !n;
+        ${extra.length ? html`<button type="button" class="fmore" data-more aria-expanded="${open}"><span>색상·구동·옵션</span>${nx ? html`<b>${nx}</b>` : ''}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${open ? extra : ''}` : ''}`);
+      body.scrollTop = y; count();
     }
     const close = () => { if (d.classList.contains('is-out')) return; d.classList.add('is-out'); setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180); };
-    d.addEventListener('change', e => { const k = e.target.dataset.s; if (!k) return; if (k === 'year' || k === 'km') { s[k] = e.target.value; paint(); $(`[data-s=${k}]`, d).focus({ preventScroll: true }); return; } let [lo, hi] = s.price ? s.price.split('-') : ['', '']; if (k === 'lo') lo = e.target.value; else hi = e.target.value; if (+lo && +hi && +lo > +hi) [lo, hi] = [hi, lo]; s.price = lo || hi ? `${lo}-${hi}` : ''; paint(); $(`[data-s=${k}]`, d).focus({ preventScroll: true }); });
+    d.addEventListener('input', e => {
+      const r = e.target.dataset.r; if (!r) return; const t = e.target, v = +t.value, box = t.parentNode;
+      if (r === 'lo' || r === 'hi') { const o = $(`[data-r=${r === 'lo' ? 'hi' : 'lo'}]`, box), lo = r === 'lo' ? Math.min(v, +o.value - 1) : +o.value, hi = r === 'hi' ? Math.max(v, +o.value + 1) : +o.value; t.value = r === 'lo' ? lo : hi;
+        const L = lo ? P[lo - 1] : '', H = hi <= NP ? P[hi - 1] : ''; s.price = L || H ? `${L}-${H}` : ''; box.style.setProperty('--a', pct(lo, NP + 1)); box.style.setProperty('--b', pct(hi, NP + 1)); $('[data-o=price]', d).textContent = rtext.price(); }
+      else if (r === 'year') { s.year = v ? String(YS[v]) : ''; box.style.setProperty('--a', pct(v, YS.length - 1)); $('[data-o=year]', d).textContent = rtext.year(); }
+      else { s.km = v < KMS.length ? String(KMS[v]) : ''; box.style.setProperty('--b', pct(v, KMS.length)); $('[data-o=km]', d).textContent = rtext.km(); }
+      count();
+    });
     d.onclick = e => {
       const b = e.target.closest('button');
       if (e.target === d || (b && 'x' in b.dataset)) return close();
       if (!b) return;
       const { k, v } = b.dataset;
       if (k) { if (MANY.includes(k)) s[k] = s[k].includes(v) ? s[k].filter(x => x !== v) : [...s[k], v]; else s[k] = k === 'purpose' && s[k] === v ? '' : v; if (k === 'model') s.trim = []; paint(); $(`.fchips [data-k="${k}"][data-v="${CSS.escape(v)}"]`, d)?.focus({ preventScroll: true }); }
+      else if ('more' in b.dataset) { more.open = !more.open; paint(); $('[data-more]', d)?.focus({ preventScroll: true }); }
       else if ('init' in b.dataset) { Object.assign(s, blank(), { sort: 'new' }); paint(); }
       else if ('go' in b.dataset) { Object.assign(st, s); close(); draw(1); toTop(); }
     };
-    d.addEventListener('toggle', e => { if (e.target.classList?.contains('fmore')) more.open = e.target.open; }, true);
-    d.oncancel = e => { e.preventDefault(); close(); }; d.onclose = () => { document.documentElement.style.overflow = ''; d.remove(); $('#fopen').focus({ preventScroll: true }); };
+    d.oncancel = e => { e.preventDefault(); close(); }; d.onclose = () => { document.documentElement.style.overflow = ''; d.remove(); };
     document.body.append(d);
     // 누른 표시를 먼저 보여준 다음 창을 연다
     requestAnimationFrame(() => setTimeout(() => { if (d.isConnected) d.showModal(); document.documentElement.style.overflow = 'hidden'; paint(); body.focus({ preventScroll: true }); }));

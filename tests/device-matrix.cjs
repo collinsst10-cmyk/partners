@@ -107,6 +107,17 @@ function inspect([one, snap]) {
       break;
     }
   }
+  // 겹침: 높이가 정해진 상자(넘침 보임)의 내용이 아래쪽 다음 상자 위로 올라감(예: 첫 화면 섹션 아래로 다음 차 카드가 겹침)
+  let ov = 0;
+  for (const el of document.querySelectorAll('body *')) {
+    if (ov > 3) break; const s = getComputedStyle(el); if (s.overflowY !== 'visible' || s.position === 'fixed' || !/block|flex|grid/.test(s.display) || el.clientHeight < 100 || el.scrollHeight <= el.clientHeight + 4) continue;
+    const nx = el.nextElementSibling; if (!nx || !shown(nx) || el.closest('svg,[hidden],dialog:not([open])')) continue;
+    const r = el.getBoundingClientRect(), q = nx.getBoundingClientRect(); if (q.height < 4 || q.top < r.bottom - 2) continue;
+    // 장식용 절대 위치 요소는 빼고, 흐름 안의 자식이 실제로 다음 상자까지 내려왔는지 본다
+    const flow = (e, n) => Math.max(e.getBoundingClientRect().bottom, ...(n && getComputedStyle(e).overflowY === 'visible' ? [...e.children].filter(c => !/absolute|fixed/.test(getComputedStyle(c).position) && shown(c)).map(c => flow(c, n - 1)) : []));
+    const bot = Math.max(0, ...[...el.children].filter(c => !/absolute|fixed/.test(getComputedStyle(c).position) && shown(c)).map(c => flow(c, 4)));
+    if (bot > q.top + 2) { out.push({ k: '겹침', d: `${name(el)} 내용 아래끝 ${Math.round(bot)} > 다음 ${name(nx)} ${Math.round(q.top)}` }); ov++; }
+  }
   // 글자가 너무 작은지(본문 11px 미만)
   const tiny = all.filter(e => [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim().length > 1) && shown(e) && parseFloat(getComputedStyle(e).fontSize) < 10 && e.getBoundingClientRect().width);
   if (tiny.length) out.push({ k: '작은 글자', d: tiny.slice(0, 3).map(name).join(', ') + (tiny.length > 3 ? ` 외 ${tiny.length - 3}` : '') });
