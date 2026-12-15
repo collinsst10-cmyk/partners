@@ -53,7 +53,7 @@
 .wc__pick[aria-checked=true]{border-color:var(--text)}
 .wc__pick[aria-checked=true] svg{background:var(--text);border-color:var(--text);stroke:#0b0c0e}
 
-/* 대표에게 추천받기: 절제된 샴페인 골드 */
+/* 대표에게 물어보기: 절제된 샴페인 골드 */
 .wv__ask{margin-top:20px;padding:18px 16px 8px;border:1px solid #4a4335;border-radius:20px;background:linear-gradient(180deg,#1d1b17,#17171a);text-align:center}
 .wv__ask p{font-size:16px;font-weight:600}
 .wv__askbtn{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--gold,#CBB58A);color:#16140f;font-size:16px;font-weight:700}

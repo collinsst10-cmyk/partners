@@ -124,7 +124,7 @@ export function wishView(el, listed, { failed } = {}) {
       ${flt.length > 1 && !edit ? html`<div class="wv__flt wv__flt--${flt.length}" role="tablist">${flt.map(([k, l]) => html`<button type="button" role="tab" data-wflt="${k}" aria-selected="${k === filter}">${l}<b>${cnt[k]}</b></button>`)}</div>` : ''}
       <div class="wv__tools"><button type="button" data-wcmp>${I.cmp}<span>차량 비교</span></button><button type="button" data-walert>${I.bell}<span>희망 가격</span></button></div>
       <div class="wv__list">${list.map(card)}</div>
-      ${live.length && !edit ? html`<section class="wv__ask"><p>어떤 차량이 더 좋을까요?</p><button type="button" class="wv__askbtn" data-wask>대표에게 추천받기${I.next}</button><button type="button" class="wv__share" data-wshare>${I.share}관심차량 공유</button></section>` : ''}
+      ${live.length && !edit ? html`<section class="wv__ask"><p>어떤 차량이 더 좋을까요?</p><button type="button" class="wv__askbtn" data-wask>대표에게 물어보기${I.next}</button><button type="button" class="wv__share" data-wshare>${I.share}관심차량 공유</button></section>` : ''}
       ${more.length && !edit ? html`<section class="wv__more"><h2>함께 볼 만한 차량</h2><ul>${more.map(c => html`<li><a href="${to('car/?id=' + c.id)}"><span class="wv__mimg">${pic(c)}</span><b>${c.model}</b><small>${c.trim || ''}</small><em>${man(c.price)}</em></a></li>`)}</ul></section>` : ''}
       ${edit ? html`<div class="wv__bar"><button type="button" data-wall>${picked.size === n ? '선택 해제' : '전체 선택'}</button><button type="button" class="btn btn--red" data-wdel ${picked.size ? '' : raw('disabled')}>관심 해제${picked.size ? ` ${picked.size}대` : ''}</button></div>` : ''}
     </section>`);
