@@ -65,19 +65,33 @@ async function privateYouTube(secrets) {
   return result;
 }
 
-// GA4 Data API 호출 준비: 속성·스트림 번호와 서비스 계정 자격 증명이 모두 있어야 한다(없으면 상태만 돌려준다)
-async function gaClient(settings, secret) {
-  const { gaPropertyId, gaStreamId } = settings || {};
-  if (!/^\d+$/.test(gaPropertyId) || !/^\d+$/.test(gaStreamId)) return { status: 'unlinked' };
+// GA4 Data API 호출 준비: 속성·스트림 번호가 있어야 한다. 서버 함수 자체 계정(biz-home, GA4 뷰어)으로 읽고,
+// 서버 밖(에뮬레이터 등)에서만 비밀 키(서비스 계정 JSON)를 쓴다(없으면 상태만 돌려준다)
+const GA_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
+async function runtimeToken() {
+  if (process.env.FUNCTIONS_EMULATOR === 'true') return null;
+  try {
+    const url = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token?scopes=' + encodeURIComponent(GA_SCOPE);
+    return (await request(url, { headers: { 'Metadata-Flavor': 'Google' } })).access_token || null;
+  } catch { return null; }
+}
+async function keyToken(secret) {
   const credentials = await secret();
-  if (!credentials) return { status: 'approval' };
+  if (!credentials) return null;
   const { client_email, private_key } = JSON.parse(credentials);
   const iat = Math.floor(Date.now() / 1000);
   const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
-  const scope = 'https://www.googleapis.com/auth/analytics.readonly', tokenUrl = 'https://oauth2.googleapis.com/token';
-  const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({ iss: client_email, scope, aud: tokenUrl, iat, exp: iat + 3300 });
+  const tokenUrl = 'https://oauth2.googleapis.com/token';
+  const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({ iss: client_email, scope: GA_SCOPE, aud: tokenUrl, iat, exp: iat + 3300 });
   const assertion = unsigned + '.' + createSign('RSA-SHA256').update(unsigned).sign(private_key, 'base64url');
-  const auth = await request(tokenUrl, { method: 'POST', body: new URLSearchParams({ assertion, grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer' }) });
+  return (await request(tokenUrl, { method: 'POST', body: new URLSearchParams({ assertion, grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer' }) })).access_token;
+}
+async function gaClient(settings, secret) {
+  const { gaPropertyId, gaStreamId } = settings || {};
+  if (!/^\d+$/.test(gaPropertyId) || !/^\d+$/.test(gaStreamId)) return { status: 'unlinked' };
+  const token = await runtimeToken() || await keyToken(secret);
+  if (!token) return { status: 'approval' };
+  const auth = { access_token: token };
   const call = (method, body) => request(`https://analyticsdata.googleapis.com/v1beta/properties/${gaPropertyId}:${method}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.access_token }, body: JSON.stringify(body),
   });
