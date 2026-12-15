@@ -15,7 +15,7 @@ const TABS = [
   ['data', '데이터 분석', 'M4 4v16h16M7 15l4-4 3 2 6-7m-4 0h4v4'], // 시장분석을 합침(v3.53): 시장분석 아이콘 사용
   ['ops', '운영관리', 'M3 8h5m4 0h9M3 16h11m4 0h3M8 5v6m10 2v6'],
 ];
-const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'ops', stats: 'data' };
+const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'talk', stats: 'data' };
 export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null, stopLeads = null;

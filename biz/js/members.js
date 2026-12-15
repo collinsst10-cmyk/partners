@@ -7,6 +7,7 @@ import * as api from '../../admin/js/api.js';
 import { list, save, memberCar, today } from '../../admin/js/data.js';
 import { smsHref } from '../../js/core/chat.js';
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
+import { seg } from './talk.js';
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
 const CARE = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '기타 정비' };
@@ -41,7 +42,7 @@ export default async function (box, ctx) {
     const wait = M.filter(m => m.status === 'pending'), mem = M.filter(m => m.status === 'verified').sort((a, b) => toMs(b.verifiedAt) - toMs(a.verifiedAt));
     const invs = INV.filter(i => !i.used && toMs(i.exp) > Date.now());
     const name = r => M.find(m => m.id === r.uid)?.name || r.name || '회원';
-    set(box, html`${bar('회원 관리', { back: '#/ops' })}<section class="pad">
+    set(box, html`${bar('상담문의')}<section class="pad">${seg('members', ctx.me?.owner)}
       <button class="btn btn--main btn--block" type="button" data-inv>${ic('userplus')} 구매 고객 초대 문자</button>
       <h2 class="ops-h">회원 요청${reqs.length ? ` ${reqs.length}` : ''}</h2>
       ${reqs.length ? html`<ul class="list">${reqs.map(r => html`<li><button class="row" type="button" data-req="${r.id}"><span class="av">${name(r)[0]}</span><span class="row__m"><b>${name(r)} <span class="tag tag--amber">${KIND[r.kind] || '요청'}</span></b><small class="muted">${[r.carName, r.itemName, r.note].filter(Boolean).join(' · ').slice(0, 60)}</small></span><small class="muted">${r.status === 'doing' ? '진행 중' : ago(r.at)}</small></button></li>`)}</ul>`
