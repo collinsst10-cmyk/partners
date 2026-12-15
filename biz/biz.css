@@ -166,21 +166,47 @@ a.row:active{background:var(--card)}
 .carlink{display:flex;align-items:center;gap:6px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card);font-size:14px;font-weight:600}
 
 /* 채팅 */
-.view--talk .chathead{position:sticky;top:56px;z-index:10;padding:8px 20px;background:var(--ink);border-bottom:1px solid var(--glass-line)}
-.chathead .row{padding:4px 0;min-height:0}.chathead .carlink{margin-top:6px;padding:7px 10px}
-.msgs{display:flex;flex-direction:column;gap:8px;padding:16px 20px 220px}
-.msg{max-width:82%;display:flex;flex-direction:column}
-.msg p{padding:10px 13px;border-radius:16px;white-space:pre-wrap;font-size:15px;line-height:1.5}
-.msg small{margin-top:2px;font-size:11px;color:var(--muted)}
-.msg--them{align-self:flex-start}.msg--them p{background:var(--card);border-top-left-radius:4px}
-.msg--me{align-self:flex-end;align-items:flex-end}.msg--me p{background:var(--dark);color:#FFFFFF;border-top-right-radius:4px}
-.composer{position:fixed;left:0;right:0;bottom:var(--dock-space);z-index:25;max-width:560px;margin:0 auto;padding:18px 12px 14px;background:var(--ink)}
-.composer__in{display:flex;gap:8px;align-items:flex-end}
-.composer textarea{min-height:46px;max-height:140px;resize:none;border-radius:23px;padding:11px 16px}
-.composer .btn{border-radius:50%}
-.qr{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;scrollbar-width:none}.qr::-webkit-scrollbar{display:none}
-.qr button{flex:none;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);font-size:13px;color:var(--muted)}
-.qr .is-key{border-color:var(--good);color:var(--good)}
+/* 채팅방: 상단 한 줄(뒤로·고객·전화·문자·메뉴) + 입력창 하나(빠른 답장은 + 버튼으로 여는 격자) */
+.chatbar{gap:6px!important}
+.chatbar__who{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.chatbar__who .av{width:36px;height:36px;font-size:15px}
+.chatbar__m{min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.chatbar__m b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatbar__m small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatbar__acts{display:flex;gap:6px}
+.chatbar .bar__btn{background:var(--panel)!important}
+@media(max-width:380px){.chatbar .bar__btn{width:40px!important;height:40px!important}.chatbar__acts{gap:4px}.chatbar{gap:4px!important;padding-left:12px!important;padding-right:12px!important}}
+@media(max-width:360px){.chatbar__who .av{display:none}}
+.chatcar{position:sticky;top:calc(env(safe-area-inset-top) + 56px);z-index:10;padding:0 16px 8px;background:var(--ink)}
+.chatcar .carlink{margin:0;padding:0 12px;min-height:40px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.chatcar .carlink span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatcar .carlink svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+.chatcar .carlink svg:last-child{color:var(--muted)}
+.msgs{display:flex;flex-direction:column;gap:10px;margin:0;padding:12px 16px calc(var(--cmp,76px) + 16px);list-style:none}
+.msg{max-width:80%;display:flex;flex-direction:column}
+.msg p{margin:0;padding:10px 14px;border-radius:18px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+.msg small{margin:3px 6px 0;font-size:11px;color:var(--muted)}
+.msg--cont{margin-bottom:-6px}
+.msg--them{align-self:flex-start}.msg--them p{background:var(--panel);border-bottom-left-radius:6px}
+.msg--me{align-self:flex-end;align-items:flex-end}.msg--me p{background:var(--dark);color:#FFFFFF;border-bottom-right-radius:6px}
+.composer{position:fixed;left:0;right:0;bottom:calc(var(--dock-space) + 6px);z-index:25;max-width:560px;margin:0 auto;padding:8px 12px 6px;background:var(--ink)}
+.composer__in{display:flex;align-items:flex-end;gap:4px;padding:4px;border:1px solid var(--line);border-radius:24px;background:var(--panel)}
+.composer textarea{flex:1;min-width:0;min-height:40px;max-height:132px;padding:9px 6px;border:0;border-radius:0;background:none;resize:none;line-height:1.45;outline:0}
+.composer__qr,.composer__send{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--card);color:var(--text)}
+.composer__qr svg,.composer__send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.composer__qr[aria-expanded=true]{background:var(--dark);color:#fff}
+.composer__send{background:var(--dark);color:#fff}
+.composer__send:disabled{background:var(--card);color:var(--muted)}
+.composer__in:focus-within{border-color:#BDBDB2}
+.qr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.qr[hidden]{display:none}
+.qr button{min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qr button:active{background:var(--active)}
+.qr .is-key{grid-column:1/-1;border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.qr .is-key small{margin-left:6px;font-size:12px;font-weight:500;opacity:.8}
+/* 키보드가 열리면: 하단 메뉴 숨기고 입력창을 키보드 바로 위로 */
+.kb-open .view--talk .composer{bottom:var(--kb,0px);padding-bottom:6px}
+.kb-open .tab-dock{display:none}
 .log{display:flex;flex-direction:column;gap:8px}
 .log li{padding:10px 12px;border-radius:12px;background:var(--panel)}
 
