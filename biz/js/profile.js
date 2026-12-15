@@ -7,7 +7,7 @@ import { bar, ic, ask } from './ui.js';
 const ROOT = '#/ops/profile', COLLECTION = 'representativeProfiles', MEDIA = 'representativeProfile';
 const MASCOT = new URL('../../assets/brand/partners-mascot.webp', import.meta.url).href;
 const GROUPS = [
-  ['basic', '기본 정보', [['name', '이름', 80], ['title', '직함', 80], ['phone', '연락처', 80, 'tel']]],
+  ['basic', '기본 정보', [['name', '이름', 80], ['title', '직함', 80], ['phone', '상담 전화번호', 80, 'tel']]],
   ['images', '프로필 이미지', [['photoPath', '실제 프로필 사진', 0, 'image'], ['mascotPath', '대표 캐릭터', 0, 'image']]],
   ['expertise', '전문성', [['usedCarYears', '중고차 판매 경력(년)', 100, 'number'], ['teslaYears', '테슬라 전문 판매 경력(년)', 100, 'number'], ['specialty', '전문 분야', 240]]],
   ['results', '판매 실적', [['totalSales', '누적 판매 대수', 1000000, 'number'], ['teslaSales', '테슬라 판매 대수', 1000000, 'number']]],
@@ -28,11 +28,16 @@ addEventListener('beforeunload', event => {
   if (drafts.size) { event.preventDefault(); event.returnValue = ''; }
 });
 
+// 고객 화면의 전화·문자 버튼은 모두 dealerProfiles/main.phone을 쓴다. 대표 프로필의 연락처는 그 값을 보여 주고, 저장하면 함께 바꾼다(번호는 한 곳).
+const withPhone = (data, dealer) => {
+  const phone = String(dealer?.phone || '').trim();
+  return phone ? { ...data, fields: { ...data.fields, phone } } : data;
+};
 const read = () => cached(COLLECTION + '/private', async () => {
   const f = await fs();
-  const registered = model(await f.getDoc(f.doc(f.db, COLLECTION, 'private')));
-  if (registered) return registered;
-  const legacy = await getDealer(), fields = {};
+  const [registered, legacy] = await Promise.all([f.getDoc(f.doc(f.db, COLLECTION, 'private')).then(model), getDealer().catch(() => null)]);
+  if (registered) return withPhone(registered, legacy);
+  const fields = {};
   for (const [key, , max, type] of GROUPS.flatMap(group => group[2])) {
     if (!legacyKeys.has(key) || typeof legacy?.[key] !== 'string') continue;
     const value = legacy[key].trim().slice(0, max);
@@ -120,7 +125,7 @@ async function save(group, draft) {
       }
     }
     const obsolete = await f.runTransaction(f.db, async tx => {
-      const current = model(await tx.get(source)) || draft.initial, keys = group[2].map(field => field[0]);
+      const current = withPhone(model(await tx.get(source)) || draft.initial, model(await tx.get(f.doc(f.db, 'dealerProfiles', 'main')))), keys = group[2].map(field => field[0]);
       if (keys.some(key => current.fields[key] !== draft.initial.fields[key] ||
           current.visible.includes(key) !== draft.initial.visible.includes(key))) {
         throw new Error('다른 화면에서 이 분류를 저장했습니다. 변경 취소 후 최신 내용을 확인해 주세요.');
@@ -136,6 +141,7 @@ async function save(group, draft) {
       const publicPreviews = Object.fromEntries(IMAGE_KEYS.filter(key => visible.has(key))
         .map(key => [key, replacementPreviews[key] || images[key]]));
       tx.set(source, { fields, visible: published, updatedAt });
+      if (keys.includes('phone') && fields.phone) tx.set(f.doc(f.db, 'dealerProfiles', 'main'), { phone: fields.phone, updatedAt }, { merge: true });
       tx.set(publication, { fields: Object.fromEntries(published.map(key => [key, fields[key]])), images: publicPreviews, updatedAt });
       return removed;
     });
@@ -203,7 +209,7 @@ function fieldHtml([key, label, max, type], draft, images) {
 function editor(box, group, draft, id, images, alive, urls) {
   set(box, html`${bar(group[1], { back: ROOT })}<section class="pad rp"><form class="rp__form">
     ${draft.aiOnly ? html`<p class="muted small">관리자용 AI 문구 초안에 말투와 표현을 반영합니다.</p>` : ''}
-    ${group[0] === 'basic' ? html`<p class="muted small">연락처는 직접 공개를 선택한 경우에만 프로필에 공개됩니다.</p>` : ''}
+    ${group[0] === 'basic' ? html`<p class="muted small">상담 전화번호는 고객 화면의 전화·문자 상담 버튼에 바로 쓰입니다. 바꾸면 모든 버튼이 함께 바뀝니다.</p>` : ''}
     ${group[2].map(field => fieldHtml(field, draft, images))}
     <p class="rp__status" role="status">${drafts.has(id) ? '저장 전 변경이 있습니다.' : ''}</p>
     <div class="rp__actions"><button class="btn" type="button" data-discard>변경 취소</button><button class="btn btn--main" type="submit">저장</button></div>
@@ -268,6 +274,9 @@ function editor(box, group, draft, id, images, alive, urls) {
     if (preparing || draft.pending) return;
     for (const [key, , , type] of group[2]) {
       if (typeof draft.fields[key] === 'string') draft.fields[key] = draft.fields[key].trim();
+      if (key === 'phone' && !/^0\d{8,11}$/.test(String(draft.fields.phone || '').replace(/\D/g, ''))) {
+        status.textContent = '상담 전화번호를 확인해 주세요. 고객 전화·문자 버튼에 쓰는 번호입니다.'; return;
+      }
       if (type === 'url' && draft.fields[key] && !https(draft.fields[key])) {
         status.textContent = 'SNS 주소는 https://로 시작하는 링크로 입력해 주세요.'; return;
       }

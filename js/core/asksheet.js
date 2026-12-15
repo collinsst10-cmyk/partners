@@ -1,5 +1,5 @@
 // 관심차량·비교에서 쓰는 아래 선택창: 차량 고르기, 대표에게 한 번에 묻기(문자·카카오톡). 보내기 전 문구를 고객이 직접 확인한다
-import { $, set, html, raw, man, copyText, toast } from './util.js';
+import { $, set, html, raw, man, km, copyText, toast } from './util.js';
 import { fullName } from './model.js';
 import { contactLinks } from './detail.js';
 import { smsHref } from './chat.js';
@@ -12,6 +12,7 @@ export const IC = {
   sms: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
   copy: svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
 };
 const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(navigator.userAgent);
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -19,7 +20,7 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* 아래에서 올라오는 창. paint(body)로 내용을 그리고 onClick으로 누른 것을 처리한다 */
 export function sheet(title, paint, onClick) {
   const d = document.createElement('dialog'); d.className = 'wsh'; d.setAttribute('aria-label', title);
-  set(d, html`<div class="wsh__top"><h2>${title}</h2><button type="button" data-x aria-label="닫기">✕</button></div><div class="wsh__body"></div>`);
+  set(d, html`<div class="wsh__top"><h2>${title}</h2><button type="button" data-x aria-label="닫기">${IC.x}</button></div><div class="wsh__body"></div>`);
   const body = $('.wsh__body', d), redraw = () => { const y = body.scrollTop; paint(body); body.scrollTop = y; };
   const close = () => { if (d.classList.contains('is-out')) return; d.classList.add('is-out'); setTimeout(() => d.close(), calm() ? 0 : 180); };
   d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) return close(); onClick?.(e, { redraw, close, d }); };
@@ -44,9 +45,14 @@ export function pickSheet({ title, cars, sel, min = 1, max = 30, act, go }) {
     });
 }
 
-/* 대표에게 한 번에 묻기: 고른 차량의 이름·가격·매물 주소를 문구에 넣고, 고객이 확인한 뒤 문자 앱(또는 복사 후 카카오톡)으로 보낸다.
-   자동 발송은 하지 않는다. 문구 열기는 '상담 클릭', 문자·복사는 '상담 시도'로 따로 센다 */
-export const askText = list => ['안녕하세요. 관심 차량 중 어떤 차가 더 좋을지 의견을 듣고 싶습니다.', ...list.map((v, i) => `${i + 1}) ${fullName(v)} · ${man(v.price)}\n${new URL(to('car/?id=' + v.id), location.href).href}`)].join('\n');
+/* 대표에게 한 번에 묻기: 고른 차량을 대표가 한눈에 구분하도록(같은 이름 차량도) 연식·주행거리·색상·가격·관리번호를 차량마다 적고, 매물 주소는 맨 아래 하나만 둔다.
+   고객이 확인한 뒤 문자 앱(또는 복사 후 카카오톡)으로 보낸다. 자동 발송은 하지 않는다. 문구 열기는 '상담 클릭', 문자·복사는 '상담 시도'로 따로 센다 */
+const carLines = (v, i) => [`${i + 1}. ${fullName(v)}`,
+  [v.year && `${v.year}년`, v.km != null && v.km >= 0 && km(v.km), v.extColor].filter(Boolean).join(' · '),
+  [v.price != null && v.price !== '' && man(v.price), v.stockNo && `관리번호 ${v.stockNo}`].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+export const askLink = list => new URL(to(list.length > 1 ? 'compare/?view=list&ids=' + list.map(v => v.id).join(',') : 'car/?id=' + list[0].id), location.href).href;
+export const askText = list => !list.length ? '' : [`안녕하세요. 관심 차량 ${list.length > 1 ? list.length + '대 중 어떤 차가 좋을지' : '상담을'} 여쭤보고 싶어요.`,
+  ...list.map(carLines), `차량 보기\n${askLink(list)}`].join('\n\n');
 export function askSheet(cars, { dealer, home } = {}, page = 'wish', pre) {
   const live = cars.filter(v => v.status !== 'sold'), c = contactLinks(dealer, home), digits = String(dealer?.phone || '').replace(/\D/g, '');
   if (!live.length) return toast('상담할 수 있는 차량이 없습니다');

@@ -193,7 +193,7 @@ export default async function (root, ctx) {
     open('wish'); // 목록을 못 읽었으면 기존 한 대씩 고르는 창
   };
   // ASK PARTNERS 일반 상담: 차량 상세 ASK와 같은 창·답 형식. 대표 연결은 이 화면의 문자·전화 창으로
-  const ask = () => { track('ask', { page: 'ask:contact' }); openAsk({ home, live, listed, consult: x => { askQ = x || ''; setTimeout(() => open('ask'), 220); }, fit: () => setTimeout(() => open('pick'), 220), visit: () => setTimeout(() => (form && configured ? openV() : open('visit')), 220) }); };
+  const ask = () => { track('ask', { page: 'ask:contact' }); openAsk({ home, live, listed, faq: () => configured ? api.getContents('faq', 20) : Promise.resolve([]), consult: x => { askQ = x || ''; setTimeout(() => open('ask'), 220); }, fit: () => setTimeout(() => open('pick'), 220), visit: () => setTimeout(() => (form && configured ? openV() : open('visit')), 220) }); };
 
   /* ---------- 진행 중인 채팅, 대표 상담 가능 표시 ---------- */
   let stop = null;
