@@ -1,6 +1,6 @@
 // 데이터 분석(PARTNERS INSIGHT): 고객 방문부터 계약까지를 기존 기록으로 집계한다.
 // 자료: 자체 이용 기록(events, 기기에 보관본) · 실제 저장된 접수(leads) · 차량 상태(vehicles) · 판매 금액(vehicleFinance, 대표만) · GA4(서버 함수로 집계값만)
-// 메뉴 안 이동은 주소만 바꾸고(hashchange 없음) 같은 데이터로 본문만 다시 그린다
+// 메뉴 안 이동은 주소만 바꾸고(hashchange 없음) 같은 데이터로 본문만 다시 그린다. 본문은 한 화면 = 한 주제(풀 페이지 스크롤)
 import { html, raw, set, $, $$, toast, num, toMs } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
 import { siteKeys } from '../../js/config.js';
@@ -10,15 +10,16 @@ import { allEvents } from '../../admin/js/evcache.js';
 import { ic, sheet, ask, ago } from './ui.js';
 import { businessHome } from './youtube.js';
 import * as C from './analysis-calc.js';
+import { fps } from './fps.js';
 
-const TABS = [['overview', '종합'], ['customers', '고객'], ['cars', '매물'], ['demand', '수요'], ['sales', '전환'], ['insight', '인사이트']];
+// 7칸 같은 폭(두 글자). 시장 = 예전 하단 메뉴 '시장분석'(v3.53에서 합침), 전략 = 영업 인사이트
+const TABS = [['overview', '종합'], ['customers', '고객'], ['cars', '매물'], ['demand', '수요'], ['sales', '전환'], ['market', '시장'], ['insight', '전략']];
 const st = { per: sessionStorage.getItem('pi-per') || '7', custom: null, ga: new Map(), hist: new Map() };
 const short = ms => { const d = new Date(ms + C.KST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const pctTxt = n => n == null ? '—' : `${n}%`;
 const carName = v => [v.year, v.model, v.trim].filter(Boolean).join(' ') || '이름 미입력 차량';
 
 /* ---------- 작은 화면 부품 ---------- */
-const card = (title, body, { sub = '', more = '' } = {}) => html`<section class="pi-card"><header><h2>${title}</h2>${more}</header>${sub ? html`<p class="pi-sub">${sub}</p>` : ''}${body}</section>`;
 // 상태 표시: off 미수집(수집 꺼짐), unlinked 미연동, few 표본 부족, none 기록 0건
 const note = (kind, text) => html`<p class="pi-state pi-state--${kind}"><b>${{ off: '미수집', unlinked: '미연동', few: '데이터 부족', none: '0건', wait: '집계 대기' }[kind]}</b>${text}</p>`;
 const change = (c, k) => k && k.prev === 0 ? html`<em class="pi-d">${k.n ? '이전 0' : '변화 없음'}</em>` : c == null ? html`<em class="pi-d">비교 없음</em>` : html`<em class="pi-d ${c > 0 ? 'is-up' : c < 0 ? 'is-down' : ''}">${c > 0 ? '▲' : c < 0 ? '▼' : ''}${Math.abs(c)}%</em>`;
@@ -60,17 +61,25 @@ async function ga4(p) {
 const GA_TXT = { unlinked: 'GA4 속성이 서버에 연결되지 않았습니다(태그 수집과 별개).', approval: 'GA4 조회 권한 승인이 필요합니다.', error: 'GA4 조회에 실패했습니다. 잠시 후 다시 확인해 주세요.', uncollected: 'GA4 집계 데이터가 아직 없습니다.' };
 const gaNote = g => note(g.status === 'uncollected' ? 'none' : 'unlinked', GA_TXT[g.status] || GA_TXT.error);
 
+/* ---------- 화면 조각: 한 화면(섹션) = 한 주제 ---------- */
+// S(제목, 내용, { sub, more, bare }): bare가 아니면 내용을 흰 카드에 담는다
+const S = (t, body, o = {}) => ({ t, body, ...o });
+const box2 = (t, body) => html`<div class="pi-card"><h3 class="pi-h3">${t}</h3>${body}</div>`;
+const kpis = (rows, cls = '') => html`<div class="pi-kpi ${cls}">${rows.map(([label, val, d, key]) => html`<div class="pi-kpi__c ${key ? 'is-key' : ''}"><span>${label}</span><b>${val}</b>${d || ''}</div>`)}</div>`;
+
 /* ---------- 01 종합 현황 ---------- */
 function overview(D, p) {
-  const K = C.overview(D, p), off = evState(D, p), T = C.trend(D, p), F = C.funnel(D, p), pop = C.popular(D, p).slice(0, 3), ins = C.insights(D, p).filter(x => x.body).slice(0, 2);
+  const K = C.overview(D, p), off = evState(D, p), T = C.trend(D, p), F = C.funnel(D, p), pop = C.popular(D, p).slice(0, 4), ins = C.insights(D, p).filter(x => x.body).slice(0, 3);
   const val = k => k.src === 'ev' && off ? '—' : num(k.n);
   const lab = T.step === 3600e3 ? ['0시', '23시'] : T.labels.map(short);
-  return html`<div class="pi-kpi">${K.map(k => html`<div class="pi-kpi__c ${k.k === 'visitors' ? 'is-key' : ''}"><span>${k.label}</span><b>${val(k)}</b>${k.src === 'ev' && off ? html`<em class="pi-d">미수집</em>` : change(k.change, k)}</div>`)}</div>
-    ${off}
-    ${card('고객 유입 추이', off ? '' : T.cur.some(Boolean) || T.prev?.some(Boolean) ? line(T.cur, T.prev, lab) : note('none', '이 기간 방문 기록이 없습니다.'), { sub: '방문자(기기 기준)' })}
-    ${card('구매 전환 퍼널', funnelView(F, D, p), { more: html`<a class="pi-more" href="#/data/sales">자세히</a>` })}
-    ${card('인기 매물', pop.length ? html`<ol class="pi-rank">${pop.map(r => html`<li><a href="#/car/${r.id}"><b>${carName(r.v)}</b><small>조회 ${num(r.views)} · 관심 ${r.wishes} · 신청 ${r.leads}</small></a></li>`)}</ol>` : off || note('none', '이 기간 조회된 매물이 없습니다.'), { more: html`<a class="pi-more" href="#/data/cars">전체</a>` })}
-    ${card('주요 영업 인사이트', ins.length ? html`<ul class="pi-ins">${ins.map(x => html`<li><b>${x.title}</b><p>${x.body.split('\n')[0]}</p></li>`)}</ul>` : note('few', '판단할 만큼 기록이 쌓이면 표시합니다.'), { more: html`<a class="pi-more" href="#/data/insight">전체</a>` })}`;
+  // 첫 화면: KPI 6개(3×2) + 유입 추이. 비교 기간이 없으면 증감 줄을 숨긴다(위 기간 줄에 '비교 없음')
+  return [
+    S('핵심 지표', html`${kpis(K.map(k => [k.label, val(k), k.src === 'ev' && off ? html`<em class="pi-d">미수집</em>` : p.prev ? change(k.change, k) : '', k.k === 'visitors']), 'pi-kpi--6')}${off}
+      <div class="pi-card pi-card--grow"><h3 class="pi-h3">고객 유입 추이 <small>방문자(기기 기준)</small></h3>${off ? '' : T.cur.some(Boolean) || T.prev?.some(Boolean) ? line(T.cur, T.prev, lab) : note('none', '이 기간 방문 기록이 없습니다.')}</div>`, { bare: true }),
+    S('구매 전환 퍼널', funnelView(F, D, p), { more: html`<a class="pi-more" href="#/data/sales">자세히</a>` }),
+    S('인기 매물', pop.length ? html`<ol class="pi-rank">${pop.map(r => html`<li><a href="#/car/${r.id}"><b>${carName(r.v)}</b><small>조회 ${num(r.views)} · 관심 ${r.wishes} · 신청 ${r.leads}</small></a></li>`)}</ol>` : off || note('none', '이 기간 조회된 매물이 없습니다.'), { more: html`<a class="pi-more" href="#/data/cars">전체</a>` }),
+    S('주요 영업 인사이트', ins.length ? html`<ul class="pi-ins">${ins.map(x => html`<li><b>${x.title}</b><p>${x.body.split('\n')[0]}</p></li>`)}</ul>` : note('few', '판단할 만큼 기록이 쌓이면 표시합니다.'), { more: html`<a class="pi-more" href="#/data/insight">전체</a>` }),
+  ];
 }
 function funnelView(F, D, p) {
   const off = evState(D, p), base = Math.max(1, F[0].n);
@@ -79,60 +88,59 @@ function funnelView(F, D, p) {
 }
 
 /* ---------- 02 고객 분석 ---------- */
-function customers(D, p, box) {
-  const off = evState(D, p), U = C.customers(D, p), S = C.sectionStats(D, p);
+function customers(D, p) {
+  const off = evState(D, p), U = C.customers(D, p), Sx = C.sectionStats(D, p);
   const peak = U.hours.map((n, h) => [h, n]).sort((a, b) => b[1] - a[1])[0];
   const blocks = [[0, 6, '새벽 0~6시'], [6, 12, '오전 6~12시'], [12, 18, '오후 12~18시'], [18, 24, '저녁 18~24시']].map(([a, b, k]) => [k, U.hours.slice(a, b).reduce((x, y) => x + y, 0)]);
-  const secRows = S.rows.filter(r => r.enter || r.avg);
-  set(box, html`${off}
-    <div class="pi-kpi">
-      <div class="pi-kpi__c"><span>신규 방문</span><b>${off ? '—' : num(U.fresh + U.unknown)}</b><em class="pi-d">기기 기준</em></div>
-      <div class="pi-kpi__c"><span>재방문</span><b>${off ? '—' : num(U.back)}</b><em class="pi-d">${U.devices ? `${Math.round(100 * U.back / U.devices)}%` : '—'}</em></div>
-      <div class="pi-kpi__c"><span>상담으로 이어진 방문</span><b>${off ? '—' : num(U.linked)}</b><em class="pi-d">세션 ${num(U.sessions)} 중</em></div>
-      <div class="pi-kpi__c" data-ga="engage"><span>평균 참여 시간</span><b>…</b><em class="pi-d">GA4</em></div>
-    </div>
-    ${card('방문 시간대', U.sessions ? html`${share(blocks)}<p class="pi-foot">가장 많은 시각: ${peak[0]}시대(${peak[1]}회)</p>` : off || note('none', '방문 기록이 없습니다.'), { sub: '세션 시작 시각(한국 시간)' })}
-    ${card('유입 경로', U.channels.length ? share(U.channels) : off || note('none', '방문 기록이 없습니다.'), { sub: 'UTM → 이전 사이트 순. 카카오톡 인앱은 주소가 안 넘어와 직접·미확인이 될 수 있습니다' })}
-    ${card('접속 기기 · 브라우저', html`${U.sessions ? share(U.dev.filter(r => r[1])) : off || ''}<div data-ga="browser"></div>`)}
-    ${card('대략적인 접속 지역', html`<div data-ga="region">${note('wait', '불러오는 중')}</div>`, { sub: 'GA4 추정 지역(시·도). 개인 위치는 받지 않습니다' })}
-    ${card('관심 차량 반복 조회', U.repeat.cars.length ? html`<ol class="pi-rank">${U.repeat.cars.map(r => html`<li><a href="#/car/${r.id}"><b>${carName(r.v)}</b><small>다른 날 다시 본 기기 ${r.reviews}대 · 관심 ${r.wishes}</small></a></li>`)}</ol>` : off || note('none', '다른 날 다시 본 차량이 없습니다.'), { sub: `같은 기기가 여러 번 방문: ${off ? '—' : num(U.multi)}대` })}
-    ${card('차량 상세 섹션', secRows.length ? html`<table class="pi-tab"><thead><tr><th>섹션</th><th>열람</th><th>평균 체류</th><th>이탈</th></tr></thead><tbody>${secRows.map(r => html`<tr><td>${C.SECTION_LABEL[r.k]}</td><td>${num(r.enter)}</td><td>${r.avg == null ? '—' : `${r.avg}초`}</td><td>${pctTxt(r.exitRate)}</td></tr>`)}</tbody></table>
-      ${S.dwells < C.MIN.section ? note('few', `이탈률은 상세 체류 기록 ${C.MIN.section}건부터(현재 ${S.dwells}건). 체류 기록은 v3.51부터 수집합니다.`) : ''}` : off || note('none', '차량 상세 열람 기록이 없습니다.'), { sub: '열람 = 그 섹션까지 넘긴 세션, 이탈 = 마지막으로 본 섹션' })}
-    ${card('메뉴별 방문 · 체류', html`<div data-ga="pages">${note('wait', '불러오는 중')}</div>`, { sub: 'GA4 페이지 기준' })}`);
+  const secRows = Sx.rows.filter(r => r.enter || r.avg);
+  const d = t => html`<em class="pi-d">${t}</em>`;
+  return [
+    S('신규 · 재방문', html`${off}${kpis([['신규 방문', off ? '—' : num(U.fresh + U.unknown), d('기기 기준')], ['재방문', off ? '—' : num(U.back), d(U.devices ? `${Math.round(100 * U.back / U.devices)}%` : '—')], ['상담으로 이어진 방문', off ? '—' : num(U.linked), d(`세션 ${num(U.sessions)} 중`)], ['평균 참여 시간', '…', d('GA4')]])}
+      ${box2('방문 시간대', U.sessions ? html`${share(blocks)}<p class="pi-foot">가장 많은 시각: ${peak[0]}시대(${peak[1]}회)</p>` : off || note('none', '방문 기록이 없습니다.'))}`, { bare: true }),
+    S('유입 경로', html`${U.channels.length ? share(U.channels) : off || note('none', '방문 기록이 없습니다.')}<p class="pi-foot">UTM → 이전 사이트 순. 카카오톡 인앱은 주소가 안 넘어와 직접·미확인이 될 수 있습니다.</p>`),
+    S('기기 · 브라우저 · 지역', html`${box2('접속 기기', U.sessions ? share(U.dev.filter(r => r[1])) : off || note('none', '기록이 없습니다.'))}${box2('브라우저', html`<div data-ga="browser">${note('wait', '불러오는 중')}</div>`)}${box2('대략적인 접속 지역', html`<div data-ga="region">${note('wait', '불러오는 중')}</div>`)}`, { bare: true, sub: '브라우저·지역은 GA4 추정값(시·도)입니다. 개인 위치는 받지 않습니다' }),
+    S('관심 차량 반복 조회', U.repeat.cars.length ? html`<ol class="pi-rank">${U.repeat.cars.map(r => html`<li><a href="#/car/${r.id}"><b>${carName(r.v)}</b><small>다른 날 다시 본 기기 ${r.reviews}대 · 관심 ${r.wishes}</small></a></li>`)}</ol>` : off || note('none', '다른 날 다시 본 차량이 없습니다.'), { sub: `같은 기기가 여러 번 방문: ${off ? '—' : num(U.multi)}대` }),
+    S('차량 상세 섹션', secRows.length ? html`<table class="pi-tab"><thead><tr><th>섹션</th><th>열람</th><th>평균 체류</th><th>이탈</th></tr></thead><tbody>${secRows.map(r => html`<tr><td>${C.SECTION_LABEL[r.k]}</td><td>${num(r.enter)}</td><td>${r.avg == null ? '—' : `${r.avg}초`}</td><td>${pctTxt(r.exitRate)}</td></tr>`)}</tbody></table>
+      ${Sx.dwells < C.MIN.section ? note('few', `이탈률은 상세 체류 기록 ${C.MIN.section}건부터(현재 ${Sx.dwells}건). 체류 기록은 v3.51부터 수집합니다.`) : ''}` : off || note('none', '차량 상세 열람 기록이 없습니다.'), { sub: '열람 = 그 섹션까지 넘긴 세션, 이탈 = 마지막으로 본 섹션' }),
+    S('메뉴별 방문 · 체류', html`<div data-ga="pages">${note('wait', '불러오는 중')}</div>`, { sub: 'GA4 페이지 기준' }),
+  ];
+}
+function customersAfter(root, p) {
   ga4(p).then(g => {
-    if (!box.isConnected) return;
-    const ok = g.status === 'ok', put = (k, h) => { const el = $(`[data-ga="${k}"]`, box); if (el) set(el, h); };
-    const eng = $('[data-ga="engage"]', box); if (eng) set(eng, html`<span>평균 참여 시간</span><b>${ok && g.avgEngage != null ? `${Math.floor(g.avgEngage / 60)}분 ${g.avgEngage % 60}초` : '—'}</b><em class="pi-d">${ok ? 'GA4' : '미연동'}</em>`);
+    if (!root.isConnected) return;
+    const ok = g.status === 'ok', put = (k, h) => { const el = $(`[data-ga="${k}"]`, root); if (el) set(el, h); };
+    const eng = $$('.pi-kpi__c', root)[3]; if (eng) set(eng, html`<span>평균 참여 시간</span><b>${ok && g.avgEngage != null ? `${Math.floor(g.avgEngage / 60)}분 ${g.avgEngage % 60}초` : '—'}</b><em class="pi-d">${ok ? 'GA4' : '미연동'}</em>`);
     put('region', ok ? (g.region.length ? share(g.region.map(([k, n]) => [k === '(not set)' ? '미확인' : k, n])) : note('none', 'GA4 지역 기록이 없습니다.')) : gaNote(g));
-    put('browser', ok ? (g.browser.length ? html`<p class="pi-sub">브라우저(GA4)</p>${share(g.browser)}` : '') : html`<p class="pi-foot">브라우저: ${GA_TXT[g.status] || GA_TXT.error}</p>`);
-    put('pages', ok ? (g.pages.length ? bars(g.pages.map(([path, pv, sec]) => [pageName(path), pv, `${num(pv)}회 · ${sec == null ? '—' : `${sec}초`}`])) : note('none', 'GA4 페이지 기록이 없습니다.')) : gaNote(g));
-    if (ok && g.thresholded) box.insertAdjacentHTML('beforeend', String(note('few', 'GA4가 적은 표본을 일부 숨겼습니다(개인정보 보호 기준).')));
+    put('browser', ok ? (g.browser.length ? share(g.browser) : note('none', 'GA4 기록이 없습니다.')) : gaNote(g));
+    put('pages', ok ? (g.pages.length ? bars(g.pages.map(([path, pv, sec]) => [pageName(path), pv, `${num(pv)}회 · ${sec == null ? '—' : `${sec}초`}`])) + (g.thresholded ? String(note('few', 'GA4가 적은 표본을 일부 숨겼습니다.')) : '') : note('none', 'GA4 페이지 기록이 없습니다.')) : gaNote(g));
   });
 }
 const PAGES = { '': 'HOME', cars: '매물조회', car: '차량 상세', contact: '상담문의', sell: '내 차 판매', club: 'MEMBERS', care: '사후관리', find: '차량 찾기', compare: '비교', cost: '구매 비용', chat: '채팅', guide: '가이드', reviews: '후기', story: '스토리', for: '맞춤 제안', report: '점검 리포트', privacy: '개인정보' };
 const pageName = path => { const seg = String(path).replace(/^\/(partners\/)?/, '').split('/')[0]; return PAGES[seg] ?? seg ?? path; };
 
 /* ---------- 03 매물 분석 ---------- */
-function cars(D, p, box) {
+function cars(D, p) {
   const off = evState(D, p), R = C.stockRows(D, p).sort((a, b) => b.views - a.views), ages = R.map(r => r.age).filter(a => a != null), avgAge = ages.length ? Math.round(ages.reduce((a, b) => a + b, 0) / ages.length) : null;
   const flag = r => [r.age >= 60 && '장기 미판매', r.viewers >= C.MIN.car && r.rate != null && r.rate < 2 && '전환 낮음'].filter(Boolean);
+  const d = t => html`<em class="pi-d">${t}</em>`;
   const row = r => html`<li class="pi-car"><a href="#/car/${r.id}"><div class="pi-car__h"><b>${carName(r.v)}</b><span>${r.age == null ? '등록일 미상' : `${r.age}일`}</span></div>
     <dl><div><dt>조회</dt><dd>${off ? '—' : num(r.views)}</dd></div><div><dt>재조회</dt><dd>${off ? '—' : r.reviews}</dd></div><div><dt>관심</dt><dd>${off ? '—' : r.wishes}</dd></div><div><dt>상담</dt><dd>${r.consult}</dd></div><div><dt>예약</dt><dd>${r.visit}</dd></div><div><dt>구매</dt><dd>${r.direct}</dd></div></dl>
     <p>${r.rate == null ? html`상담 전환율 <em>조회자 ${C.MIN.car}명부터</em>` : html`상담 전환율 <b>${r.rate}%</b> <small>(조회자 ${r.viewers}명)</small>`}${flag(r).map(f => html`<i class="pi-flag">${f}</i>`)}</p>
     <p class="pi-price" data-price="${r.id}"></p></a></li>`;
-  set(box, html`${off}
-    <div class="pi-kpi">
-      <div class="pi-kpi__c"><span>보유 매물</span><b>${R.length}</b><em class="pi-d">판매 중·계약 중</em></div>
-      <div class="pi-kpi__c"><span>장기 미판매</span><b>${R.filter(r => r.age >= 60).length}</b><em class="pi-d">60일 이상</em></div>
-      <div class="pi-kpi__c"><span>전환 낮음</span><b>${R.filter(r => flag(r).includes('전환 낮음')).length}</b><em class="pi-d">조회자 ${C.MIN.car}명+, 2% 미만</em></div>
-      <div class="pi-kpi__c"><span>평균 경과일</span><b>${avgAge == null ? '—' : `${avgAge}일`}</b><em class="pi-d">보유 매물 등록 후</em></div>
-    </div>
-    ${card('차량별 반응', R.length ? html`<ul class="pi-cars">${R.map(row)}</ul>` : note('none', '보유 매물이 없습니다.'), { sub: '조회 = 같은 기기·차량 하루 1회, 재조회 = 다른 날 다시 본 기기, 상담·예약·구매 = 실제 접수' })}`);
+  const flagged = R.filter(r => flag(r).length);
+  return [
+    S('보유 매물 현황', html`${off}${kpis([['보유 매물', R.length, d('판매 중·계약 중')], ['평균 경과일', avgAge == null ? '—' : `${avgAge}일`, d('등록 후')], ['장기 미판매', R.filter(r => r.age >= 60).length, d('60일 이상')], ['전환 낮음', R.filter(r => flag(r).includes('전환 낮음')).length, d(`조회자 ${C.MIN.car}명+, 2% 미만`)]])}
+      ${box2('점검이 필요한 매물', flagged.length ? html`<ol class="pi-rank">${flagged.slice(0, 3).map(r => html`<li><a href="#/car/${r.id}"><b>${carName(r.v)}</b><small>${flag(r).join(' · ')} · ${r.age}일 · 조회 ${off ? '—' : r.views}</small></a></li>`)}</ol>` : note('none', '장기 미판매·전환 낮음 매물이 없습니다.'))}`, { bare: true }),
+    S('차량별 반응', R.length ? html`<ul class="pi-cars">${R.map(row)}</ul>` : note('none', '보유 매물이 없습니다.'), { bare: true, sub: '조회 = 같은 기기·차량 하루 1회, 재조회 = 다른 날 다시 본 기기, 상담·예약·구매 = 실제 접수' }),
+  ];
+}
+function carsAfter(root, D) {
   // 가격 변경 전후: 재고의 가격 변경 기록(차량당 1회 읽기, 이 화면을 열 때만)
-  R.forEach(async r => {
-    if (!st.hist.has(r.id)) st.hist.set(r.id, (async () => { const f = await fs(); return (await f.getDocs(f.collection(f.db, 'vehicles', r.id, 'priceHistory'))).docs.map(d => d.data()); })().catch(() => []));
-    const x = C.priceEffect(D, r.v, await st.hist.get(r.id)), el = $(`[data-price="${r.id}"]`, box);
-    if (!x || !el) return;
+  $$('[data-price]', root).forEach(async el => {
+    const id = el.dataset.price, v = D.vs.find(x => x.id === id); if (!v) return;
+    if (!st.hist.has(id)) st.hist.set(id, (async () => { const f = await fs(); return (await f.getDocs(f.collection(f.db, 'vehicles', id, 'priceHistory'))).docs.map(d => d.data()); })().catch(() => []));
+    const x = C.priceEffect(D, v, await st.hist.get(id));
+    if (!x || !el.isConnected) return;
     const t = `${num(x.h.from)}→${num(x.h.to)}만원 (${short(toMs(x.h.at))})`;
     set(el, x.wait ? html`가격 변경 ${t} · 변경 후 ${C.MIN.price}일이 지나면 비교` : html`가격 변경 ${t} · 전후 ${x.span}일: 조회 ${x.before.views}→${x.after.views}, 관심 ${x.before.wishes}→${x.after.wishes}, 신청 ${x.before.leads}→${x.after.leads}`);
   });
@@ -141,41 +149,42 @@ function cars(D, p, box) {
 /* ---------- 04 수요 분석 ---------- */
 function demandView(D, p) {
   const off = evState(D, p), M = C.demand(D, p);
-  const by = (t, k) => card(t, M.by[k].length ? share(M.by[k]) : off || note('none', '기록이 없습니다.'));
-  const models = Object.keys(M.series).sort(), lastIdx = 3;
-  return html`${off}${M.enough || off ? '' : note('few', `관심 점수 ${C.MIN.demand}점부터 선호도를 판단합니다(현재 ${M.total}점). 아래는 참고용입니다.`)}
-    <p class="pi-foot pi-foot--top">관심 점수 = 조회 1 · 관심 등록 3 · 상담·예약·구매 신청 10을 차량 속성별로 합한 값</p>
-    ${by('모델', 'model')}${by('트림', 'trim')}${by('연식', 'year')}${by('가격대', 'band')}${by('외장 색상', 'color')}${by('옵션(오토파일럿)', 'option')}
-    ${card('검색 · 필터 이용', M.search ? html`<p class="pi-num"><b>${num(M.search)}</b>회 검색 · 차량 찾기 완료 ${num(M.finds)}회</p>${bars(M.filters)}` : off || note('none', '검색 기록이 없습니다.'))}
-    ${card('검색 결과가 없는 조건', M.emptyTop.length ? bars(M.emptyTop, { fmt: n => `${n}회` }) : off || note('none', '결과 없는 검색이 없습니다.'))}
-    ${card('보유 매물이 없는 수요', M.unmet.length ? bars(M.unmet, { fmt: n => `${n}건` }) : note('none', '찾는 모델의 재고가 모두 있습니다.'), { sub: `결과 없음 검색 · 찾기 결과 0 · 희망 매물 ${M.want}건 중 재고 0인 모델` })}
-    ${card('기간별 수요 변화', models.length ? html`<ul class="pi-bars">${models.map(m => { const s = M.series[m], sum = s.reduce((a, b) => a + b, 0), d = sum >= 10 ? C.delta(s[lastIdx], s[0]) : null; return html`<li><span class="pi-bars__k">${m}</span><span class="pi-spark">${s.map(n => html`<i style="height:${Math.max(8, Math.round(100 * n / Math.max(1, ...s)))}%"></i>`)}</span><b>${d == null ? `${num(sum)}회` : `${d > 0 ? '+' : ''}${d}%`}</b></li>`; })}</ul>` : off || note('none', '조회 기록이 없습니다.'), { sub: '기간을 4칸으로 나눈 모델별 조회 수. 10회 이상이면 첫 칸 대비 마지막 칸 증감' })}
-    ${card('매입 전략 지표', M.by.model.length ? bars(M.by.model.map(([m, s]) => { const n = D.vs.filter(v => v.model === m && ['available', 'contract'].includes(v.status)).length; return [m, s / Math.max(1, n), `재고 ${n}대 · 대당 ${Math.round(s / Math.max(1, n))}점`]; })) : off || note('none', '관심 기록이 없습니다.'), { sub: '재고 1대당 관심 점수. 높을수록 재고 대비 찾는 사람이 많다는 뜻(원인 단정 아님)' })}`;
+  const by = k => M.by[k].length ? share(M.by[k]) : off || note('none', '기록이 없습니다.');
+  const models = Object.keys(M.series).sort();
+  const few = M.enough || off ? '' : note('few', `관심 점수 ${C.MIN.demand}점부터 선호도를 판단합니다(현재 ${M.total}점). 참고용입니다.`);
+  const sub = '관심 점수 = 조회 1 · 관심 등록 3 · 상담·예약·구매 신청 10';
+  return [
+    S('모델 · 트림 선호', html`${few}${box2('모델', by('model'))}${box2('트림', by('trim'))}`, { bare: true, sub }),
+    S('연식 · 가격대 선호', html`${box2('연식', by('year'))}${box2('가격대', by('band'))}`, { bare: true, sub }),
+    S('색상 · 옵션 선호', html`${box2('외장 색상', by('color'))}${box2('오토파일럿 옵션', by('option'))}`, { bare: true, sub }),
+    S('검색 · 필터', html`${box2('검색 · 필터 이용', M.search ? html`<p class="pi-num"><b>${num(M.search)}</b>회 검색 · 차량 찾기 완료 ${num(M.finds)}회</p>${bars(M.filters)}` : off || note('none', '검색 기록이 없습니다.'))}
+      ${box2('검색 결과가 없는 조건', M.emptyTop.length ? bars(M.emptyTop, { fmt: n => `${n}회` }) : off || note('none', '결과 없는 검색이 없습니다.'))}`, { bare: true }),
+    S('재고 없는 수요 · 수요 변화', html`${box2('보유 매물이 없는 수요', M.unmet.length ? bars(M.unmet, { fmt: n => `${n}건` }) : note('none', `찾는 모델의 재고가 모두 있습니다(희망 매물 ${M.want}건 포함).`))}
+      ${box2('기간별 모델 조회 변화', models.length ? html`<ul class="pi-bars">${models.map(m => { const s = M.series[m], sum = s.reduce((a, b) => a + b, 0), dd = sum >= 10 ? C.delta(s[3], s[0]) : null; return html`<li><span class="pi-bars__k">${m}</span><span class="pi-spark">${s.map(n => html`<i style="height:${Math.max(8, Math.round(100 * n / Math.max(1, ...s)))}%"></i>`)}</span><b>${dd == null ? `${num(sum)}회` : `${dd > 0 ? '+' : ''}${dd}%`}</b></li>`; })}</ul><p class="pi-foot">기간을 4칸으로 나눈 조회 수. 10회 이상이면 첫 칸 대비 마지막 칸 증감</p>` : off || note('none', '조회 기록이 없습니다.'))}`, { bare: true }),
+    S('매입 전략 지표', M.by.model.length ? html`${bars(M.by.model.map(([m, s]) => { const n = D.vs.filter(v => v.model === m && ['available', 'contract'].includes(v.status)).length; return [m, s / Math.max(1, n), `재고 ${n}대 · 대당 ${Math.round(s / Math.max(1, n))}점`]; }))}<p class="pi-foot">재고 1대당 관심 점수. 높을수록 재고 대비 찾는 사람이 많다는 뜻입니다(원인 단정 아님).</p>` : off || note('none', '관심 기록이 없습니다.')),
+  ];
 }
 
 /* ---------- 05 매출·전환 ---------- */
-async function salesView(D, p, box) {
+async function salesView(D, p) {
   const owner = D.me?.owner === true;
   if (owner && !D.fin) D.fin = await list('vehicleFinance').catch(() => null);
-  const off = evState(D, p), S = C.sales(D, p);
-  set(box, html`${off}
-    ${card('구매 전환 단계', html`${funnelView(S.funnel, D, p)}${S.funnel.length ? html`<p class="pi-foot">이탈률: ${S.funnel.slice(1).map(s => `${s.label} ${s.drop == null ? '—' : s.drop + '%'}`).join(' · ')}</p>` : ''}`)}
-    ${card('상담 · 방문예약 · 바로 구매', html`<table class="pi-tab"><thead><tr><th></th><th>버튼 클릭</th><th>신청 완료</th><th>계약</th></tr></thead><tbody>${S.kinds.map(k => html`<tr><td>${k.label}</td><td>${off ? '—' : num(k.clicks)}</td><td>${num(k.saved)}</td><td>${num(k.won)}</td></tr>`)}</tbody></table>`, { sub: '클릭은 관심 표시일 뿐이며, 신청·계약은 실제 저장된 접수와 진행 상태입니다' })}
-    <div class="pi-kpi">
-      <div class="pi-kpi__c is-key"><span>판매 대수</span><b>${num(S.sold)}</b><em class="pi-d">판매 완료 처리 기준</em></div>
-      <div class="pi-kpi__c"><span>판매 금액</span><b>${owner ? (S.amount == null ? '—' : `${num(S.amount)}만`) : '대표 전용'}</b><em class="pi-d">${owner ? (S.missing ? `판매가 미입력 ${S.missing}대` : '판매가 입력 기준') : '개발자 계정 숨김'}</em></div>
-      <div class="pi-kpi__c"><span>평균 판매 소요일</span><b>${S.avgDays == null ? '—' : `${S.avgDays}일`}</b><em class="pi-d">${owner ? '매입일→판매일' : '등록일→판매 완료'}</em></div>
-      <div class="pi-kpi__c"><span>출고</span><b>${num(S.funnel[5].n)}</b><em class="pi-d">이 기간 웹 접수 중</em></div>
-    </div>
-    ${card('유입 채널별 성과', S.channels.length ? html`<table class="pi-tab"><thead><tr><th>채널</th><th>세션</th><th>신청</th><th>계약</th></tr></thead><tbody>${S.channels.map(r => html`<tr><td>${r.c}</td><td>${off ? '—' : num(r.sessions)}</td><td>${num(r.leads)}</td><td>${num(r.won)}</td></tr>`)}</tbody></table>` : off || note('none', '이 기간 방문·신청 기록이 없습니다.'), { sub: '세션의 첫 유입 경로 → 같은 세션의 접수 → 그 접수의 계약. 링크에 utm_source를 붙이면 정확해집니다' })}`);
+  const off = evState(D, p), Sa = C.sales(D, p), d = t => html`<em class="pi-d">${t}</em>`;
+  return [
+    S('구매 전환 단계', html`${off}${funnelView(Sa.funnel, D, p)}<p class="pi-foot">이탈률: ${Sa.funnel.slice(1).map(s => `${s.label} ${s.drop == null ? '—' : s.drop + '%'}`).join(' · ')}</p>`),
+    S('상담 · 방문예약 · 바로 구매', html`<table class="pi-tab"><thead><tr><th></th><th>버튼 클릭</th><th>신청 완료</th><th>계약</th></tr></thead><tbody>${Sa.kinds.map(k => html`<tr><td>${k.label}</td><td>${off ? '—' : num(k.clicks)}</td><td>${num(k.saved)}</td><td>${num(k.won)}</td></tr>`)}</tbody></table><p class="pi-foot">클릭은 관심 표시일 뿐이며, 신청·계약은 실제 저장된 접수와 진행 상태입니다.</p>`),
+    S('판매 성과', kpis([['판매 대수', num(Sa.sold), d('판매 완료 처리 기준'), true], ['판매 금액', owner ? (Sa.amount == null ? '—' : `${num(Sa.amount)}만`) : '대표 전용', d(owner ? (Sa.missing ? `판매가 미입력 ${Sa.missing}대` : '판매가 입력 기준') : '개발자 계정 숨김')], ['평균 판매 소요일', Sa.avgDays == null ? '—' : `${Sa.avgDays}일`, d(owner ? '매입일→판매일' : '등록일→판매 완료')], ['출고', num(Sa.funnel[5].n), d('이 기간 웹 접수 중')]]), { bare: true }),
+    S('유입 채널별 성과', Sa.channels.length ? html`<table class="pi-tab"><thead><tr><th>채널</th><th>세션</th><th>신청</th><th>계약</th></tr></thead><tbody>${Sa.channels.map(r => html`<tr><td>${r.c}</td><td>${off ? '—' : num(r.sessions)}</td><td>${num(r.leads)}</td><td>${num(r.won)}</td></tr>`)}</tbody></table>` : off || note('none', '이 기간 방문·신청 기록이 없습니다.'), { sub: '세션의 첫 유입 → 같은 세션의 접수 → 그 접수의 계약. 링크에 utm_source를 붙이면 정확해집니다' }),
+  ];
 }
 
-/* ---------- 06 영업 인사이트 ---------- */
+/* ---------- 06 영업 인사이트(규칙 7개를 두 개씩 한 화면에) ---------- */
 function insight(D, p) {
-  const I = C.insights(D, p);
-  return html`<p class="pi-foot pi-foot--top">실제 기록에 정한 규칙을 적용한 결과입니다. 함께 나타난 현상이며 원인으로 단정하지 않습니다.</p>
-    ${I.map(x => card(x.title, x.k === 'lead' && x.data?.leads?.length ? html`<ol class="pi-rank">${x.data.leads.map(o => html`<li><a href="#/talk/l/${o.l.id}"><b>${o.l.name || '고객'} · ${o.l.vehicleName || '차량 미지정'}</b><small>${o.why.join(' · ') || '진행 중'}</small></a></li>`)}</ol>`
-      : x.body ? html`<p class="pi-text">${x.body}</p>` : note('few', `${x.data?.need || '기록'}이 쌓이면 판단합니다.`), { more: x.go ? html`<a class="pi-more" href="${x.go}">근거</a>` : '' }))}`;
+  const I = C.insights(D, p), one = x => html`<div class="pi-card"><div class="pi-card__h"><h3 class="pi-h3">${x.title}</h3>${x.go ? html`<a class="pi-more" href="${x.go}">근거</a>` : ''}</div>${x.k === 'lead' && x.data?.leads?.length ? html`<ol class="pi-rank">${x.data.leads.map(o => html`<li><a href="#/talk/l/${o.l.id}"><b>${o.l.name || '고객'} · ${o.l.vehicleName || '차량 미지정'}</b><small>${o.why.join(' · ') || '진행 중'}</small></a></li>`)}</ol>`
+    : x.body ? html`<p class="pi-text">${x.body}</p>` : note('few', `${x.data?.need || '기록'}이 쌓이면 판단합니다.`)}</div>`;
+  const out = [];
+  for (let i = 0; i < I.length; i += 2) out.push(S(i ? '영업 인사이트' : '영업 인사이트', html`${I.slice(i, i + 2).map(one)}`, { bare: true, sub: i ? '' : '실제 기록에 정한 규칙을 적용한 결과입니다. 함께 나타난 현상이며 원인으로 단정하지 않습니다' }));
+  return out;
 }
 
 /* ---------- 데이터 수집 관리(설정) ---------- */
@@ -225,48 +234,60 @@ function settings(D, rerender) {
 }
 
 /* ---------- 화면 ---------- */
+// 위: 머리·분석 메뉴·기간(고정). 아래: 주제별 한 화면씩 넘기는 풀 페이지 스크롤(biz/js/fps.js)
 export default async function (box, { parts, me, alive }) {
-  let tab = TABS.some(t => t[0] === parts[1]) ? parts[1] : 'overview';
+  let tab = TABS.some(t => t[0] === parts[1]) ? parts[1] : 'overview', pager = null;
   let D = await load(me);
   if (!alive()) return;
   const per = () => C.period(st.per, Date.now(), D.first, st.custom);
+  const perLabel = () => st.per === 'custom' ? '기간 설정' : C.PERIODS.find(x => x[0] === st.per)?.[1];
   const range = p => `${short(p.start)}${p.days > 1 ? ` ~ ${short(p.end)}` : ''} · ${p.prev ? `이전 ${p.days === 1 ? '어제 같은 시각' : p.days + '일'}과 비교` : '비교 없음'}`;
-  set(box, html`<header class="bar bar--top pi-top"><span class="wordmark">PARTNERS<small>INSIGHT</small></span><button type="button" class="pi-gear" data-set aria-label="데이터 수집 관리">${ic('ops')}</button></header>
+  set(box, html`<header class="bar bar--top"><span class="wordmark">PARTNERS<small>INSIGHT</small></span></header>
+    <div class="view-title"><h1 class="title">데이터 분석</h1><button type="button" class="pi-gear" data-set aria-label="데이터 수집 관리">${ic('ops')}</button></div>
     <nav class="pi-tabs" aria-label="분석 메뉴">${TABS.map(([k, l]) => html`<button type="button" data-tab="${k}" aria-current="${k === tab}">${l}</button>`)}</nav>
-    <div class="pi-per" role="group" aria-label="기간">${C.PERIODS.map(([k, l]) => html`<button type="button" data-per="${k}" aria-pressed="${k === st.per}">${l}</button>`)}</div>
-    <p class="pi-range" id="piRange"></p><div class="pi-body" id="piBody"></div>`);
-  const body = $('#piBody', box);
+    <div class="pi-range"><span id="piRange"></span><button type="button" class="pi-perb" data-per-open aria-haspopup="dialog"><span id="piPer"></span>${ic('cal')}</button></div>
+    <div class="fps pi-fps" id="piVp"><div class="fps__tr"></div><nav class="fps__dots" aria-label="화면 이동"></nav></div>`);
+  const vp = $('#piVp', box);
   async function draw() {
-    const p = per();
-    $('#piRange', box).textContent = range(p);
+    const p = per(), my = tab;
+    $('#piRange', box).textContent = tab === 'market' ? '시세는 조회한 날의 기록 · 반응은 최근 30일' : range(p);
+    $('#piPer', box).textContent = perLabel(); $('.pi-perb', box).hidden = tab === 'market';
     $$('[data-tab]', box).forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
-    $$('[data-per]', box).forEach(b => b.setAttribute('aria-pressed', b.dataset.per === st.per));
+    let secs, after;
     try {
-      if (tab === 'overview') set(body, overview(D, p));
-      else if (tab === 'customers') customers(D, p, body);
-      else if (tab === 'cars') cars(D, p, body);
-      else if (tab === 'demand') set(body, demandView(D, p));
-      else if (tab === 'sales') await salesView(D, p, body);
-      else set(body, insight(D, p));
-    } catch (e) { console.error(e); set(body, note('off', `계산하지 못했습니다: ${e.message || e}`)); }
+      if (tab === 'overview') secs = overview(D, p);
+      else if (tab === 'customers') { secs = customers(D, p); after = r => customersAfter(r, p); }
+      else if (tab === 'cars') { secs = cars(D, p); after = r => carsAfter(r, D); }
+      else if (tab === 'demand') secs = demandView(D, p);
+      else if (tab === 'sales') secs = await salesView(D, p);
+      else if (tab === 'market') { const m = await (await import('./stats.js')).market(alive); if (!m) return; secs = m.secs.map(([t, body]) => S(t, body)); after = m.after; }
+      else secs = insight(D, p);
+    } catch (e) { console.error(e); secs = [S('오류', note('off', `계산하지 못했습니다: ${e.message || e}`))]; }
+    if (my !== tab || !alive()) return;
+    pager?.destroy();
+    set($('.fps__tr', vp), html`${secs.map(x => html`<section class="pi-s ${tab === 'market' ? 'pi-market' : ''}" data-t="${x.t}"><div class="fps__sc">
+      <header class="pi-s__h"><h2>${x.t}</h2>${x.more || ''}</header>${x.sub ? html`<p class="pi-sub">${x.sub}</p>` : ''}
+      ${x.bare ? x.body : html`<div class="pi-card pi-card--grow">${x.body}</div>`}</div></section>`)}`);
+    pager = fps(vp);
+    after?.(vp);
   }
-  box.addEventListener('click', async e => {
+  const goTab = k => { tab = k; history.replaceState(null, '', `#/data/${tab}`); return draw(); };
+  box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]');
-    if (t && t.dataset.tab !== tab) { tab = t.dataset.tab; history.replaceState(null, '', `#/data/${tab}`); scrollTo(0, 0); return draw(); }
-    // 본문의 '자세히·전체·근거'가 분석 메뉴 안이면 주소만 바꾼다
+    if (t) return t.dataset.tab !== tab && goTab(t.dataset.tab);
+    // 본문의 '자세히·전체·근거'가 분석 메뉴 안이면 주소만 바꾼다(공통 화면을 다시 불러오지 않음)
     const a = e.target.closest('a[href^="#/data/"]');
-    if (a) { e.preventDefault(); tab = a.getAttribute('href').split('/')[2]; history.replaceState(null, '', `#/data/${tab}`); scrollTo(0, 0); return draw(); }
-    const pb = e.target.closest('[data-per]');
-    if (pb) {
-      if (pb.dataset.per === 'custom') return pickRange();
-      st.per = pb.dataset.per; sessionStorage.setItem('pi-per', st.per); return draw();
-    }
-    if (e.target.closest('[data-set]')) settings(D, async reload => { if (reload) { D = { ...await load(me), fin: D.fin }; } draw(); });
+    if (a) { e.preventDefault(); return goTab(a.getAttribute('href').split('/')[2]); }
+    if (e.target.closest('[data-per-open]')) return pickPeriod();
+    if (e.target.closest('[data-set]')) settings(D, async reload => { if (reload) D = { ...await load(me), fin: D.fin }; draw(); });
   });
-  function pickRange() {
-    const today = C.kday(Date.now()), from = st.custom?.from || C.kday(Date.now() - 29 * C.DAY), min = C.kday(D.first);
-    const d = sheet(html`<h2>상세 기간 설정</h2><div class="pi-dates"><label class="f"><span>시작일</span><input type="date" name="from" value="${from}" min="${min}" max="${today}"></label><label class="f"><span>종료일</span><input type="date" name="to" value="${st.custom?.to || today}" min="${min}" max="${today}"></label></div>
-      <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" data-ok>적용</button></div>`);
+  // 기간: 오늘·7일·30일·전체는 누르면 바로, 상세 기간은 날짜 두 개
+  function pickPeriod() {
+    const today = C.kday(Date.now()), min = C.kday(D.first);
+    const d = sheet(html`<h2>기간</h2><div class="pi-pers">${C.PERIODS.filter(x => x[0] !== 'custom').map(([k, l]) => html`<button type="button" data-p="${k}" aria-pressed="${k === st.per}">${l}</button>`)}</div>
+      <h3 class="pi-h3">상세 기간 설정</h3><div class="pi-dates"><label class="f"><span>시작일</span><input type="date" name="from" value="${st.custom?.from || C.kday(Date.now() - 29 * C.DAY)}" min="${min}" max="${today}"></label><label class="f"><span>종료일</span><input type="date" name="to" value="${st.custom?.to || today}" min="${min}" max="${today}"></label></div>
+      <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" data-ok>상세 기간 적용</button></div>`);
+    d.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; st.per = b.dataset.p; sessionStorage.setItem('pi-per', st.per); d.close(); draw(); });
     $('[data-ok]', d).onclick = () => {
       const a = $('[name=from]', d).value, b = $('[name=to]', d).value;
       if (!a || !b || a > b) return toast('시작일이 종료일보다 늦습니다', 'bad');
@@ -274,4 +295,5 @@ export default async function (box, { parts, me, alive }) {
     };
   }
   await draw();
+  return () => pager?.destroy();
 }
