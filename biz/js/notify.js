@@ -25,7 +25,7 @@ async function enable() {
   const [m, msg] = await messaging();
   const token = await m.getToken(msg, { vapidKey: siteKeys.vapid, serviceWorkerRegistration: reg });
   const id = await sha(token), f = await fs();
-  await f.setDoc(f.doc(f.db, 'pushTokens', id), { uid: api.currentUser().uid, token, ua: navigator.userAgent.slice(0, 120), at: f.serverTimestamp() });
+  await f.setDoc(f.doc(f.db, 'pushTokens', id), { uid: api.currentUser().uid, token, ua: navigator.userAgent.slice(0, 120), at: f.serverTimestamp() }, { merge: true });
   localStorage.setItem(KEY, id);
 }
 async function disable() {
@@ -34,17 +34,38 @@ async function disable() {
   if (id) { const f = await fs(); await f.deleteDoc(f.doc(f.db, 'pushTokens', id)).catch(() => {}); }
 }
 
+// 알림 종류(서버 functions/lib/notify.js PUSH_KINDS와 같다). 기기마다 끌 수 있다(pushTokens.off)
+const KINDS = [['consult', '대표 상담·관심차량 문의', '고객이 보낸 질문과 이어진 메시지'], ['visit', '방문 예약', '예약 신청'], ['buy', '구매 상담·희망 매물', '상담 신청서'], ['sell', '내 차 판매', '매입 견적 신청']];
+async function myOff() {
+  const id = localStorage.getItem(KEY); if (!id) return [];
+  const f = await fs(), d = await f.getDoc(f.doc(f.db, 'pushTokens', id)); return d.exists() ? d.data().off || [] : [];
+}
+async function setOff(off) {
+  const f = await fs(); await f.updateDoc(f.doc(f.db, 'pushTokens', localStorage.getItem(KEY)), { off, at: f.serverTimestamp() });
+}
+
 export async function push(box, me, alive) {
+  let off = pushOn() ? await myOff().catch(() => []) : [];
+  if (!alive()) return;
+  const owner = !!api.currentUser()?.owner;
+  const sw = (id, label, sub, on, attr = '') => html`<li><label class="ops-sw"><span>${label}<small>${sub}</small></span><span class="sw ops-sw__in"><input type="checkbox" id="${id}" ${attr ? raw(attr) : ''} ${on ? raw('checked') : ''} aria-label="${label}"></span></label></li>`;
   const draw = () => set(box, html`${bar('휴대폰 알림', { back })}<section class="pad ops">
-    <p class="muted small">새 문의·방문 예약·대표 상담이 들어오면 앱을 닫아 두어도 이 휴대폰에 알림이 옵니다. 고객 이름과 연락처는 알림에 보이지 않습니다.</p>
+    <p class="muted small">고객 문의가 들어오면 앱을 닫아 두어도, 잠금 화면에서도 이 휴대폰에 알림이 옵니다. 고객 이름과 연락처는 알림에 보이지 않습니다.</p>
     <ul class="dh-list"><li><label class="ops-sw">${ic('bell')}<span>이 휴대폰에서 받기<small>${pushOn() ? '켜짐' : '꺼짐'}</small></span><span class="sw ops-sw__in"><input type="checkbox" id="pon" ${pushOn() ? raw('checked') : ''} aria-label="이 휴대폰에서 받기"></span></label></li></ul>
-    ${ios && !standalone ? html`<p class="note small">iPhone은 Safari 공유 버튼 › '홈 화면에 추가'로 설치한 앱에서 켜야 합니다.</p>` : ''}
-    <p class="muted small ops-foot">휴대폰마다 따로 켭니다. 대표 상담 알림은 대표 계정에만 갑니다.</p></section>`);
+    ${pushOn() ? html`<h2 class="ops-h">받을 알림</h2><ul class="dh-list">${KINDS.filter(([k]) => owner || k !== 'consult').map(([k, l, d]) => sw(`pk-${k}`, l, d, !off.includes(k), `data-pk="${k}"`))}</ul>` : ''}
+    ${ios && !standalone ? html`<p class="note small">iPhone은 Safari 공유 버튼 › '홈 화면에 추가'로 설치한 앱을 열어서 켜야 합니다(iOS 16.4 이상).</p>` : ''}
+    <p class="muted small ops-foot">잠금 화면에 안 보이면 휴대폰 설정 › 알림 › ${ios ? 'PARTNERS 앱' : 'Chrome(또는 PARTNERS 앱)'}에서 '잠금 화면' 표시를 켜 주세요. 휴대폰마다 따로 켭니다.${owner ? '' : ' 대표 상담 알림은 대표 계정에만 갑니다.'}</p></section>`);
   draw();
   box.addEventListener('change', async e => {
+    const k = e.target.dataset.pk;
+    if (k) {
+      const prev = off; off = e.target.checked ? off.filter(x => x !== k) : [...new Set([...off, k])];
+      try { await setOff(off); } catch (err) { off = prev; toast(api.errText(err), 'bad'); }
+      if (alive()) draw(); return;
+    }
     if (e.target.id !== 'pon') return;
     const on = e.target.checked; e.target.disabled = true;
-    try { await (on ? enable() : disable()); toast(on ? '알림을 켰습니다' : '알림을 껐습니다'); }
+    try { await (on ? enable() : disable()); off = on ? await myOff().catch(() => []) : []; toast(on ? '알림을 켰습니다' : '알림을 껐습니다'); }
     catch (err) { toast(err.message || api.errText(err), 'bad'); }
     if (alive()) draw();
   });
