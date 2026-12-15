@@ -455,11 +455,12 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
 /* ---------- 내 차 판매(휴대전화 인증) 견적 ---------- */
 {
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'homepageSettings/main'), { formsOpen: true, analytics: true }));
-  const ph = (u, n) => env.authenticatedContext(u, { phone_number: n, firebase: { sign_in_provider: 'phone' } });
+  const NOW = Math.floor(Date.now() / 1000), OLD = NOW - 2 * 3600;
+  const ph = (u, n, at = NOW) => env.authenticatedContext(u, { phone_number: n, auth_time: at, firebase: { sign_in_provider: 'phone' } });
   const P1 = ph('p1', '+821012345678'), P2 = ph('p2', '+821099998888'), EM = env.authenticatedContext('p1', { email: 'a@b.c', firebase: { sign_in_provider: 'password' } });
   const F1 = P1.firestore(), F2 = P2.firestore(), id = 'p1_Y2022';
-  const Q = (o = {}) => ({ uid: 'p1', phone: '01012345678', status: 'new', car: { model: 'Model Y', trim: 'Long Range AWD', year: '2022', km: '3~6만' }, more: { ap: 'FSD', acc: ['무사고'] }, nMore: 2, purpose: 'sell', want: [], timing: '', ad: false, consentVer: 'v', member: false, photos: 0, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...o });
-  const L = (o = {}) => ({ type: 'sell', origin: 'web', status: 'new', phone: '01012345678', verified: 'phone', ad: false, detail: { model: 'Model Y', year: '2022', km: '3~6만 km', kind: '판매' }, consent: true, consentVer: 'v', createdAt: serverTimestamp(), ...o });
+  const Q = (o = {}) => ({ uid: 'p1', phone: '01012345678', status: 'new', car: { model: 'Model Y', trim: 'Long Range AWD', year: '2022', km: '3~6만' }, more: { ap: 'FSD', acc: ['무사고'] }, nMore: 2, purpose: 'sell', want: [], timing: '', ad: false, consentVer: 'v', member: false, photos: 0, authAt: NOW, consentAt: serverTimestamp(), createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...o });
+  const L = (o = {}) => ({ type: 'sell', origin: 'web', status: 'new', phone: '01012345678', verified: 'phone', ad: false, detail: { model: 'Model Y', year: '2022', km: '3~6만 km', kind: '판매' }, consent: true, consentVer: 'v', authAt: NOW, consentAt: serverTimestamp(), createdAt: serverTimestamp(), ...o });
   const put = (F, qid, q, l) => { const b = writeBatch(F); b.set(doc(F, 'sellQuotes', qid), q); b.set(doc(F, 'leads', qid), l); return b.commit(); };
   await t('견적: 견적만 단독 생성 차단', no(setDoc(doc(F1, 'sellQuotes', id), Q())));
   await t('견적: 다른 번호로 저장 차단', no(put(F1, id, Q({ phone: '01099998888' }), L({ phone: '01099998888' }))));
@@ -467,6 +468,9 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('견적: 가격·상태 직접 입력 차단', no(put(F1, id, Q({ offer: 3000 }), L())));
   await t('견적: 이메일 로그인(회원)으로 접수 차단', no(put(EM.firestore(), id, Q(), L())));
   await t('견적: 비로그인 접수 차단', no(put(env.unauthenticatedContext().firestore(), id, Q(), L())));
+  await t('견적: 2시간 전 인증 세션으로 접수 차단', no(put(ph('p1', '+821012345678', OLD).firestore(), id, Q({ authAt: OLD }), L({ authAt: OLD }))));
+  await t('견적: 인증 시각 위조 차단', no(put(F1, id, Q({ authAt: NOW - 5 }), L({ authAt: NOW - 5 }))));
+  await t('견적: 동의 시각 없이 접수 차단', (async () => { const q = Q(), l = L(); delete q.consentAt; delete l.consentAt; await no(put(F1, id, q, l)); })());
   await t('견적: 인증 번호로 접수', ok(put(F1, id, Q(), L())));
   await t('견적: 같은 번호·같은 차량 중복 접수 차단', no(put(F1, id, Q(), L())));
   await t('견적: 본인 목록 읽기', ok(getDocs(query(collection(F1, 'sellQuotes'), where('uid', '==', 'p1')))));
