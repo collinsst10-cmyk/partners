@@ -1,0 +1,75 @@
+// 누름 반응(v3.74): 눌린 순간 살짝 작아지고 흐려짐 + 가벼운 진동. 고객 화면·업무앱 공통(관리자 PC 제외).
+// - 안드로이드(Chrome·삼성 인터넷): navigator.vibrate
+// - iOS 18 이상 Safari: 숨긴 <input type=checkbox switch> 라벨을 눌러 시스템 햅틱을 낸다(진동 API 없음)
+// - 그 외(iOS 17 이하 등)는 화면 효과만. 요소에 data-nopress를 달면 제외.
+const SEL = 'a[href],button,[role=button],[role=tab],[role=option],label,summary,select,input[type=checkbox],input[type=radio],input[type=button],input[type=submit],[data-press]';
+const MOVE = 10; // px: 이 이상 움직이면 스크롤로 보고 취소
+
+if (!location.pathname.includes('/admin/') && !window.__press) {
+  window.__press = 1;
+  const de = document.documentElement;
+  let el = null, x = 0, y = 0, iosLbl = null;
+
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  const canVibe = !ios && typeof navigator.vibrate === 'function';
+
+  const target = (t) => {
+    const e = t?.closest?.(SEL);
+    if (!e || e.closest('[data-nopress]') || e.disabled || e.getAttribute('aria-disabled') === 'true') return null;
+    return e;
+  };
+  const off = () => { if (el) { el.classList.remove('is-press'); el = null; } };
+
+  const haptic = () => {
+    if (canVibe) { try { navigator.vibrate(8); } catch {} return; }
+    if (!ios) return;
+    if (!iosLbl) {
+      const l = document.createElement('label');
+      l.setAttribute('aria-hidden', 'true');
+      l.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      l.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+      l.dataset.nopress = '';
+      l.addEventListener('click', (ev) => ev.stopPropagation()); // 바깥 클릭으로 닫히는 시트 등에 안 닿게
+      document.body.appendChild(l);
+      iosLbl = l;
+    }
+    iosLbl.click();
+  };
+
+  addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || !e.isPrimary) return;
+    off();
+    const t = target(e.target);
+    if (!t) return;
+    el = t; x = e.clientX; y = e.clientY;
+    t.classList.toggle('is-press-lg', t.offsetWidth > 240 || t.offsetHeight > 120);
+    t.classList.remove('is-rel');
+    t.classList.add('is-press');
+  }, { capture: true, passive: true });
+
+  addEventListener('pointermove', (e) => {
+    if (el && (Math.abs(e.clientX - x) > MOVE || Math.abs(e.clientY - y) > MOVE)) off();
+  }, { capture: true, passive: true });
+
+  const up = (e) => {
+    if (!el) return;
+    const t = el; off();
+    if (canVibe && e.pointerType !== 'mouse') haptic(); // 스크롤로 취소되지 않은 탭만
+    // 원래 애니메이션이 있는 요소는 손대지 않고 바로 복귀
+    if (getComputedStyle(t).animationName === 'none') {
+      t.classList.add('is-rel');
+      setTimeout(() => t.classList.remove('is-rel'), 200);
+    }
+  };
+  addEventListener('pointerup', up, { capture: true, passive: true });
+  addEventListener('pointercancel', off, { capture: true, passive: true });
+  addEventListener('scroll', off, { capture: true, passive: true });
+
+  // iOS 햅틱은 실제 탭(click) 안에서만 허용된다
+  if (ios) addEventListener('click', (e) => {
+    if (!e.isTrusted || e.target === iosLbl || iosLbl?.contains(e.target)) return;
+    if (target(e.target) && !e.target.closest?.('input[type=checkbox],input[type=radio],label,select')) haptic();
+  }, { capture: true, passive: true });
+
+  de.classList.add('has-press');
+}
