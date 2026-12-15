@@ -48,7 +48,7 @@ export default async function (root, { home, dealer }) {
   const cars = configured && use.length ? await S.getVehicles(use) : [];
   if (configured) { D = await api.getCost().catch(() => null); LT = loanTerms(D); }
   const t = list ? '관심 차량' : '차량 비교', gone = use.length - cars.length;
-  // 스마트폰은 기본 2대를 나란히 본다. 3대면 위의 차량 버튼으로 바꿔 본다
+  // 스마트폰은 2대를 나란히 본다(관심차량에서 2대를 골라 들어온다). 3대 공유 링크는 앞의 2대
   const narrow = matchMedia('(max-width:600px)'); let onlyDiff = false, show = cars.map((_, i) => i).slice(0, narrow.matches ? 2 : 3);
   const share = () => { track('share', { page: 'compare', n: cars.length }); shareLink(`${t} | ${home.brandName}`, `${to('compare/')}?ids=${cars.map(c => c.id).join(',')}${list ? '&view=list' : ''}`); };
   const none = (title, sub) => html`<section class="pg"><div class="empty"><b>${title}</b>${sub}<br><a class="btn btn--light" href="${to('cars/')}">차량 둘러보기</a></div></section>`;
@@ -69,7 +69,6 @@ export default async function (root, { home, dealer }) {
     set(root, html`<section class="pg pg--cmp cmpx" style="--n:${n}">
       <div class="cmpx__bar"><button type="button" class="cmpx__x" data-close aria-label="비교 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>차량 비교</h1>
         <button type="button" class="cmpx__tg" role="switch" aria-checked="${onlyDiff}" id="od">다른 항목만<i aria-hidden="true"></i></button></div>
-      ${cars.length > n ? html`<div class="cmpsw" role="group" aria-label="비교할 2대 고르기">${cars.map((v, i) => html`<button type="button" data-sw="${i}" aria-pressed="${show.includes(i)}" aria-label="${fullName(v)}"><b>${v.model}</b>${v.trim ? html`<small>${v.trim.split(' ')[0]}</small>` : ''}</button>`)}</div>` : ''}
       <div class="cmpx__cars">${vs.map((v, i) => html`<a href="${to('car/?id=' + v.id)}"><span class="cmpx__img">${pic(v)}</span><span><b>${v.model}${v.trim ? html`<br>${v.trim}` : ''}</b><em class="${i === pwin ? 'is-win' : ''}">${v.status === 'sold' ? '판매 완료' : man(v.price).replace('만원', '만')}${i === pwin ? html`<span class="sr"> (더 낮은 가격)</span>` : ''}</em></span></a>`)}</div>
       <div class="cmpx__scr">${secs.length ? secs.map(([g, rs], k) => html`<div class="cmpx__sec" id="cs${k}"><div class="cmpx__sh"><h2>${g}</h2><span>${k + 1} / ${secs.length}${onlyDiff ? ` · 다른 항목 ${rs.length}개` : ''}</span></div>
           ${rs.map(row)}
@@ -84,9 +83,6 @@ export default async function (root, { home, dealer }) {
     const nx = e.target.closest('[data-next]'); if (nx) return $('#cs' + nx.dataset.next)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (e.target.closest('[data-share]')) return share();
     if (e.target.closest('[data-ask]')) return askSheet(cars, { dealer, home }, 'compare', show.map(i => cars[i].id));
-    const sw = e.target.closest('[data-sw]'); if (!sw) return; const i = +sw.dataset.sw;
-    // 고르지 않은 차를 누르면 먼저 고른 차와 바꾼다
-    if (!show.includes(i)) { show = [show[1], i]; draw(); root.querySelector(`[data-sw="${i}"]`)?.focus(); }
   });
   narrow.onchange = () => { show = cars.map((_, i) => i).slice(0, narrow.matches ? 2 : 3); if (!list) draw(); };
 }
