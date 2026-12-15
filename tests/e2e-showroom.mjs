@@ -84,14 +84,14 @@ ck('신규 입고는 등록 30일 이내만', await tags('showcar00000') === '�
 ck('가격 인하, 추천, 계약 진행 표시', await tags('showcar00004') === '가격 인하' && await tags('showcar00002') === '추천 차량' && await tags('showcar00003') === '계약 진행');
 ck('모델 선택: 기본 4종', await C.$$eval('#models button', b => b.map(x => x.textContent).join()) === '전체,Model 3,Model Y,Model S,Model X');
 await click(C, '[data-model="Model Y"]'); ck('모델 선택', await cnt(C, '.car') === 3 && /model=Model/.test(C.url())); await click(C, '[data-model=""]');
-const order = async v => { await C.select('#sort', v); await wait(250); return C.$$eval('.car', e => e.map(x => x.dataset.car.slice(-1)).join('')); };
+const order = async v => { await click(C, '#fopen'); await wait(300); await click(C, `.fs [data-k=sort][data-v=${v}]`); await click(C, '.fs [data-go]'); await wait(300); return C.$$eval('.car', e => e.map(x => x.dataset.car.slice(-1)).join('')); };
 ck('정렬 6가지(계약 진행은 뒤로)', await order('low') === '102453' && await order('high') === '542013' && await order('km') === '425013' && (await order('year')).startsWith('24') && await order('pick') === '204513' && await order('new') === '024513', [await order('low'), await order('high'), await order('km'), await order('year'), await order('pick'), await order('new')]);
 
 console.log('\n[구매 목적과 상세 필터]');
 ck('태그가 있는 구매 목적만 표시', await C.$$eval('.purp button', b => b.map(x => x.textContent).join()) === '나의 첫 테슬라2,출퇴근용1,가족과 함께1,장거리 주행2,운전의 즐거움2,프리미엄 라이프1', await C.$$eval('.purp button', b => b.map(x => x.textContent)));
 await click(C, '[data-purpose=long]'); ck('구매 목적 조회', await cnt(C, '.car') === 2 && /먼 길/.test(await txt(C, '.purp__d'))); await shot(C, 's2-purpose'); await click(C, '[data-purpose=long]');
 await click(C, '#fopen'); await wait(350); ck('필터가 아래에서 열림', await C.$eval('.fs', d => d.open && Math.abs(d.getBoundingClientRect().bottom - innerHeight) < 2)); await shot(C, 's2-filter');
-ck('필터 항목', await C.$$eval('.fs h3', h => h.map(x => x.textContent).join()) === '차량 모델,세부 등급,판매 가격,연식,주행거리,구매 목적,외장 색상,내장 색상,구동 방식,확인된 주요 옵션,판매 상태', await C.$$eval('.fs h3', h => h.map(x => x.textContent)));
+ck('필터 항목', await C.$$eval('.fs h3', h => h.map(x => x.textContent).join()) === '정렬,등급,가격,연식·주행,목적,외장,내장,구동,옵션,상태', await C.$$eval('.fs h3', h => h.map(x => x.textContent)));
 await click(C, '.fs [data-k=drive][data-v="사륜(AWD)"]'); ck('결과 수 실시간 계산', /차량 4대 보기/.test(await txt(C, '.fs [data-go]')), await txt(C, '.fs [data-go]')); ck('적용 전에는 목록 유지', await cnt(C, '.car') === 6);
 await C.select('.fs [data-s=hi]', '4500'); await wait(250); ck('가격 조건 함께 계산', /차량 3대 보기/.test(await txt(C, '.fs [data-go]')), await txt(C, '.fs [data-go]'));
 await click(C, '.fs [data-k=status][data-v=available]'); await click(C, '.fs [data-go]'); await wait(300); ck('필터 적용과 조건 표시', await cnt(C, '.car') === 2 && await cnt(C, '#act button') === 3 && await txt(C, '#fopen b') === '3'); await shot(C, 's2-applied');
