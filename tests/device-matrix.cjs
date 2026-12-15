@@ -29,7 +29,8 @@ const PAGES = pick(process.env.ONLY, [
   { id: 'home', u: '/?view=customer', one: true }, { id: 'cars', u: '/cars/', one: true },
   { id: 'wish', u: '/cars/?wish=1' }, { id: 'car', u: '/car/?id=demo0car00', one: true }, { id: 'car-sold', u: '/car/?id=demo0car08' },
   { id: 'contact', u: '/contact/' }, { id: 'contact-visit', u: '/contact/?type=visit&v=demo0car00' }, { id: 'contact-buy', u: '/contact/?type=buy&v=demo0car00' },
-  { id: 'sell', u: '/sell/', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true }, { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
+  { id: 'sell', u: '/sell/', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true },
+  ...['care/tire', 'care/battery', 'care/maint', 'care/extra', 'benefits', 'my', 'my/settings', 'my/records'].map(h => ({ id: 'club-' + h.replace('/', '-'), u: '/club/#/' + h })), { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
   { id: 'report', u: '/report/?id=demo0car00' }, { id: 'compare', u: '/compare/?ids=demo0car00,demo0car01,demo0car04' },
   { id: 'cost', u: '/cost/?id=demo0car00' }, { id: 'find', u: '/find/' }, { id: 'reviews', u: '/reviews/' }, { id: 'guide', u: '/guide/' },
   { id: 'story', u: '/story/' }, { id: 'for', u: '/for/?p=demo0proposal0001' }, { id: 'privacy', u: '/privacy/' },
@@ -53,7 +54,7 @@ function inspect(one) {
     if ((r.right > W + 1 || r.left < -1) && r.width < W * 3 && !clippedX(el) && getComputedStyle(el).position !== 'fixed') { out.push({ k: '화면 밖', d: `${name(el)} ${Math.round(r.left)}~${Math.round(r.right)}` }); n++; }
   }
   // 하단 탭(고정)에 가려진 버튼·링크: 탭 위로 겹치는 조작 요소. 문서 끝까지 내렸을 때도 확인한다.
-  const bar = document.querySelector('.tabbar, .tab-dock');
+  const bar = document.querySelector('.mnav, .tabbar, .tab-dock');
   const barTop = bar && (() => { const b = bar.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 4, b.bottom - 20); return t && bar.contains(t); })();
   if (bar && shown(bar) && barTop) {
     const b = bar.getBoundingClientRect(), top = Math.min(b.top, ...[...bar.querySelectorAll('*')].map(x => x.getBoundingClientRect().top).filter(t => t > 0));
