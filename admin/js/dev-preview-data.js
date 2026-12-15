@@ -1,11 +1,11 @@
 import { newVehicle } from '../../js/core/model.js';
 
 export const SAMPLE_ID = 'previewhighland';
-export const SAMPLE_Y = 'previewmodely'; // 대표 직접 점검 탑뷰(Model Y 구형) 확인용
+export const SAMPLE_Y = 'previewmodely', SAMPLE_YJ = 'previewmodelyj'; // 대표 직접 점검 탑뷰(Model Y 구형·주니퍼) 확인용
 
 export function sampleDetail(state, id = SAMPLE_ID) {
   if (state === 'empty') return {};
-  const full = state === 'complete', y = id === SAMPLE_Y;
+  const full = state === 'complete', yj = id === SAMPLE_YJ, y = id === SAMPLE_Y || yj;
   const asset = path => new URL(`../../${path}`, import.meta.url).href;
   const video = asset('admin/preview-fixtures/highland.webm');
   const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
@@ -16,7 +16,7 @@ export function sampleDetail(state, id = SAMPLE_ID) {
     intro: full ? '조용한 실내와 편안한 승차감이 좋았습니다. 평소 고속도로를 자주 타는 분께 추천합니다.' : '',
     videoUrl: full ? video : '', videoTitle: '하이랜드 외관·실내 예시 영상',
   });
-  if (y) Object.assign(vehicle, { id: SAMPLE_Y, model: 'Model Y', trim: 'Long Range', year: 2022, firstReg: '2022-03-10', km: 41200, price: 4350, dealerNote: '가족과 함께 타기 좋은 Model Y입니다.', videoTitle: '외관·실내 예시 영상' });
+  if (y) Object.assign(vehicle, { id, model: 'Model Y', trim: 'Long Range', year: yj ? 2025 : 2022, firstReg: yj ? '2025-06-10' : '2022-03-10', km: 41200, price: 4350, dealerNote: '가족과 함께 타기 좋은 Model Y입니다.', videoTitle: '외관·실내 예시 영상' });
   Object.assign(vehicle.condition, { options: full ? '통풍 시트\n프리미엄 오디오\n2열 디스플레이\n열선 스티어링 휠' : '통풍 시트' });
   if (full) {
     for (const field of ['accident', 'frame', 'insurance', 'flood', 'total', 'usage']) vehicle.condition[field] = { v: 'none', note: '가상 점검 자료 기준' };

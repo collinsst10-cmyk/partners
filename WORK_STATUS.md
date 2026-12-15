@@ -1,5 +1,12 @@
 # PARTNERS 작업 상태
 
+## 2026-12-15 Model Y 주니퍼 탑뷰 추가·구형 보정 (v3.62, 미배포)
+
+- 파일: `tools/topview-model-y.py`(구형·주니퍼 공용 렌더러, `--gen2`), `assets/inspect/model-y-1.webp`(보정)·`model-y-2.webp`(신규, 640×1431 36KB), `js/core/inspect-map.js`('Model Y:2', 좌표 공용), `admin/js/dev-preview*.js`(주니퍼 테스트 차량).
+- 근거: 사용자가 올린 주니퍼 사진 6장(비스듬한 각도)에서 앞·뒤 라이트 바, 보닛 라인, 루프~뒷유리 연결, 스포일러 형태를 확인. 수직 탑뷰 원본이 아니라 평면 윤곽·비율은 여전히 추정이다.
+- 검수: 390×844에서 구형·주니퍼 화면 캡처(이미지 로드, 마커 위치). 연식 2025 이상 Model Y가 주니퍼 이미지로 연결되는지 `genOf` 확인.
+- 남은 과제: 수직 탑뷰 사진·도면 또는 3D 모델이 있으면 윤곽 정밀화, 나머지 차종(Model 3 구형·하이랜드, Model S, Model X).
+
 ## 2026-12-15 대표 직접 점검 탑뷰 진단 화면 (v3.61, 2026-12-15 배포)
 
 - 파일: 새 `js/core/inspect-map.js`(차종·세대별 이미지·좌표), `js/core/cardetail.js`(sCheck 탑뷰·sCheckList 기존 목록형·areaSheet 세부 시트), `css/cardetail.css`(`.dx*`), `admin/js/dev-preview-data.js`·`dev-preview.js`(Model Y 구형 가상 점검 차량). DB·규칙·서버 변경 없음, 새 읽기 없음(기존 `report/main`·`documents`·사진 재사용).
