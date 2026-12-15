@@ -1,5 +1,14 @@
 # PARTNERS 작업 상태
 
+## 2026-12-15 내 차 판매 신청 화면·휴대전화 인증 개편 (v3.64, 미배포)
+
+- 파일: `js/pages/sell.js`(신청 화면·시트·인증 흐름), `css/sell.css`, `js/core/sellauth.js`(authAt·최근 인증 판단), `firestore.rules`(sellQuotes·leads 접수 조건), `biz/js/stats.js`(시장분석 › 내 차 판매 단계), 테스트 `tests/rules.test.mjs`·`tests/e2e-sell.cjs`·`tests/device-matrix.cjs`(sell-s1 추가).
+- 서버 검증: 새 서버 함수 대신 기존 보안 규칙에서 한다. 전화 로그인 토큰의 번호 = 신청 번호, auth_time 1시간 이내, authAt·consentAt 기록, 문서 번호(uid_모델연식)로 멱등·중복 차단, 인증 없는 직접 쓰기 차단. 전화 인증 계정에 회원·관리자 권한 없음(기존 규칙 그대로). BUSINESS 알림은 기존 notifyLead(leads 생성).
+- 기기 저장: 차량 정보·판매 계획만 `localStorage sell.draft2`. 번호·인증번호 저장 안 함. 재발송 대기(60초·30분 3번)는 시각만 저장.
+- 분석: `events` t=cta, page=sell_view·sell_s1·sell_s1_done·sell_s2_done·sell_code·sell_code_ok·sell_auth_err(v=오류 코드)·sell_save_err + 기존 lead. 규칙 변경 없음, 개인정보 없음.
+- 검수: 규칙 테스트 527건, 에뮬레이터 e2e 61건(틀린 인증번호, 인증 성공 즉시 저장, 저장 실패 후 문자 없이 재시도, 중복 차단, 재진입 복원, 번호 미저장, 목적별 버튼·완료 화면, 360×640·375×667·390×844·393×852·430×932 STEP 01·02 스크롤 0). device-matrix 224건 중 문제 1건은 기존 업무앱 시장분석 320×640(이번 변경 전에도 같음).
+- 제한: STEP 02에서 '테슬라 교체'로 희망 모델 줄이 열리면 360×640·375×667에서 약간 스크롤. 실제 문자·reCAPTCHA·iOS Safari·카카오톡·Android 실기기 미검수. 배포 순서: 보안 규칙 → 사이트.
+
 ## 2026-12-15 Model Y 주니퍼 탑뷰 추가·구형 보정 (v3.62, 2026-12-15 배포)
 
 - 파일: `tools/topview-model-y.py`(구형·주니퍼 공용 렌더러, `--gen2`), `assets/inspect/model-y-1.webp`(보정)·`model-y-2.webp`(신규, 640×1431 36KB), `js/core/inspect-map.js`('Model Y:2', 좌표 공용), `admin/js/dev-preview*.js`(주니퍼 테스트 차량).

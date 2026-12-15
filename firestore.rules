@@ -301,9 +301,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'phone' && request.auth.token.phone_number is string;
     }
     function localPhone() { return request.auth.token.phone_number.replace('^[+]82', '0'); }
+    // 최근 1시간 안에 문자 인증한 세션만 접수할 수 있다. 인증 시각과 동의 시각을 그대로 남긴다
+    function sellAuthOk(d) {
+      return d.authAt is int && d.authAt == request.auth.token.auth_time
+        && request.auth.token.auth_time * 1000 > request.time.toMillis() - 3600000 && d.consentAt == request.time;
+    }
     function sellLeadOk(id, d) {
-      return d.keys().hasOnly(['type', 'origin', 'status', 'phone', 'verified', 'ad', 'vehicleId', 'vehicleName', 'detail', 'consent', 'consentVer', 'src', 'sid', 'createdAt'])
-        && d.type == 'sell' && d.origin == 'web' && d.status == 'new' && d.verified == 'phone' && d.phone == localPhone()
+      return d.keys().hasOnly(['type', 'origin', 'status', 'phone', 'verified', 'ad', 'vehicleId', 'vehicleName', 'detail', 'consent', 'consentVer', 'consentAt', 'authAt', 'src', 'sid', 'createdAt'])
+        && sellAuthOk(d) && d.type == 'sell' && d.origin == 'web' && d.status == 'new' && d.verified == 'phone' && d.phone == localPhone()
         && id.split('_')[0] == request.auth.uid && d.consent == true && str(d, 'consentVer', 20) && d.get('ad', false) is bool
         && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && str(d, 'sid', 20) && leadDetailOk(d.detail)
         && (!('src' in d) || srcOk(d.src)) && d.createdAt == request.time;
@@ -320,8 +325,8 @@ service cloud.firestore {
         && (!('acc' in m) || (m.acc is list && m.acc.size() <= 6)) && (!('extra' in m) || (m.extra is list && m.extra.size() <= 8));
     }
     function sellQuoteOk(id, d) {
-      return d.keys().hasOnly(['uid', 'phone', 'status', 'car', 'more', 'nMore', 'purpose', 'want', 'timing', 'ad', 'consentVer', 'member', 'photos', 'vehicleId', 'vehicleName', 'createdAt', 'updatedAt'])
-        && d.uid == request.auth.uid && id == request.auth.uid + '_' + d.car.model.split(' ')[1] + d.car.year && d.phone == localPhone() && d.status == 'new' && d.photos == 0
+      return d.keys().hasOnly(['uid', 'phone', 'status', 'car', 'more', 'nMore', 'purpose', 'want', 'timing', 'ad', 'consentVer', 'consentAt', 'authAt', 'member', 'photos', 'vehicleId', 'vehicleName', 'createdAt', 'updatedAt'])
+        && sellAuthOk(d) && d.uid == request.auth.uid && id == request.auth.uid + '_' + d.car.model.split(' ')[1] + d.car.year && d.phone == localPhone() && d.status == 'new' && d.photos == 0
         && sellCarOk(d.car) && sellMoreOk(d.more) && d.nMore is int && d.purpose in ['sell', 'switch', 'price']
         && d.want is list && d.want.size() <= 4 && str(d, 'timing', 20) && d.ad is bool && d.member is bool && str(d, 'consentVer', 20)
         && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && d.createdAt == request.time && d.updatedAt == request.time;
