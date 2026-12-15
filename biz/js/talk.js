@@ -1,5 +1,5 @@
 // 상담: 대표 상담 채팅(대표 계정만 읽고 답한다), 문의·예약 처리
-import { html, set, $, $$, telHref, man, num, toast } from '../../js/core/util.js';
+import { html, set, $, $$, telHref, man, num, toast, toMs } from '../../js/core/util.js';
 import { fullName, LEAD_TYPES, LEAD_STATUS } from '../../js/core/model.js';
 import * as chat from '../../js/core/chat.js';
 import * as api from '../../admin/js/api.js';
@@ -11,6 +11,9 @@ import { consultKind, koreaDay } from './home-data.js';
 import { bookingTimes } from '../../js/core/suite-api.js';
 import { state as app, markLeadRead } from './app.js';
 // 010-1234-5678 형태로 보여 준다(저장값은 그대로)
+// 같은 번호의 문의·매입 접수·채팅을 한 고객으로 묶는다(번호 숫자만 비교)
+const digits = p => String(p || '').replace(/\D/g, '');
+const samePhone = (all, l) => { const k = digits(l.phone); return k.length >= 9 ? all.filter(x => x.id !== l.id && digits(x.phone) === k) : []; };
 const telFmt = p => { const d = String(p || '').replace(/\D/g, ''); return /^01\d{8,9}$/.test(d) ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : p; };
 
 export default async function (box, ctx) {
@@ -38,8 +41,11 @@ function liveBox(live) {
   return html`<label class="live ${on ? 'is-on' : ''}"><span class="live__dot" aria-hidden="true"></span><span class="live__m"><b>${on ? '지금 상담 가능' : '부재중'}</b><small>${on ? `고객 화면에 ‘지금 상담 가능’ 표시 중 · ${until ? until.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : ''} 자동 꺼짐` : '켜면 고객 화면에 바로 상담 가능으로 보입니다'}</small></span><span class="sw"><input type="checkbox" id="live" ${on ? 'checked' : ''} aria-label="지금 상담 가능"></span></label>`;
 }
 
-async function rooms(box, { me }) {
-  let st = { f: 'open' }, L = [], live = null, MP = new Set(), MR = 0;
+// 새 문의가 와서 화면을 다시 그려도 고른 필터를 지킨다(채팅은 모듈 변수, 문의·매입은 주소에)
+let chatF = 'open';
+const keepF = h => { if (location.hash !== h) history.replaceState(null, '', h); };
+async function rooms(box, { me, alive }) {
+  let st = { f: chatF }, L = [], live = null, MP = new Set(), MR = 0;
   // 회원(MEMBERS): 인증 회원 번호와 같은 상담은 '회원' 표시 + 맨 위, 새 회원 요청은 목록 위 한 줄
   import('./members.js').then(async m => { [MP, MR] = await Promise.all([m.memberPhones(), m.newRequests()]); if (L.length || MR) draw(); }).catch(() => {});
   const isMem = c => MP.has(String(c.phone || '').replace(/\D/g, ''));
@@ -57,7 +63,8 @@ async function rooms(box, { me }) {
         : empty(st.f === 'open' ? '진행 중인 채팅이 없습니다' : '채팅이 없습니다', '고객이 홈페이지에서 ‘대표와 상담하기’를 누르면 여기로 옵니다.')}
     </section>`);
   };
-  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; draw(); } });
+  if (alive()) keepF('#/talk/c');
+  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = chatF = b.dataset.f; draw(); } });
   box.addEventListener('change', async e => {
     if (e.target.id !== 'live') return; const on = e.target.checked; e.target.disabled = true;
     try { await chat.setLive(on); toast(on ? '지금 상담 가능으로 바꿨습니다' : '부재중으로 바꿨습니다'); } catch (err) { e.target.checked = !on; toast(api.errText(err), 'bad'); } finally { e.target.disabled = false; }
@@ -122,7 +129,7 @@ async function room(box, { me, alive }, cid) {
 
 /* ---------- 문의·예약 목록 ---------- */
 async function leads(box, { me, parts = [] }) {
-  const L = (await listLeads()).filter(l => l.type !== 'sell'), today = koreaDay(Date.now()), st = { f: ['new', 'visit', 'call', 'all'].includes(parts[2]) ? parts[2] : 'open' };
+  const ALL = await listLeads(), L = ALL.filter(l => l.type !== 'sell'), today = koreaDay(Date.now()), st = { f: ['new', 'visit', 'call', 'all'].includes(parts[2]) ? parts[2] : 'open' };
   const OPEN = l => !['done', 'lost'].includes(l.status);
   // 후속 연락 = HOME '후속 연락'과 같은 분류. 연락일이 이른 순서로
   const PASS = { open: OPEN, new: l => l.status === 'new', visit: l => l.type === 'visit' && OPEN(l), call: l => consultKind(l, today) === 3, all: () => true };
@@ -131,10 +138,10 @@ async function leads(box, { me, parts = [] }) {
     if (st.f === 'call') show = [...show].sort((a, b) => (a.nextAt || '9').localeCompare(b.nextAt || '9'));
     set(box, html`${bar('상담문의')}<section class="pad">${seg('leads', me.owner)}
       <div class="filters">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['call', '후속 연락'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(PASS[k]).length}</small></button>`)}</div>
-      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${LEAD_TYPES[l.type] || '문의'}</span><span class="row__m"><b>${l.name || '이름 없음'} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
+      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${LEAD_TYPES[l.type] || '문의'}</span><span class="row__m"><b class="lname"><span>${l.name || '이름 없음'}</span>${(n => n ? html`<span class="tag tag--line" title="같은 번호 문의 ${n + 1}건">${n + 1}건</span>` : '')(samePhone(ALL, l).length)} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
     </section>`);
   };
-  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; draw(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; keepF(`#/talk/leads/${st.f}`); draw(); } });
   draw();
 }
 // 다음 연락일 표시: 오늘·지남은 강조
@@ -178,8 +185,18 @@ function smsSheet(l, body, what) {
 const SHORT = { follow: '후속 상담' };
 const NEXT = [[1, '내일'], [3, '3일 후'], [7, '1주 후']];
 const addDays = (n) => { const x = new Date(Date.now() + 9 * 36e5 + n * 864e5); return x.toISOString().slice(0, 10); };
+// 같은 번호로 전에 들어온 문의·매입 접수·채팅(대표 계정만 채팅 포함). 접어 두고 필요할 때만 펼친다
+function phoneLog(l, all) {
+  const k = digits(l.phone), ls = samePhone(all, l), cs = k.length >= 9 ? (app.chats || []).filter(c => digits(c.phone) === k) : [];
+  if (!ls.length && !cs.length) return '';
+  const at = x => toMs(x.createdAt || x.lastAt), rows = [...ls.map(x => ({ x, t: at(x), h: x.type === 'sell' ? `#/talk/b/${x.id}` : `#/talk/l/${x.id}`, k: LEAD_TYPES[x.type] || '문의', s: (LEAD_STATUS[x.type] || LEAD_STATUS.buy)[x.status] || '', m: x.vehicleName || x.detail?.model || x.detail?.topic || x.message || '' })),
+    ...cs.map(c => ({ x: c, t: toMs(c.lastAt), h: `#/talk/c/${c.id}`, k: '채팅', s: c.status === 'closed' ? '종료' : '진행 중', m: c.vehicleName || c.lastText || '' }))].sort((a, b) => b.t - a.t);
+  return html`<details class="samep"><summary>같은 번호 기록 <b>${rows.length}건</b> <small class="muted">${[ls.length && `문의 ${ls.length}`, cs.length && `채팅 ${cs.length}`].filter(Boolean).join(' · ')}</small></summary>
+    <ul>${rows.map(r => html`<li><a href="${r.h}"><span class="tag tag--gray">${r.k}</span><span class="samep__m">${r.m}</span><small class="muted">${r.s} · ${ago(r.x.createdAt || r.x.lastAt)}</small></a></li>`)}</ul></details>`;
+}
 async function lead(box, { alive }, id) {
-  const load = async () => (await listLeads()).find(x => x.id === id);
+  let ALL = [];
+  const load = async () => (ALL = await listLeads()).find(x => x.id === id);
   let l = await load(); if (!alive()) return;
   markLeadRead(id);
   if (l?.type === 'sell') { location.replace(`#/talk/b/${id}`); return; }
@@ -198,6 +215,7 @@ async function lead(box, { alive }, id) {
       <div class="card lhd"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${telFmt(l.phone) || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span>
           ${tel ? html`<a class="rbtn rbtn--main" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}</div>
         ${l.vehicleId ? html`<a class="carlink" href="#/car/${l.vehicleId}">${ic('cars')} ${l.vehicleName || '문의 차량'}</a>` : ''}
+        ${phoneLog(l, ALL)}
         ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
       ${canNote ? html`<div class="card aino"><h2 class="h">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
         ${asks.length ? html`<h3 class="aino__h">고객이 물어본 것</h3><ul class="aino__q">${asks.map(x => html`<li>${x}</li>`)}</ul>` : ''}</div>` : ''}

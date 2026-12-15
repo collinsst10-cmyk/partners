@@ -12,12 +12,15 @@ const memo = (k, fn, swr) => async (...a) => {
   // 화면 설정·연락처(swr)는 다음 방문에도 바로 보이게 기기에(localStorage), 매물·가격은 이번 방문(sessionStorage)에만 둔다
   const st = swr ? localStorage : sessionStorage;
   let c = null; if (on) try { c = JSON.parse(st.getItem(key) || 'null'); } catch {}
-  const get = () => fn(...a).then(v => { if (on) try { st.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch {} return v; });
+  const get = () => fn(...a).then(v => { if (on) try { st.setItem(key, JSON.stringify({ at: Date.now(), v })); } catch {}
+    if (configured && !demo && !a.length) try { localStorage.setItem('partners-snap:' + k, JSON.stringify(v)); } catch {} return v; });
   const age = c ? Date.now() - c.at : Infinity;
   if (age < MEMO_MS) return c.v;
   if (swr && age < SWR_MS) { get().catch(() => {}); return c.v; }
   return get();
 };
+// 지난번에 받은 자료(기기에 남김). 화면을 먼저 바로 그리고, 새 자료가 오면 다른 경우에만 다시 그리는 데 쓴다. 문자열 그대로 돌려줘 비교한다
+export const snapshot = k => { try { return configured && !demo ? localStorage.getItem('partners-snap:' + k) : null; } catch { return null; } };
 // 판매 목록: 관리자 화면이 만들어 둔 묶음 문서(homepageSettings/listed, 150대당 1건)를 먼저 읽는다. 없거나 맞지 않으면 예전처럼 차량을 직접 조회한다
 async function fromPack(f) {
   const D = id => f.getDoc(f.doc(f.db, 'homepageSettings', id)).then(val), i = await D('listed').catch(() => null);

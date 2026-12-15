@@ -43,7 +43,7 @@ function slidePill(box, from) {
 const fitPill = box => { const on = box.querySelector('[aria-pressed=true]'), ind = box.querySelector('.models__ind'); if (!on || !ind) return; ind.style.transition = 'none'; ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`; ind.getBoundingClientRect(); ind.style.transition = ''; };
 addEventListener('resize', () => { const box = document.getElementById('models'); if (box) fitPill(box); });
 let pillRO;
-const SORTS = { new: '최근 입고순', pick: '추천 차량순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
+const SORTS = { new: '최근 입고순', pick: '대표 선정순', low: '가격 낮은순', high: '가격 높은순', km: '주행거리 낮은순', year: '연식 최신순' };
 const KM = [20000, 50000, 80000, 100000], PRICES = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 10000, 12000];
 // 한 가지만 고르는 조건과 여러 개를 고르는 조건
 const ONE = ['model', 'price', 'year', 'km', 'purpose'], MANY = ['trim', 'ext', 'int', 'drive', 'status', 'opt'];
@@ -53,10 +53,22 @@ const t = v => toMs(v.createdAt);
 
 export const alone = true;
 
-export default async function (root) {
-  const restore = keepScroll(); morphFrom(root);
+// 매물 자료를 기다리지 않고 지난번 자료로 바로 그린다. 새 자료가 다르면(가격·판매 상태 등) 그 자리에서 한 번 다시 그린다
+const KEYS = ['listed', 'featured', 'interest', 'cost'];
+let life;
+export default async function page(root, fresh) {
+  life?.abort(); life = new AbortController(); const signal = life.signal;
+  const restore = keepScroll(); if (!fresh) morphFrom(root);
   let cars = [], feats = [], hot = {}, cost = null, failed = false;
-  if (configured) try { [cars, feats, hot, cost] = await Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), api.getCost().catch(() => null)]); } catch (e) { console.error(e); failed = true; }
+  if (fresh) [cars, feats, hot, cost] = fresh;
+  else if (configured) {
+    const live = Promise.all([api.getListed(), api.getFeatured().catch(e => { console.error(e); return []; }), api.getInterest(), api.getCost().catch(() => null)]);
+    const snap = KEYS.map(api.snapshot), quick = snap[0] && await Promise.race([live.then(() => false, () => true), new Promise(r => setTimeout(r, 60, true))]); // 연결이 끊겨도 지난 자료로
+    if (quick) {
+      [cars, feats, hot, cost] = snap.map((x, i) => x ? JSON.parse(x) : [[], [], {}, null][i]);
+      live.then(v => { if (!signal.aborted && v.some((x, i) => JSON.stringify(x) !== snap[i])) page(root, v); }, e => console.error(e));
+    } else try { [cars, feats, hot, cost] = await live; } catch (e) { console.error(e); failed = true; }
+  }
   set(root, html`<section class="show"><div class="show__head"><div><h1 id="ttl">매물조회</h1><p id="cnt" aria-live="polite"></p></div><div class="show__tools" id="tools" hidden><div class="views" role="group" aria-label="보기 방식"><button type="button" data-view="big" aria-label="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="10" rx="1.5"/><path d="M4 18h16"/></svg></button><button type="button" data-view="list" aria-label="목록으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><path d="M13 7h7M13 16h7"/></svg></button></div><label class="sorts"><span class="sr">정렬</span><select id="sort">${Object.entries(SORTS).map(([k, l]) => html`<option value="${k}">${l}</option>`)}</select></label></div></div>
     <div class="pickbar" id="filter"><div class="models" id="models" role="group" aria-label="모델"></div><button class="fbtn" type="button" id="fopen" aria-haspopup="dialog"></button></div>
     <div id="purposes"></div>
@@ -115,6 +127,7 @@ export default async function (root) {
       backgrounds.unobserve(target);
     }
   }, { rootMargin: '300px 0px' }) : null;
+  signal.addEventListener('abort', () => backgrounds?.disconnect());
   const mobile = matchMedia('(max-width:980px)');
   const node = v => {
     if (!nodes.has(v.id)) {
@@ -141,7 +154,7 @@ export default async function (root) {
       else backgrounds?.observe(card);
     });
   }
-  mobile.addEventListener?.('change', () => prioritizeCards());
+  mobile.addEventListener?.('change', () => prioritizeCards(), { signal });
   function marks() { for (const [id, el] of nodes) { $('[data-wish]', el).setAttribute('aria-pressed', wish.has(id)); const c = $('[data-cmp]', el), on = compare.has(id); c.setAttribute('aria-pressed', on); c.textContent = on ? '비교 담김' : '비교'; } }
   // 크게 보기(스마트폰): 아래에 차가 더 있다는 걸 알 수 있게 카드 아래 가운데에 '다음 차량'과 화살표(마지막 차는 없음)
   function nexts(list) {
@@ -172,7 +185,7 @@ export default async function (root) {
   }
   // 첫 화면은 하단 메뉴 위 남은 높이에 딱 맞춘다(아무것도 메뉴에 가리지 않게). 큰 사진이 남는 높이를 채운다
   const fitPick = () => { const p = $('.pick'); if (p) p.style.setProperty('--pick-top', `${Math.round(p.getBoundingClientRect().top + scrollY)}px`); };
-  addEventListener('resize', () => fitPick(), { passive: true });
+  addEventListener('resize', () => fitPick(), { passive: true, signal });
   let T;
   function logSearch(n) {
     clearTimeout(T);
@@ -291,9 +304,9 @@ export default async function (root) {
     else if ('more' in d) toFirst();
     else if ('cmpclear' in d) { compare.list().forEach(i => compare.set(i, false)); marks(); drawCmp(); }
     else if ('cmpopen' in d) location.href = to('compare/?ids=' + compare.list().slice(0, 3).join(','));
-  });
+  }, { signal });
   // 상세에서 관심을 바꾸고 돌아온 경우
-  addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { wish.reload(); drawWishCount(); draw(); } }, { signal });
   // 이 화면 안에서 매물조회와 관심차량을 오갈 때는 화면을 새로 열지 않고 바로 바꾼다
   $('.tabbar')?.addEventListener('click', e => {
     const a = e.target.closest('.tabbar__buy,.tabbar__wish'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -301,6 +314,6 @@ export default async function (root) {
     // 같은 화면 안에서 매물조회 ↔ 관심차량을 바꿀 때도 다른 메뉴처럼 은은하게 전환
     const swap = () => { if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); } tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'instant' }); };
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap).ready.catch(() => {}); else swap();
-  });
+  }, { signal });
   drawView(); draw(); restore(); if (!scrollY) landFirst();
 }

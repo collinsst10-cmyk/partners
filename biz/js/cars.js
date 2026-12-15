@@ -1,9 +1,13 @@
 // 매물: 목록, 빠른 수정(상태·공개·가격·주행거리·메모), 등록·정보 채우기(공개에 필요한 정보 전부). 세밀한 사진 보정·딜러 정보는 PC 관리자에서.
 import { html, raw, set, $, $$, man, km, num, uid, toast, copyText, toMs } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
-import { fullName, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
-import { EXT_COLORS, OTHER_COLOR } from '../../js/core/colors.js';
+import { fullName, isListed, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
+import { EXT_COLORS, INT_COLORS, OTHER_COLOR, colorsFor } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
+import { list as listCol, listLeads, median } from '../../admin/js/data.js';
+import { allEvents } from '../../admin/js/evcache.js';
+import { aggregate } from '../../admin/js/interest-calc.js';
+import { inStock, ageKey, missingInfo, koreaDay } from './home-data.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet, setCarHome, carHome } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
 import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
@@ -141,31 +145,60 @@ const evText = v => [v.ev?.soh != null && `SOH ${v.ev.soh}%`, v.ev?.range != nul
 const FILTERS = [['live', '판매 중'], ['preparing', '준비 중'], ['contract', '계약 진행'], ['sold', '판매 완료'], ['all', '전체']];
 // 장기 재고: HOME에서 넘어올 때만 쓰는 조건(#/cars/old/일수). 판매 가능 상태로 그 일수를 넘긴 차량
 const oldDays = v => Math.floor((Date.now() - (toMs(v.statusAt) || toMs(v.createdAt))) / 864e5);
-const pass = (v, f, d) => f === 'all' || (f === 'old' ? v.status === 'available' && oldDays(v) > d : f === 'live' ? v.status === 'available' : v.status === f);
+// HOME Inventory에서 넘어오는 조건(보유 재고 기준, home-data.js와 같은 계산): model/S · age/0|30|60|30+|none · hidden · fix · month
+const HOME_F = { model: x => `Model ${x}`, age: x => ({ 0: '보유 30일 미만', 30: '보유 30~59일', 60: '보유 60일 이상', '30+': '보유 30일 이상', none: '등록일 미상' })[x], hidden: () => '홈페이지 미공개', fix: () => '정보 보완 필요', month: () => '이달 신규' };
+const homePass = (v, f, x) => f === 'month' ? !!toMs(v.createdAt) && koreaDay(toMs(v.createdAt)).slice(0, 7) === koreaDay(Date.now()).slice(0, 7)
+  : inStock(v) && (f === 'model' ? v.model === `Model ${x}` : f === 'age' ? (x === '30+' ? ['30', '60'].includes(ageKey(v)) : ageKey(v) === x) : f === 'hidden' ? !isListed(v) : missingInfo(v).length > 0);
+const pass = (v, f, d, x) => f === 'all' || (HOME_F[f] ? homePass(v, f, x) : f === 'old' ? v.status === 'available' && oldDays(v) > d : f === 'live' ? v.status === 'available' : v.status === f);
 let lastFilter = 'live';
 
-async function list(box, { parts = [] } = {}) {
+async function list(box, { parts = [], alive } = {}) {
   from = location.hash || '#/cars';
   const vs = (await api.listVehicles()).filter(v => !v.isTest && !v.deletedAt)
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-  const od = +parts[2] || 60, st = { f: parts[1] === 'old' || FILTERS.some(x => x[0] === parts[1]) ? parts[1] : lastFilter, q: '' };
+  const od = +parts[2] || 60, hx = parts[2] || '', home = HOME_F[parts[1]]?.(hx), st = { f: parts[1] === 'old' || home || FILTERS.some(x => x[0] === parts[1]) ? parts[1] : lastFilter, q: '' };
+  const extra = parts[1] === 'old' ? [['old', `장기 재고 ${od}일+`]] : home ? [[parts[1], home]] : [];
   const draw = () => {
-    const q = st.q.toLowerCase(), show = vs.filter(v => pass(v, st.f, od) && (!q || `${fullName(v)} ${v.stockNo} ${v.year || ''} ${v.extColor}`.toLowerCase().includes(q)));
+    const q = st.q.toLowerCase(), show = vs.filter(v => pass(v, st.f, od, hx) && (!q || `${fullName(v)} ${v.stockNo} ${v.year || ''} ${v.extColor}`.toLowerCase().includes(q)));
     set($('#res', box), show.length ? html`<ul class="cars">${show.map(v => html`<li><a class="car" href="#/car/${v.id}">
         <span class="car__img">${coverImg(v)}<span class="car__n">${v.photoCount || 0}장</span></span>
         <span class="car__m"><b>${fullName(v)}</b><small class="muted">${carMeta(v)} · ${km(v.km)}</small>
-          <span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}</span>
-          ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span></span><span class="car__arrow">${ic('chev')}</span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
+          <span class="car__top">${chip(v.status)}${v.published ? '' : html`<span class="chip chip--off">비공개</span>`}${held(v)}</span>
+          ${evText(v) ? html`<small class="ev">${evText(v)}</small>` : ''}<span class="price">${man(v.price)}</span>${pulse(v)}</span><span class="car__arrow">${ic('chev')}</span></a></li>`)}</ul>` : empty('해당하는 차량이 없습니다'));
     fillCovers(box, show);
   };
   set(box, html`${carBar()}${seg('cars')}<section class="pad">
     <input class="search" type="search" placeholder="모델, 재고번호, 색상 검색" aria-label="검색" id="q">
-    <div class="filters">${[...(parts[1] === 'old' ? [['old', `장기 재고 ${od}일+`]] : []), ...FILTERS].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k, od)).length}</small></button>`)}</div>
+    <div class="filters">${[...extra, ...FILTERS].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${vs.filter(v => pass(v, k, od, hx)).length}</small></button>`)}</div>
     <div id="res"></div></section>`);
-  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.f = lastFilter = b.dataset.f; box.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; st.f = b.dataset.f; if (FILTERS.some(x => x[0] === st.f)) lastFilter = st.f; box.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   $('#q', box).oninput = e => { st.q = e.target.value.trim(); draw(); };
   draw();
+  // 차량별 반응은 목록을 먼저 보여 준 뒤 채운다(이용 기록은 기기에 쌓아 둔 것을 쓰고 새 기록만 받는다)
+  P = await signals(vs).catch(() => null); if (P && alive?.()) draw();
 }
+// 차량별 한 줄: 7일 조회·지금 관심·문의·보유일. 장기 재고(60일+)는 같은 모델·연식 최근 30일 호가 중앙값과 비교(3건 이상일 때만)
+let P = null;
+const OLD = 60;
+async function signals(vs) {
+  const stock = vs.filter(v => ['available', 'contract'].includes(v.status)); if (!stock.length) return null;
+  const old = stock.filter(v => v.status === 'available' && v.price > 0 && oldDays(v) >= OLD);
+  const [ev, leads, mk] = await Promise.all([allEvents().catch(() => null), listLeads().catch(() => null), old.length ? listCol('marketListings').catch(() => []) : []]);
+  const A = ev && aggregate(ev), cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), out = new Map();
+  for (const v of stock) {
+    const a = A?.get(v.id), asks = old.includes(v) ? mk.filter(x => x.kind === 'ask' && x.price > 0 && (x.date || '') >= cut && String(x.model || '').includes(v.model) && +x.year === +v.year).map(x => +x.price) : [];
+    out.set(v.id, { view: A ? a?.view7 || 0 : null, wish: A ? a?.now || 0 : null, ask: leads ? leads.filter(l => l.vehicleId === v.id && !l.isTest).length : null, mkt: asks.length >= 3 ? v.price - median(asks) : null });
+  }
+  return out;
+}
+const dash = n => n == null ? '—' : num(n);
+function pulse(v) {
+  const x = P?.get(v.id); if (!x) return '';
+  const m = x.mkt;
+  return html`<small class="pulse">7일 조회 <b>${dash(x.view)}</b> · 관심 <b>${dash(x.wish)}</b> · 문의 <b>${dash(x.ask)}</b>${m != null ? html` · <span class="${m > 0 ? 'pulse__old' : ''}">시세 ${m > 0 ? '+' : m < 0 ? '−' : '±'}${num(Math.abs(m))}만</span>` : ''}</small>`;
+}
+// 보유일은 상태 칩 옆에(판매 중·계약 진행만, 60일 이상은 강조)
+const held = v => { if (!['available', 'contract'].includes(v.status) || !toMs(v.statusAt) && !toMs(v.createdAt)) return ''; const d = Math.floor((Date.now() - (toMs(v.createdAt) || toMs(v.statusAt))) / 864e5); return html`<small class="held ${v.status === 'available' && d >= OLD ? 'pulse__old' : ''}">보유 ${d}일</small>`; };
 
 /* ---------- 빠른 수정 ---------- */
 const publicUrl = id => new URL(`../car/?id=${encodeURIComponent(id)}`, location.href).href;
@@ -254,6 +287,7 @@ const PAGES = ['car', 'bat', 'hist', 'legal', 'intro'].map((k, i) => [k, REG[i]]
 const PAGE_OF = { model: 'car', trim: 'car', year: 'car', km: 'bat', price: 'bat', plate: 'legal', 'legal.showPlate': 'legal', 'legal.lien': 'legal', 'legal.presentationNo': 'legal', 'legal.inspectionNo': 'legal', 'legal.saleType': 'legal' };
 const req = html`<i class="req">필수</i>`;
 const SNAP = { soft: '차량 소프트웨어 화면으로 자동생성', charge: '차량 충전화면으로 자동생성', car: '차량 번호판 사진으로 자동생성' }, LAST = 'biz.regLast';
+const DRIVES = ['후륜(RWD)', '사륜(AWD)'], FX = ['flood', 'total', 'usage'];
 const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${pick(name, list, cur, `segs--${list.length} segs--sm`)}</div>`;
 // 새 차량: 지난번에 고른 법정 게재 값(매매 유형·압류·번호 표시)을 기본으로
 const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {} return F; };
@@ -319,11 +353,12 @@ async function editor(box, { alive, parts }, id) {
   // 읽는 중·읽은 결과를 차량 단계 맨 위 한 줄로 알린다(넣기 확인은 그대로)
   let autoWait = 0, autoNone = false;
   if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }).then(items => { if (items?.length) AUTO[k] = items; }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
-  let iv = F.intro || F.dealerNote ? 'copy' : 'think';
+  let iv = F.intro || F.dealerNote ? 'copy' : 'think', fxOpen = false;
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
     const trims = TESLA[F.model] || [], col = EXT_COLORS.find(c => c.code === F.extColorCode), other = F.extColorCode === OTHER_COLOR || (F.extColor && !col);
     const years = F.year && !YEARS.includes(F.year) ? [...YEARS, F.year] : YEARS;
+    const ints = colorsFor(INT_COLORS, F).filter(x => x.code !== 'beige' || F.intColorCode === 'beige');
     const e = F.ev, t = F.tesla, c = F.condition, l = F.legal, left = leftNow();
     set(box, html`${bar(id ? '정보 채우기' : '차량 등록', { back, right: stepN(cur + 2) })}
       ${regCap(cur + 1, i => !i ? { href: id ? `#/car/${id}/photos` : '#/new', attr: 'id="toPh"' } : { href: '#', attr: `data-go="${i - 1}"`, badge: left.filter(p => PAGE_OF[p.key] === PAGES[i - 1][0]).length })}
@@ -334,6 +369,8 @@ async function editor(box, { alive, parts }, id) {
         <fieldset class="f"><legend>모델 ${req}</legend><div class="segs segs--4 mpick">${['Model S', 'Model 3', 'Model X', 'Model Y'].map(m => html`<label><input type="radio" name="model" value="${m}" ${F.model === m ? 'checked' : ''}><span><img src="../assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"><b>${m.toUpperCase()}</b></span></label>`)}</div></fieldset>
         <fieldset class="f"><legend>세부 등급 ${req}</legend>${F.model ? pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(x => [x, x]), F.trim) : html`<p class="muted small">모델을 먼저 고르세요</p>`}</fieldset>
         <fieldset class="f"><legend>연식 ${req}</legend><div class="segs segs--row">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
+        ${row('drive', '구동', DRIVES.map(x => [x, x.slice(0, 2)]), F.drive)}
+        ${row('intColor', '실내', ints.map(x => [x.code, x.name.replace(' & ', '·')]), F.intColorCode)}
       </section>
       <section class="page" data-p="bat"><h2 class="pgh">가격·배터리${stepTag(3)}</h2>
         ${snapBtn('charge')}
@@ -353,8 +390,10 @@ async function editor(box, { alive, parts }, id) {
         <button class="optgo" type="button" id="optGo"><b>주요 옵션</b><span>${countYes(P) ? `${countYes(P)}개 확인` : '스마트 옵션 등록'}</span><i aria-hidden="true">›</i></button>
         <p class="pg__h">차량 이력 <small>사고 '있음'이면 세부 항목이 나옵니다</small></p>
         ${ent(HISTORY).filter(([k]) => k === 'accident' || c.accident.v === 'yes').map(([k, n]) => html`${row(`h_${k}`, n.replace(' 이력', '').replace('주요 골격 사고', '골격'), ent(HV).filter(([v]) => v !== 'unknown').map(([v, m]) => [v, m.replace(' 확인', '')]), c[k].v)}${c[k].v === 'yes' ? html`<input name="hn_${k}" value="${c[k].note}" placeholder="${n} 내용" class="mt8">` : ''}`)}
+        ${c.accident.v === 'yes' ? '' : html`${fxOpen || FX.some(k => c[k].v === 'yes') ? FX.map(k => row(`h_${k}`, HISTORY[k].replace(' 이력', ''), [['none', '없음'], ['yes', '있음']], c[k].v)) : row('h_fx', '특수 이력', [['none', '없음'], ['yes', '있음']], FX.every(k => c[k].v === 'none') ? 'none' : '')}${row('h_insurance', '보험처리', [['none', '없음'], ['yes', '있음']], c.insurance.v)}`}
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
           <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
+        <label class="f"><span>최초 등록일 <small class="muted">운행 기간으로 보여요</small></span><input name="firstReg" type="date" value="${F.firstReg || ''}"></label>
       </section>
       <section class="page" data-p="legal"><h2 class="pgh">법정 게재${stepTag(5)}</h2>
         ${snapBtn('car')}
@@ -391,7 +430,14 @@ async function editor(box, { alive, parts }, id) {
       Object.assign(F.ev, { soh: numOr(val('soh'), x => Math.round(x * 10) / 10), range: numOr(val('range')), sohDate: val('sohDate') });
       if (F.ev.soh != null && !F.ev.sohDate) f.sohDate.value = F.ev.sohDate = dayKey(Date.now());
       Object.assign(F.tesla, { ap: on('ap') || 'unknown', hw: on('hw') || 'unknown' });
-      for (const k in HISTORY) { F.condition[k].v = on(`h_${k}`) || 'unknown'; if (f.elements[`hn_${k}`]) F.condition[k].note = val(`hn_${k}`).trim(); }
+      // 대표가 EAP·FSD를 고르면 그 차에 적용된 것으로 본다(고객 화면 주요 옵션·시세 화면에 나오게)
+      if (['eap', 'fsd'].includes(F.tesla.ap) && F.tesla.applied === 'unknown') F.tesla.applied = 'yes';
+      F.drive = on('drive') ?? F.drive; const ic0 = on('intColor'); if (ic0) { F.intColorCode = ic0; F.intColor = INT_COLORS.find(x => x.code === ic0)?.name || F.intColor; }
+      F.firstReg = val('firstReg');
+      // 화면에 없는 항목은 그대로 둔다(사고 없음이면 세부 항목은 묻지 않음)
+      for (const k in HISTORY) { const x = on(`h_${k}`); if (x || f.elements[`h_${k}`]) F.condition[k].v = x || 'unknown'; if (f.elements[`hn_${k}`]) F.condition[k].note = val(`hn_${k}`).trim(); }
+      if (f.elements.h_fx) { const x = on('h_fx'); if (x === 'yes') fxOpen = true; else if (x) FX.forEach(k => { F.condition[k].v = x; }); }
+      if (F.condition.accident.v === 'none') F.condition.frame.v = 'none';
       P.plate = val('plate').trim();
       Object.assign(F.legal, { showPlate: f.showPlate.checked, lien: on('lien') || 'unknown', presentationNo: val('presentationNo').trim(), inspectionNo: val('inspectionNo').trim(), saleType: on('saleType') || '', owners: /^\d+$/.test(val('owners').trim()) ? +val('owners').trim() : null, region: val('region').trim() });
       if (f.elements.lienNote) F.legal.lienNote = val('lienNote').trim();

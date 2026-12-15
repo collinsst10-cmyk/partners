@@ -53,7 +53,7 @@ export const dayLabel = d => { const [, mo, da] = d.split('-').map(Number); retu
 /* 문의 문구. 차량명과 관리번호를 함께 넣는다 */
 export const TOPICS = [
   ['avail', '이 차량이 아직 판매 가능한가요?'], ['see', '실제 차량을 보고 싶어요.'], ['battery', '배터리 상태가 궁금해요.'], ['photo', '추가 사진이나 영상이 필요해요.'], ['cost', '차량 구매 비용이 궁금해요.'],
-  ['loan', '할부 조건을 알아보고 싶어요.'], ['sell', '기존 차량을 판매하고 싶어요.'], ['other', '다른 차량도 추천받고 싶어요.'], ['buy', '구매하고 싶어요.'],
+  ['loan', '할부 조건을 알아보고 싶어요.'], ['sell', '기존 차량을 판매하고 싶어요.'], ['other', '다른 차량도 알아보고 싶어요.'], ['buy', '구매하고 싶어요.'],
 ];
 export const INTENTS = [['buy', '구매를 희망합니다.'], ['terms', '가격 및 구매 조건을 협의하고 싶습니다.'], ['process', '계약 절차를 안내받고 싶습니다.'], ['trade', '대차를 포함하여 상담받고 싶습니다.']];
 export const askText = (name, stockNo, topic, url) => `[차량 문의] ${name}${stockNo ? ` (관리번호 ${stockNo})` : ''}\n${topic}${url ? `\n${url}` : ''}`;

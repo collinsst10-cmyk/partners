@@ -6,7 +6,7 @@ import { leadForm, shrink } from '../core/leadform.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { CONSENT, fullName } from '../core/model.js';
-import { contactLinks, shareLink } from '../core/detail.js';
+import { contactLinks } from '../core/detail.js';
 import { to } from '../core/site.js';
 import { sid, src, track, trackOnce } from '../core/track.js';
 import * as M from '../core/member.js';
@@ -19,7 +19,6 @@ const I = {
   down: svg('<path d="M6 9l6 6 6-6"/>', 18),
   next: svg('<path d="M9 6l6 6-6 6"/>', 18),
   back: svg('<path d="M15 6l-6 6 6 6"/>', 18),
-  share: svg('<path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/>', 18),
   cam: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 14),
   // 판매 목적 아이콘
@@ -66,16 +65,28 @@ export default async function (root, ctx) {
   addEventListener('hashchange', () => { if (view() === 'my') quotes = null; draw(); });
 
   /* ---------- 진입 ---------- */
+  // 차 사진은 HOME 히어로와 같은 이미지(차체 + 헤드라이트 레이어). 비율 그대로, 남는 높이 안에서 가로 최대
   const entry = () => html`<section class="sq sq-entry">
-    <div class="sq-hero"><img src="${to('assets/hero/hero-car-900.webp')}" alt="" width="900" height="600" fetchpriority="high"></div>
+    <div class="sq-hero"><div class="sq-car">
+      <picture><source type="image/avif" srcset="${to('assets/hero/hero-car-900.avif')} 900w, ${to('assets/hero/hero-car-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__body" src="${to('assets/hero/hero-car-900.webp')}" srcset="${to('assets/hero/hero-car-900.webp')} 900w, ${to('assets/hero/hero-car-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916" fetchpriority="high"></picture>
+      <picture><source type="image/avif" srcset="${to('assets/hero/hero-lamps-900.avif')} 900w, ${to('assets/hero/hero-lamps-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__lamps" src="${to('assets/hero/hero-lamps-900.webp')}" srcset="${to('assets/hero/hero-lamps-900.webp')} 900w, ${to('assets/hero/hero-lamps-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916"></picture>
+      <i class="sq-car__beam sq-car__beam--l"></i><i class="sq-car__beam sq-car__beam--r"></i>
+    </div></div>
     <div class="sq-entry__in">
       <p class="sq-eyebrow">SELL YOUR TESLA</p>
       <h1>당신의 테슬라,<br>얼마일까요?</h1>
+      <p class="sq-entry__sub">테슬라의 가치를 누구보다 잘 아는 곳.</p>
       <ul class="sq-points">${[['대표 직접 매입', I.shield], ['실차 확인 견적', I.search], ['차량 교체 상담', I.switch]].map(([t, i]) => html`<li>${i}<span>${t}</span></li>`)}</ul>
-      <div class="sq-entry__cta"><a class="sq-btn sq-btn--red" href="#s1">내 차 가격 알아보기</a><a class="sq-btn sq-btn--line" href="#my">내 견적 조회</a></div>
+      <div class="sq-entry__cta"><a class="sq-btn sq-btn--red sq-btn--go" href="#s1">내 차 가격 알아보기${I.next}</a><a class="sq-text" href="#my">내 견적 조회${I.next}</a></div>
     </div>
-    <button type="button" class="sq-share" data-share aria-label="이 화면 링크 공유">${I.share}</button>
   </section>`;
+  // 헤드라이트: 레이어 이미지가 준비되면 한 번 켠다(로딩이 늦어도 꺼진 채 튀지 않게)
+  const light = () => {
+    const car = $('.sq-car', root), l = $('.sq-car__lamps', root);
+    if (!car || !l) return;
+    const on = () => requestAnimationFrame(() => car.classList.add('is-lit'));
+    l.complete && l.naturalWidth ? on() : l.addEventListener('load', on, { once: true });
+  };
 
   /* ---------- 상세 정보(아코디언) ---------- */
   function fieldHtml(f, m, y, more) {
@@ -211,6 +222,7 @@ export default async function (root, ctx) {
     document.body.dataset.sq = ['s1', 's2', 'my', 'add', 'done'].includes(v) ? v : 'entry';
     if (focus !== false) scrollTo(0, 0);
     if (v === 'done') $('h1', root)?.focus();
+    if (document.body.dataset.sq === 'entry') light();
   }
   // 상세 영역만 다시 그린다(스크롤 위치 유지)
   const cur = () => view() === 'add' ? st.addFor : st;
@@ -225,7 +237,6 @@ export default async function (root, ctx) {
 
   root.addEventListener('click', async e => {
     const t = e.target;
-    if (t.closest('[data-share]')) { track('share', { page: 'sell' }); return shareLink('테슬라 직거래 매입 | PARTNERS', new URL('?utm_source=share&utm_medium=sell', location.href.split(/[?#]/)[0]).href); }
     const mc = t.closest('[data-mcar]'); if (mc) { const x = member[+mc.dataset.mcar]; Object.assign(st.car, x.car); st.more = prune(st.more, st.car.model, st.car.year); st.member = true; save(); return draw(false); }
     const ch = t.closest('[data-k]');
     if (ch) {

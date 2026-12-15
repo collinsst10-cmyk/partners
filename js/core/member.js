@@ -7,13 +7,17 @@ const P = () => import('./sellauth.js');
 const local = p => String(p || '').replace(/^\+82/, '0');
 
 const KEY = 'pc.member';
-export const cached = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+// 예시 미리보기: 로그인 없이 예시 회원(구매 인증)으로 보인다. MY › 로그아웃하면 이 탭에서만 비회원 화면으로 바뀐다
+const DM = 'demo-member', X = () => import('./demo-member.js');
+const dmState = () => { try { return sessionStorage.getItem(DM) || 'verified'; } catch { return 'verified'; } };
+export const demoMember = on => { try { sessionStorage.setItem(DM, on ? 'verified' : 'guest'); } catch { /* 저장 불가 */ } };
+export const cached = () => { if (demo) return dmState() === 'verified' ? 'verified' : ''; try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
 const remember = s => { try { s ? localStorage.setItem(KEY, s) : localStorage.removeItem(KEY); } catch { /* 저장 불가 기기 */ } };
 const rt = async () => (await P()).rt();
 
 // 지금 상태: { user, doc, state: 'guest' | 'member' | 'pending' | 'verified' }
 export async function current() {
-  if (demo) return { state: 'guest' };
+  if (demo) { if (dmState() !== 'verified') return { state: 'guest' }; const m = await X(); return { user: m.user, doc: m.doc(), state: 'verified' }; }
   const f = await rt(); await f.au.authStateReady();
   const u = f.au.currentUser;
   if (!u || !u.phoneNumber) { remember(''); return { state: 'guest' }; }
@@ -23,7 +27,7 @@ export async function current() {
   remember(state === 'verified' ? 'verified' : 'member');
   return { user: { uid: u.uid, phone: local(u.phoneNumber) }, doc, state };
 }
-export async function signOut() { const f = await rt(); await f.am.signOut(f.au); remember(''); }
+export async function signOut() { if (demo) return demoMember(false); const f = await rt(); await f.am.signOut(f.au); remember(''); }
 
 // 구매 고객 인증 요청. 관리자가 판매 기록을 확인하고 승인한다
 // 연락처는 인증한 휴대전화 번호 그대로(규칙도 같은 번호만 받는다)
@@ -52,27 +56,32 @@ export async function claimInvite(t) {
 
 /* 인증 회원 전용 자료. 서버 규칙이 본인·인증 여부를 다시 확인한다 */
 export async function careRecords(uid) {
+  if (demo) return (await X()).care();
   const f = await rt(), s = await f.getDocs(f.collection(f.db, 'members', uid, 'care'));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 export async function catalog() {
+  if (demo) return (await X()).catalog();
   const f = await rt(), s = await f.getDocs(f.collection(f.db, 'memberCatalog'));
   return s.docs.map(d => ({ ...d.data(), id: d.id }));
 }
 export async function myRequests(uid) {
+  if (demo) return (await X()).requests();
   const f = await rt(), s = await f.getDocs(f.query(f.collection(f.db, 'memberRequests'), f.where('uid', '==', uid)));
   return s.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0));
 }
 // 견적·예약·상담 요청. 이름·연락처는 인증 때 확인한 것을 같이 보내 대표가 바로 연락한다
 export async function request(doc, r) {
+  if (demo) return (await X()).addRequest(r);
   const f = await rt(), u = f.au.currentUser;
   const d = { uid: u.uid, status: 'new', at: f.serverTimestamp(), name: doc.name || '', phone: doc.phone || '' };
   for (const k of ['kind', 'carId', 'carName', 'itemId', 'itemName', 'note']) if (r[k]) d[k] = String(r[k]).slice(0, k === 'note' ? 300 : 80);
   await f.addDoc(f.collection(f.db, 'memberRequests'), d);
 }
-export async function setMine(patch) { const f = await rt(); await f.updateDoc(f.doc(f.db, 'members', f.au.currentUser.uid), patch); }
+export async function setMine(patch) { if (demo) return; const f = await rt(); await f.updateDoc(f.doc(f.db, 'members', f.au.currentUser.uid), patch); }
 // 내 차량 서류: 본인만 열 수 있는 임시 주소
 export async function docUrl(path) {
+  if (demo) throw new Error('예시 서류는 열 수 없습니다');
   const [{ a }, m] = await Promise.all([rt(), import(SDK + 'firebase-storage.js')]);
   const st = m.getStorage(a); if (emulator && !st._em) { m.connectStorageEmulator(st, '127.0.0.1', 9199); st._em = 1; }
   return m.getDownloadURL(m.ref(st, path));

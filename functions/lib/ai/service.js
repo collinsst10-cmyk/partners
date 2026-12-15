@@ -39,7 +39,10 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     const best = s.provider === 'claude' && t.best?.(data) ? BEST : '';
     const model = best || (t.budget === 'customer' && s.customer.model ? s.customer.model : s.model), sm = B.forModel(s, model); // 고객 작업은 고객용 모델(비우면 기본 모델)
     const p = providerOf(s.provider); if (!p || !model || !B.priced(sm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
-    const d = t.load ? await t.load(data, store) : data, b = t.build(d), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
+    const d = t.load ? await t.load(data, store) : data;
+    // 고객 질문은 답을 만들기 전에 센다(캐시 답이어도 고객이 물은 것). 기록 실패는 답에 영향 없음
+    if (t.log && me?.role !== 'admin' && store.noteAsk) await store.noteAsk(t.log(d, data), now()).catch(() => {});
+    const b = t.build(d), imgs = t.images ? t.images(images) : [], text = `data:\n${JSON.stringify(b.data)}`;
     if (text.length > t.maxIn + 200) throw new AiError('bad-request', '보낼 자료가 너무 깁니다.');
     const hash = createHash('sha256').update(JSON.stringify([task, s.provider, model, b.instructions, text, imgs])).digest('hex').slice(0, 40), who = me?.who || '';
     if (t.cacheSec) { const c = await store.cache(hash); if (c && now() - c.at < t.cacheSec * 1000) return { text: c.text, cached: true }; }

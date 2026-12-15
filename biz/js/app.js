@@ -7,15 +7,15 @@ import { fail } from './ui.js';
 import { withPageDeadline } from '../../js/core/page-loading.js';
 
 const app = $('#app');
-const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js'), ops: () => import('./ops.js'), members: () => import('./members.js') };
+const VIEWS = { today: () => import('./today.js'), talk: () => import('./talk.js'), cars: () => import('./cars.js'), reg: () => import('./cars.js'), car: () => import('./cars.js'), new: () => import('./cars.js'), shoot: () => import('./shoot.js'), stats: () => import('./stats.js'), data: () => import('./analysis.js'), ops: () => import('./ops.js'), members: () => import('./members.js') };
 const TABS = [
   ['today', 'HOME', 'M3 10l9-7 9 7v10H3z'],
-  ['cars', '매물관리', 'M2 16v-4l4-1 3-4h7l4 4 2 1v4h-3m-4 0H9m-4 0H2m7 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0m10 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0'],
+  ['cars', '매물관리', 'M2.6 4.6C8.2 2.3 15.8 2.3 21.4 4.6L20.9 5.6C15.5 3.6 8.5 3.6 3.1 5.6ZM3.3 6.5C5.6 5.7 8.2 5.3 10.4 5.3L12 8.1 13.6 5.3C15.8 5.3 18.4 5.7 20.7 6.5 19.6 6.9 18.6 7.7 18 8.7 16.8 8.1 15.4 7.9 14.2 8L12 21.6 9.8 8C8.6 7.9 7.2 8.1 6 8.7 5.4 7.7 4.4 6.9 3.3 6.5Z'], // 테슬라 T(차 모양 아이콘 금지)
   ['talk', '상담문의', 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5z'],
-  ['stats', '시장분석', 'M4 4v16h16M7 15l4-4 3 2 6-7m-4 0h4v4'],
+  ['data', '데이터 분석', 'M4 4v16h16M7 15l4-4 3 2 6-7m-4 0h4v4'], // 시장분석을 합침(v3.53): 시장분석 아이콘 사용
   ['ops', '운영관리', 'M3 8h5m4 0h9M3 16h11m4 0h3M8 5v6m10 2v6'],
 ];
-const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'ops' };
+const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'ops', stats: 'data' };
 export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null, stopLeads = null;

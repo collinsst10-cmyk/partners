@@ -36,6 +36,11 @@ export const businessHome = onCall({ ...bizOptions, cors: emulator ? true : orig
     if (user.owner !== true) throw new HttpsError('permission-denied', '대표 관리자만 연결할 수 있습니다.');
     return youtubeOAuth.start(req.auth.uid);
   }
+  // 업무앱 데이터 분석(PARTNERS INSIGHT): GA4 집계값만 보낸다
+  if (req.data?.action === 'insight') {
+    try { return await readBusinessHome.insight(String(req.data.start || ''), String(req.data.end || '')); }
+    catch { throw new HttpsError('invalid-argument', '기간이 올바르지 않습니다.'); }
+  }
   return readBusinessHome();
 });
 export const youtubeOAuthCallback = onRequest({ ...bizOptions, invoker: 'public' }, async (req, res) => {

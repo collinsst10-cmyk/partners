@@ -13,7 +13,7 @@
 | `bookingSlots` | 날짜별 읽기(확정 시각 `taken`, 요청 중 시각 `req`만. 고객은 `req`에 시각 하나만 추가) | 예약자는 `bookingOwners`(관리자). 확정·변경·취소 때 `req`에서 풀림 |
 | `leads` | 접수가 켜진 동안 작성만 | 구매·판매·방문·희망 매물 상담. 차량 상세 ASK에서 물어본 질문은 `detail.summary`('ASK 질문: …'), 관리 화면이 만든 AI 통화 포인트는 `aiNote {need, first[], at}` |
 | `sellQuotes` | 휴대전화 인증(전화 로그인)한 본인만 읽기. 접수가 켜진 동안 `leads`와 함께 생성(문서 번호 `uid_모델연식`, 같은 번호·차량 중복 차단). 고객은 `more`·`nMore`·`photos`(늘리기만, 12장)·`reqAt`만 수정 | 내 차 판매 고객용 견적: `car`{model,trim,year,km}, 상세 `more`(키는 `sellspec.js` FIELDS), `purpose`(sell·switch·price), `want`, `timing`, `ad`, `member`. 관리자가 `status`·`offer`(만원)·`validUntil`·`final`(실제 매입가)·`msg`를 쓴다. 확인값(`checked`)·기록·종료 사유(`lostWhy`)·`boughtVehicleId`는 같은 번호의 `leads`(관리자 전용)에만. MEMBERS(이메일 로그인)와 권한 분리 |
-| `events` | 수집이 켜진 동안 작성만 | 방문, 조회(같은 기기·차량 24시간 1회), 관심 등록·해제, 검색, 클릭, 접수. 세션 번호 `sid`와 기기 임시 번호 `vid`(localStorage, 이름·연락처 없음). 차량 삭제 후에도 남아 분석에 쓴다. 관리자 기기는 받은 기록을 IndexedDB(`partners-admin`)에 두고 새 기록만 받는다(`admin/js/evcache.js`, 콘솔에서 지운 기록은 그 기기 보관본에 남음). 차량 추천은 `rs`(시작, 세션당 1회)·`find`(완료, 같은 조건 세션당 1회, `n` 추천 수, `c` 선택 조건: 예산·인원·용도·주행·충전·취향·모델·시기·중요 조건의 선택지 값만)·`rnext`(결과 후 비교·희망 매물 이동) |
+| `events` | 수집이 켜진 동안 작성만 | 방문, 조회(같은 기기·차량 24시간 1회), 관심 등록·해제, 검색, 클릭, 접수. 세션 번호 `sid`와 기기 임시 번호 `vid`(localStorage, 이름·연락처 없음). 차량 삭제 후에도 남아 분석에 쓴다. 관리자 기기는 받은 기록을 IndexedDB(`partners-admin`)에 두고 새 기록만 받는다(`admin/js/evcache.js`, 콘솔에서 지운 기록은 그 기기 보관본에 남음). 차량 추천은 `rs`(시작, 세션당 1회)·`find`(완료, 같은 조건 세션당 1회, `n` 추천 수, `c` 선택 조건: 예산·인원·용도·주행·충전·취향·모델·시기·중요 조건의 선택지 값만)·`rnext`(결과 후 비교·희망 매물 이동). 차량 상세 섹션 체류(v3.51): `sec` + page `dw.초.초…`(순서 고정 `model.js` `DW_KEYS`, 섹션당 최대 999초, 화면에 보인 시간만), `n`=마지막 섹션 번호, 상세 한 번 볼 때 1건(화면을 떠날 때 전송, 일부 브라우저에서 유실 가능) |
 | 기기 저장(관심차량) | 고객 기기 localStorage만 | `wish`(차량 번호 목록, 기존 그대로), `wish-meta`(차량별 담을 때 가격 `p`·시각 `t`·이름 `n`·희망 가격 `want`), `wish-alert`(가격 알림 동의 `on`·`at`). 연락처 없음. 집계는 `events`의 wish·unwish·compare·share·cta(`ask`·`wish-car`·`alert`)·consult(`wish-*`·`compare-*`)로 익명 |
 | `consults`(+`messages`) | 익명 로그인한 본인 대화만 읽기·이어 쓰기(접수가 켜진 동안 시작) | 대표와 상담하기. 이름·연락처(선택)·주제·문의 차량, 마지막 글, 새 글 표시. 읽기·답변·종료·삭제는 대표(`users.owner == true`)만, 일반 관리자도 차단. 글 수정 불가 |
 | `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`). `owner: true` = 대표, 없으면 개발자. 대표 지정은 Firebase 콘솔에서만. 대표는 개발자 추가(`role`·`active`·`name`만)·중지·재사용 가능, 대표 계정·`owner`·`role` 변경과 삭제는 불가 |
@@ -25,12 +25,13 @@
 | Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
-| `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략, 매입 후보 |
+| `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략(`insights/faqAsk-YYYYMM`: 서버가 센 고객 ASK 질문 문장·횟수, `insights/faq`: AI 질문 묶음), 매입 후보 |
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
 | `priceAlerts` | 접수가 켜진 동안 작성만(휴대폰·동의 필수) | (지금 화면에서 쓰지 않음, 문자 알림용) 관심차량 가격 인하 알림 신청(차량·번호·희망 가격). 발송 횟수·마지막 가격은 서버만, 관리자는 중지(`active`)만 |
 | `pushAlerts` | 작성만(이름·연락처 없음) | 고객 휴대폰 알림 신청: `kind` price(차량·희망 가격)·stock(모델), 기기 토큰. 발송 횟수·마지막 가격은 서버만, 입고는 보내면 삭제 |
 | `pushTokens` | 차단(관리자 본인 기기만) | 업무앱 휴대폰 알림 토큰 |
 | `notifyLogs` | 차단 | 고객 문자·알림톡 발송 기록(번호 가림). 서버만 쓰고 관리자 읽기 |
+| `appSettings/analytics` | 차단(관리자 읽기·쓰기) | 업무앱 데이터 분석 설정: `retainMonths`(이용 기록 보유 개월, 0=제한 없음). 지난 기록 삭제는 대표 화면에서 확인 후 실행 |
 | `appSettings/notify` | 차단(대표만 쓰기) | 문자 발송 켜기·발신번호·알림톡 템플릿. 키는 Secret Manager `notify-solapi-key` |
 | `aiUsageLogs` | 차단 | AI 사용 기록. 서버 함수만 쓰고 관리자는 읽기만 |
 | `payments`, `payLocks`, `payQuota` | 브라우저 쓰기 차단(`payments`는 관리자 읽기) | 계약금 결제 기록·결제 중 잠금(15분)·하루 시도 수. 서버 함수(`pay`)만 쓴다. 설정은 `appSettings/payment`(`enabled`, 기본 계약금 `deposit` 만원·기본값 100, 환불 안내 `refundText`, 테스트 공개 키 `clientKey`), 매물별 계약금은 `vehicles.deposit`(만원, 비우면 기본값) |

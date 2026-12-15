@@ -213,7 +213,7 @@
   .cars--feed .car__note{font-size:15px;color:#d0d3d9;-webkit-line-clamp:2}
   /* 크게 보기 카드: 같은 사진을 흐리게 깐 배경 위에 둥근 사진을 띄우고, 사진 아래쪽은 배경으로 스며들게 한다 */
   html.feed{scroll-padding-top:0} /* 위쪽 여백이 두 번 계산돼 사진 위에 빈 띠가 생기던 것 */
-  .cars--feed .car{isolation:isolate;overflow:hidden;border-bottom:0;background:#05070D}
+  .cars--feed .car{isolation:isolate;overflow:hidden;border-bottom:0;background:#05070D;content-visibility:auto} /* 화면 밖 카드(흐린 배경 포함)는 그리지 않아 스크롤이 가볍다 */
   .cars--feed .car::before{content:"";position:absolute;z-index:-2;inset:-40px;background:var(--bg) center/cover;filter:blur(36px) saturate(.9) brightness(.42);transform:translateZ(0)}
   .cars--feed .car::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(rgba(5,7,13,.1),rgba(5,7,13,.55) 55%,rgba(5,7,13,.9))}
   .cars--feed .car{justify-content:center}
@@ -224,15 +224,15 @@
   .cars--feed .car__img::after{z-index:2}
   .cars--feed .car__img::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,rgba(5,7,13,.55));pointer-events:none}
   .cars--feed .car__tags{z-index:1;left:14px;bottom:12px}
-  .cars--feed .car__tags span{border-radius:99px;padding:3px 10px;background:rgba(5,7,13,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:12px;letter-spacing:.02em}
-  .cars--feed .car__wish{top:8px;right:8px;width:42px;height:42px;border-radius:50%;background:rgba(5,7,13,.38);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .cars--feed .car__tags span{border-radius:99px;padding:3px 10px;background:rgba(5,7,13,.66);font-size:12px;letter-spacing:.02em}
+  .cars--feed .car__wish{top:8px;right:8px;width:42px;height:42px;border-radius:50%;background:rgba(5,7,13,.5)}
   .cars--feed .car__wish svg{width:21px;fill:none}
   .cars--feed .car__wish[aria-pressed=true] svg{fill:var(--red)}
   /* 크게 보기는 핵심만(모델·트림·가격·연식·주행거리). 월 납입·확인 정보·설명·비교는 눌러서 상세에서 */
   .cars--feed .car__mo,.cars--feed .car__cmp,.cars--feed .car__note,.cars--feed .car__body::after{display:none}
   /* 고객이 먼저 찾는 확인 정보(무사고·FSD·배터리·HW)를 배지로 */
   .cars--feed .car__facts{margin-top:8px;gap:6px}
-  .cars--feed .car__facts li{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:13px;font-weight:600;color:#e6e9ee}
+  .cars--feed .car__facts li{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);font-size:13px;font-weight:600;color:#e6e9ee}
   .cars--feed .car__facts li.is-ok{background:rgba(0,201,139,.12);border-color:rgba(0,201,139,.5);color:#3ee0a8}
   .cars--feed .car__facts li.is-ok::before{content:"";width:11px;height:11px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
   .cars--feed .car__facts li.is-fsd{background:rgba(227,25,55,.16);border-color:rgba(227,25,55,.55);color:#ff7a8a}
@@ -336,3 +336,10 @@
   .pick__nm b{margin:0!important}
   @media(max-height:720px){.pick__more{display:none}}
 }
+/* 확인된 정보(무사고·HW·FSD)는 눌리지 않으므로 테두리·배경 없이 글자로만. 테두리는 누를 수 있는 것에만 쓴다 (v3.39) */
+.car__facts,.cars--feed .car__facts,.cars--list .car__facts{gap:2px 0}
+.car__facts li,.cars--feed .car__facts li,.cars--list .car__facts li{padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.car__facts li:not(:last-child)::after{content:"·";padding:0 7px;color:var(--muted);font-weight:400}
+.cars--feed .car__facts li.is-ok,.car__facts li.is-ok{border:0;background:none;color:var(--good)}
+.cars--feed .car__facts li.is-fsd,.car__facts li.is-fsd{border:0;background:none;color:#ff7a8a}
+.cars--feed .car__facts li:not(:last-child)::after{padding-left:2px}
