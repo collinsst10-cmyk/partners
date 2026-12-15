@@ -36,3 +36,4 @@ AI 서버 로직은 `node tests/ai.test.mjs`(에뮬레이터 불필요, 모의 �
 PARTNERS CLUB 회원 권한과 화면 분기는 에뮬레이터(auth·firestore)와 `node tests/serve.cjs`를 켜고 `FB_DIR=firebase를 설치한 폴더 node tests/e2e-club.cjs` 로 확인합니다(Playwright).
 계약금 결제 서버 로직은 `functions`에서 `npm ci` 후 에뮬레이터(firestore) 안에서 `FS_PORT=<포트> node tests/pay-server.test.mjs`(모의 결제사 5597). 화면 흐름(신청→결제 성공·거절·취소→업무 앱 환불)은 `e2e-pay.mjs`를 puppeteer-core 설치 폴더에 복사해 에뮬레이터(auth, firestore) 안에서 `SITE=<저장소> FS AU FN 포트 node e2e-pay.mjs`. 브라우저의 토스 위젯은 모의 객체, 실제 결제 없음.
 알림(입고·가격 인하 판정, 솔라피 발송 형식, 업무앱 푸시 문구, 차량 sitemap)은 `node tests/notify.test.mjs` 로 확인합니다(에뮬레이터 불필요).
+휴대폰 기기별 화면 점검(에뮬레이터 불필요, 예시 미리보기): `node tests/serve.cjs`를 켜고 `OUT=저장폴더 node tests/device-matrix.cjs`(Playwright). `ONLY=home,car` `DEV=se,a`로 좁힐 수 있고, 문제 0건이면 종료 코드 0. 화면을 고친 작업은 배포 전에 이 점검을 통과해야 한다.

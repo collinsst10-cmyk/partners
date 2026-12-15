@@ -89,7 +89,8 @@
 .wantbox p{color:var(--muted)}
 .ctas{display:flex;flex-wrap:wrap;gap:8px}
 /* 안내 상자의 버튼 묶음: 들쭉날쭉한 너비 대신 같은 너비 2칸, 홀수면 마지막 버튼이 한 줄 전체 */
-@media(max-width:719px){.wantbox .ctas{display:grid;grid-template-columns:1fr 1fr;width:100%}.wantbox .ctas>*{margin:0;padding:0 8px;justify-content:center;text-align:center}.wantbox .ctas>:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:719px){.wantbox .ctas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.wantbox .ctas>*{margin:0;padding:0 8px;justify-content:center;text-align:center}.wantbox .ctas>:last-child:nth-child(odd){grid-column:1/-1}}
+@media(max-width:359px){.wantbox{padding:20px 14px}.wantbox .ctas>*{padding:0 4px;font-size:14px}}
 .cmpbar{position:fixed;inset:auto 0 calc(96px + env(safe-area-inset-bottom));z-index:18;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line)}
 .cmpbar span{flex:1;font-size:15px}
 .cmpbar .btn{min-height:44px;padding:0 16px}
