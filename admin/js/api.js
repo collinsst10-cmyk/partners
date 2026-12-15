@@ -19,19 +19,30 @@ const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localSto
 export const currentUser = () => me;
 // 판매 대수·매출·수익 같은 사업 실적 숫자는 대표 계정만 본다(개발자 계정은 화면에서 숨김)
 export const isBoss = () => me?.owner === true;
-export async function watchUser(cb) {
+// fast(업무 앱): 이 기기에서 지난번 확인된 계정(이름·대표 여부만)으로 화면을 먼저 열고, 로그인 복원과 권한 확인은 뒤에서 한다.
+// 자료 읽기는 Firestore가 로그인 복원을 기다렸다가 보내므로 그대로 보안 규칙이 지킨다. 다른 계정·로그아웃·권한 없음이면 바로 로그인 화면으로 바꾼다.
+const ME_KEY = 'partners-biz-me';
+const lastMe = () => { try { const c = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); return c?.uid ? c : null; } catch { return null; } };
+const keepMe = v => { try { v ? localStorage.setItem(ME_KEY, JSON.stringify(v)) : localStorage.removeItem(ME_KEY); } catch {} };
+export async function watchUser(cb, { fast = false } = {}) {
   // 예시 미리보기: 로그인도 서버도 쓰지 않는다. 실제 자료에 접근하지 않으므로 권한이 필요 없다
   if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자', owner: true }; return cb(me); }
-  const m = await auth();
+  const m = await auth(), early = fast ? lastMe() : null;
+  if (early) { me = early; cb(me); }
   m.onAuthStateChanged(m.au, async u => {
-    me = null; clearCache();
-    if (!u) { hint(false); return cb(null); }
+    const same = early && me && u?.uid === me.uid;
+    if (!same) { me = null; clearCache(); }
+    if (!u) { hint(false); keepMe(null); return cb(null); }
     try {
       const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
-      if (d?.role === 'admin' && d.active === true) { me = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true }; hint(true); return cb(me); }
-      hint(false);
+      if (d?.role === 'admin' && d.active === true) {
+        const next = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true }, changed = !same || next.owner !== me.owner || next.name !== me.name || next.email !== me.email;
+        me = next; hint(true); if (fast) keepMe(me);
+        return changed && cb(me);
+      }
+      me = null; hint(false); keepMe(null);
       cb({ denied: true, email: u.email, uid: u.uid });
-    } catch (e) { console.error(e); cb({ error: true, email: u.email }); }
+    } catch (e) { console.error(e); if (same) return; cb({ error: true, email: u.email }); }
   });
 }
 export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
