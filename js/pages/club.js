@@ -69,7 +69,7 @@ export default async function (root, ctx) {
       <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">구매 이후에도, 함께.</h1>
       <ul class="club__icons"><li>${I.wrench}<span>전용 케어</span></li><li>${I.gift}<span>오너 혜택</span></li><li>${I.talk}<span>전용 상담</span></li></ul>
       ${perks.length ? html`<ul class="club__perks">${perks.map(p => html`<li>${I.check}<span>${p}</span></li>`)}</ul>` : ''}
-      ${demo ? html`<p class="club__note">예시 미리보기에서는 로그인할 수 없습니다.</p>` : html`<div class="club__acts">
+      ${demo ? html`<div class="club__acts"><button type="button" class="club__go" data-demo-member>예시 회원 화면 보기</button></div><p class="club__note">예시 미리보기에서는 실제 로그인을 하지 않습니다.</p>` : html`<div class="club__acts">
         <button type="button" class="club__go" data-mode="join">${invited ? '초대 받은 구매 고객 인증' : '구매 고객 인증'}</button>
         <button type="button" class="club__ghost" data-mode="login">회원 로그인</button></div>`}`);
   }
@@ -132,6 +132,7 @@ export default async function (root, ctx) {
   root.addEventListener('click', async e => {
     if (st.state === 'verified') return;
     if (e.target.closest('[data-retry]')) return location.reload();
+    if (e.target.closest('[data-demo-member]')) { M.demoMember(true); scrollTo(0, 0); return load(); }
     const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; scrollTo(0, 0); return draw(); }
     if (e.target.closest('[data-out]')) return signOut();
   });
