@@ -924,3 +924,18 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .vb__sms{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:13px;font-weight:600;color:var(--text)}
 .vb__sms .ic{width:16px;height:16px}
 .smsprev{margin:12px 0 0;padding:12px;border-radius:10px;background:var(--card);font-size:13px;line-height:1.5;white-space:pre-line}
+
+/* 점검·증빙자료 (check.js) */
+.steps--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ck__car{margin:0 var(--page-gutter) 8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.view--car:has(#cf) .pager{height:calc(100dvh - 56px - 76px - env(safe-area-inset-top) - var(--tab) - var(--safe-b) - 74px)}
+.dlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.dlist>li{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.dlist__h{display:flex;align-items:center;justify-content:space-between;gap:8px}.dlist__h b{font-size:14px}
+.dlist__h .btn--sm{min-height:34px;margin:0;padding:0 12px;gap:4px;font-size:13px}.dlist__h .ic{width:16px;height:16px}
+.dlist ul{list-style:none;margin:6px 0 0;padding:0}
+.dlist ul li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px}
+.dlist ul li>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.dlist ul li em{font-style:normal;font-size:12px;font-weight:700}.dlist ul li em.ok{color:var(--good,#2e7d32)}
+.dlist p{margin:4px 0 0}
+#upf .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px}
