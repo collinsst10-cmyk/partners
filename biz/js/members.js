@@ -1,7 +1,7 @@
 // 회원(MEMBERS) 업무앱: 새 회원 요청 → 인증 대기 승인 → 회원별 케어 기록 1줄 입력, 판매 완료 차량의 구매 고객 초대 문자, 혜택 설정.
 // PC 관리자(admin/js/members.js)와 같은 자료(members·memberInvites·memberRequests·memberCatalog)를 쓴다. 쓰기 권한은 firestore.rules(관리자만).
 // 초대는 받은 번호로 휴대전화 인증해야만 쓸 수 있다(규칙 samePhone). 확인한 값만 넣는다.
-import { html, set, $, toast, uid, toMs, telHref, num } from '../../js/core/util.js';
+import { html, set, $, toast, uid, toMs, telHref, num, copyText } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
 import { list, save, memberCar, today } from '../../admin/js/data.js';
@@ -26,7 +26,9 @@ export default async function (box, ctx) {
   let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [];
   const load = async () => { [M, R, INV, V, F, C, CAT] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog'))]); };
   await load();
-  const nextNo = () => `OC-${String(M.filter(m => m.memberNo).length + INV.filter(i => !i.used).length + 1).padStart(4, '0')}`;
+  // 회원 번호는 구매 고객(OC-)만 센다. 개발자·직원 ID(DEV-)는 번호를 차지하지 않는다
+  const isOC = x => /^OC-/.test(x.memberNo || '');
+  const nextNo = () => `OC-${String(M.filter(isOC).length + INV.filter(i => !i.used && isOC(i)).length + 1).padStart(4, '0')}`;
   const refCode = () => uid(6).toUpperCase();
   const sold = () => V.filter(v => !v.isTest && !v.deletedAt && v.status === 'sold').sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const snap = async vid => { const v = V.find(x => x.id === vid); if (!v) return null; let img = ''; try { img = v.cover ? await api.coverUrl(v) : ''; } catch { /* 사진 없이 */ } return memberCar(v, F.find(x => x.id === vid) || {}, img, fullName(v)); };
@@ -55,7 +57,7 @@ export default async function (box, ctx) {
       ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
         : empty('아직 회원이 없습니다', '판매 완료 후 초대 문자를 보내면 고객이 휴대전화 인증만으로 회원이 됩니다.')}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list"><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>내 번호로 MY TESLA 확인용 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
     if (kind === 'invite') { kind = ''; invite(id); }
   }
@@ -124,6 +126,32 @@ export default async function (box, ctx) {
     };
   }
 
+  /* 개발자·직원 ID: 판매 기록 없이 본인 번호로 MY TESLA를 확인하는 초대(DEV- 번호). 구매 고객 초대와 같은 규칙(받은 번호로 인증해야 사용) */
+  function staff() {
+    const all = V.filter(v => !v.isTest && !v.deletedAt);
+    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">링크를 이 번호로 인증하면 바로 MEMBERS가 열립니다. 14일 동안, 한 번만 쓸 수 있습니다. 화면 확인용 차량을 하나 고르세요.</p>
+      <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="40" value="${ctx.me?.owner ? '대표' : '개발자'}" required></label><label class="f"><span>휴대전화</span><input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required></label></div>
+        <label class="f"><span>확인용 차량</span><select name="vid" required>${all.map((v, i) => html`<option value="${v.id}" ${i === 0 ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select></label>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">ID 만들기</button></div></form>`);
+    const f = $('form', s);
+    f.onsubmit = async e => {
+      e.preventDefault(); const name = f.name.value.trim(), ph = digits(f.phone.value);
+      if (!name) return toast('이름을 넣어 주세요', 'bad');
+      if (!/^01\d{8,9}$/.test(ph)) return toast('휴대전화 번호를 확인해 주세요', 'bad');
+      if (!f.vid.value) return toast('차량을 골라 주세요', 'bad');
+      await busy(f.querySelector('.btn--main'), '만드는 중', async () => {
+        try {
+          const car = await snap(f.vid.value), t = uid(24), link = `${SITE}club/?invite=${t}`;
+          await save('memberInvites', t, { name, phone: ph, cars: [car], memberNo: `DEV-${uid(4).toUpperCase()}`, refCode: refCode(), used: false, exp: new Date(Date.now() + 14 * 864e5) });
+          s.close(); redraw();
+          const r = sheet(html`<h2>ID를 만들었습니다</h2><p class="muted">${telFmt(ph)} 번호의 휴대폰에서 이 링크를 열고 문자 인증하세요.</p><p class="small" style="word-break:break-all">${link}</p>
+            <div class="sheet__btns"><button class="btn" type="button" data-cp>링크 복사</button><a class="btn btn--main" href="${smsHref(ph, `[PARTNERS] MEMBERS 확인용 링크\n${link}`)}">문자로 보내기</a></div>`);
+          r.addEventListener('click', async ev => { if (ev.target.closest('[data-cp]')) { await copyText(link); toast('링크를 복사했습니다'); } });
+        } catch (x) { toast(api.errText(x), 'bad'); }
+      });
+    };
+  }
+
   /* 인증 대기 승인: 연락처가 같은 고객의 판매 차량을 먼저 고른다 */
   function approve(m) {
     const cu = C.find(c => digits(c.phone) && digits(c.phone) === digits(m.phone)), guess = cu && F.find(f => f.customerId === cu.id)?.id || '';
@@ -173,6 +201,7 @@ export default async function (box, ctx) {
   box.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('[data-inv]')) return invite();
+    if (t.closest('[data-staff]')) return staff();
     if (t.closest('[data-ben]')) return benefits();
     const ok = t.closest('[data-ok]')?.dataset.ok; if (ok) return approve(M.find(m => m.id === ok));
     const rq = t.closest('[data-req]')?.dataset.req; if (rq) return request(R.find(r => r.id === rq));
