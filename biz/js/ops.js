@@ -25,7 +25,7 @@ export default async function (box, { parts, me, alive }) {
     if (!alive()) return;
     const panel = document.createElement('div');
     panel.className = 'biz-dev-preview';
-    set(box, bar('개발 미리보기', { back }));
+    set(box, bar('고객 앱 미리보기', { back }));
     box.append(panel);
     return preview(panel, { alive });
   }
@@ -61,7 +61,6 @@ async function main(box, me, alive) {
     <h2 class="ops-h">홈페이지</h2>
     <ul class="dh-list">
       ${row('#/members', 'userplus', '회원 관리', '회원 요청 · 구매 고객 초대 · 케어 기록 · 혜택')}
-      ${row('#/ops/dev-preview', 'eye', '개발 미리보기', '매물 상세조회 · 가상 차량')}
       ${row('#/ops/profile', 'userplus', '대표 프로필', '소개 · 판매 철학 · AI 페르소나')}
       ${sw('formsOpen', 'userplus', '온라인 접수', '상담·판매·방문 신청 받기')}
       ${sw('analytics', 'trend', '이용 통계', '조회·검색·클릭 기록')}
@@ -83,6 +82,10 @@ async function main(box, me, alive) {
       <li><a href="#/ops/ai">${ic('spark')}<span>AI 사용량<small>${AI.ready(A.s) ? (A.spent == null ? '기록을 읽지 못함' : `이번 달 ${won(A.spent)}${A.limit ? ` / 한도 ${won(A.limit)}` : ''}`) : 'AI 꺼짐'}</small>${A.limit && A.spent != null ? html`<i class="ops-meter ${pct(A.spent, A.limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(A.spent, A.limit)}%"></b></i>` : ''}</span>${ic('chev')}</a></li>
       ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
       <li><button type="button" id="bk">${ic('doc')}<span>데이터 백업<small>차량·고객·손익·설정 파일 내려받기</small></span>${ic('chev')}</button></li>
+    </ul>
+    <h2 class="ops-h">개발자</h2>
+    <ul class="dh-list">
+      ${row('#/ops/dev-preview', 'eye', '고객 앱 미리보기', '예시 자료 · 휴대폰 기종별 화면')}
     </ul>
     <p class="muted small ops-foot">메뉴·배너·콘텐츠·계정은 <a class="ops-link" href="../admin/#/settings">PC 관리자</a>에서 바꿉니다.</p>
   </section>`);
