@@ -37,10 +37,12 @@ async function dropParts() {
   checked.clear();
 }
 
-// 같은 부품을 짧은 시간에 여러 번 확인하지 않는다
-const checked = new Map(), RECHECK_MS = 5e3;
-function revalidate(req) {
-  const k = req.url, t = checked.get(k);
+// 같은 부품을 짧은 시간에 여러 번 확인하지 않는다. 새 배포는 화면 주소 응답으로 알아채 저장본을 지우므로(dropParts),
+// 부품마다의 확인은 10분에 한 번이면 된다. 메뉴를 옮길 때마다 부품 수십 개를 다시 묻던 통신이 사진·매물 자료와 다투던 것(버벅임)을 없앤다.
+// 휴대폰은 워커를 자주 껐다 켜서 메모리 기록이 사라지므로 저장본이 받아진 시각(Date)도 함께 본다
+const checked = new Map(), RECHECK_MS = 6e5;
+function revalidate(req, hit) {
+  const k = req.url, t = checked.get(k) || Date.parse(hit?.headers.get('date') || '') || 0;
   if (t && Date.now() - t < RECHECK_MS) return;
   checked.set(k, Date.now());
   return fresh(req).then(res => keep(req, res)).catch(() => checked.delete(k));
@@ -66,7 +68,7 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith((async () => {
     const hit = await caches.match(req);
-    if (hit) { e.waitUntil(Promise.resolve(revalidate(req))); return hit; }
+    if (hit) { e.waitUntil(Promise.resolve(revalidate(req, hit))); return hit; }
     const res = await fresh(req);
     checked.set(req.url, Date.now());
     e.waitUntil(Promise.resolve(keep(req, res)));

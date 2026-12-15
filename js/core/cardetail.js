@@ -77,6 +77,8 @@ const PAY = { cash: '현금', loan: '할부', mix: '혼합' };
 const DOWNS = [0, 10, 20, 30, 50];
 
 /* ---------- 섹션 정의 ---------- */
+// 차량 상세 섹션 순서(사용자 결정 2026-12-15): 매력·전문성 → 가격 합리성 → 불안 해소 → 상세정보. 데이터 없는 섹션은 건너뛴다
+export const SECTION_ORDER = ['first', 'why', 'opts', 'price', 'video', 'check', 'hist', 'docs', 'spec'];
 const TOC = { first: '차량 첫인상', price: '한눈에 보는 시세', ask: 'ASK PARTNERS', why: '대표가 고른 이유', opts: '주요 옵션', video: '실제 차량 영상', check: '대표 직접 점검', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보' };
 const EN = { price: 'MARKET VALUE', ask: 'ASK PARTNERS', why: 'WHY THIS CAR', opts: 'OPTIONS', video: 'VIDEO', check: 'INSPECTION', hist: 'HISTORY', docs: 'DOCUMENTS', spec: 'SPECIFICATIONS' };
 const TITLE = { price: TOC.price, ask: '이 차량이 궁금하신가요?', why: '대표가 고른 이유', opts: '주요 옵션', video: '영상으로 보는 이 차량', check: '대표가 직접 확인했습니다.', hist: '차량 과거이력', docs: '공식 증빙자료', spec: '차량 상세정보' };
@@ -294,7 +296,9 @@ export function renderSnap(root, data, opt = {}) {
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
   ctx.fixture = opt.preview ? opt.fixture : null;
   if (ctx.fixture) ctx.videos.forEach(video => { video.poster = media[0]?.s; });
-  const keys = ['first', 'price', (v.dealerNote || v.intro) && 'why', ctx.opts.length && 'opts', ctx.videos.length && 'video', ctx.rep && 'check', 'hist', 'docs', 'spec'].filter(Boolean);
+  // 순서·노출 조건은 SECTION_ORDER 한 곳에서만 정한다(고객 화면·개발 미리보기 공통)
+  const show = { why: !!(v.dealerNote || v.intro), opts: !!ctx.opts.length, video: !!ctx.videos.length, check: !!ctx.rep };
+  const keys = SECTION_ORDER.filter(k => show[k] !== false);
   ctx.keys = keys;
   ctx.total = keys.length;
   const c = contactLinks(dealer, home), form = home.formsOpen === true;
