@@ -1,6 +1,6 @@
 # PARTNERS 작업 상태
 
-## 2026-12-15 Model Y 주니퍼 탑뷰 추가·구형 보정 (v3.62, 미배포)
+## 2026-12-15 Model Y 주니퍼 탑뷰 추가·구형 보정 (v3.62, 2026-12-15 배포)
 
 - 파일: `tools/topview-model-y.py`(구형·주니퍼 공용 렌더러, `--gen2`), `assets/inspect/model-y-1.webp`(보정)·`model-y-2.webp`(신규, 640×1431 36KB), `js/core/inspect-map.js`('Model Y:2', 좌표 공용), `admin/js/dev-preview*.js`(주니퍼 테스트 차량).
 - 근거: 사용자가 올린 주니퍼 사진 6장(비스듬한 각도)에서 앞·뒤 라이트 바, 보닛 라인, 루프~뒷유리 연결, 스포일러 형태를 확인. 수직 탑뷰 원본이 아니라 평면 윤곽·비율은 여전히 추정이다.
