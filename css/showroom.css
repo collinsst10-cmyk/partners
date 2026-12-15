@@ -10,7 +10,7 @@
 
 .pickbar{position:sticky;top:calc(64px + var(--bar));z-index:6;display:flex;align-items:stretch;min-height:53px;background:var(--bg);border-bottom:1px solid var(--line)}
 .models{flex:1;min-width:0;display:flex;gap:22px;overflow-x:auto;padding:0 24px 0 var(--pad);scrollbar-width:none;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.models::-webkit-scrollbar,.purp::-webkit-scrollbar{display:none}
+.models::-webkit-scrollbar{display:none}
 .models__ind{display:none}
 .models button{flex:none;position:relative;min-height:52px;padding:0;border:0;background:none;color:var(--muted);font-size:16px;font-weight:600;transition:color .2s}
 .models button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--text);transform:scaleX(0);transition:transform .22s}
@@ -22,8 +22,8 @@
 .fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .fbtn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--text);color:#101113;font-size:12px;line-height:20px;text-align:center}
 
-.purp{display:flex;gap:8px;overflow-x:auto;padding:14px var(--pad) 0;scrollbar-width:none;overscroll-behavior-x:contain}
-.purp button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--panel);font-size:15px;transition:background .2s,color .2s}
+.purp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:14px var(--pad) 0}
+.purp button{min-width:0;min-height:44px;padding:0 6px;border:0;border-radius:22px;background:var(--panel);font-size:15px;transition:background .2s,color .2s}
 .purp span{margin-left:6px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .purp button[aria-pressed=true]{background:var(--text);color:#101113;font-weight:600}
 .purp button[aria-pressed=true] span{color:inherit}
@@ -85,6 +85,11 @@
   .models button[aria-pressed=true]{background:#F5F5F7;border-color:#F5F5F7;color:#05070D}
   .models button[aria-pressed=true] i,.models button[aria-pressed=true] span{color:#4a505c}
   @media(max-width:350px){.models{gap:4px}.models button span{font-size:10.5px}}
+  /* 구매 목적: 3칸씩 두 줄. 이름 위, 대수 아래 */
+  .purp{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:6px}
+  .purp button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border-radius:8px;font-size:13.5px;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
+  .purp span{margin:0;font-size:11.5px}
+  @media(max-width:350px){.purp button{padding:0 2px;font-size:12.5px;letter-spacing:-.04em}}
 }
 /* 목록 보기: 사진은 왼쪽 작게, 한 화면에 여러 대 */
 .cars--list{gap:0}

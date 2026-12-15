@@ -257,7 +257,7 @@ export default async function page(root, fresh) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'fopen') openFilter();
     else if ('model' in d) { st.model = d.model; st.trim = []; draw(1); $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
-    else if (d.purpose) { const x = $('.purp').scrollLeft; st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); if ($('.purp')) $('.purp').scrollLeft = x; $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
+    else if (d.purpose) { st.purpose = st.purpose === d.purpose ? '' : d.purpose; draw(1); $(`[data-purpose="${d.purpose}"]`)?.focus({ preventScroll: true }); }
     else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = d.clear === 'sort' ? 'new' : ''; draw(1); }
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     // 판매 중인 차가 없는 모델: 이름·연락처 없이 휴대폰 알림(무료 푸시)으로 입고 소식 받기
