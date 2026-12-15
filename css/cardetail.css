@@ -12,6 +12,7 @@
 .sx__h h2{font-size:23px;line-height:1.3;font-weight:650;letter-spacing:-.03em}
 .sx__b{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .sx__nx{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:#8E939B;font-size:12px;letter-spacing:-.01em}
+.sx__top{gap:4px}
 .sx__nx svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sx__more{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;width:100%;min-height:44px;margin-top:auto;border:1px solid var(--line);border-radius:12px;background:none;font-size:14px;font-weight:600;color:var(--text)}
 .sx__more span{color:var(--muted);font-weight:500}
@@ -451,6 +452,7 @@
 .pc-gauge__track{position:relative;height:50px;margin-inline:6px}
 .pc-gauge__track::before{content:"";position:absolute;left:0;right:0;top:36px;height:4px;border-radius:4px;background:#2C2E33}
 .pc-gauge__range{position:absolute;top:36px;height:4px;border-radius:4px;background:#4A4D53;background:color-mix(in srgb,var(--tc) 38%,#2C2E33)}
+.pc-gauge__gap{position:absolute;top:36px;height:4px;background:var(--tc)}
 .pc-gauge__tick{position:absolute;top:32px;width:2px;height:12px;transform:translateX(-50%);background:#6D727B}
 .pc-gauge__tick--1{top:26px;height:24px;background:#E6E8EB}
 .pc-gauge__car{position:absolute;top:31px;width:14px;height:14px;transform:translateX(-50%);border:3px solid var(--market-card);border-radius:50%;background:var(--tc);box-shadow:0 0 0 1px var(--tc)}
@@ -462,19 +464,19 @@
 .pc__src{padding:6px 0 0;border:0;border-top:1px solid var(--market-line);background:none;color:var(--market-sub);font-size:12px;line-height:1.35}
 .pc__src svg,.pc__cmp svg,.pv__l svg{flex:none;width:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* 구매 가치 B안: 공통 영역 하나, 항목은 위 2px 색 선으로만 구분(개별 카드·테두리·배경·화살표 없음) */
-.pc__val{flex:none;display:grid;gap:8px}
+.pc__val{flex:none;display:grid;gap:6px;margin-top:12px}
 .pc__en{font:600 10.5px/1 var(--en);letter-spacing:.18em;color:var(--tc)}
 .pc__val h3{font-size:16px;font-weight:700;line-height:1.3}
-.pv{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
+.pv{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:6px}
 .pv li{display:grid;grid-template-rows:auto auto auto;align-content:start;gap:4px;min-width:0;padding-top:9px;border-top:2px solid var(--tc)}
 .pv__l{display:flex;align-items:center;gap:5px;min-height:16px;font-size:11.5px;color:var(--market-sub)}.pv__l svg{width:14px;color:var(--tc)}.pv__l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pv b{font-size:16px;font-weight:750;line-height:1.25;letter-spacing:-.02em;overflow-wrap:anywhere;word-break:keep-all}
 .pv small{font-size:11.5px;line-height:1.35;color:var(--market-sub)}
 .pc__why{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-left:2px solid var(--tc);background:rgba(207,181,129,.06);font-size:13.5px;font-weight:600;line-height:1.4;color:#fff}.pc__why span{flex:none;padding:1px 6px;border-radius:5px;background:var(--tc);color:#15130e;font-size:11px;font-weight:700;margin-top:1px}
-.pc__cmp{flex:none;padding:0 12px;border:1px solid var(--market-line);border-radius:12px;background:none;color:var(--text);font-size:14px;font-weight:650}
+.pc__cmp{flex:none;min-height:46px;margin-top:8px;padding:0 12px;border:1px solid var(--market-line);border-radius:12px;background:none;color:var(--text);font-size:14px;font-weight:650}
 .pc__cmp svg:first-child{margin-left:auto}.pc__cmp svg:last-child{margin-left:auto;color:var(--market-sub)}
-.is-tight .pc{gap:8px}.is-tight .pc__mv{padding:10px 12px;gap:7px}.is-tight .pc__src{min-height:34px;padding-top:3px}.is-tight .pc__val{gap:6px}
-.is-tight .pc-gauge__track{height:44px}.is-tight .pc-gauge__track::before,.is-tight .pc-gauge__range{top:31px}.is-tight .pc-gauge__tick{top:27px}.is-tight .pc-gauge__tick--1{top:22px;height:22px}.is-tight .pc-gauge__car{top:26px}
+.is-tight .pc{gap:8px}.is-tight .pc__mv{padding:10px 12px;gap:7px}.is-tight .pc__src{min-height:34px;padding-top:3px}.is-tight .pc__val{gap:6px;margin-top:2px}.is-tight .pv{margin-top:0}.is-tight .pc__cmp{margin-top:0}
+.is-tight .pc-gauge__track{height:44px}.is-tight .pc-gauge__track::before,.is-tight .pc-gauge__range,.is-tight .pc-gauge__gap{top:31px}.is-tight .pc-gauge__tick{top:27px}.is-tight .pc-gauge__tick--1{top:22px;height:22px}.is-tight .pc-gauge__car{top:26px}
 .is-tight .pc__en{display:none}.is-tight .pc__cmp{min-height:40px}
 /* 그래도 넘치는 작은 화면: 글자를 줄이지 않고 화면 안에서 스크롤(끝에서 한 번 더 밀면 다음 화면) */
 .sx--price .sx__b,.sx--hist .sx__b,.sx__b.dx{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.sx--price .sx__b::-webkit-scrollbar,.sx--hist .sx__b::-webkit-scrollbar,.sx__b.dx::-webkit-scrollbar{display:none}

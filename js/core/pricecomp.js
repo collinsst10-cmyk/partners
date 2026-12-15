@@ -39,13 +39,16 @@ export function tierOf(e) {
   const p = e.delta / e.ref * 100;
   return p > PRICE_TIER_PCT ? 'premium' : p < -PRICE_TIER_PCT ? 'smart' : 'balanced';
 }
-/* 시세 그래프: 최저~최고 구간(실제 비교 자료)만 은은하게, 중앙값 세로선, 판매가격 = 원형 마커 + 캡슐 가격 태그.
-   모든 위치는 실제 가격에 비례하고, 판매가격이 범위 밖이어도 축을 넓혀 그대로 보여 준다. 라벨은 겹치지 않게 아래 3칸 */
+/* 시세 그래프: 중앙값을 언제나 가운데(50%)에 둔다. 왼쪽 절반 = 최저~중앙값, 오른쪽 절반 = 중앙값~최고(각 절반 안에서는 가격에 비례).
+   판매가격은 원형 마커 + 캡슐 태그, 중앙값에서 판매가격까지는 가격대 색 막대로 차이를 보여 준다.
+   판매가격이 범위 밖이면 끝 12%를 비워 그 자리에 둔다. 라벨은 눈금 바로 아래 3칸(왼쪽·가운데·오른쪽) */
 export function gauge(price, e) {
   const low = Number(e.lo), high = Number(e.hi), mid = e.ref;
   if (!Number.isFinite(low) || !Number.isFinite(high) || !(low > 0 && low <= mid && mid <= high)) return '';
-  const min = Math.min(low, price), span = Math.max(high, price) - min;
-  const x = p => span > 0 ? Math.round((p - min) / span * 1000) / 10 : 50;
+  const a = [[low, 0], [mid, 50], [high, 100]];
+  if (price < low) a.splice(0, 1, [price, 0], [low, 12]); else if (price > high) a.splice(2, 1, [high, 88], [price, 100]);
+  const x = p => { if (p === mid) return 50; for (let i = 1; i < a.length; i++) { const [p0, x0] = a[i - 1], [p1, x1] = a[i];
+    if (p <= p1 || i === a.length - 1) return Math.round((p1 > p0 ? x0 + (p - p0) / (p1 - p0) * (x1 - x0) : (x0 + x1) / 2) * 10) / 10; } return 50; };
   const unit = e.kind === 'deal' ? '거래가' : '호가';
   const refs = [[`최저 ${unit}`, low], ['중앙값', mid], [`최고 ${unit}`, high]];
   const out = price < low ? '최저가보다 낮음' : price > high ? '최고가보다 높음' : '';
@@ -53,6 +56,7 @@ export function gauge(price, e) {
     <div class="pc-gauge__track" role="img" aria-label="최저 ${num(low)}만원, 중앙값 ${num(mid)}만원, 최고 ${num(high)}만원, 이 차량 ${num(price)}만원${out ? `(${out})` : ''}">
       <span class="pc-gauge__tag" style="left:${x(price)}%;transform:translateX(-${x(price)}%)" aria-hidden="true">${num(price)}만원</span>
       <i class="pc-gauge__range" style="left:${x(low)}%;width:${Math.round((x(high) - x(low)) * 10) / 10}%" aria-hidden="true"></i>
+      <i class="pc-gauge__gap" style="left:${Math.min(50, x(price))}%;width:${Math.round(Math.abs(x(price) - 50) * 10) / 10}%" aria-hidden="true"></i>
       ${refs.map(([, value], i) => html`<i class="pc-gauge__tick pc-gauge__tick--${i}" style="left:${x(value)}%" aria-hidden="true"></i>`)}
       <i class="pc-gauge__car" style="left:${x(price)}%" aria-hidden="true"></i>
     </div>

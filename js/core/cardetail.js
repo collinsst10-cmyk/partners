@@ -28,7 +28,7 @@ const AI_SVG = raw(`<svg class="aiic" viewBox="0 0 24 24" aria-hidden="true"><pa
 const I = {
   ai: AI_SVG,
   won: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/>'), cal: svg('<rect x="3.500" y="5" width="17" height="15" rx="2"/><path d="M3.500 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>'), zoom: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), card: svg('<path d="M19 7V5.500A1.500 1.500 0 0 0 17.500 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1H5"/><path d="M16 13.500h.01"/>'), shield: svg('<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
-  down: svg('<path d="M7 10l5 5 5-5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
+  down: svg('<path d="M7 10l5 5 5-5"/>'), upc: svg('<path d="M7 14l5-5 5 5"/>'), next: svg('<path d="M9 6l6 6-6 6"/>'),
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
   chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
@@ -357,7 +357,7 @@ export function renderSnap(root, data, opt = {}) {
 
   const previous = keys.indexOf($('.sx:not([inert])', root)?.dataset.k);
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
-      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${k === 'why' ? html`<span>${TOC[keys[i + 1]]}</span>` : ''}${I.down}</button>` : ''}</section>`)}</div></div>
+      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${k === 'why' ? html`<span>${TOC[keys[i + 1]]}</span>` : ''}${I.down}</button>` : i ? html`<button type="button" class="sx__nx sx__top" data-top aria-label="맨 위로">${I.upc}<span>맨 위로</span></button>` : ''}</section>`)}</div></div>
     <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn, () => {
     if (!opt.preview) track('cta', { page: 'purchase_slider_complete', v: v.id });
@@ -449,6 +449,7 @@ export function renderSnap(root, data, opt = {}) {
   root.onclick = e => {
     const t = e.target;
     if (t.closest('[data-next]')) return go(cur + 1);
+    if (t.closest('[data-top]')) return go(0);
     if (t.closest('[data-askgo]')) { if (!opt.preview) track('ask', { page: 'ask:header', v: v.id }); return askSheet(ctx, c, form, opt, null, calc, go); }
     const g = t.closest('[data-go]'); if (g) return go(keys.indexOf(g.dataset.go));
     const dx = t.closest('[data-dx]'); if (dx) { if (!opt.preview) trackOnce('report', `${v.id}:dx:${dx.dataset.dx}`, { page: `car:check:${dx.dataset.dx}`, v: v.id }); return areaSheet(ctx, dx.dataset.dx, opt); }
