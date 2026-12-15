@@ -27,17 +27,32 @@ export function diffText(e) {
     detail: `중앙값 대비 ${sign}${num(Math.abs(delta))}만원 (${sign}${num(pct)}%)`,
   };
 }
-/* 최저·중앙·최고와 이 차량을 같은 가격 축 위에 표시한다. */
+/* 가격대 구분(사용자 결정 2026-12-15): 중앙값 대비 +3% 초과 PREMIUM, −3% 미만 SMART, 그 사이 BALANCED. 기준은 이 상수만 바꾼다 */
+export const PRICE_TIER_PCT = 3;
+export const TIERS = {
+  premium: { en: 'PREMIUM', why: 'WHY PREMIUM', title: '이 차량이 가진 특별한 가치' },
+  balanced: { en: 'BALANCED', why: 'WHY BALANCED', title: '가격과 가치의 균형' },
+  smart: { en: 'SMART', why: 'WHY SMART', title: '더 합리적으로 만나는 테슬라' },
+};
+export function tierOf(e) {
+  if (!e || e.level === 'none' || !(e.ref > 0)) return '';
+  const p = e.delta / e.ref * 100;
+  return p > PRICE_TIER_PCT ? 'premium' : p < -PRICE_TIER_PCT ? 'smart' : 'balanced';
+}
+/* 시세 그래프: 최저~최고 구간(실제 비교 자료)만 은은하게, 중앙값 세로선, 판매가격 = 원형 마커 + 캡슐 가격 태그.
+   모든 위치는 실제 가격에 비례하고, 판매가격이 범위 밖이어도 축을 넓혀 그대로 보여 준다. 라벨은 겹치지 않게 아래 3칸 */
 export function gauge(price, e) {
   const low = Number(e.lo), high = Number(e.hi), mid = e.ref;
   if (!Number.isFinite(low) || !Number.isFinite(high) || !(low > 0 && low <= mid && mid <= high)) return '';
   const min = Math.min(low, price), span = Math.max(high, price) - min;
-  const x = p => span > 0 ? (p - min) / span * 100 : 50;
+  const x = p => span > 0 ? Math.round((p - min) / span * 1000) / 10 : 50;
   const unit = e.kind === 'deal' ? '거래가' : '호가';
   const refs = [[`최저 ${unit}`, low], ['중앙값', mid], [`최고 ${unit}`, high]];
+  const out = price < low ? '최저가보다 낮음' : price > high ? '최고가보다 높음' : '';
   return html`<div class="pc-gauge">
-    <div class="pc-gauge__track" role="img" aria-label="가격 분포, 이 차량 ${num(price)}만원">
-      <i class="pc-gauge__range" style="left:${x(low)}%;width:${x(high) - x(low)}%" aria-hidden="true"></i>
+    <div class="pc-gauge__track" role="img" aria-label="최저 ${num(low)}만원, 중앙값 ${num(mid)}만원, 최고 ${num(high)}만원, 이 차량 ${num(price)}만원${out ? `(${out})` : ''}">
+      <span class="pc-gauge__tag" style="left:${x(price)}%;transform:translateX(-${x(price)}%)" aria-hidden="true">${num(price)}만원</span>
+      <i class="pc-gauge__range" style="left:${x(low)}%;width:${Math.round((x(high) - x(low)) * 10) / 10}%" aria-hidden="true"></i>
       ${refs.map(([, value], i) => html`<i class="pc-gauge__tick pc-gauge__tick--${i}" style="left:${x(value)}%" aria-hidden="true"></i>`)}
       <i class="pc-gauge__car" style="left:${x(price)}%" aria-hidden="true"></i>
     </div>
