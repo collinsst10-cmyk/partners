@@ -1,5 +1,10 @@
 # PARTNERS 작업 상태
 
+## 2026-12-15 차량 상세 시세·과거이력·상세정보 개선 (v3.55)
+
+- `js/core/cardetail.js`(sPrice·valueItems·sHist·docRows·sSpec, SECTION_ORDER에서 docs 제거), `js/core/pricecomp.js`(PRICE_TIER_PCT·TIERS·tierOf, gauge), `css/cardetail.css`, `admin/js/dev-preview.js`(섹션 버튼에서 증빙자료 제거), 예시 데이터. DB·규칙·서버 변경 없음, 새 읽기 없음.
+- 검수: 예시 차량 6대 × 360×640·375×667·390×844·430×932. BALANCED(car00)·SMART+최저가 미만(car01)·PREMIUM+최고가 초과(car04)·PREMIUM+대표 한 줄(car05)·시세 없음(car02·03), 증빙자료 0건(car02)·1건(car01)·4건(car00), 구매 가치 3개. 390 이상 넘침 0. 375×667 이하에서는 시세·과거이력이 화면 안 스크롤(끝에서 다음 화면) 확인. 단위 테스트 pricecomp 5개 통과. iOS Safari·카카오톡 인앱 실기기 미검수(색 섞기 미지원 대비 단색 대체 넣음).
+
 ## 2026-12-15 BUSINESS HOME Inventory 개선 (v3.54)
 
 - `biz/js/today.js`(Inventory 페이지만), `biz/js/home-data.js`(보유 재고·보유 기간·정보 보완 기준 공용 함수), `biz/js/cars.js`(매물조회 HOME 조건 필터), `biz/home.css`(`.iv-*`). 새 조회·리스너·DB·규칙 변경 없음(기존 차량 목록 재사용).

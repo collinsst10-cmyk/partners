@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, diffText, gauge, PRICE_EVAL } from '../js/core/pricecomp.js';
+import { evaluate, diffText, gauge, tierOf, PRICE_EVAL, PRICE_TIER_PCT } from '../js/core/pricecomp.js';
 
 const now = Date.parse('2026-12-12T12:00:00+09:00');
 const range = { lo: 3400, med: 4000, hi: 4400, n: PRICE_EVAL.minComps, asOf: '2026-12-12', kind: 'ask' };
@@ -35,4 +35,21 @@ test('omits unverified data without synthesizing a range', () => {
   assert.equal(evaluate(4000, { ...range, asOf: '2026-08-01' }, now).level, 'none');
   assert.equal(gauge(4000, evaluate(4000, { ...range, lo: null }, now)), '');
   assert.equal(evaluate(Infinity, range, now).level, 'none');
+});
+
+test('PREMIUM / BALANCED / SMART use the ±PRICE_TIER_PCT band around the median', () => {
+  assert.equal(PRICE_TIER_PCT, 3);
+  const t = p => tierOf(evaluate(p, range, now));
+  assert.equal(t(4121), 'premium');
+  assert.equal(t(4120), 'balanced');
+  assert.equal(t(3880), 'balanced');
+  assert.equal(t(3879), 'smart');
+  assert.equal(tierOf(evaluate(4000, null, now)), '');
+});
+
+test('price outside the market range widens the axis and is labelled', () => {
+  const below = String(gauge(3000, evaluate(3000, range, now)));
+  assert.match(below, /pc-gauge__car" style="left:0%/);
+  assert.match(below, /최저가보다 낮음/);
+  assert.match(String(gauge(4600, evaluate(4600, range, now))), /최고가보다 높음/);
 });
