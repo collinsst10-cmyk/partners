@@ -22,7 +22,7 @@ const DEVICES = [
   ['flip', 'Galaxy Z Flip', 360, 764, 'and'], ['fold', 'Galaxy Z Fold 펼침', 984, 1016, 'and'], ['min', '최소 화면', 320, 640, 'and'],
 ];
 const BARS = { ios: 193, and: 128 };
-const SECTIONS = [['first', 'HOME'], ['why', '대표 추천'], ['opts', '주요 옵션'], ['price', 'MARKET VALUE'], ['video', '차량 영상'], ['check', '대표 직접 점검'], ['hist', '차량 과거 이력'], ['docs', '성능·상태점검'], ['spec', '차량 상세정보']];
+const SECTIONS = [['first', 'HOME'], ['why', '대표 추천'], ['opts', '주요 옵션'], ['price', 'MARKET VALUE'], ['video', '차량 영상'], ['check', '대표 직접 점검'], ['hist', '차량 과거 이력'], ['spec', '차량 상세정보']];
 
 export default function (box, { alive }) {
   set(box, html`<link rel="stylesheet" href="${new URL('../dev-preview.css', import.meta.url).href}"><div class="devpv">

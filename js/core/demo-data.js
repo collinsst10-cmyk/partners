@@ -62,9 +62,16 @@ function cars(D) {
       pros: '주행거리가 짧고 실내가 깨끗합니다.\n배터리 상태를 수치로 확인했습니다.', cons: '앞 타이어는 머지않아 교환이 필요합니다.', battery: { method: '진단기 측정', cond: '완속 충전 후, 외기 15도', doc: '배터리 진단 결과(예시)', note: '' }, updatedAt: ago(2) };
     D[`vehicles/${id(n)}/documents/demo0doc0${n}`] = { title: '배터리 진단 결과(예시)', kind: '배터리 진단 자료', date: day(5), pub: true, pdf: false, path: `vehicles/${id(n)}/doc_demo${n}.jpg`, createdAt: ago(4) };
   });
+  // 증빙자료 여러 건 예시(과거이력 아래 목록·더보기 확인용)
+  D[`vehicles/${id(0)}/documents/demo0doc10`] = { title: '성능·상태점검기록부(예시)', kind: '성능·상태점검기록부', date: day(6), pub: true, pdf: false, path: `vehicles/${id(0)}/doc_demo10.jpg`, createdAt: ago(6) };
+  D[`vehicles/${id(0)}/documents/demo0doc11`] = { title: '보험이력 조회서(예시)', kind: '보험이력', date: day(6), pub: true, pdf: false, path: `vehicles/${id(0)}/doc_demo11.jpg`, createdAt: ago(6) };
+  D[`vehicles/${id(0)}/documents/demo0doc12`] = { title: '정비 내역서(예시)', kind: '정비·수리 내역', date: day(7), pub: true, pdf: false, path: `vehicles/${id(0)}/doc_demo12.jpg`, createdAt: ago(7) };
   // 시세 비교 예시(시장분석 자동 저장과 같은 모양). 값은 예시
   D[`vehicles/${id(0)}/report/value`] = { published: true, auto: true, kind: 'ask', n: 6, lo: 4180, hi: 4720, med: 4450, avg: 4440, asOf: day(1), sources: '예시 자료 6대', cond: 'Model 3 Long Range AWD, 2023~2025년, 0~3.8만km', scope: 'trim', model: 'Model 3', trim: 'Long Range AWD', years: [2023, 2025], kms: [0, 38400], kmMed: 29500, yearMed: 2024,
     comps: [{ price: 4450, year: 2024, month: 3, km: 21000, trim: 'Long Range AWD' }, { price: 4180, year: 2023, month: 11, km: 26500, trim: 'Long Range AWD' }, { price: 4620, year: 2024, month: 8, km: 12800, trim: 'Long Range AWD' }], updatedAt: ago(1) };
+  // SMART(최저가보다 낮음)·PREMIUM(최고가보다 높음) 예시
+  D[`vehicles/${id(1)}/report/value`] = { published: true, auto: true, kind: 'ask', n: 5, lo: 4720, hi: 5290, med: 4970, avg: 4990, asOf: day(1), sources: '예시 자료 5대', cond: 'Model Y Long Range AWD, 2022~2024년, 2.5~6만km', scope: 'trim', model: 'Model Y', trim: 'Long Range AWD', years: [2022, 2024], kms: [25000, 60000], kmMed: 43000, yearMed: 2023, comps: [], updatedAt: ago(1) };
+  D[`vehicles/${id(4)}/report/value`] = { published: true, auto: true, kind: 'ask', n: 3, lo: 3450, hi: 3780, med: 3600, avg: 3610, asOf: day(1), sources: '예시 자료 3대', cond: 'Model Y RWD, 2023~2025년, 1~5만km', scope: 'trim', model: 'Model Y', trim: 'RWD', years: [2023, 2025], kms: [10000, 50000], kmMed: 36000, yearMed: 2023, comps: [], updatedAt: ago(1) };
   D[`vehicles/${id(5)}/report/value`] = { published: true, auto: true, kind: 'ask', n: 4, lo: 3690, hi: 4090, med: 3850, avg: 3870, asOf: day(2), sources: '예시 자료 4대', cond: 'Model 3 Performance, 2021~2023년, 2.9~6.9만km', scope: 'trim', model: 'Model 3', trim: 'Performance', years: [2021, 2023], kms: [28700, 68700], kmMed: 52000, yearMed: 2022,
     comps: [{ price: 3850, year: 2022, month: 6, km: 51000, trim: 'Performance' }, { price: 3690, year: 2021, month: 12, km: 60200, trim: 'Performance' }], updatedAt: ago(2) };
 }
