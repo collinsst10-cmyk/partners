@@ -12,7 +12,7 @@ import { rankOptions, genOf, optArt } from './options.js';
 import { configured, fileUrl } from './firebase.js';
 import { sheet } from './asksheet.js';
 import { contactLinks, sellerRows } from './detail.js';
-import { track, trackOnce } from './track.js';
+import { track, trackOnce, dwellStart, dwellMove, DW_KEYS } from './track.js';
 import { valueBox } from './buyflow.js';
 import { evaluate, gauge, diffText, tierOf, TIERS } from './pricecomp.js';
 import { questions, answer, similar, normQ } from './askp.js';
@@ -339,7 +339,7 @@ export function renderSnap(root, data, opt = {}) {
   const load = i => [i, i + 1].forEach(k => { if (!secs[k]) return; $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }); });
   const go = (n, how) => {
     n = Math.max(0, Math.min(keys.length - 1, n)); if (n === cur) return;
-    cur = n; root.dataset.sec = n; lock = Date.now(); place(how !== 'jump');
+    dwellMove(); cur = n; root.dataset.sec = n; lock = Date.now(); place(how !== 'jump');
     secs.forEach((s, k) => { s.inert = k !== n; s.setAttribute('aria-hidden', k !== n); });
     load(n); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
@@ -348,6 +348,7 @@ export function renderSnap(root, data, opt = {}) {
   // 처음 온 기기에서 한 번만: '물어보기' 버튼 아래 말풍선(4초, 누르면 바로 닫힘)
   try { const r0 = $('.sx--first .sx__r', root); if (r0 && !opt.preview && !localStorage.getItem('cd-asktip')) { localStorage.setItem('cd-asktip', '1'); const tip = document.createElement('span'); tip.className = 'sx__tip'; tip.setAttribute('role', 'status'); tip.textContent = '궁금한 건 바로 물어보세요'; r0.append(tip); const ab = $('.sx__ask', r0); if (ab) tip.style.setProperty('--tipx', `${r0.offsetWidth - ab.offsetLeft - ab.offsetWidth / 2 - 6}px`); const bye = () => { tip.classList.add('is-out'); setTimeout(() => tip.remove(), 300); document.removeEventListener('pointerdown', bye, true); }; setTimeout(bye, 4000); document.addEventListener('pointerdown', bye, true); } } catch {}
   secs.forEach((s, k) => { s.inert = k !== cur; s.setAttribute('aria-hidden', k !== cur); });
+  if (!opt.preview) dwellStart(v.id, () => DW_KEYS.indexOf(keys[cur]));
   const portrait = $('.why2__portrait', root);
   if (portrait && portrait.dataset.src !== dealerMascot) portrait.addEventListener('error', () => { portrait.src = dealerMascot; }, { once: true });
   place(false); load(cur);

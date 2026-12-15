@@ -65,13 +65,14 @@ async function privateYouTube(secrets) {
   return result;
 }
 
-async function ga4(settings, secret) {
+// GA4 Data API 호출 준비: 속성·스트림 번호와 서비스 계정 자격 증명이 모두 있어야 한다(없으면 상태만 돌려준다)
+async function gaClient(settings, secret) {
   const { gaPropertyId, gaStreamId } = settings || {};
   if (!/^\d+$/.test(gaPropertyId) || !/^\d+$/.test(gaStreamId)) return { status: 'unlinked' };
   const credentials = await secret();
   if (!credentials) return { status: 'approval' };
   const { client_email, private_key } = JSON.parse(credentials);
-  const now = Date.now(), iat = Math.floor(now / 1000);
+  const iat = Math.floor(Date.now() / 1000);
   const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
   const scope = 'https://www.googleapis.com/auth/analytics.readonly', tokenUrl = 'https://oauth2.googleapis.com/token';
   const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode({ iss: client_email, scope, aud: tokenUrl, iat, exp: iat + 3300 });
@@ -80,6 +81,47 @@ async function ga4(settings, secret) {
   const call = (method, body) => request(`https://analyticsdata.googleapis.com/v1beta/properties/${gaPropertyId}:${method}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.access_token }, body: JSON.stringify(body),
   });
+  return { call, gaStreamId };
+}
+
+// PARTNERS INSIGHT 고객 분석: 자체 기록에 없는 값(참여 시간·지역·브라우저·신규/재방문·메뉴별 체류)만 GA4에서 집계해 받는다
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export async function ga4Insight(settings, secret, start, end) {
+  if (!DAY_RE.test(start) || !DAY_RE.test(end) || start > end) throw Object.assign(new Error('bad range'), { status: 400 });
+  const c = await gaClient(settings, secret);
+  if (!c.call) return c;
+  const dimensionFilter = { filter: { fieldName: 'streamId', stringFilter: { matchType: 'EXACT', value: String(c.gaStreamId) } } };
+  const dateRanges = [{ startDate: start, endDate: end }];
+  const r = (dims, metrics, extra = {}) => ({ dateRanges, dimensionFilter, dimensions: dims.map(name => ({ name })), metrics: metrics.map(name => ({ name })), ...extra });
+  const desc = name => ({ orderBys: [{ metric: { metricName: name }, desc: true }] });
+  const [a, b] = await Promise.all([
+    c.call('batchRunReports', { requests: [
+      r([], ['activeUsers', 'sessions', 'engagedSessions', 'userEngagementDuration', 'screenPageViews']),
+      r(['newVsReturning'], ['activeUsers']),
+      r(['region'], ['activeUsers'], { ...desc('activeUsers'), limit: 8 }),
+      r(['deviceCategory'], ['activeUsers']),
+      r(['browser'], ['activeUsers'], { ...desc('activeUsers'), limit: 6 }),
+    ] }),
+    c.call('batchRunReports', { requests: [
+      r(['sessionSourceMedium'], ['sessions', 'keyEvents'], { ...desc('sessions'), limit: 10 }),
+      r(['pagePath'], ['screenPageViews', 'userEngagementDuration', 'activeUsers'], { ...desc('screenPageViews'), limit: 10 }),
+      r(['hour'], ['sessions']),
+    ] }),
+  ]);
+  const [sum, nvr, region, device, browser] = a.reports, [source, pages, hours] = b.reports;
+  if (sum.metadata?.timeZone && sum.metadata.timeZone !== 'Asia/Seoul') return { status: 'approval' };
+  const rows = rep => (rep.rows || []).map(x => [...(x.dimensionValues || []).map(d => d.value), ...x.metricValues.map(m => Number(m.value))]);
+  const [users, sessions, engaged, engage, views] = rows(sum)[0] || [0, 0, 0, 0, 0];
+  return { status: 'ok', thresholded: !!(sum.metadata?.subjectToThresholding || region.metadata?.subjectToThresholding),
+    users, sessions, engagedRate: sessions ? Math.round(1000 * engaged / sessions) / 10 : null, avgEngage: users ? Math.round(engage / users) : null, views,
+    newVsReturning: rows(nvr), region: rows(region), device: rows(device), browser: rows(browser), source: rows(source),
+    pages: rows(pages).map(([path, pv, sec, u]) => [path, pv, u ? Math.round(sec / u) : null]), hours: rows(hours) };
+}
+
+async function ga4(settings, secret) {
+  const c = await gaClient(settings, secret);
+  if (!c.call) return c;
+  const { call, gaStreamId } = c, now = Date.now();
   const exact = (fieldName, value) => ({ filter: { fieldName, stringFilter: { matchType: 'EXACT', value: String(value) } } });
   const dimensionFilter = { andGroup: { expressions: [exact('deviceCategory', 'mobile'), exact('streamId', gaStreamId)] } };
   const metric = name => ({ name });
@@ -133,7 +175,21 @@ export function createBusinessHome(db, secrets) {
       return { value: { ...fallback?.value, [field]: failure }, checked: now, updated: fallback?.updated || null };
     }
   }
-  return function readHome() {
+  const insightCache = new Map();
+  // 같은 기간은 30분 동안 함수 인스턴스에 저장해 GA4 호출을 줄인다(실패는 1분)
+  async function readInsight(start, end) {
+    const key = start + ':' + end, hit = insightCache.get(key), now = Date.now();
+    if (hit && now - hit.at < (hit.value.status === 'ok' ? 30 * 60e3 : 60e3)) return hit.value;
+    let value;
+    try { value = await ga4Insight((await config.get()).data(), () => secrets.get('ga4'), start, end); }
+    catch (e) { if (e.status === 400 && e.message === 'bad range') throw e; value = { status: status(e) }; }
+    if (insightCache.size > 20) insightCache.clear();
+    insightCache.set(key, { at: now, value: { ...value, updated: now } });
+    return { ...value, updated: now };
+  }
+  readHome.insight = readInsight;
+  return readHome;
+  function readHome() {
     if (pending) return pending;
     pending = (async () => {
       const connection = (await youtubeConnection(db).get()).data();
