@@ -70,6 +70,9 @@
 /* 금융 버튼: 균등 3열, 아이콘 위·글자 아래 */
 .f1__a{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
 .f1__a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:54px;padding:0 4px;border:0;border-radius:12px;background:#212327;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;transition:background .2s}
+/* 낮은 화면(iPhone SE Safari·카카오톡 등): 첫 화면의 구매비용·대출한도·보험료 버튼까지 한 화면에 들어오게 사진과 간격을 줄인다 */
+@media(max-height:620px){.f1{gap:8px}.f1__g{min-height:96px}.f1__s{padding:7px 0}.f1__a button{height:46px;gap:3px}}
+@media(max-height:540px){.sx--first .f1{gap:6px}.f1__g{min-height:84px}.cd .sx--first .sx__nx{height:28px}}
 .f1__a svg{width:19px;height:19px;flex:none;fill:none;stroke:#E4E6EA;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sx--first .sx__nx{height:44px;color:#A7ABB2;font-size:11px}
 @media(max-height:700px){.sx--first{padding-top:0}.sx__h--first{margin-bottom:4px}.sx__h--first .sx__l{min-height:28px}.f1{gap:8px}.f1__m{font-size:24px}.f1__t{margin-top:2px;font-size:13px}.f1__price b{font-size:28px}.f1__mo{min-height:38px}.f1__mo span{font-size:13px}.f1__p{row-gap:6px}.f1__s{padding:7px 0}.f1__s dd{font-size:17px}.f1__s dt{font-size:10.5px}.f1__a button{height:46px;gap:3px}.f1__a svg{width:17px;height:17px}.sx--first .sx__nx{height:36px}}

@@ -73,7 +73,7 @@
 .mbtn:disabled{opacity:.5}
 .mchart{width:100%;height:110px;overflow:visible}
 .mchart polyline{fill:none;stroke:var(--gold);stroke-width:2;vector-effect:non-scaling-stroke}
-.mcars{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mcars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .mcars a{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-radius:16px;background:var(--card);overflow:hidden;color:var(--text)}
 .mcars img{width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:6px}
 .mcars b,.mcars span,.mcars em{padding:0 10px}
