@@ -31,7 +31,7 @@ export async function list(box, { seg, parts = [] }) {
   const draw = () => {
     const show = rows.filter(r => inPill(r, st.f));
     set(box, html`${bar('상담문의')}<section class="pad">${seg}
-      <div class="filters">${PILLS.map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${rows.filter(r => inPill(r, k)).length}</small></button>`)}</div>
+      <div class="filters filters--grid">${PILLS.map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${rows.filter(r => inPill(r, k)).length}</small></button>`)}</div>
       ${show.length ? html`<ul class="list">${show.map(({ l, q }) => html`<li><a class="row" href="#/talk/b/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.status === 'offer' ? 'amber' : 'gray'}">${S[l.status] || l.status}</span>
         <span class="row__m"><b>${carText(q?.car, l.detail)}</b><small>${[PURPOSE[q?.purpose] || l.detail?.kind, q ? (q.nMore || q.photos ? `상세 ${q.nMore || 0} · 사진 ${q.photos || 0}` : '간편 접수') : '이전 양식', q?.offer != null && `제안 ${num(q.offer)}만원`].filter(Boolean).join(' · ')}${reqNew(q, l) ? html` <span class="tag tag--red">재견적 요청</span>` : ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a></li>`)}</ul>`
         : empty('해당하는 매입 접수가 없습니다', '고객이 홈페이지 ‘내 차 판매’에서 접수하면 여기로 옵니다.')}

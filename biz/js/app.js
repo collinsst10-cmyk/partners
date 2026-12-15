@@ -16,7 +16,7 @@ const TABS = [
   ['data', '데이터 분석', 'M3.5 18.5 7.85 13.75M10.36 13.52 11.64 14.48M14.12 14.23 19.38 8.27M7.3 12.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0M11.3 15.5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0M18.8 7a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0'], // 상승 추세선 + 데이터 포인트(PARTNERS INSIGHT)
   ['ops', '운영관리', 'M3 8h5m4 0h9M3 16h11m4 0h3M8 5v6m10 2v6'],
 ];
-const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'ops' };
+const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'talk' };
 export const state = { me: null, unread: 0 };
 
 let token = 0, cleanup = null, stopChat = null, stopLeads = null;
