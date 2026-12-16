@@ -62,22 +62,22 @@
 .cta::before,.cta::after{content:"";position:absolute;left:16%;right:16%;height:1.5px;background:linear-gradient(90deg,transparent,#fff,transparent);opacity:.9}
 .cta::before{top:-1.5px}
 .cta::after{bottom:-1.5px}
-.cta svg{width:9px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .cta:hover,.cta:active{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 30px rgba(170,195,255,.3),inset 0 0 18px rgba(150,175,235,.16)}
-.cta:hover svg{transform:translateX(3px)}
-/* 모델을 고르면 다음 행동이 이 버튼이라는 걸 바로 알게: 지금 버튼 모양 그대로 테두리·빛이 밝아지고, 한 번 살짝 커졌다 돌아오며 빛이 한 번 지나가고 화살표가 앞으로 두 번 움직인다 */
-.cta.is-ready{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 30px rgba(170,195,255,.32),inset 0 0 18px rgba(150,175,235,.16)}
-.cta.is-nudge{animation:ctaPop .45s cubic-bezier(.3,1.4,.5,1)}
-.cta.is-nudge svg{animation:ctaArrow .5s ease-in-out .35s 2}
-.cta__sweep{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
-.cta__sweep::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);transform:translateX(-110%)}
-.cta.is-nudge .cta__sweep::before{animation:ctaSweep .8s ease-out .1s}
-@keyframes ctaPop{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
-@keyframes ctaArrow{50%{transform:translateX(5px)}}
-@keyframes ctaSweep{to{transform:translateX(110%)}}
-@media(prefers-reduced-motion:reduce){.cta.is-nudge,.cta.is-nudge svg,.cta.is-nudge .cta__sweep::before{animation:none}}
-.cta2{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 10px;font-size:16px;white-space:nowrap;text-decoration:underline;text-decoration-color:rgba(196,202,212,.7);text-decoration-thickness:1px;text-underline-offset:8px}
-.cta2:hover{text-decoration-color:#fff}
+/* 모델을 고르면 다음 행동이 이 버튼이라는 걸 바로 알게: 테두리가 밝아진 채 유지되고, 테두리를 따라 빛이 한 번(600ms) 지나간다. 크기 변화·반복 없음 */
+.cta.is-ready{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8))}
+.cta__sweep{position:absolute;inset:-1.5px;padding:1.5px;border-radius:inherit;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.cta__sweep::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%);transform:translateX(-100%)}
+.cta.is-nudge .cta__sweep::before{animation:ctaSweep .6s ease-in-out}
+@keyframes ctaSweep{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.cta.is-nudge .cta__sweep::before{animation:none}}
+/* 모델을 고민하는 고객: 맞춤 차량 추천. 테두리·배경·밑줄 없이 골드 별빛 아이콘 + 두 줄 */
+.cta2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 4px;white-space:nowrap;text-align:left}
+.cta2__ic{width:26px;height:26px;flex:none;fill:none;stroke:#D8C49B;stroke-width:1.1;stroke-linejoin:round}
+.cta2__t{display:grid;gap:2px}
+.cta2__t small{font-size:12px;font-weight:400;line-height:1.2;color:#9399A6}
+.cta2__t b{font-size:16px;font-weight:600;line-height:1.25;color:#E6D5B3}
+.cta2:hover .cta2__t b,.cta2:active .cta2__t b{color:#F1E4C8}
+@media(max-width:640px){.hero__cta{gap:12px}.cta{flex:0 0 calc((100% - 12px)*.56);max-width:none;min-width:0}.cta2{flex:0 0 calc((100% - 12px)*.44);min-width:0}}
 /* 실시간 재고: 판매 중인 대수와 시작 가격(실제 매물에서만 계산) */
 .hero__stock{min-height:1.5em;margin:0 auto 4px;text-align:center;font-size:14px;color:#c9cfdb;white-space:nowrap}
 .hero__stock.is-empty{visibility:hidden}
@@ -159,11 +159,12 @@
   .home .nav .wordmark{grid-column:1;justify-self:start;font-size:13px;letter-spacing:.34em}
   .home .nav__end{grid-column:2;grid-row:1}
 }
-@media(max-width:359px){.cta{font-size:16px;padding:0 12px;gap:8px}.cta2{font-size:15px;padding:0 4px}}
+@media(max-width:389px){.cta{padding:0 10px}.cta2{gap:6px;padding:0}.cta2__ic{width:22px;height:22px}.cta2__t b{font-size:15px}}
+@media(max-width:359px){.cta{font-size:15px;padding:0 6px;gap:8px}.cta2__ic{width:18px;height:18px}.cta2__t small{font-size:10.5px}.cta2__t b{font-size:13px}}
 @media(min-width:641px){
   .hero__cta{gap:40px}
   .cta{flex:0 0 auto;min-width:340px;min-height:62px;border-radius:24px;font-size:19px}
-  .cta2{font-size:18px}
+  .cta2__t b{font-size:18px}
 }
 @media(min-width:721px){
   .why__in{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,6vw,88px);align-items:center}

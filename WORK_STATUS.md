@@ -1,5 +1,11 @@
 # PARTNERS 작업 상태
 
+## 2026-12-16 HOME 하단 버튼: 매물 조회 Light Sweep·맞춤 차량 추천 (v3.81, PR 168 미배포)
+
+- 파일: `index.html`(버튼 마크업, 상담 dialog 삭제), `css/home.css`(.cta is-ready·.cta__sweep·.cta2), `js/main.js`(is-ready·nudgeCta, applyConsult 삭제). DB·규칙 변경 없음.
+- 빛: 테두리 링만 남기는 mask 안에서 그라데이션이 transform으로 한 번 지나감(600ms). 이동 경로는 기존 그대로(cars/?model=, 매물 없음은 입고 알림, find/).
+- 검수(예시 모드): 320×568·320×640·360×640·375×667·390×844·414×896·430×932에서 'Model S 15대 보기'까지 글자 잘림·줄바꿈·가로 넘침 0, 56:44, 세로 중심 일치, 높이 54. 예시 바(44px)를 빼면 하단 가운데 버튼과 겹침 없음. 실기기 미검수.
+
 ## 2026-12-15 내 차 판매 신청 화면·휴대전화 인증 개편 (v3.64, 미배포)
 
 - 파일: `js/pages/sell.js`(신청 화면·시트·인증 흐름), `css/sell.css`, `js/core/sellauth.js`(authAt·최근 인증 판단), `firestore.rules`(sellQuotes·leads 접수 조건), `biz/js/stats.js`(시장분석 › 내 차 판매 단계), 테스트 `tests/rules.test.mjs`·`tests/e2e-sell.cjs`·`tests/device-matrix.cjs`(sell-s1 추가).
