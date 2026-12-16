@@ -13,12 +13,13 @@ export const KINDS = {
   soft: { title: '소프트웨어 화면', guide: '터치스크린에서 차량 아이콘 → 소프트웨어. 차량 이름·주행거리·차대번호가 보이게, "추가 차량 정보"를 눌러 함께 찍으면 더 많이 채워집니다.' },
   charge: { title: '충전 화면', guide: '터치스크린 충전 화면이나 테슬라 앱 첫 화면. 배터리 %와 주행가능거리(km)가 보이게. 80% 이상 충전된 상태에서 정확합니다.' },
   car: { title: '번호판 사진', guide: '번호판이 또렷하게 보이는 차량 앞이나 뒤 사진.' },
+  paper: { title: '등록증·점검기록부', guide: '자동차등록증이나 성능·상태점검기록부 한 장. 글자가 또렷하게 보이게 평평하게 찍어 주세요. 주민번호·연락처 같은 개인정보는 읽지 않아요.' },
 };
 // 이미 올린 차량 사진 가운데 읽을 만한 구도(사진 화면에서 분류한 값)
-const FROM = { soft: ['display'], charge: ['battery', 'display'], car: ['front', 'rear', 'f45', 'r45'] };
-const LABEL = { model: '모델', trim: '세부 등급', year: '연식', km: '주행거리', 'P.plate': '차량번호', extColor: '외장 색상', 'tesla.hw': '하드웨어', 'tesla.ap': 'AP', 'ev.range': '완충 주행거리' };
+const FROM = { soft: ['display'], charge: ['battery', 'display'], car: ['front', 'rear', 'f45', 'r45'], paper: [] };
+const LABEL = { firstReg: '최초 등록일', 'legal.inspectionNo': '점검기록부 번호', 'condition.accident.v': '사고 이력', 'condition.flood.v': '침수 이력', 'ev.soh': '배터리 SOH', model: '모델', trim: '세부 등급', year: '연식', km: '주행거리', 'P.plate': '차량번호', extColor: '외장 색상', 'tesla.hw': '하드웨어', 'tesla.ap': 'AP', 'ev.range': '완충 주행거리' };
 const MAX = 1600, LIMIT = 1_900_000;
-const show = (k, v) => k.startsWith('opt.') ? optName(v) : k === 'km' || k === 'ev.range' ? `${Number(v).toLocaleString()}km` : k === 'tesla.hw' ? HW[v] : k === 'tesla.ap' ? AP[v] : String(v);
+const show = (k, v) => k.startsWith('condition.') ? (v === 'none' ? '없음' : '있음') : k === 'ev.soh' ? `${v}%` : k.startsWith('opt.') ? optName(v) : k === 'km' || k === 'ev.range' ? `${Number(v).toLocaleString()}km` : k === 'tesla.hw' ? HW[v] : k === 'tesla.ap' ? AP[v] : String(v);
 const cur = (F, P, k) => k.startsWith('opt.') ? '' : k === 'P.plate' ? P.plate : k.split('.').reduce((o, x) => o?.[x], F);
 
 // AI 항목 → 화면에 넣을 값 목록 [{ key, value, note }]. 차대번호·배터리 잔량은 계산에만 쓰고 저장하지 않는다
@@ -30,7 +31,9 @@ export function toRows(items, F) {
   add('model', got.model || vi?.model, got.model ? '' : '차대번호로 계산');
   const model = rows[0]?.key === 'model' ? rows[0].value : F.model;
   if (got.trim) add('trim', matchTrim(got.trim, TESLA[model] || []) || got.trim);
-  add('year', vi?.year, '차대번호 기준. 등록증 연식과 다르면 고치세요');
+  add('year', got.year || vi?.year, got.year ? '' : '차대번호 기준. 등록증 연식과 다르면 고치세요');
+  // 서류(등록증·점검기록부)에서 읽은 값. 사고·침수는 서류에 적힌 그대로만, 넣기 전에 대표가 확인한다
+  for (const k of ['firstReg', 'legal.inspectionNo', 'condition.accident.v', 'condition.flood.v', 'ev.soh']) add(k, got[k], k === 'condition.accident.v' && got[k] === 'yes' ? '서류에 사고 기록이 있어요. 부위는 직접 적어 주세요' : '');
   for (const k of ['km', 'tesla.hw', 'tesla.ap', 'P.plate']) add(k, got[k]);
   if (got.extColor) { const c = EXT_COLORS.find(c => got.extColor.replace(/\s/g, '').includes(c.name.replace(/\s/g, ''))); add('extColor', c ? c.name : got.extColor); }
   // 화면에 적힌 프로세서·구매 옵션 → 주요 옵션(대표가 넣기를 눌러야 확인으로 들어간다)
@@ -38,6 +41,23 @@ export function toRows(items, F) {
   const full = fullRange(X.rangeNow, X.battPct);
   add('ev.range', full, X.battPct === 100 ? '' : `${X.rangeNow}km ÷ ${X.battPct}% 로 계산`);
   return { rows, low: X.rangeNow && !full };
+}
+function applyRows(pick, F, P) {
+  for (const x of pick) {
+    if (x.key.startsWith('opt.')) (P.optCheck ||= {})[x.value] = { s: 'yes', src: 'ai' };
+    else if (x.key === 'P.plate') P.plate = x.value;
+    else if (x.key === 'model') { if (F.model !== x.value) F.trim = ''; F.model = x.value; }
+    else if (x.key === 'extColor') { F.extColor = x.value; F.extColorCode = EXT_COLORS.find(c => c.name === x.value)?.code || ''; }
+    else setPath(F, x.key, x.value);
+  }
+}
+// 자동 채우기: 읽은 값 가운데 아직 비어 있는(미확인 포함) 칸만 바로 넣는다. 이미 넣은 값은 덮어쓰지 않는다(다른 값은 버튼에서 확인)
+const blank = v => v == null || v === '' || v === 'unknown';
+export function autoApply(items, F, P) {
+  const rows = toRows(items || [], F).rows.filter(x => x.key.startsWith('opt.') ? !P.optCheck?.[x.value]?.s : blank(cur(F, P, x.key)));
+  // 모델이 이미 있으면 세부 등급만 넣고, 모델이 비어 있을 때만 모델을 넣는다(모델을 바꾸며 등급을 지우지 않게)
+  applyRows(rows, F, P);
+  return rows.map(x => x.key);
 }
 async function shrink(file) {
   // 올린 사진(주소에서 받은 것)도 읽도록, 바로 열리지 않는 형식은 img 요소로 한 번 더 연다
@@ -95,13 +115,7 @@ export function open(kind, F, P, onApply, car, pre) {
     if (c) { $$('[data-c]', d).forEach(b => b.setAttribute('aria-pressed', b === c)); return run(() => blobOf(car.vid, cands[+c.dataset.c])); }
     if (!e.target.closest('#snapOk')) return;
     const pick = $$('input:checked', R).map(i => rows[+i.dataset.n]);
-    for (const x of pick) {
-      if (x.key.startsWith('opt.')) (P.optCheck ||= {})[x.value] = { s: 'yes', src: 'ai' };
-      else if (x.key === 'P.plate') P.plate = x.value;
-      else if (x.key === 'model') { if (F.model !== x.value) F.trim = ''; F.model = x.value; }
-      else if (x.key === 'extColor') { F.extColor = x.value; F.extColorCode = EXT_COLORS.find(c => c.name === x.value)?.code || ''; }
-      else setPath(F, x.key, x.value);
-    }
+    applyRows(pick, F, P);
     if (pick.length) { onApply(pick.map(x => x.key)); toast(`${pick.length}개 항목을 넣었습니다`); }
     d.close();
   });
