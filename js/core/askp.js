@@ -4,6 +4,7 @@ import { num } from './util.js';
 import { HISTORY, fullName } from './model.js';
 import { rankOptions } from './options.js';
 import { confirmedOptions } from './model.js';
+import { tierOf, TIERS } from './pricecomp.js';
 
 const unk = x => x === 'unknown';
 const ieyo = w => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? '이에요' : '예요'); };
@@ -31,7 +32,9 @@ const QS = [
     const ev = c.v.ev || {}, b = c.rep?.items?.battery, r = [];
     if (ev.soh != null) r.push(`배터리 건강도 ${ev.soh}%${ev.sohDate ? ` (${ev.sohDate} 측정${ev.sohMethod ? `, ${ev.sohMethod}` : ''})` : ''}`);
     if (ev.range > 0) r.push(`완충 시 주행가능거리 약 ${num(ev.range)}km (계기판)`);
-    if (b && !unk(b.s)) r.push(`대표 점검: ${({ ok: '양호', fair: '보통', note: '특이사항', check: '확인 필요' })[b.s]}${b.note ? ` · ${b.note}` : ''}`);
+    // 점검 메모가 이미 위에 쓴 건강도 숫자만 되풀이하면 메모는 뺀다
+    const bn = b?.note && !(ev.soh != null && String(b.note).replace(/\s/g, '').replace(/배터리|건강도|SOH|:/gi, '') === `${ev.soh}%`) ? b.note : '';
+    if (b && !unk(b.s)) r.push(`대표 점검: ${({ ok: '양호', fair: '보통', note: '특이사항', check: '확인 필요' })[b.s]}${bn ? ` · ${bn}` : ''}`);
     if (ev.warranty) r.push(`배터리 보증: ${ev.warranty}`);
     return { c: ev.soh != null ? `측정한 배터리 건강도는 ${ev.soh}%예요.` : '확인된 배터리 정보를 정리했어요.', r, w: ['측정 시점의 값이며 앞으로의 상태를 보장하지는 않아요'], go: c.rep ? 'check' : 'spec', src: '매물 등록 정보' };
   }],
@@ -70,6 +73,16 @@ export function questions(c) {
   const base = QS.filter(([, , ok]) => ok(c)).map(([k, q]) => ({ k, q }));
   // 가격·배터리·장점을 먼저, 공개한 모델 질문은 그다음
   return [...base.slice(0, 3), ...pub, ...base.slice(3)];
+}
+// 질문 목록 오른쪽에 미리 보여 줄 짧은 값(등록·확인된 데이터만). 없으면 빈 값
+export function peek(k, c) {
+  const v = c.v, ev = v.ev || {};
+  if (k === 'price') { const t = tierOf(c.eval); return t ? TIERS[t].en : ''; } // 시세 화면과 같은 이름(PREMIUM·BALANCED·SMART)
+  if (k === 'battery') return ev.soh != null ? `SOH ${ev.soh}%` : ev.range > 0 ? `${num(ev.range)}km` : '';
+  if (k === 'cost') { const x = v.price > 0 && c.calc?.(); return x?.total ? `약 ${num(x.total)}만원` : ''; }
+  if (k === 'strong') { const n = Math.min(4, strengths(c).length); return n ? `${n}가지` : ''; }
+  if (k === 'hist') return v.condition?.accident?.v === 'none' && !Object.keys(HISTORY).some(x => v.condition[x]?.v === 'yes') ? '무사고' : '';
+  return '';
 }
 export function answer(k, c) {
   const x = QS.find(q => q[0] === k); return x?.[3] ? x[3](c) : null;

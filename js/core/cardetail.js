@@ -19,7 +19,7 @@ import { contactLinks, sellerRows } from './detail.js';
 import { track, trackOnce, dwellStart, dwellMove, DW_KEYS } from './track.js';
 import { valueBox } from './buyflow.js';
 import { evaluate, gauge, diffText, tierOf, TIERS } from './pricecomp.js';
-import { questions, answer, similar, normQ } from './askp.js';
+import { questions, answer, similar, normQ, peek } from './askp.js';
 import { payInfo, mountWidget, takeReturn, payCall, errMsg } from './pay.js';
 
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
@@ -380,12 +380,14 @@ function valueItems(c, tier) {
   return out.slice(0, 3);
 }
 /* ASK PARTNERS: 데이터로 바로 답하는 질문 + 공개한 답. 자유 질문은 켜 둔 경우에만 AI, 아니면 대표에게 */
-// ASK PARTNERS 처음 화면(창 안): 질문 목록 + 직접 질문
-const askHome = c => html`<p class="ak__sub">테슬라 구매에 필요한 정보를 확인하세요.</p>
-    <ul class="ak__l">${askItems(c)}</ul>
-    <form class="ak__f" data-askf2><input name="q" maxlength="200" placeholder="${c.live ? '궁금한 내용을 직접 질문하세요' : '대표에게 직접 질문하세요'}" aria-label="직접 질문" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="질문 보내기">${I.up}</button></form>
-    <p class="sx__fine">${c.live ? 'AI 답변은 등록된 데이터를 기준으로 하며, 확인되지 않은 내용은 답하지 않아요.' : '답변은 등록된 데이터로 바로 보여 드려요. 직접 질문은 대표가 답해요.'}</p>`;
-const askItems = c => questions(c).map(x => html`<li><button type="button" data-q="${x.k}">${I.ai}<span>${x.q}</span>${I.next}</button></li>`);
+// 처음 화면(창 안): 도우미 인사(어떤 차인지) → (AI 켜짐) 용도 고르기 → 자주 묻는 질문(오른쪽에 이 차 값 미리 보기) → 아래 고정 입력창
+const askRows = (c, list) => html`<ul class="ak__l">${list.map(x => { const p = x.pre ? '' : peek(x.k, c); return html`<li><button type="button" data-q="${x.k}"><span>${x.q}</span>${p ? html`<em>${p}</em>` : ''}${I.next}</button></li>`; })}</ul>`;
+const USES = [['출퇴근', '출퇴근용으로 이 차 어떤가요?'], ['가족용', '가족과 함께 타기에 어떤가요?'], ['장거리 여행', '장거리 여행에 잘 맞을까요?'], ['첫 테슬라', '테슬라가 처음인데 괜찮을까요?']];
+const askHome = c => { const v = c.v; return html`<div class="ab"><span class="ab__av">${I.ai}</span><div class="ab__b">
+    <p>안녕하세요. 이 <b>${fullName(v)}</b>에 대해 궁금한 걸 편하게 물어보세요.</p>
+    <p class="ab__s">등록된 정보로만 답하고, 좋은 점과 확인할 점을 함께 말씀드려요.</p></div></div>
+  ${c.live ? html`<p class="ak__h">어떤 용도로 보고 계세요?</p><div class="ak__use">${USES.map(([l, q]) => html`<button type="button" data-use="${q}">${l}</button>`)}</div>` : ''}
+  <p class="ak__h">자주 묻는 질문</p>${askRows(c, questions(c))}`; };
 
 const BUILD = { price: sPrice, first: sFirst, why: sWhy, opts: sOpts, video: sVideo, check: sCheck, hist: sHist, spec: sSpec };
 
@@ -600,12 +602,9 @@ function bindGallery(root, media, v) {
   if (media.length < 2) $('.gal__count', root).hidden = true;
 }
 
-/* ---------- 아래 창: 휴대폰 뒤로 가기로 닫힌다 ---------- */
+/* ---------- 아래 창: 휴대폰 뒤로 가기로 닫힌다(back.js 공통) ---------- */
 function open(title, paint, onClick) {
   const s = sheet(title, paint, onClick); s.d.classList.add('wsh--cd');
-  history.pushState({ cdSheet: 1 }, '');
-  const pop = () => s.close(); addEventListener('popstate', pop, { once: true });
-  s.d.addEventListener('close', () => { removeEventListener('popstate', pop); if (history.state?.cdSheet) history.back(); }, { once: true });
   return s;
 }
 let onSheet = null;
@@ -953,26 +952,47 @@ function cmpSheet(ctx, opt) {
     <p class="sx__fine">비교 매물은 ${val.sources || '외부 매물 자료'}에서 연식·주행거리·트림이 이 차와 가장 가까운 순으로 골랐어요. 가격은 ${val.kind === 'deal' ? '실거래가' : '판매 희망가(호가)'} 기준이에요. 확인할 수 없는 외부 매물의 배터리·옵션·사고 정보는 미확인으로 표시해요. ${val.asOf} 기준.</p>`));
 }
 
-/* ASK PARTNERS 답변 창: 결론 → 근거 → 고려할 점 → 출처·기준일 → 관련 화면/버튼. 후속 질문 가능 */
+/* ASK PARTNERS 답변 창: 대화처럼 쌓는다. 질문(오른쪽) → 답(근거 표시 → 결론 → 근거 → 고려할 점 → 출처) → 관련 화면 + 대표에게 묻기.
+   아래 입력창은 늘 고정: 자유 질문이 켜져 있으면 이어서 질문(앞선 대화 2개를 함께 보냄), 꺼져 있으면 대표에게 상담으로 */
 const GO = { price: ['시세 분석 보기', 'sec'], why: ['대표가 고른 이유', 'sec'], opts: ['주요 옵션 보기', 'sec'], check: ['대표 점검 보기', 'sec'], hist: ['과거이력 보기', 'sec'], spec: ['상세정보 보기', 'sec'], cost: ['구매비용 계산하기', 'sh'], visit: ['방문예약', 'cta'], buy: ['바로구매', 'cta'], consult: ['대표에게 물어보기', 'cta'], cars: ['다른 차량 보기', 'link'] };
+const TURNS = 3; // 창에 남겨 두는 앞선 대화 수(AI에는 2개만 보낸다)
 async function askSheet(ctx, c, form, opt, q, calc, go) {
   const { v } = ctx, id = v.id, T = (page, x = {}) => !opt.preview && track('ask', { page, v: id, ...x });
-  const paint = (b, st) => {
-    const a = st.a, more = questions(ctx).filter(x => x.k !== st.k).slice(0, 3);
-    const g = a?.go && GO[a.go] && (a.go !== 'buy' || !ctx.wait) && (GO[a.go][1] !== 'sec' || ctx.keys.includes(a.go)) && (a.go !== 'cost' || v.price) ? a.go : '';
-    if (!st.q) return set(b, html`<div class="aa ak">${askHome(ctx)}</div>`);
-    set(b, html`<div class="aa"><button type="button" class="aa__home" data-akhome>${I.ai}질문 목록</button><p class="aa__q">${st.q}</p>
-      ${st.wait ? html`<p class="aa__ld" role="status">답변을 준비하고 있어요</p>` : a ? html`<p class="aa__c">${a.c}</p>${a.r?.length ? html`<ul class="aa__r">${a.r.map(x => html`<li>${x}</li>`)}</ul>` : ''}${a.cars?.length ? html`<ul class="aa__cars">${a.cars.map(x => html`<li><a href="../car/?id=${x.id}"><b>${x.name}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`].filter(Boolean).join(' · ')}</small><em>${num(x.price)}만원</em></a></li>`)}</ul>` : ''}
-        ${a.w?.length ? html`<div class="aa__w"><p>구매 시 고려할 점</p><ul>${a.w.map(x => html`<li>${x}</li>`)}</ul></div>` : ''}${a.src ? html`<p class="sx__fine">출처: ${a.src}</p>` : ''}
-        ${g ? html`<button type="button" class="aa__go" data-aago="${g}">${GO[g][0]}</button>` : ''}
-        ${st.ai ? html`<p class="sx__fine">AI가 등록된 차량 정보로 답했어요. 정확한 내용은 대표가 확인해 드려요.</p>${form && g !== 'consult' ? html`<button type="button" class="aa__go aa__go--sub" data-aago="consult">대표에게 확인하기</button>` : ''}` : ''}` : html`<p class="aa__c">${st.err || '지금은 답하기 어려워요.'}</p>${ways(c, v)}${form ? html`<button type="button" class="aa__go" data-aago="consult">대표에게 질문 보내기</button>` : ''}`}
-      ${more.length ? html`<p class="aa__more">다른 질문</p><div class="aa__chips">${more.map(x => html`<button type="button" data-q="${x.k}">${x.q}</button>`)}</div>` : ''}
-      ${ctx.live ? html`<form class="ak__f" data-askf2><input name="q" maxlength="200" placeholder="이어서 질문하기" aria-label="이어서 질문하기" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="보내기">${I.up}</button></form>` : ''}</div>`);
+  const cx = { ...ctx, calc };
+  const goOf = a => a?.go && GO[a.go] && (a.go !== 'buy' || !ctx.wait) && (GO[a.go][1] !== 'sec' || ctx.keys.includes(a.go)) && (a.go !== 'cost' || v.price) ? a.go : '';
+  const tag = t => t.ai ? `AI 답변 · ${t.a.src || '이 차 등록 정보'} 기준` : t.pre ? `대표 검토 답변${t.a.src ? ` · ${t.a.src}` : ''}` : `${t.a.src || '이 차 등록 정보'} 기준`;
+  const dock = st => html`<div class="ak__dock"><form class="ak__f" data-askf2><input name="q" maxlength="200" placeholder="${ctx.live ? (st.q ? '이어서 편하게 물어보세요' : '무엇이든 편하게 물어보세요') : '대표에게 직접 질문하기'}" aria-label="직접 질문" enterkeyhint="send" autocomplete="off"><button type="submit" aria-label="질문 보내기">${I.up}</button></form>
+    ${st.q ? '' : html`<p class="ak__by">${ctx.live ? 'AI가 이 차의 등록 정보로 바로 답해요. 확인되지 않은 건 추측하지 않아요.' : '직접 쓴 질문은 대표가 문자·전화로 답해 드려요.'}</p>`}</div>`;
+  // 부담 없게: 관련 화면·대표 확인은 같은 크기의 옅은 버튼(강요하지 않음)
+  const acts = (a, last) => {
+    const g = goOf(a), cs = !!form && g !== 'consult';
+    if (!last || (!g && !cs)) return '';
+    return html`<div class="aa__acts${g && cs ? ' is-2' : ''}">${g ? html`<button type="button" class="aa__go aa__go--sub" data-aago="${g}">${GO[g][0]}</button>` : ''}${cs ? html`<button type="button" class="aa__go aa__go--sub" data-aago="consult">${I.chat}대표에게 확인</button>` : ''}</div>`;
   };
-  const st = { k: '', q: '', a: null, wait: false, err: '', ai: false };
+  const turn = (t, last) => html`<div class="aa__t${last ? ' aa__now' : ''}"><p class="aa__q">${t.q}</p>${!t.a ? '' : html`<div class="ab"><span class="ab__av">${I.ai}</span>${last ? html`<div class="ab__b aa__a">
+      <p class="aa__c">${t.a.c}</p>
+      ${t.a.r?.length ? html`<ul class="aa__r">${t.a.r.map(x => html`<li>${x}</li>`)}</ul>` : ''}
+      ${t.a.cars?.length ? html`<ul class="aa__cars">${t.a.cars.map(x => html`<li><a href="../car/?id=${x.id}"><b>${x.name}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`].filter(Boolean).join(' · ')}</small><em>${num(x.price)}만원</em></a></li>`)}</ul>` : ''}
+      ${t.a.w?.length ? html`<div class="aa__w"><p>함께 확인할 점</p><ul>${t.a.w.map(x => html`<li>${x}</li>`)}</ul></div>` : ''}
+      <p class="aa__tag${t.ai ? ' is-ai' : ''}">${tag(t)}</p>
+      ${acts(t.a, last)}</div>` : html`<p class="ab__b aa__pc">${t.a.c}</p>`}</div>`}</div>`;
+  const paint = (b, st) => {
+    if (!st.q) return set(b, html`<div class="aa ak">${askHome(cx)}${dock(st)}</div>`);
+    const asked = new Set([...st.log.map(t => t.k), st.k]), more = questions(cx).filter(x => !asked.has(x.k)).slice(0, 3);
+    set(b, html`<div class="aa"><button type="button" class="aa__home" data-akhome>${I.ai}질문 목록</button>
+      ${st.log.map(t => turn(t, false))}
+      ${st.wait ? html`<div class="aa__t aa__now"><p class="aa__q">${st.q}</p><div class="ab"><span class="ab__av">${I.ai}</span><p class="ab__b aa__ld" role="status"><i></i><i></i><i></i><span class="vh">답변을 준비하고 있어요</span></p></div></div>`
+        : st.a ? turn(st, true) : html`<div class="aa__t aa__now"><p class="aa__q">${st.q}</p><div class="ab"><span class="ab__av">${I.ai}</span><div class="ab__b aa__a"><p class="aa__c">${st.err || '지금은 답하기 어려워요.'}</p>${ways(c, v)}${form ? html`<div class="aa__acts"><button type="button" class="aa__go aa__go--sub" data-aago="consult">대표에게 질문 보내기</button></div>` : ''}</div></div></div>`}
+      ${more.length && !st.wait ? html`<p class="aa__more">다른 질문</p>${askRows(cx, more)}` : ''}
+      ${dock(st)}</div>`);
+  };
+  const st = { k: '', q: '', a: null, wait: false, err: '', ai: false, pre: false, log: [] };
+  // 새 질문이 창 위쪽에 오게(앞선 대화는 위로 밀려 올라간다)
+  const toNow = () => requestAnimationFrame(() => { const b = s.d.querySelector('.wsh__body'), n = b?.querySelector('.aa__now'); if (b && n) b.scrollTo({ top: Math.max(0, n.offsetTop - b.offsetTop - 8), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
   const s = open('ASK PARTNERS', b => paint(b, st), async (e, { redraw, close }) => {
     const x = e.target.closest('[data-q]'); if (x) { await resolve({ k: x.dataset.q }); return; }
-    if (e.target.closest('[data-akhome]')) { Object.assign(st, { k: '', q: '', a: null, err: '', ai: false }); redraw(); s.d.querySelector('.wsh__body')?.scrollTo(0, 0); return; }
+    const u = e.target.closest('[data-use]'); if (u) { await resolve({ free: u.dataset.use }); return; }
+    if (e.target.closest('[data-akhome]')) { Object.assign(st, { k: '', q: '', a: null, err: '', ai: false, pre: false, log: [] }); redraw(); s.d.querySelector('.wsh__body')?.scrollTo(0, 0); return; }
     const gb = e.target.closest('[data-aago]'); if (!gb) return; const k = gb.dataset.aago; T(`ask:go-${k}`);
     close(); setTimeout(() => {
       if (k === 'visit') return visitSheet(ctx, c, form, opt); if (k === 'buy') return $('[data-buy]')?.click();
@@ -991,22 +1011,25 @@ async function askSheet(ctx, c, form, opt, q, calc, go) {
     return;
   }
   async function resolve(x) {
-    Object.assign(st, { k: x.k || '', a: null, err: '', wait: false, ai: false });
+    // 답이 있던 앞 질문은 대화로 남긴다(오류·대기는 남기지 않음)
+    if (st.q && st.a?.c) st.log = [...st.log, { k: st.k, q: st.q, a: st.a, ai: st.ai, pre: st.pre }].slice(-TURNS);
+    Object.assign(st, { k: x.k || '', a: null, err: '', wait: false, ai: false, pre: false });
     if (x.free) {
       st.q = x.free; T('ask:custom');
       if (!opt.fixture) logAsk(id, x.free);
       if (!ctx.live) { s.close(); return setTimeout(() => consultSheet(ctx, c, form, opt, null, {}, x.free), 220); }
-      st.wait = true; s.redraw();
-      const r = await opt.askLive?.(id, x.free).catch(() => null); st.wait = false;
+      st.wait = true; s.redraw(); toNow();
+      const h = st.log.slice(-2).map(t => ({ q: t.q, c: t.a.c }));
+      const r = await opt.askLive?.(id, x.free, h).catch(() => null); st.wait = false;
       if (r) { st.a = r; st.ai = true; logAsk(id, x.free, r.c || ''); T('ask:answer'); } else st.err = '지금은 AI가 답하기 어려워요. 대표가 직접 답해 드릴게요.';
-      return s.redraw();
+      s.redraw(); return toNow();
     }
-    const item = questions(ctx).find(y => y.k === x.k); if (!item) return; st.q = item.q; T(`ask:q-${x.k.replace(/\d+$/, '')}`);
-    if (item.pre) st.a = { c: item.pre.c, r: item.pre.r, w: item.pre.w, go: item.pre.go, src: item.pre.src || 'PARTNERS 검토 답변' };
-    else if (x.k === 'similar') { st.wait = true; s.redraw(); const list = await opt.loadListed?.().catch(() => null); st.wait = false; const cars = similar(v, list); st.a = cars.length ? { c: `비슷한 가격대 매물이 ${cars.length}대 있어요.`, cars, go: 'cars', src: '현재 판매 중 매물' } : { c: '지금은 비슷한 가격대(±15%) 매물이 없어요.', go: 'consult' }; }
-    else st.a = answer(x.k, { ...ctx, calc });
+    const item = questions(cx).find(y => y.k === x.k); if (!item) return; st.q = item.q; T(`ask:q-${x.k.replace(/\d+$/, '')}`);
+    if (item.pre) { st.a = { c: item.pre.c, r: item.pre.r, w: item.pre.w, go: item.pre.go, src: item.pre.src || 'PARTNERS 검토 답변' }; st.pre = true; }
+    else if (x.k === 'similar') { st.wait = true; s.redraw(); toNow(); const list = await opt.loadListed?.().catch(() => null); st.wait = false; const cars = similar(v, list); st.a = cars.length ? { c: `비슷한 가격대 매물이 ${cars.length}대 있어요.`, cars, go: 'cars', src: '현재 판매 중 매물' } : { c: '지금은 비슷한 가격대(±15%) 매물이 없어요.', go: 'consult' }; }
+    else st.a = answer(x.k, cx);
     if (st.a?.c && !opt.fixture) logAsk(id, st.q, st.a.c);
-    T('ask:answer'); s.redraw();
+    T('ask:answer'); s.redraw(); toNow();
   }
   await resolve(q);
 }
