@@ -530,9 +530,9 @@ service cloud.firestore {
       allow read: if isAdmin() || verifiedMember();
       allow write: if isAdmin();
     }
-    // 회원 NEWS(테슬라 소식·FSD 이정표): 서버 예약 함수(teslaNews)만 쓴다. 회원과 관리자가 읽는다(기사 요약·출처 링크뿐, 개인정보 없음)
+    // 회원 NEWS(테슬라 소식·FSD 이정표): 서버 예약 함수(teslaNews)만 쓴다. 로그인한 회원(일반·오너, v4.19)과 관리자가 읽는다(기사 요약·출처 링크뿐, 개인정보 없음)
     match /teslaNews/{id} {
-      allow read: if isAdmin() || verifiedMember();
+      allow read: if isAdmin() || memberLogin();
       allow write: if false;
     }
     // 회원 요청(견적·예약·상담): 인증 회원이 본인 이름으로만 만들고 본인 것만 본다. 처리·금액은 관리자

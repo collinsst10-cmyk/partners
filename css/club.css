@@ -409,3 +409,16 @@
 .ntl li.is-kr i{border-color:var(--gold);background:var(--gold);color:#16140F;font-size:11.5px;letter-spacing:.06em}.ntl li.is-kr b{color:var(--gold)}
 /* 낮은 화면(SE 등): 보조 설명을 접어 한 화면에 맞춘다 */
 @container (max-height:600px){.ntl small,.nkr small{display:none}.nkr li{padding:11px 14px}.nlead__t{font-size:20px}.nlead__s{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nrow{min-height:64px;padding:6px 0}.nrow img{height:48px}}
+/* 일반 회원 NEWS(v4.19): HOME 소식 한 줄 + 하단 메뉴 없는 NEWS 화면 */
+.cg__news{display:grid;grid-template-columns:64px 1fr 16px;align-items:center;gap:12px;margin-top:8px;padding:8px 12px 8px 8px;border-radius:12px;background:#151619;border:1px solid #202227;color:inherit}
+.cg__news[hidden]{display:none}
+.cg__news img{width:64px;height:48px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:#000}
+.cg__news span{display:grid;gap:2px;min-width:0}
+.cg__news small{font:600 10px var(--brand);letter-spacing:.2em;color:#CBB58A}
+.cg__news b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg__news svg{width:16px;height:16px;fill:none;stroke:#8E9198;stroke-width:1.8}
+/* 낮은 화면: 사진 없이 한 줄(TESLA NOW · 제목) */
+@media (max-height:700px){.cg__news{grid-template-columns:1fr 16px;margin-top:6px;padding:0 10px 0 12px;min-height:40px}.cg__news img{display:none}.cg__news span{display:flex;align-items:center;gap:8px}.cg__news small{flex:none}.cg__news b{font-size:13.5px}}
+.mview--solo .mstage{--nav:calc(10px + env(safe-area-inset-bottom))}
+.mview--solo .mtop__b{border:0;background:none}
+.mview--solo .mtop__t{margin-right:44px}

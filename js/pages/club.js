@@ -72,11 +72,12 @@ export default async function (root, ctx) {
   };
 
   // 로그인 단계는 주소(#login·#join·#id)에 남겨 휴대폰 뒤로 버튼·헤더 뒤로 화살표로 한 단계씩 돌아간다
-  let hops = 0;
+  let hops = 0, newsOn = false;
   const modeBack = () => { if (hops) return history.back(); history.replaceState(history.state, '', location.pathname + location.search); mode = ''; scrollTo(0, 0); draw(); };
   const goMode = m => { if (!m) return modeBack(); if (location.hash !== '#' + m) location.hash = m; else { mode = m; draw(); } };
   addEventListener('hashchange', () => {
-    hops++; if (location.hash.startsWith('#/') || !['guest', 'member', 'pending'].includes(st.state)) return;
+    hops++; if (['member', 'pending'].includes(st.state) && (location.hash === '#/news' || newsOn)) return draw(); // 일반 회원 NEWS(v4.19)
+    if (location.hash.startsWith('#/') || !['guest', 'member', 'pending'].includes(st.state)) return;
     const m = (st.state === 'guest' ? ['#login', '#join', '#id', '#phone'] : ['#verify']).includes(location.hash) ? location.hash.slice(1) : '';
     if (m !== mode) { mode = m; scrollTo(0, 0); draw(); }
   });
@@ -89,6 +90,8 @@ export default async function (root, ctx) {
     // 일반 회원(구매 인증 전·확인 중): 회원 HOME, 오너 인증 요청은 #verify
     if (toVerify && st.state === 'member') { toVerify = false; mode = 'verify'; history.replaceState(history.state, '', location.pathname + location.search + '#verify'); }
     if (mode === 'verify' || st.user?.id) return verify();
+    newsOn = location.hash === '#/news';
+    if (newsOn) { setNavBack(() => history.back()); return import('./club-news.js').then(m => m.solo(root, { I, back: () => hops ? history.back() : (location.hash = '') })).catch(e => { console.error(e); location.hash = ''; }); }
     return import('./club-general.js').then(m => m.default(root, { st, show, verify: () => goMode('verify') }))
       .catch(e => { console.error(e); verify(); });
   }
