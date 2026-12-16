@@ -1,0 +1,37 @@
+// 회원 NEWS: FSD 발전 과정(확인한 이정표)과 한국 FSD 현황. 2026-12-16 기준 웹에서 확인(출처는 docs/FEATURES.md 회원 NEWS).
+// 새 이정표·소식은 서버(teslaNews 예약 함수)가 teslaNews/feed 에 더한다. 여기 날짜는 지어내지 않고 확인한 것만 둔다
+import { demo } from './firebase.js';
+
+export const BASE = [
+  { d: '2020.10', v: 'v8', t: '첫 FSD 베타', x: '미국 일부 오너, 도심 주행 시작' },
+  { d: '2021.07', v: 'v9', t: '카메라만으로 주행', x: '레이더 없이 카메라로만' },
+  { d: '2022.11', v: 'v11', t: '도심·고속도로 하나로' },
+  { d: '2024.01', v: 'v12', t: 'AI가 운전 전체를 학습', x: '사람 운전 영상으로 배우는 방식' },
+  { d: '2024.11', v: 'v13', t: 'HW4 고해상도 · 주차까지' },
+  { d: '2025.10', v: 'v14', t: '도착 위치 선택 · 긴급차량 대응' },
+  { d: '2025.11', kr: true, t: '한국 출시 · 미국산 S·X', x: '사이버트럭 포함, HW4 차량' },
+  { d: '2026.07', kr: true, t: '미국산 모델 3·Y도 사용', x: 'HW3 차량용 v14 Lite' },
+  { d: '2026.11', v: 'v15', t: 'HW4부터 순차 배포' },
+];
+// 한국에서 FSD를 쓸 수 있는 차. 중국산 3·Y는 서버가 출처 2곳 이상에서 승인을 확인하면(feed.krcn) '사용 가능'으로 바뀐다
+export const korea = feed => [
+  { t: '미국산 모델 S·X', on: true, s: '2025.11~' },
+  { t: '미국산 모델 3·Y', on: true, s: '2026.07~' },
+  { t: '중국산 모델 3·Y', on: !!feed?.krcn, s: feed?.krcn ? '사용 가능' : '승인 대기' },
+];
+// 이정표 합치기: 서버가 더한 것 중 버전·날짜가 겹치지 않는 것만, 날짜순
+export const timeline = feed => [...BASE, ...(feed?.tl || []).filter(x => !BASE.some(b => (x.v && b.v === x.v) || (b.d === x.d && b.t === x.t)))].sort((a, b) => a.d.localeCompare(b.d));
+
+const DAY = 864e5;
+const EX = () => ({ // 예시 미리보기 전용(2026-12 실제 소식을 짧게 옮긴 것). 저장하지 않는다
+  items: [
+    { id: 'e1', t: 'FSD v15 배포 시작', s: '미국 HW4 모델 Y부터 순차 배포. 주변을 더 실감 나게 보여 주는 화면이 더해졌어요.', tag: 'FSD', src: '예시', url: '', at: Date.now() - 25 * DAY },
+    { id: 'e2', t: '중국산 3·Y FSD 보완 자료 제출', s: '테슬라코리아가 12월 7일 보완 자료를 냈어요. 승인 시점은 아직 정해지지 않았어요.', tag: '한국', src: '예시', url: '', at: Date.now() - 9 * DAY },
+    { id: 'e3', t: 'HW3 차량용 v14.3 Lite', s: '구형 컴퓨터(HW3) 차량도 개선된 FSD를 받아요.', tag: '업데이트', src: '예시', url: '', at: Date.now() - 14 * DAY },
+  ], tl: [], updatedAt: Date.now() });
+
+export async function feed() {
+  if (demo) return EX();
+  const f = await (await import('./sellauth.js')).rt(), s = await f.getDoc(f.doc(f.db, 'teslaNews', 'feed'));
+  return s.exists() ? s.data() : {};
+}
