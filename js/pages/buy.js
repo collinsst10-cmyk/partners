@@ -115,9 +115,10 @@ export default async function page(root, fresh) {
   }
   function prioritizeCards(cards = $$('#cards .car')) {
     backgrounds?.disconnect();
+    // 위치를 먼저 모두 읽고 나서 바꾼다(읽기·쓰기를 섞으면 카드마다 레이아웃을 다시 계산해 버벅인다)
+    const imgs = cards.map(card => $('.car__img img', card)), seen = imgs.map(img => { const r = img.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; });
     cards.forEach((card, i) => {
-      const img = $('.car__img img', card), rect = img.getBoundingClientRect();
-      const visible = rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+      const img = imgs[i], visible = seen[i];
       img.fetchPriority = i === 0 && (!pickOn || !mobile.matches) ? 'high' : 'auto';
       img.loading = visible || img.fetchPriority === 'high' ? 'eager' : 'lazy';
       if (card.style.getPropertyValue('--bg')) return;
@@ -139,12 +140,15 @@ export default async function page(root, fresh) {
   function drawPick(list) {
     const ok = list.filter(c => c.status === 'available');
     pickOn = !st.wish && !st.model && !st.purpose && !active(st).length && ok.length >= 3;
-    if (!pickOn) return set($('#pick'), '');
+    // 숨겼다 다시 보일 때 같은 내용이면 새로 만들지 않는다(큰 사진을 다시 풀지 않아 '전체'로 돌아올 때 가볍다)
+    const box = $('#pick'); box.hidden = !pickOn; if (!pickOn) return;
     const byNew = [...ok].sort((a, b) => t(b) - t(a)), most = (hot['#top'] || []).map(id => ok.find(c => c.id === id)).find(Boolean);
     const top = most || byNew[0], [k, h, sub] = most ? ['MOST WANTED', '가장 인기 많은 매물', '최근 7일 조회가 가장 많은 차량'] : ['NEW ARRIVAL', '지금 만나는 테슬라', '가장 최근 들어온 차량'];
     const news = byNew.filter(c => c !== top).slice(0, 2), img = (c, big) => { const u = api.urls(c.id, c.cover.mid); return html`<img src="${big ? u.m : u.s}" alt="" ${big ? raw('fetchpriority="high"') : raw('loading="lazy"')} decoding="async" width="1080" height="675">`; };
     const go = c => to('car/?id=' + c.id), nm = c => `${c.model}${c.trim ? ' ' + c.trim : ''}`;
-    set($('#pick'), html`<section class="pick" aria-label="${h}"><p class="pick__k">${k}</p><h2 class="pick__h">${h}</h2>
+    const pk = JSON.stringify([k, top.id, top.price, wish.has(top.id), news.map(c => [c.id, c.price])]);
+    if (box.dataset.k === pk) return fitPick(); box.dataset.k = pk;
+    set(box, html`<section class="pick" aria-label="${h}"><p class="pick__k">${k}</p><h2 class="pick__h">${h}</h2>
       <article class="pick__top"><a href="${go(top)}" class="pick__img" tabindex="-1" aria-hidden="true">${img(top, 1)}</a><div class="pick__row"><a href="${go(top)}"><b>${nm(top)}</b><span>${sub} · ${man(top.price)}</span></a><button class="pick__wish" type="button" data-wish="${top.id}" aria-pressed="${wish.has(top.id)}" aria-label="${fullName(top)} 관심 차량"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.5 3 5 6.4 5c2 0 3.2 1.1 3.9 2.2h3.4C14.4 6.1 15.6 5 17.6 5 21 5 22.7 8.5 21.2 11.4 19 15.6 12 20 12 20z" transform="translate(0 -.5)"/></svg></button></div></article>
       ${news.length ? html`<div class="pick__more"><div class="pick__sec"><h2 class="pick__h">새롭게 만나는 테슬라</h2><button type="button" data-more>더 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       <ul class="pick__new">${news.map(c => html`<li><a href="${go(c)}"><span class="pick__img">${img(c)}</span><span class="pick__nm"><b>${c.model}</b><span>${man(c.price)}</span></span></a></li>`)}</ul></div>` : ''}</section>`);
@@ -165,6 +169,11 @@ export default async function page(root, fresh) {
     T = setTimeout(() => { const k = JSON.stringify(c); trackOnce('search', k, { page: 'buy', q: c, n }); if (!n) trackOnce('empty', k, { page: 'buy', q: c }); }, 1500);
   }
   let wv = null;
+  // 흰 표시(::before)가 고른 칸으로 미끄러진다
+  function pressModel(m) {
+    const bs = [...$$('#models button')]; bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.model === m));
+    $('#models').style.setProperty('--i', Math.max(0, bs.findIndex(b => b.dataset.model === m)));
+  }
   function draw(user) {
     // 관심차량은 비교·상담 중심의 전용 화면(wishlist.js)으로 그린다
     $('.show').hidden = st.wish; $('#wishv').hidden = !st.wish;
@@ -180,8 +189,10 @@ export default async function page(root, fresh) {
     $('#cnt').textContent = failed || !any ? '' : st.wish ? `${list.length}대` : `판매 중 ${sale}대${wait ? `, 계약 진행 ${wait}대` : ''}`;
     $('#filter').hidden = $('#tools').hidden = !any;
     const base = cars.filter(c => !st.wish || wish.has(c.id)), cnt = m => base.filter(c => !m || c.model === m).length;
-    set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" class="${any && k && !cnt(k) ? 'is-none' : ''}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}"><b>${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}</b>${any ? (k && !cnt(k) ? html`<span class="models__bell">${bell}</span>` : html`<span>${cnt(k)}대</span>`) : ''}</button>`)}`);
-    { const bs = [...$$('#models button')]; $('#models').style.setProperty('--i', Math.max(0, bs.findIndex(b => b.getAttribute('aria-pressed') === 'true'))); } // 흰 표시(::before)가 고른 칸으로 미끄러진다
+    // 모델 줄은 칸 구성(이름·대수)이 바뀔 때만 다시 만든다. 고른 칸만 바뀌면 표시만 옮겨 누른 즉시 반응한다
+    const mk = JSON.stringify([any, models.map(m => [m, cnt(m)])]);
+    if ($('#models').dataset.k !== mk) { $('#models').dataset.k = mk; set($('#models'), html`${[['', '전체'], ...models.filter(m => cnt(m) || m === st.model || Object.hasOwn(TESLA, m)).map(m => [m, m])].map(([k, l]) => html`<button type="button" data-model="${k}" aria-pressed="${st.model === k}" class="${any && k && !cnt(k) ? 'is-none' : ''}" aria-label="${l}${any ? (k && !cnt(k) ? ' 판매 중인 차 없음, 입고 알림 신청' : ` ${cnt(k)}대`) : ''}"><b>${/^Model /.test(l) ? html`<i>Model </i>${l.slice(6)}` : l}</b>${any ? (k && !cnt(k) ? html`<span class="models__bell">${bell}</span>` : html`<span>${cnt(k)}대</span>`) : ''}</button>`)}`); }
+    pressModel(st.model);
     // 정렬·보기 방식·상세 필터는 버튼 하나. 기본 순서(최근 입고순)가 아닐 때만 숫자에 넣는다
     const n = active(st).length + (st.sort !== 'new');
     set($('#fopen'), html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>정렬·필터</span>${n ? html`<b>${n}</b>` : ''}`);
@@ -273,11 +284,14 @@ export default async function page(root, fresh) {
     document.body.append(d); d.onclick = e => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => d.remove(); d.showModal();
   }
 
+  let modelJob = 0;
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (b.id === 'fopen') openFilter();
     else if (d.view) { view = d.view; try { localStorage.setItem(VK, view); } catch {} drawView(); prioritizeCards(); }
-    else if ('model' in d) { st.model = d.model; st.trim = []; draw(1); $(`#models [data-model="${CSS.escape(d.model)}"]`)?.focus({ preventScroll: true }); toTop(); }
+    // 모델 탭: 흰 표시를 먼저 옮겨 화면에 그린 뒤 목록을 바꾼다(누른 손에 바로 반응). 연달아 누르면 마지막 것만 그린다
+    else if ('model' in d) { st.model = d.model; st.trim = []; pressModel(d.model); b.focus({ preventScroll: true });
+      cancelAnimationFrame(modelJob); modelJob = requestAnimationFrame(() => setTimeout(() => { draw(1); toTop(); })); }
     else if (d.clear) { if (d.clear === 'wish') st.wish = false; else if (MANY.includes(d.clear)) st[d.clear] = st[d.clear].filter(x => x !== d.v); else st[d.clear] = d.clear === 'sort' ? 'new' : ''; draw(1); }
     else if ('reset' in d) { Object.assign(st, blank(), { wish: false }); draw(1); }
     // 판매 중인 차가 없는 모델: 이름·연락처 없이 휴대폰 알림(무료 푸시)으로 입고 소식 받기
