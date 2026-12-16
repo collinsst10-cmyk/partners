@@ -268,3 +268,21 @@ body.sub>#root{min-height:100svh}
 .wsh--fw .lead--c .lead__go{width:100%;border-radius:10px}
 .wsh--fw .lead--c textarea{height:48px}
 .fw__again{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+/* 결과 등장(v4.16): 고르는 중(황금 고리) → 제목 → 조건 칩 황금 체크 차례로 → 차량 줄 차례로(1위 빛 지나감) → 버튼 */
+.fx{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(var(--fh) - var(--clr) - 8px);text-align:center;animation:fqfade .3s ease-out}
+.fx__ring{position:relative;width:72px;height:72px;margin-bottom:22px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 20%,#8F784C 45%,#EBDDB8 95%,transparent 100%);animation:fxspin .9s linear infinite;-webkit-mask:radial-gradient(circle,transparent 31px,#000 32px);mask:radial-gradient(circle,transparent 31px,#000 32px)}
+.fx__t{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.fx__s{margin-top:6px;color:var(--muted);font-size:14px}
+@keyframes fxspin{to{transform:rotate(360deg)}}
+.fr--in .fr__head{animation:fqfade .45s cubic-bezier(.22,1,.36,1) backwards}
+.fr--in .fr__c li{animation:fxchip .5s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(.25s + var(--d)*.07s)}
+@keyframes fxchip{0%{opacity:0;transform:scale(.88)}55%{opacity:1;transform:scale(1.04);border-color:#CBB58A;color:#EBDDB8;box-shadow:0 0 12px rgba(203,181,138,.35)}100%{transform:none}}
+.fr__c li{border-color:rgba(203,181,138,.38)}
+.fr--in .fr__list li{animation:fxrow .55s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(.35s + var(--c,0)*.07s + var(--d)*.13s)}
+@keyframes fxrow{from{opacity:0;transform:translateY(18px)}}
+.fr--in .fr__list li:first-child a{position:relative;overflow:hidden}
+.fr--in .fr__list li:first-child a::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(235,221,184,.22),transparent);transform:translateX(-120%);animation:fxsweep 1s ease-in-out backwards;animation-delay:calc(.8s + var(--c,0)*.07s);pointer-events:none}
+@keyframes fxsweep{to{transform:translateX(330%)}}
+.fr--in .fr__act,.fr--in .fr__want{animation:fqfade .45s ease-out backwards;animation-delay:calc(.75s + var(--c,0)*.07s)}
+@media (prefers-reduced-motion:reduce){.fx__ring,.fr--in *{animation:none!important}}
