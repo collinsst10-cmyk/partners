@@ -201,11 +201,9 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-row>span>small{font-size:12.5px;color:var(--ti);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sq-row>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8}
 /* STEP 02 */
-.sq-trust{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}.sq-trust span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sq-trust img{flex:none;width:28px;height:28px;object-fit:contain}.sq-trust b{color:var(--text);font-weight:600}
-.sq-car2{display:flex;align-items:center;gap:12px;padding:6px 4px 6px 6px;border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
-.sq-car2 img{flex:none;width:64px;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:8px;background:#0c0d0f}
-.sq-car2 p{flex:1;min-width:0;margin:0;display:grid;gap:2px}.sq-car2 b{font:600 16px/1.2 var(--en)}.sq-car2 small{font-size:12.5px;color:var(--muted)}
+.sq-sub{margin:6px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.sq-car2{display:flex;align-items:center;gap:12px;padding:12px 4px 12px 16px;border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
+.sq-car2 p{flex:1;min-width:0;margin:0;display:grid;gap:2px}.sq-car2 b{font:600 16px/1.2 var(--en)}.sq-car2 small{font-size:13px;color:var(--muted)}.sq-car2 small span{white-space:nowrap}
 .sq-car2 .sq-link{flex:none;padding:0 10px;color:var(--text)}
 .sf .sq-c--icon{min-height:58px}
 .sq-want{margin-top:6px}.sq-want .sq-c{font-size:12.5px}
@@ -214,8 +212,6 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-ag{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sq-ag label{flex:1}
 .sq-ag .sq-link{min-height:44px;padding:0 4px;font-size:12.5px}
-.sq-fine{margin:2px 0 0;font-size:11.5px;line-height:1.45;color:var(--ti)}
-.sq-fine .sq-link{min-height:0;padding:0;font-size:11.5px}
 /* 바텀시트 */
 .sf-sh{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end}
 .sf-sh__bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
@@ -239,6 +235,6 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(prefers-reduced-motion:reduce){.sf--fwd .sf-body,.sf--back .sf-body,.sf-sh__p{animation:none}}
 /* 낮은 화면: 진행률이 단계를 알려 주므로 STEP 표시를 빼고 간격을 줄인다(글자·터치 영역은 그대로) */
-@media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-trust{margin-top:4px}.sq-car2{padding:3px 4px 3px 5px}.sq-car2 img{width:54px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
+@media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-sub{margin-top:4px}.sq-car2{padding-top:8px;padding-bottom:8px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
 .sq-gp>summary>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;transition:transform .2s}
 @media(max-width:370px){.sq-sel .pk{font-size:14px;padding-right:26px;letter-spacing:-.2px}}
