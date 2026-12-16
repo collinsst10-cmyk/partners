@@ -37,7 +37,7 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   ck('비회원: 소개 먼저(로그인 창 없음)', /구매 이후에도, 함께/.test(await p.textContent('.club')) && !(await p.$('.club__form')) && /MEMBERS/.test(await p.textContent('.nav__member')));
   ck('비회원: 일반 하단 메뉴 유지', await p.isVisible('.tabbar') && !(await p.$('.mnav')));
   await p.screenshot({ path: OUT + '/guest-390.png' });
-  await p.click('[data-mode=join]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
+  await p.click('[data-mode=join]'); await p.click('[data-mode=phone]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
   await p.waitForSelector('[name=name]', { timeout: 10000 }); await p.waitForTimeout(400);
   ck('가입 후: 구매 고객 인증', /구매 고객 인증/.test(await p.textContent('.club__h')));
   await p.fill('[name=name]', '이회원'); await p.fill('[name=note]', '12가3456'); await p.click('.club__go');
@@ -89,7 +89,7 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   await p.goto('http://localhost:5520/club/#/my/history'); await p.waitForSelector('.mrec', { timeout: 8000 }).catch(() => {}); ck('MY: 요청 이력', /타이어/.test(await p.textContent('.mpage')));
   // 폭별 첫 화면: 같은 계정으로 로그인
   for (const w of [360, 430]) {
-    const q = shots[w]; await q.click('[data-mode=login]'); await phoneIn(q, '010-3333-4444');
+    const q = shots[w]; await q.click('[data-mode=login]'); await q.click('[data-mode=phone]'); await phoneIn(q, '010-3333-4444');
     await q.waitForSelector('.mhero', { timeout: 10000 }).catch(() => {}); await q.waitForTimeout(800);
     const over = await q.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     ck(`${w}px: 가로 넘침 없음`, !over); await q.screenshot({ path: `${OUT}/mytesla-${w}.png` });

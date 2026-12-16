@@ -368,6 +368,20 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('전화 회원: 인증 후 회원 상품 조회', ok(getDocs(collection(T1, 'memberCatalog'))));
   await t('전화 회원: 본인 문서 조회', ok(getDoc(doc(T1, 'members/t1'))));
   await t('전화 회원: 남의 문서 차단', no(getDoc(doc(T2, 'members/t1'))));
+  // 구글·카카오 간편 로그인(v4.5): 휴대전화 번호를 연결한 계정만 회원 로그인
+  const soc = (u, pv, n) => env.authenticatedContext(u, { email: u + '@g.com', ...(n ? { phone_number: n } : {}), firebase: { sign_in_provider: pv } });
+  const G1 = soc('g1', 'google.com', '+821044445555').firestore(), G0 = soc('g0', 'google.com').firestore(), K1 = soc('k1', 'oidc.kakao', '+821066667777').firestore(), X1 = soc('x1', 'facebook.com', '+821011112222').firestore();
+  await t('간편 로그인: 번호 연결 안 한 구글 계정 차단', no(setDoc(doc(G0, 'members/g0'), ask('G', '01044445555'))));
+  await t('간편 로그인: 구글 + 연결 번호로 인증 요청', ok(setDoc(doc(G1, 'members/g1'), ask('G', '01044445555'))));
+  await t('간편 로그인: 구글 + 다른 번호 차단', no(setDoc(doc(K1, 'members/k1'), ask('K', '01044445555'))));
+  await t('간편 로그인: 카카오 + 연결 번호로 인증 요청', ok(setDoc(doc(K1, 'members/k1'), ask('K', '01066667777'))));
+  await t('간편 로그인: X + 연결 번호로 인증 요청', ok(setDoc(doc(soc('t9', 'twitter.com', '+821088889999').firestore(), 'members/t9'), ask('T', '01088889999'))));
+  await t('간편 로그인: 다른 제공자 차단', no(setDoc(doc(X1, 'members/x1'), ask('X', '01011112222'))));
+  await t('간편 로그인: 본인 문서 조회, 남의 문서 차단', Promise.all([ok(getDoc(doc(G1, 'members/g1'))), no(getDoc(doc(G1, 'members/k1')))]));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa5'), { name: 'G', phone: '01044445555', cars: car, memberNo: 'OC-0005', refCode: 'ABC125', used: false, exp: new Date(Date.now() + 864e5) }));
+  const G2 = soc('g2', 'google.com', '+821044445555').firestore();
+  await t('간편 로그인: 초대받은 번호로 사용 → 인증', ok(claim(G2, 'g2', 'invaaaaaaaaaaaaaaaaaaaaa5', { email: 'g2@g.com', name: 'G', phone: '01044445555', memberNo: 'OC-0005', refCode: 'ABC125' })));
+  await t('간편 로그인: 인증 후 회원 상품 조회', ok(getDocs(collection(G2, 'memberCatalog'))));
 }
 // 계약금 결제: 결제 기록·잠금은 서버만 쓴다. 설정은 관리자만, 테스트 키만
 {
