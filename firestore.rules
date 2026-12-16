@@ -458,7 +458,7 @@ service cloud.firestore {
     // 예외 2) 인증 회원은 알림 동의(notify)와 직접 입력한 주행거리(odo)만 바꾼다
     // 회원 로그인 = 휴대전화 인증(v3.33). 예전 이메일·직원 ID 회원도 받는다.
     // 구글·카카오 간편 로그인(v3.98)은 처음 한 번 문자 인증으로 휴대전화 번호를 연결한 계정만(토큰에 phone_number)
-    function socialLogin() { return request.auth.token.firebase.sign_in_provider in ['google.com', 'oidc.kakao'] && request.auth.token.get('phone_number', null) is string; }
+    function socialLogin() { return request.auth.token.firebase.sign_in_provider in ['google.com', 'oidc.kakao', 'twitter.com'] && request.auth.token.get('phone_number', null) is string; }
     function memberLogin() { return request.auth != null && (request.auth.token.firebase.sign_in_provider in ['phone', 'password'] || socialLogin()); }
     // 전화·간편 로그인이면 회원 연락처는 인증(연결)한 번호와 같아야 한다
     function samePhone(p) { return request.auth.token.firebase.sign_in_provider == 'password' || p == localPhone(); }

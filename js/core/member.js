@@ -35,18 +35,18 @@ export function idErrText(e) {
   return '';
 }
 
-/* 구글·카카오 간편 로그인(v4.5). 회원 확인은 휴대전화 번호로 하므로 처음 한 번만 문자 인증으로 번호를 이 계정에 붙인다(state 'link').
+/* 구글·카카오·X 간편 로그인(v4.5). 회원 확인은 휴대전화 번호로 하므로 처음 한 번만 문자 인증으로 번호를 이 계정에 붙인다(state 'link').
    그 번호로 이미 가입한 회원이면(예전 문자 로그인) 방금 만든 빈 계정을 지우고 그 회원 계정에 간편 로그인을 붙인다.
    카카오 = Firebase Identity Platform OIDC 공급자 'oidc.kakao'(콘솔 설정 필요). 구글은 카카오톡 등 앱 안 브라우저에서 막혀 club.js 가 숨긴다 */
-export const SOCIAL = { google: 'google.com', kakao: 'oidc.kakao' };
+export const SOCIAL = { google: 'google.com', kakao: 'oidc.kakao', x: 'twitter.com' };
 let socialCred = null;
-const credOf = (am, r) => am.GoogleAuthProvider.credentialFromResult(r) || am.OAuthProvider.credentialFromResult(r);
+const credOf = (am, r) => am.GoogleAuthProvider.credentialFromResult(r) || am.TwitterAuthProvider.credentialFromResult(r) || am.OAuthProvider.credentialFromResult(r);
 // fake: 에뮬레이터 테스트 전용(가짜 구글 토큰 JSON). 클라우드 테스트 환경은 로그인 창 스크립트를 받지 못해 팝업 대신 쓴다
 export async function socialLogin(k, fake) {
-  const f = await rt(), p = k === 'google' ? new f.am.GoogleAuthProvider() : new f.am.OAuthProvider(SOCIAL.kakao);
+  const f = await rt(), p = k === 'google' ? new f.am.GoogleAuthProvider() : k === 'x' ? new f.am.TwitterAuthProvider() : new f.am.OAuthProvider(SOCIAL.kakao);
   if (emulator) fake ??= window.__fakeSso; // 테스트가 버튼을 그대로 누를 수 있게
   if (emulator && fake) { const r = await f.am.signInWithCredential(f.au, f.am.GoogleAuthProvider.credential(fake)); socialCred = credOf(f.am, r) || f.am.GoogleAuthProvider.credential(fake); return; }
-  if (k === 'google') p.setCustomParameters({ prompt: 'select_account' }); else p.addScope('openid');
+  if (k === 'google') p.setCustomParameters({ prompt: 'select_account' }); else if (k === 'kakao') p.addScope('openid');
   try { const r = await f.am.signInWithPopup(f.au, p); socialCred = credOf(f.am, r); }
   catch (e) { if (e?.code !== 'auth/popup-blocked') throw e; try { sessionStorage.setItem('pc.redir', '1'); } catch { /* */ } return f.am.signInWithRedirect(f.au, p); } // 팝업이 막힌 브라우저는 페이지 이동 방식
 }
