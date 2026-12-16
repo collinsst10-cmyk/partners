@@ -247,4 +247,10 @@ await t('ASK 일반 상담 이어 묻기: 앞선 대화는 2개까지, 전화번
   assert.ok(!('h' in await TASKS.askg.load({ q: '배터리 괜찮나요' }, st)));
   assert.ok(TASKS.askg.build(d).instructions.includes('data.h'));
 });
+await t('차량 ASK 이어 묻기: 앞선 대화 2개까지 data.h, 전화번호 지움, 없으면 h 없음', async () => {
+  const m = await make({ cars: ASKCAR, handler: () => askJson('배터리 건강도 93%예요.') });
+  await m.run('run', { task: 'ask', data: { id: 'a', q: '그럼 보증은요', h: [{ q: '하나', c: '답1' }, { q: '배터리 괜찮나요 010-2222-3333', c: '93%예요' }, { q: '셋', c: '답3' }] } }, CUST());
+  const sent = JSON.stringify(m.calls[0].b); assert.ok(sent.includes('data.h') && sent.includes('셋') && !sent.includes('하나') && !/2222-3333/.test(sent));
+  assert.ok(!('h' in await TASKS.ask.load({ id: 'a', q: '배터리' }, { vehicles: async () => [{ id: 'a', ...ASKCAR.a }] })));
+});
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);
