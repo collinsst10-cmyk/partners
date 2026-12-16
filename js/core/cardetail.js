@@ -325,13 +325,21 @@ function specRows(v, all) {
   return [...base, ['연료', v.fuel], ['진단 방법', ev.soh != null && ev.sohMethod], ['충전 특이사항', ev.charging], ['소프트웨어 적용', ['eap', 'fsd'].includes(t.ap) && !unk(t.applied) && YN[t.applied]], ['소프트웨어 이전', ['eap', 'fsd'].includes(t.ap) && !unk(t.transfer) && YN[t.transfer]], ['하드웨어 참고', t.hwNote], ['테슬라 참고', t.note],
     ['관리번호', v.stockNo], ['차량번호', l.showPlate && l.plate], ['압류·저당', !unk(l.lien) && LIEN[l.lien] + (l.lienNote ? ` (${l.lienNote})` : '')], ['제시신고번호', l.presentationNo], ['성능점검기록부 번호', l.inspectionNo], ['매매 유형', l.saleType && SALETYPE[l.saleType] + (l.saleTypeNote ? ` (${l.saleTypeNote})` : '')], ['정보 수정일', dateText(v.updatedAt)]];
 }
+// 화면에 들어올 때 숫자가 0부터 차오른다(막대와 같은 속도). 동작 줄이기면 그대로 둔다
+function countUp(sec) {
+  const els = $$('[data-count]', sec); if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now() + 200, D = 900, ease = x => 1 - Math.pow(1 - x, 3);
+  els.forEach(e => { e.textContent = '0'; });
+  const step = t => { const q = Math.max(0, Math.min(1, (t - t0) / D)); els.forEach(e => { e.textContent = num(Math.round(+e.dataset.count * ease(q))); }); if (q < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 // 남는 세로 공간은 고객이 가장 많이 묻는 배터리 건강도·완충 주행거리를 크게 보여 준다(확인된 값만). 공간이 좁으면 숨기고 아래 목록 줄로 보여 준다
 function specBat({ v }) {
   const ev = v.fuel === '전기' ? v.ev || {} : {}, soh = Number.isFinite(ev.soh) ? ev.soh : null, rg = ev.range > 0 ? ev.range : 0;
   if (soh == null && !rg) return '';
-  const rgRow = html`<div class="sp__br"><span>완충 주행거리</span><b>약 ${num(rg)}<small>km</small></b></div>`;
+  const rgRow = html`<div class="sp__br"><span>완충 주행거리</span><b>약 <span data-count="${rg}">${num(rg)}</span><small>km</small></b></div>`;
   return html`<section class="sp__bt" aria-label="배터리">
-    ${soh != null ? html`<div class="sp__bs"><span>배터리 건강도</span><b>${soh}<small>%</small></b></div><div class="sp__bb" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, soh))}%"></i></div>` : ''}
+    ${soh != null ? html`<div class="sp__bs"><span>배터리 건강도</span><b><span data-count="${soh}">${soh}</span><small>%</small></b></div><div class="sp__bb" aria-hidden="true" style="--w:${Math.max(0, Math.min(100, soh))}%"><i></i><b></b></div>` : ''}
     ${rg ? rgRow : ''}${ev.sohDate && soh != null ? html`<p class="sp__bd">${ev.sohDate} 진단 기준</p>` : ''}</section>`;
 }
 const chip = (list, code, name) => { const c = list.find(x => x.code === code); return name ? html`<span class="sp__c">${c ? html`<i style="background:${c.hex[1] ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]}"></i>` : ''}${name}</span>` : ''; };
@@ -440,7 +448,7 @@ export function renderSnap(root, data, opt = {}) {
     n = Math.max(0, Math.min(keys.length - 1, n)); if (n === cur) return;
     dwellMove(); cur = n; root.dataset.sec = n; lock = Date.now(); place(how !== 'jump');
     secs.forEach((s, k) => { s.inert = k !== n; s.setAttribute('aria-hidden', k !== n); });
-    load(n); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
+    load(n); countUp(secs[n]); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
   root._go = go;
   if (!document.getElementById('cd-ai-g')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cd-ai-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E6C2"/><stop offset=".55" stop-color="#D4B87A"/><stop offset="1" stop-color="#A8884E"/></linearGradient></defs></svg>');
