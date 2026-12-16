@@ -252,7 +252,7 @@
 .hs__r dt{flex:none;font-size:13px;color:var(--muted)}.hs__r dd{font-size:14.5px;font-weight:600;text-align:right;overflow-wrap:anywhere}
 .hs .is-ok dd{color:var(--good)}.hs .is-warn dd{color:var(--warn)}.hs .is-unk dd{color:var(--muted);font-weight:500}
 .hs .sx__two{margin-top:0}
-.hs__tl{flex:1 0 auto;display:flex;flex-direction:column;max-height:calc(var(--n)*84px);margin:0;padding:0;list-style:none}
+.hs__tl{flex:1 0 auto;display:flex;flex-direction:column;max-height:calc(var(--n)*84px);margin:0;padding:0 0 0 10px;list-style:none}/* 지금 점의 링·맥박이 왼쪽 가장자리에서 잘리지 않게 안쪽으로 */
 .hs__tl li{flex:1 0 auto;position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px;padding:6px 0 6px 22px}
 .hs__tl li::before{content:"";position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;border:1.5px solid #5A5F66;background:var(--bg,#0E0F11)}
 .hs__tl li:not(:last-child)::after{content:"";position:absolute;left:5px;top:calc(50% + 5px);height:calc(100% - 10px);width:1px;background:#33373C}
@@ -265,7 +265,8 @@
 .sx:not([inert]) .hs__tl li::before{animation:tlDot .32s cubic-bezier(.3,1.5,.5,1) var(--d) both}
 .sx:not([inert]) .hs__tl li>*{animation:tlIn .4s ease-out calc(var(--d) + .06s) both}
 .sx:not([inert]) .hs__tl li:not(:last-child)::after{transform-origin:top;animation:tlLine .38s cubic-bezier(.4,0,.6,1) calc(var(--d) + .16s) both}
-.sx:not([inert]) .hs__tl .is-now::after{animation:pcPulse 2.2s ease-out calc(var(--d) + .4s) infinite}
+.sx:not([inert]) .hs__tl .is-now::after{animation:tlPulse 2.2s ease-out calc(var(--d) + .4s) infinite}
+@keyframes tlPulse{0%{opacity:.7;transform:scale(.8)}100%{opacity:0;transform:scale(1.5)}}
 @keyframes tlDot{from{opacity:0;transform:scale(.2)}}
 @keyframes tlIn{from{opacity:0;translate:0 -6px}}
 @keyframes tlLine{from{transform:scaleY(0)}}
