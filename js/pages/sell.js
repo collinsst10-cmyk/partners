@@ -45,7 +45,6 @@ const telFmt = v => { const d = String(v || '').replace(/\D/g, '').slice(0, 11);
 // STEP 02 판매 목적 이름과 목적별 신청 버튼
 const PLABEL = { sell: '차량 판매', switch: '테슬라 교체', price: '내 차 가격 확인' };
 const CTA = { sell: '매입 견적 요청하기', switch: '차량 교체 상담받기', price: '내 차 견적 알아보기' };
-const MASCOT = 'assets/brand/partners-mascot.webp';
 // 같은 너비 칸(내용 수에 맞춰 2~5열)
 const cols = n => n <= 3 ? n : n === 4 ? 4 : n === 5 ? 5 : 3;
 const chip = (k, v, on, label = v, extra = '') => html`<button type="button" class="sq-c" data-k="${k}" data-v="${v}" aria-pressed="${on ? 'true' : 'false'}">${extra}<span>${label}</span></button>`;
@@ -68,8 +67,6 @@ export default async function (root, ctx) {
   try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d) { delete d.phone; delete d.addFor; Object.assign(st, d); } } catch { /* 저장본 없음 */ }
   const save = () => { try { const { addFor, ...x } = st; localStorage.setItem(DRAFT, JSON.stringify(x)); } catch { /* 저장 불가 */ } };
   // 대표 이름·캐릭터(운영관리 › 대표 프로필 공개 항목, 없으면 판매자 정보)
-  let prof = null;
-  if (configured) api.getRepresentativeProfile().then(p => { prof = p; const el = $('.sq-trust', root); if (el) set(el, trustIn()); }).catch(() => {});
   // 퍼널 분석(개인정보 없이 단계 이름만). 업무앱 시장분석 › 내 차 판매 단계에서 본다
   const ev = (k, v) => track('cta', { page: 'sell_' + k, ...(v ? { v: String(v).slice(0, 40) } : {}) });
   let pics = [], who = null, conf = null, quotes = null, member = null;
@@ -162,31 +159,25 @@ export default async function (root, ctx) {
   };
 
   /* ---------- STEP 02 ---------- */
-  const trustIn = () => {
-    const name = String(prof?.name || dealer?.name || '').trim(), role = String(prof?.title || '대표').trim();
-    return html`<img src="${prof?.mascotUrl || to(MASCOT)}" alt="" width="28" height="28"><span>${name ? html`<b>${role} ${name}</b> · 직접 확인하고 연락드려요` : '대표가 직접 차량 정보를 확인하고 연락드려요'}</span>`;
-  };
   function phoneBox(kind) {
     if (who) return html`<div class="sq-ver"><span>${I.ok}</span><p><b>${A.mask(who.phone)}</b><small>${kind === 'my' || A.fresh(who) ? '휴대전화 인증 완료' : '신청할 때 인증번호를 다시 보내드려요'}</small></p><button type="button" class="sq-link" data-out>다른 번호</button></div>`;
-    if (kind === 's2') return html`<label class="sq-f"><span class="sq-f__l">휴대전화 번호 <small>회원가입 없이 문자 인증으로 신청</small></span><span class="sq-in"><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" value="${phone}"></span></label>`;
+    if (kind === 's2') return html`<label class="sq-f"><span class="sq-f__l">휴대전화 번호 <small>가입 없이 문자 인증</small></span><span class="sq-in"><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" value="${phone}"></span></label>`;
     const w = Math.ceil(A.smsWait() / 1000);
     return html`<div class="sq-phone"><label class="sq-f"><span class="sq-f__l">휴대전화 번호</span><span class="sq-in sq-in--btn"><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" value="${phone}"><button type="button" class="sq-mini" data-send ${w ? raw('disabled') : ''}>${conf ? '다시 받기' : '인증번호 받기'}</button></span></label>
       ${conf ? html`<label class="sq-f"><span class="sq-f__l">인증번호 <small class="sq-timer" data-timer>${w ? `${w}초 후 다시 받기` : ''}</small></span><span class="sq-in sq-in--btn"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6자리"><button type="button" class="sq-mini sq-mini--on" data-verify>확인</button></span></label>` : ''}
       <p class="sq-hint">접수한 번호로 인증하면 내 견적만 보여요.</p></div>`;
   }
   const s2 = () => {
-    const L = SELL_MODELS.find(x => x[0] === st.car.model)?.[1];
-    return shell(2, html`<header class="sq-hd"><small>STEP 02</small><h1>내 차 견적 받기</h1><p class="sq-trust">${trustIn()}</p></header>
-      <div class="sq-car2">${L ? html`<img src="${IMG(L)}" alt="" width="480" height="360">` : ''}<p><b>${st.car.model}</b><small>${[st.car.year && `${st.car.year}년식`, st.car.trim !== UNKNOWN && st.car.trim, kmText(st.car.km)].filter(Boolean).join(' · ')}</small></p><button type="button" class="sq-link" data-go="s1">수정</button></div>
+    return shell(2, html`<header class="sq-hd"><small>STEP 02</small><h1>내 차 견적 받기</h1><p class="sq-sub">대표가 직접 확인하고 연락드려요</p></header>
+      <div class="sq-car2"><p><b>${st.car.model}</b><small>${[st.car.year && `${st.car.year}년식`, st.car.trim !== UNKNOWN && st.car.trim, kmText(st.car.km)].filter(Boolean).map((x, i) => html`${i ? ' · ' : ''}<span>${x}</span>`)}</small></p><button type="button" class="sq-edit" data-go="s1">수정</button></div>
       <fieldset class="sq-g"><legend>판매 목적</legend><div class="sq-grid sq-purp" style="--n:3">${Object.entries(PLABEL).map(([k, t]) => html`<button type="button" class="sq-c sq-c--icon" data-k="purpose" data-v="${k}" aria-pressed="${st.purpose === k ? 'true' : 'false'}">${I[k]}<span>${t}</span></button>`)}</div>
         ${st.purpose === 'switch' ? html`<div class="sq-grid sq-want" style="--n:4" aria-label="희망 모델(선택)">${SELL_MODELS.map(([v, l]) => chip('want', v, st.want.includes(v), `→ ${l}`))}</div>${wantCar ? html`<p class="sq-hint">보던 차량: ${wantCar.name}</p>` : ''}` : ''}</fieldset>
       <fieldset class="sq-g"><legend>판매 희망 시기 <small>선택</small></legend><div class="sq-grid" style="--n:4">${TIMING.map(x => chip('timing', x, st.timing === x))}</div></fieldset>
       <div class="sq-g" id="sqph">${phoneBox('s2')}</div>
       <div class="sq-agree">
         <div class="sq-ag"><label><input type="checkbox" name="consent" ${st.consent ? raw('checked') : ''}><span>개인정보 수집·이용 동의 <small>필수</small></span></label><button type="button" class="sq-link" data-sheet="privacy">보기</button></div>
-        <div class="sq-ag"><label><input type="checkbox" name="ad" ${st.ad ? raw('checked') : ''}><span>광고성 정보 수신 동의 <small>선택</small></span></label><button type="button" class="sq-link" data-sheet="ad">보기</button></div>
-        <p class="sq-fine">문자 인증은 Google Firebase·reCAPTCHA로 처리돼요 <button type="button" class="sq-link" data-sheet="privacy">자세히</button></p></div>`,
-      html`<div class="sq-cta--2"><button type="button" class="sq-btn sq-btn--line" data-go="s1">${I.back}<span>이전</span></button><button type="submit" form="sqf" class="sq-btn sq-btn--red" data-submit>${CTA[st.purpose] || CTA.sell}</button></div>`);
+        <div class="sq-ag"><label><input type="checkbox" name="ad" ${st.ad ? raw('checked') : ''}><span>광고성 정보 수신 동의 <small>선택</small></span></label><button type="button" class="sq-link" data-sheet="ad">보기</button></div></div>`,
+      html`<div class="sq-cta--2 sq-cta--ic"><button type="button" class="sq-btn sq-btn--line" data-go="s1" aria-label="이전">${I.back}</button><button type="submit" form="sqf" class="sq-btn sq-btn--red" data-submit>${CTA[st.purpose] || CTA.sell}</button></div>`);
   };
 
   /* ---------- 바텀시트: 상세 정보·약관·인증번호 ---------- */
