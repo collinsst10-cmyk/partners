@@ -8,7 +8,7 @@ import { KINDS, NOTICE, liveSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, re
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
-import { rankOptions, genOf, optArt } from './options.js';
+import { rankOptions, genOf, optArt, splitHighlights } from './options.js';
 import { configured, fileUrl } from './firebase.js';
 import { sheet } from './asksheet.js';
 import { askBtn } from './askbtn.js';
@@ -152,23 +152,43 @@ function sWhy(c) {
     </div>`;
 }
 
-/* 03 주요 옵션: 확인된 옵션만. 이 차 사진 > 같은 모델·세대 공통 사진 > 전 모델 공용 사진(둘 다 참고 사진 표시) > 사진 없이 이름 */
+/* 03 주요 옵션(v3.82): 확인된 옵션만. 이 차 사진 > 같은 모델·세대 공통 사진 > 전 모델 공용 사진 > 미니멀 아이콘
+   HIGHLIGHTS 핵심 최대 2(대표 지정 condition.optTop, 없으면 점수 자동) · EQUIPMENT 일반 최대 6 · 나머지는 전체 옵션 시트 */
 function optList(c) {
   const { v, media, art } = c, g = genOf(v), own = media.filter(m => m.category === '주요 옵션');
   return rankOptions(confirmedOptions(v)).map(o => {
     const mine = own.find(m => m.note && (m.note.includes(o.text) || m.note.includes(o.name)));
     const lib = o.key && g && art?.[`${v.model}|${g}|${o.key}`];
     const img = mine ? mine.s : lib?.path ? fileUrl(lib.path) : optArt(o.key);
-    return { ...o, img, ref: !mine && !!img };
+    return { ...o, img, ref: !mine && !!img, own: !!mine };
   });
 }
+// 이미지가 없을 때: 깨진 이미지·글자 상자 대신 종류별 미니멀 아이콘 하나
+const OI = {
+  chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>',
+  seat: '<path d="M8 3.5h5l-1 9H7.5z"/><path d="M7.5 12.5h8.5l1 4H7"/><path d="M9 16.5l-1 4M15.5 16.5l1 4"/>',
+  wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.4M13.8 10.5h6.4M12 14v6.5"/>',
+  sky: '<path d="M4 9.5l8-5 8 5v9H4z"/><path d="M8 13.5h8"/>', sound: '<path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  bolt: '<path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/>', air: '<path d="M3 8.5h11a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 16.5h7"/>',
+  door: '<path d="M6 21V5.5L14 3v18M14 5h4v16M11 12.5v1"/>', dot: '<circle cx="12" cy="12" r="7.5"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
+};
+const OI_OF = { fsd: 'chip', eap: 'chip', basic: 'chip', hw3: 'chip', hw4: 'chip', hw25: 'chip', ryzen: 'chip', atom: 'chip', tegra: 'chip', mcu2: 'chip', pc: 'chip', rearscreen: 'chip',
+  vent: 'seat', heat: 'seat', heatrear: 'seat', recline: 'seat', seat6: 'seat', seat7: 'seat', white: 'seat', cream: 'seat', wheel: 'wheel', heatwheel: 'wheel', yoke: 'wheel', adapt: 'wheel', air: 'wheel', tow: 'wheel',
+  roof: 'sky', sunroof: 'sky', glass2: 'sky', ambient: 'sky', audio: 'sound', fusc: 'bolt', ccs: 'bolt', boost: 'bolt', heatpump: 'air', hepa: 'air', falcon: 'door', autodoor: 'door', ptg: 'door' };
+const optFig = (o, lazy, mixed) => html`<figure>${o.img ? html`<img ${raw(lazy ? `src="${o.img}" loading="lazy"` : `data-src="${o.img}"`)} alt="" decoding="async">` : html`<i class="op__ic">${svg(OI[OI_OF[o.key] || 'dot'])}</i>`}${mixed && o.own ? html`<em>이 차량</em>` : ''}</figure>`;
+const OPT_EQ = 6;
 function sOpts(c) {
-  const list = c.opts;
-  return html`${head('opts', c.n, c.total)}<div class="sx__b">
-    <ul class="og" data-fit>${list.map(o => html`<li><figure>${o.img ? html`<img data-src="${o.img}" alt="" decoding="async">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`)}</ul>
-    <button type="button" class="sx__more" data-sh="opts" data-more hidden>전체 옵션 보기 <span></span></button></div>`;
+  const { top, rest, perk } = c.hl, eq = rest.slice(0, OPT_EQ), mixed = c.opts.some(o => o.ref) && c.opts.some(o => o.own);
+  const ref = c.opts.some(o => o.ref) ? html`<small>${mixed ? '표시 없는 이미지는 참고용' : '이미지는 참고용'}</small>` : '';
+  return html`<header class="sx__h"><p class="sx__l"><span>${EN.opts}</span><span class="sx__r op__ask">${askBtn()}</span></p><h2>${TITLE.opts}</h2></header>
+    <div class="sx__b op">
+      ${top.length ? html`<section class="op__s"><p class="op__k"><span>HIGHLIGHTS</span><i></i>${ref}</p>
+        <ul class="op__hl ${top.length === 1 ? 'is-one' : ''}">${top.map(o => html`<li>${optFig(o, false, mixed)}<div><b>${o.name}</b>${perk(o) ? html`<span>${perk(o)}</span>` : ''}</div></li>`)}</ul></section>` : ''}
+      ${eq.length ? html`<section class="op__s op__s--eq"><p class="op__k"><span>EQUIPMENT</span><i></i>${top.length ? '' : ref}</p>
+        <ul class="op__eq" data-fit>${eq.map(o => html`<li>${optFig(o, false, mixed)}<b>${o.name}</b></li>`)}</ul></section>` : ''}
+      <button type="button" class="op__all" data-sh="opts" data-more data-extra="${rest.length - eq.length}" hidden><span><b>전체 옵션 보기</b><small>적용 옵션 ${c.opts.length}개</small></span><em></em>${I.next}</button>
+    </div>`;
 }
-
 /* 04 영상: 등록된 영상만. 누르기 전에는 재생기를 불러오지 않는다 */
 export function videoList(v) {
   const first = safeUrl(v.videoUrl) ? [{ url: safeUrl(v.videoUrl), title: v.videoTitle || '', model: v.videoKind === 'model' }] : [];
@@ -344,7 +364,7 @@ export function renderSnap(root, data, opt = {}) {
     return { ...ci, rate, cash, pay: p ? Math.round(p.pay) : 0, principal: p ? Math.round(p.principal) : 0, interest: p ? Math.round(p.interest) : 0 };
   };
   const ctx = { v, media, dealer, profile, home, art, wait, tag, docs, mock: !!opt.preview || demo, rep: report?.published ? report : null, opts: [], videos: videoList(v), eval: evaluate(v.price, data.value), qa: null, live: home.askLive === true };
-  ctx.opts = optList(ctx);
+  ctx.opts = optList(ctx); ctx.hl = splitHighlights(v, ctx.opts);
   ctx.monthly = () => { if (!v.price) return 0; const rate = LT.rates[LT.months] ?? LT.rate; return Math.round(loanPlan({ price: v.price, down: v.price * LT.down / 100, rate, months: LT.months }).pay); };
   ctx.fixture = opt.preview ? opt.fixture : null;
   if (ctx.fixture) ctx.videos.forEach(video => { video.poster = media[0]?.s; });
@@ -357,7 +377,7 @@ export function renderSnap(root, data, opt = {}) {
 
   const previous = keys.indexOf($('.sx:not([inert])', root)?.dataset.k);
   set(root, html`<article class="cd" data-sold="0"><div class="cd__vp"><div class="cd__tr">${keys.map((k, i) => html`<section class="sx sx--${k}" data-k="${k}" aria-label="${TOC[k]}" ${i ? raw('aria-hidden="true" inert') : ''}>${BUILD[k]({ ...ctx, n: i + 1 })}
-      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${k === 'why' ? html`<span>${TOC[keys[i + 1]]}</span>` : ''}${I.down}</button>` : i ? html`<button type="button" class="sx__nx sx__top" data-top aria-label="맨 위로">${I.upc}<span>맨 위로</span></button>` : ''}</section>`)}</div></div>
+      ${keys[i + 1] ? html`<button type="button" class="sx__nx" data-next aria-label="다음: ${TOC[keys[i + 1]]}">${k === 'why' || k === 'opts' ? html`<span>${TOC[keys[i + 1]]}</span>` : ''}${I.down}</button>` : i ? html`<button type="button" class="sx__nx sx__top" data-top aria-label="맨 위로">${I.upc}<span>맨 위로</span></button>` : ''}</section>`)}</div></div>
     <nav class="cta" aria-label="구매 버튼"><button type="button" class="cta__sub" data-ask="consult">${I.chat}<span>${wait ? '대기 문의' : '상담하기'}</span></button><button type="button" class="cta__sub" data-visit ${wait ? raw('disabled') : ''}>${I.cal}<span>방문예약</span></button>${wait ? html`<button type="button" class="cta__buy" data-buy disabled>계약 진행 중</button>` : html`<button type="button" class="cta__buy" data-buy aria-label="바로구매"><span class="cta__trail" aria-hidden="true"><span class="cta__mark">PARTNERS</span></span><span class="cta__knob" aria-hidden="true">${I.next}<i class="cta__ok">${I.ok}</i></span><span class="cta__lbl" aria-hidden="true">바로구매</span><span class="cta__arw" aria-hidden="true">${I.next}${I.next}</span></button>`}</nav></article>`);
   const buyBtn = root.querySelector('.cta__buy'); if (buyBtn && !buyBtn.disabled) slideBuy(buyBtn, () => {
     if (!opt.preview) track('cta', { page: 'purchase_slider_complete', v: v.id });
@@ -384,6 +404,9 @@ export function renderSnap(root, data, opt = {}) {
   const portrait = $('.why2__portrait', root);
   if (portrait && portrait.dataset.src !== dealerMascot) portrait.addEventListener('error', () => { portrait.src = dealerMascot; }, { once: true });
   place(false); load(cur);
+  // 옵션 이미지는 작고(공용 WebP 400px) 자주 보는 화면이라 첫 화면이 뜬 뒤 미리 받아 둔다(서비스 워커가 캐시)
+  const pre = () => { const k = keys.indexOf('opts'); if (k > 0 && secs[k]) $$('img[data-src]', secs[k]).forEach(im => { im.src = im.dataset.src; im.removeAttribute('data-src'); }); };
+  (window.requestIdleCallback || (f => setTimeout(f, 600)))(pre, { timeout: 2000 });
   vp.addEventListener('scroll', () => { vp.scrollTop = 0; });
 
   // 입력: 휠·스와이프·키보드. 한 번에 한 화면, 이동 중 추가 입력은 무시
@@ -424,6 +447,7 @@ export function renderSnap(root, data, opt = {}) {
       b.tabIndex = b.scrollHeight > b.clientHeight + 1 ? 0 : -1;
       return;
     }
+    if (s.dataset.k === 'opts') return fitOpts(s, b);
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
@@ -433,6 +457,18 @@ export function renderSnap(root, data, opt = {}) {
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
     if (more) { more.hidden = !hid; $('span', more).textContent = hid ? `+${hid}` : ''; }
   });
+  // 주요 옵션: 일반 옵션을 줄(3개) 단위로 줄여 한 화면에 맞춘다. 글자·이미지를 줄이지 않고 개수를 줄인다. 다 숨으면 EQUIPMENT 제목도 숨긴다
+  const fitOpts = (s, b) => {
+    const eq = $('.op__eq', s), items = eq ? [...eq.children] : [], more = $('.op__all', s), sec = eq?.closest('.op__s');
+    items.forEach(x => { x.hidden = false; }); if (sec) sec.hidden = false; more.hidden = false;
+    const over = () => b.scrollHeight > b.clientHeight + 1;
+    let vis = items.length;
+    while (over() && vis > 0) { const k = (vis % 3) || 3; for (let j = 0; j < k; j++) items[--vis].hidden = true; }
+    if (sec && !vis) sec.hidden = true;
+    s.classList.toggle('is-tight', over());
+    const hid = (items.length - vis) + (+more.dataset.extra || 0);
+    more.hidden = !hid; $('em', more).textContent = hid ? `+${hid}` : '';
+  };
   fitTags(root); fit(); requestAnimationFrame(fit); document.fonts?.ready.then(() => { fitTags(root); fit(); });
   $$('img', root).forEach(im => im.complete || im.addEventListener('load', () => fit(), { once: true }));
   let rz; new ResizeObserver(() => { clearTimeout(rz); place(false); rz = setTimeout(() => { fitTags(root); fit(); }, 80); }).observe(vp);
@@ -440,7 +476,8 @@ export function renderSnap(root, data, opt = {}) {
   /* 사진 */
   bindGallery(root, media, v);
   /* 누름 처리 */
-  const SH = { opts: () => listSheet('주요 옵션', ctx.opts.map(o => html`<li><figure>${o.img ? html`<img src="${o.img}" alt="" loading="lazy">` : html`<i class="og__ph">${o.name}</i>`}${o.ref ? html`<em>참고 사진</em>` : ''}</figure><b>${o.name}</b></li>`), 'og og--all', ctx.opts.some(o => o.ref) ? '참고 사진은 같은 모델·세대의 공통 사진이며 이 차량을 찍은 것이 아닙니다.' : ''),
+  const SH = { opts: () => { const all = [...ctx.hl.top, ...ctx.hl.rest], mixed = all.some(o => o.ref) && all.some(o => o.own);
+      return listSheet(`전체 옵션 ${all.length}`, all.map(o => html`<li>${optFig(o, true, mixed)}<b>${o.name}</b></li>`), 'op__eq op__eq--all', all.some(o => o.ref) ? (mixed ? '‘이 차량’ 표시가 없는 이미지는 같은 사양의 참고 이미지입니다.' : '옵션 이미지는 같은 사양의 참고 이미지이며 이 차량을 찍은 사진이 아닙니다.') : ''); },
     video: () => listSheet('전체 영상', ctx.videos.map((x, i) => html`<li><button type="button" data-vid="${i}"><span>${thumb(x) ? html`<img src="${thumb(x)}" alt="" loading="lazy">` : ''}<i>${I.play}</i></span><b>${x.title || '차량 소개 영상'}</b></button></li>`), 'vd__l vd__l--all'),
     check: () => checkSheet(ctx), hist: () => histSheet(ctx), ins: () => insSheet(ctx), docs: () => listSheet('공식 증빙자료', docRows(ctx).map(docItem), 'dc__l', '이전 소유자 이름·주소 등 개인정보는 가린 뒤 공개합니다.'),
     spec: () => specSheet(ctx, dealer), cost: tab => costPage(ctx, c, form, opt, calc, S, cost, tab), value: () => valueSheet(v, ctx.eval, data.value, opt), vcmp: () => cmpSheet(ctx, opt) };

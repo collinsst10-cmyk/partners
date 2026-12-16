@@ -198,6 +198,8 @@
 .club__form--auth .club__go{width:100%;flex:none}
 .club__fine{font-size:12px;line-height:1.5;color:var(--muted);text-align:center;opacity:.8}
 .club__lk{min-height:40px;padding:0 0 0 4px;border:0;background:none;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.club__alt{align-self:center;padding:0 8px}
+.club__form--id{flex:none}
 .club__lk:disabled{opacity:.45;text-decoration:none}
 @media (max-height:600px){.club__form--auth .club__flow{display:none}}
 @media (max-height:700px){.club__back{margin-top:-2px}.club__form--auth{gap:8px}.club__form--auth .club__flow{padding:8px 0}.club__fine{font-size:11.5px}}
