@@ -37,7 +37,7 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   ck('비회원: 소개 먼저(로그인 창 없음)', /구매 이후에도, 함께/.test(await p.textContent('.club')) && !(await p.$('.club__form')) && /MEMBERS/.test(await p.textContent('.nav__member')));
   ck('비회원: 일반 하단 메뉴 유지', await p.isVisible('.tabbar') && !(await p.$('.mnav')));
   await p.screenshot({ path: OUT + '/guest-390.png' });
-  await p.click('[data-mode=login]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
+  await p.click('[data-mode=join]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
   await p.waitForSelector('[name=name]', { timeout: 10000 }); await p.waitForTimeout(400);
   ck('가입 후: 구매 고객 인증', /구매 고객 인증/.test(await p.textContent('.club__h')));
   await p.fill('[name=name]', '이회원'); await p.fill('[name=note]', '12가3456'); await p.click('.club__go');

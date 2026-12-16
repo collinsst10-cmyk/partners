@@ -195,7 +195,8 @@
 .club__cap .club__h{margin:0;font-size:28px}
 .club>.club__h:first-child{margin-top:0}
 .club--intro .club__acts{gap:8px;margin-top:0}
-.club--intro .club__fine{opacity:.75}
+.club--intro .club__fine{opacity:1}
+.club--intro .club__fine .club__lk{min-height:44px;padding:0 4px;color:var(--text);font-size:13px}
 @media (max-height:700px){.club--intro{gap:10px}.club--intro .club__hero{min-height:120px}.club__cap{gap:8px;margin-top:-20px}.club__cap .club__h{font-size:24px}.club__icons li{padding:2px 4px}.club__icons small{display:none}.club__go,.club__ghost{height:48px}.club .infolink{min-height:34px}}
 /* 휴대전화 인증(v3.76, /sell/ 인증과 같은 흐름): 번호 한 칸은 전체 너비, 큰 버튼이 문자를 보내고 6자리 입력은 아래 시트.
    첫 화면 높이를 하단 메뉴 위까지 채워 버튼이 엄지 위치(아래)에 오게 한다 */
@@ -227,3 +228,10 @@
 .club-sh__meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
 .club-sh__ft{padding:6px 18px 14px}.club-sh__ft .club__go{width:100%}
 @media (prefers-reduced-motion:reduce){.club-sh__p{animation:none}}
+@media (max-height:600px){.club--intro{gap:7px}.club--intro .club__fine .club__lk{min-height:40px}}
+/* ID 로그인 비밀번호 보기(눈 아이콘): 칸 오른쪽 안, 터치 44px */
+.club__pw{position:relative;display:block}
+.club__pw input{padding-right:52px}
+.club__eye{position:absolute;top:50%;right:4px;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--muted)}
+.club__eye svg{width:22px;height:22px}
+.club__eye[aria-pressed=true]{color:var(--text)}
