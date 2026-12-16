@@ -8,20 +8,22 @@ export const user = { uid: 'demo-member', phone: '01000000000' };
 export const doc = () => ({
   name: '예시 회원', memberNo: 'PC-0001', status: 'verified', verifiedAt: { seconds: Math.floor((Date.now() - 300 * DAY) / 1000) }, refCode: 'demo0ref', notify: false,
   cars: [
-    { id: 'demo0car09', name: 'Model 3 Long Range AWD', model: 'Model 3', trim: 'Long Range AWD', year: 2022, km: 39000, price: 3830, stockNo: '예시-0003',
+    { id: 'demo0car09', name: 'Model 3 Long Range AWD', model: 'Model 3', trim: 'Long Range AWD', year: 2022, km: 39000, price: 3830, stockNo: '예시-0003', firstReg: '2022-07-14',
       purchasedAt: day(-300), deliveredAt: day(-296), tire: { front: '235/45R18', rear: '235/45R18', at: day(-296) }, battery: { soh: 93, at: day(-296), method: '진단기 측정(예시)' },
       warranty: '배터리 2030년 7월까지(예시)', tradeEst: 3300,
       next: [{ t: '타이어 위치 교환', due: day(9), from: day(-170) }, { t: '에어컨 필터 교체', due: day(40), from: day(-300) }],
       value: { price: 3420, at: day(-3), source: '예시 시세', hist: [[day(-300), 3830], [day(-210), 3700], [day(-120), 3580], [day(-3), 3420]] } },
-    { id: 'demo0car10', name: 'Model Y Long Range AWD', model: 'Model Y', trim: 'Long Range AWD', year: 2022, km: 46800, price: 4300, stockNo: '예시-0002',
+    { id: 'demo0car10', name: 'Model Y Long Range AWD', model: 'Model Y', trim: 'Long Range AWD', year: 2022, km: 46800, price: 4300, stockNo: '예시-0002', firstReg: '2022-10-05',
       purchasedAt: day(-60), deliveredAt: day(-57), tire: { front: '255/45R19', rear: '255/45R19', at: day(-57) }, next: [{ t: '배터리 점검', due: day(120), from: day(-60) }] },
   ],
+  odo: { demo0car09: { km: 49100, at: Date.now() - 2 * DAY } },
+  scan: { demo0car09: { shots: ['soft', 'tire', 'charge', 'side'], odo: 49100, sw: '2025.44.3', fl: 42, fr: 42, rl: 41, rr: 38, unit: 'psi', pct: 78, range: 402, brand: '예시 타이어', tname: '전기차 전용 사계절', size: '235/45R18', dot: '1222', at: Date.now() - 2 * DAY } },
   docs: [{ name: '자동차 등록증(예시)', carId: 'demo0car09', path: '', at: day(-296) }, { name: '성능·상태 점검 기록부(예시)', carId: 'demo0car09', path: '', at: day(-300) }],
 });
 export const care = () => [
-  { id: 'c1', carId: 'demo0car09', kind: 'rotation', date: day(-170), km: 47200, note: '앞뒤 위치 교환, 공기압 조정' },
+  { id: 'c1', carId: 'demo0car09', kind: 'rotation', date: day(-170), km: 43000, note: '앞뒤 위치 교환, 공기압 조정' },
   { id: 'c2', carId: 'demo0car09', kind: 'battery', date: day(-120), soh: 93, note: '셀 편차 정상 범위' },
-  { id: 'c3', carId: 'demo0car09', kind: 'filter', date: day(-90), km: 49800 },
+  { id: 'c3', carId: 'demo0car09', kind: 'filter', date: day(-90), km: 46500 },
   { id: 'c4', carId: 'demo0car09', kind: 'battery', date: day(-296), soh: 93 },
 ];
 export const catalog = () => [
@@ -40,3 +42,8 @@ const reqs = [
 ];
 export const requests = () => reqs.slice();
 export const addRequest = r => { reqs.unshift({ ...r, id: 'r' + (reqs.length + 1), at: sec(0), status: 'new' }); };
+
+// 화면 촬영 예시 결과(지어낸 값). 서버·AI를 부르지 않는다
+export const scan = async n => (await new Promise(r => setTimeout(r, 900)), n > 1
+  ? { shots: ['soft', 'tire', 'charge', 'side'].slice(0, n), odo: 41280, sw: '2025.44.3', fl: 42, fr: 42, rl: 41, rr: 36, unit: 'psi', pct: 78, range: 402, brand: '예시 타이어', tname: '전기차 전용 사계절', size: '235/45R18', dot: '2223' }
+  : { shots: ['soft'], odo: 41280, sw: '2025.44.3' });
