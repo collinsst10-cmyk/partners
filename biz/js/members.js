@@ -10,6 +10,7 @@ import { smsHref } from '../../js/core/chat.js';
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
 
+const VIA = { 'oidc.kakao': '카카오', 'google.com': '구글', 'twitter.com': 'X', phone: '휴대폰', password: 'ID' };
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
 // 다음 예정일 자동 계산(개월). 테슬라 일반 관리 주기 기준의 기본값이며 대표가 날짜를 넣으면 그 값을 쓴다
 const NEXT_M = { tire: { t: 'rotation', m: 6 }, rotation: { m: 6 }, battery: { m: 12 }, filter: { m: 24 }, wiper: { m: 12 }, brake: { m: 12 } };
@@ -50,6 +51,10 @@ export default async function (box, ctx) {
     const reqs = R.filter(r => r.status === 'new' || r.status === 'doing').sort((a, b) => toMs(b.at) - toMs(a.at));
     const wait = M.filter(m => m.status === 'pending'), mem = M.filter(m => m.status === 'verified').sort((a, b) => toMs(b.verifiedAt) - toMs(a.verifiedAt));
     const invs = INV.filter(i => !i.used && toMs(i.exp) > Date.now());
+    // 일반 회원(v4.10): 누구나 가입. 담을 때 가격보다 지금 가격이 내린 관심차 수(down)로 연락 순서를 정한다
+    const price = new Map(V.filter(v => !v.deletedAt && ['available', 'contract'].includes(v.status)).map(v => [v.id, v.price]));
+    const gen = M.filter(m => m.status === 'member').map(m => ({ ...m, down: (m.wish || []).filter(w => w.p > 0 && price.get(w.i) < w.p).length }))
+      .sort((a, b) => b.down - a.down || toMs(b.createdAt) - toMs(a.createdAt));
     const name = r => M.find(m => m.id === r.uid)?.name || r.name || '회원';
     set(box, html`${bar('상담문의')}<section class="pad">${seg('members', ctx.me?.owner)}
       <button class="btn btn--main btn--block" type="button" data-inv>${ic('userplus')} 구매 고객 초대 문자</button>
@@ -57,9 +62,13 @@ export default async function (box, ctx) {
       ${reqs.length ? html`<ul class="list">${reqs.map(r => html`<li><button class="row" type="button" data-req="${r.id}"><span class="av">${name(r)[0]}</span><span class="row__m"><b>${name(r)} <span class="tag tag--amber">${KIND[r.kind] || '요청'}</span></b><small class="muted">${[r.carName, r.itemName, r.note].filter(Boolean).join(' · ').slice(0, 60)}</small></span><small class="muted">${r.status === 'doing' ? '진행 중' : ago(r.at)}</small></button></li>`)}</ul>`
         : html`<p class="muted small">새 요청이 없습니다.</p>`}
       ${wait.length ? html`<h2 class="ops-h">인증 대기 ${wait.length}</h2><ul class="list">${wait.map(m => html`<li><button class="row" type="button" data-ok="${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}</small></span><span class="tag">승인</span></button></li>`)}</ul>` : ''}
-      <h2 class="ops-h">회원 ${mem.length}</h2>
+      <h2 class="ops-h">오너 회원 ${mem.length}</h2>
       ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
         : empty('아직 회원이 없습니다', '판매 완료 후 초대 문자를 보내면 고객이 휴대전화 인증만으로 회원이 됩니다.')}
+      ${gen.length ? html`<h2 class="ops-h">일반 회원 ${gen.length}</h2><p class="muted small">가격이 내린 차를 담은 회원이 위에 나옵니다. 연락해 볼 회원이에요.</p>
+        <ul class="list">${gen.map(g => html`<li><div class="row"><span class="av">${VIA[g.via]?.[0] || '회'}</span><span class="row__m"><b>${telFmt(g.phone)}${g.down ? html` <span class="tag tag--amber">가격↓ ${g.down}</span>` : ''}</b>
+          <small class="muted">${[VIA[g.via] || '', `관심 ${(g.wish || []).length}대`, (g.want || []).length ? `입고 ${g.want.join('·')}` : '', ago(g.createdAt)].filter(Boolean).join(' · ')}</small></span>
+          ${telHref(g.phone) ? html`<a class="btn btn--sm" href="${telHref(g.phone)}" aria-label="전화">${ic('phone')}</a>` : ''}${smsHref(g.phone) ? html`<a class="btn btn--sm" href="${smsHref(g.phone)}" aria-label="문자">${ic('msg')}</a>` : ''}</div></li>`)}</ul>` : ''}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
       <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
