@@ -839,11 +839,13 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .phvid{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--dark);font-size:13px;font-weight:700}
 .phvid svg{width:13px;height:13px;fill:currentColor}
 .vds__l{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}
-.vds__l li{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"k b c" "u b c";align-items:center;gap:0 8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px}
+.vds__l li{display:grid;grid-template-columns:64px 1fr auto auto;grid-template-areas:"t k b c" "t u b c";align-items:center;gap:0 8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px}
 .vds__k{grid-area:k;font-weight:700;font-size:14px}.vds__k em{margin-right:6px;padding:1px 6px;border-radius:5px;background:var(--dark);color:#fff;font-size:11px;font-style:normal}
 .vds__u{grid-area:u;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
 .vds__l button{min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:12.5px;font-weight:600}
 .vds__l button[data-up]{grid-area:b}.vds__l button[data-rm]{grid-area:c;color:var(--bad)}
+.vds__th{grid-area:t;width:64px;height:36px;border-radius:6px;object-fit:cover;background:var(--line)}
+.vds__pv{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:12px}.vds__pv img{flex:none;width:112px;aspect-ratio:16/9;border-radius:8px;object-fit:cover;background:var(--line)}.vds__pv p{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted)}.vds__pv b{font-size:14px;color:var(--text,#111)}
 .vds__in{display:flex;gap:6px;margin-top:12px}.vds__in input{flex:1;min-width:0;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;font-size:15px}
 .vds__in button{flex:none;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13.5px;font-weight:600}
 .vds__k5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}

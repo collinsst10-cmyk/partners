@@ -196,12 +196,16 @@ export function videoList(v) {
   return [...first, ...more].map(x => ({ ...x, yt: ytId(x.url) }));
 }
 const thumb = x => x.poster || (x.yt ? `https://i.ytimg.com/vi/${x.yt}/hqdefault.jpg` : '');
+const KIND = ['외관', '실내', '주행', '충전', '기능'];
+const kindOf = x => x.model ? '모델 소개' : KIND.find(k => (x.title || '').startsWith(k)) || '';
+const tall = x => /\/shorts\//.test(x.url);
+// 영상 1개: 화면 남는 높이를 채우는 큰 카드(최대 2:3, 세로 영상은 9:16 카드). 여러 개: 대표 영상 카드 + 2~3열 목록(넘치면 '+N')
 function sVideo(c) {
   const [main, ...rest] = c.videos, name = x => x.title || (x.model ? `${c.v.model} 모델 소개` : '차량 소개 영상');
-  return html`${head('video', c.n, c.total)}<div class="sx__b vd">
-    <button type="button" class="vd__main" data-vid="0" aria-label="${name(main)} 재생">${thumb(main) ? html`<img data-src="${thumb(main)}" alt="">` : ''}<i>${I.play}</i></button>
-    <p class="vd__t">${name(main)}${main.model ? html`<small>다른 차량을 촬영한 모델 소개 영상입니다.</small>` : ''}</p>
-    ${rest.length ? html`<ul class="vd__l" data-fit>${rest.map((x, i) => html`<li><button type="button" data-vid="${i + 1}"><span>${thumb(x) ? html`<img data-src="${thumb(x)}" alt="">` : ''}<i>${I.play}</i></span><b>${name(x)}</b></button></li>`)}</ul><button type="button" class="sx__more" data-sh="video" data-more hidden>전체 영상 보기 <span></span></button>` : ''}</div>`;
+  return html`${head('video', c.n, c.total)}<div class="sx__b vd ${rest.length ? '' : 'vd--one'}">
+    <div class="vd__stage"><button type="button" class="vd__main ${tall(main) ? 'is-tall' : ''}" data-vid="0" aria-label="${name(main)} 재생">${thumb(main) ? html`<img data-src="${thumb(main)}" alt="">` : ''}<i>${I.play}</i>
+      <span class="vd__cap">${kindOf(main) ? html`<em>${kindOf(main)}</em>` : ''}<b>${name(main)}</b><small>${main.model ? '다른 차량을 촬영한 모델 소개 영상입니다' : '이 차량 실물 영상'}</small></span></button></div>
+    ${rest.length ? html`<ul class="vd__l ${rest.length >= 3 ? 'vd__l--3' : ''}" data-fit>${rest.map((x, i) => html`<li><button type="button" data-vid="${i + 1}"><span>${thumb(x) ? html`<img data-src="${thumb(x)}" alt="">` : ''}<i>${I.play}</i>${kindOf(x) ? html`<em>${kindOf(x)}</em>` : ''}</span><b>${name(x)}</b></button></li>`)}</ul><button type="button" class="sx__more" data-sh="video" data-more hidden>전체 영상 보기 <span></span></button>` : ''}</div>`;
 }
 
 /* 05 대표 직접 점검: PARTNERS REPORT를 공개한 경우만. 미확인은 미확인으로 */
@@ -451,7 +455,7 @@ export function renderSnap(root, data, opt = {}) {
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
-    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
+    for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? (x.classList.contains('vd__l--3') ? 3 : 2) : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
     // 옵션은 3열이 꽉 차게 맞춘다
     lists.filter(l => l.classList.contains('og')).forEach(l => { const vis = [...l.children].filter(y => !y.hidden); if (vis.length < l.children.length) { let k = vis.length % 3; while (k-- > 0) vis.pop().hidden = true; } });
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
