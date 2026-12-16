@@ -202,8 +202,8 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-row>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8}
 /* STEP 02 */
 .sq-sub{margin:6px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
-.sq-car2{display:flex;align-items:center;gap:12px;padding:12px 4px 12px 16px;border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
-.sq-car2 p{flex:1;min-width:0;margin:0;display:grid;gap:2px}.sq-car2 b{font:600 16px/1.2 var(--en)}.sq-car2 small{font-size:13px;color:var(--muted)}.sq-car2 small span{white-space:nowrap}
+.sq-car2{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
+.sq-car2 p{flex:1;min-width:0;margin:0;display:grid;gap:2px}.sq-car2 b{font:600 15px/1.2 var(--en)}.sq-car2 small{font-size:13px;color:var(--muted)}.sq-car2 small span{white-space:nowrap}
 .sq-car2 .sq-link{flex:none;padding:0 10px;color:var(--text)}
 .sf .sq-c--icon{min-height:58px}
 .sq-want{margin-top:6px}.sq-want .sq-c{font-size:12.5px}
@@ -239,9 +239,7 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-gp>summary>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;transition:transform .2s}
 @media(max-width:370px){.sq-sel .pk{font-size:14px;padding-right:26px;letter-spacing:-.2px}}
 
-/* STEP 02 다듬기(v3.99): 카드 대신 얇은 구분선, 둥근 체크, 아이콘 이전 버튼 */
-.sq-car2{padding:2px 0 14px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none}
-.sq-car2 b{font:600 20px/1.2 var(--en);letter-spacing:-.01em}
+/* STEP 02 다듬기(v3.99): 작은 수정 버튼, 둥근 체크, 아이콘 이전 버튼 */
 .sq-edit{flex:none;min-height:34px;padding:0 14px;border:1px solid var(--ln);border-radius:9px;background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .sq-agree input{-webkit-appearance:none;appearance:none;margin:0;border:1.5px solid #4a4d53;border-radius:6px;background:transparent;cursor:pointer;transition:background-color .15s,border-color .15s}
 .sq-agree input:checked{border-color:#E8E9EB;background:#E8E9EB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101113' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-8.5'/%3E%3C/svg%3E") center/14px no-repeat}
