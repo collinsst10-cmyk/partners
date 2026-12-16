@@ -40,7 +40,7 @@ dialog:focus-visible{outline:0}
 .has-press .is-press.is-press-lg{scale:.99;opacity:.86}
 .has-press .is-rel{animation:press-rel .18s ease-out}
 @keyframes press-rel{from{scale:.97;opacity:.78}to{scale:1;opacity:1}}
-/* v4.18 고객 화면(.has-press2): 어두운 테마에서 흐려지면 '꺼진' 느낌이라, 눌리면 밝아진다(밝은 버튼은 살짝 어두워짐) */
+/* v4.17 고객 화면(.has-press2): 어두운 테마에서 흐려지면 '꺼진' 느낌이라, 눌리면 밝아진다(밝은 버튼은 살짝 어두워짐) */
 .has-press2 .is-press{scale:.96;opacity:1;filter:brightness(1.35)}
 .has-press2 .is-press.is-press-lg{scale:.985;filter:brightness(1.22)}
 .has-press2 .is-press.is-press-light{filter:brightness(.9)}
