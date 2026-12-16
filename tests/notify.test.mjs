@@ -49,6 +49,7 @@ assert.ok(!canSend({ on: false, from: '0212345678' }, 'stock'));
 
 // 푸시 문구: 이름·연락처는 넣지 않는다
 const p = pushFor('lead', { type: 'visit', name: '홍길동', phone: '01012345678', vehicleName: 'Model Y LR', detail: { visitDate: '2026-12-20', visitTime: '14:00' } }, 'L1');
+assert.equal(pushFor('lead', { type: 'buy', detail: { kind: '구매 의사' }, vehicleName: 'Model 3' }).title, '새 구매 신청'); // 바로구매
 assert.equal(p.title, '새 방문 예약'); assert.equal(p.body, 'Model Y LR · 2026-12-20 14:00'); assert.equal(p.path, '#/talk/l/L1');
 assert.ok(!JSON.stringify(p).includes('홍길동') && !JSON.stringify(p).includes('0101234'));
 

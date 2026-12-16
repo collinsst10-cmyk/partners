@@ -10,6 +10,7 @@ import { aggregate } from '../../admin/js/interest-calc.js';
 import { inStock, ageKey, missingInfo, koreaDay } from './home-data.js';
 import { bar, ic, chip, empty, coverImg, fillCovers, busy, ask, dayKey, REG, regSteps, regCap, stepN, stepTag, stepSeen, sheet, setCarHome, carHome } from './ui.js';
 import { mount as mountInsight, newInsight } from './insight.js';
+import * as MT from './match.js';
 import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
 
 export default async function (box, ctx) {
@@ -214,13 +215,17 @@ async function detail(box, { alive }, id) {
   setCarHome('car');
   let r = await api.loadVehicle(id); if (!alive()) return;
   if (!r) return set(box, html`${bar('매물', { back: from })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
-  let dealer = null; try { dealer = await api.dealerWithUrl(); } catch {} if (!alive()) return;
+  let dealer = null, LL = []; try { [dealer, LL] = await Promise.all([api.dealerWithUrl(), listLeads().catch(() => [])]); } catch {} if (!alive()) return;
+  // 희망 매물 자동 매칭: 이 차 조건에 맞는 희망 매물 고객(문자 한 번이면 안내 끝)
+  const waits = () => MT.leadsFor(r.vehicle, LL).map(l => ({ l, v: r.vehicle }));
+  MT.bind(box, waits, () => alive() && draw());
   const draw = () => {
     const v = r.vehicle, e = v.ev || {}, todo = v.status === 'sold' ? [] : publishProblems(v, dealer, null, r.priv).filter(p => p.key !== 'pub' && p.key !== 'status');
     set(box, html`${bar(fullName(v), { back: from, right: html`<a class="bar__btn bar__txt" href="#/car/${id}/edit">${ic('edit')} 수정</a>` })}
       <a class="hero" href="#/car/${id}/photos">${coverImg(v)}<span class="hero__cta">${ic('shoot')} 사진 ${v.photoCount || 0}장 · 촬영·정리</span></a>
       <section class="pad">
         <p class="sub">${chip(v.status)} <span class="muted">${v.stockNo} · ${v.year || '연식 미입력'} · ${v.trim || '등급 미입력'}</span></p>
+        ${(W => W.length ? html`<div class="card mtc"><h2 class="h h--in">이 차를 기다리는 고객 <b>${W.length}명</b><small class="muted">희망 매물 조건과 맞아요</small></h2>${MT.rows(W, 'car')}</div>` : '')(waits())}
         <a class="card fill" href="#/car/${id}/edit"><span><b>정보 채우기</b><small class="muted">차량·가격·배터리·이력·법정 게재·소개를 화면별로</small>
           <small class="${todo.length ? 'bad' : 'ok'}">${todo.length ? `공개까지 ${todo.length}개 남음: ${todo.map(p => p.label).join(', ')}` : '공개 필수 정보 완료'}</small></span>${ic('chev')}</a>
         <a class="card fill" href="#/car/${id}/check"><span><b>점검·증빙자료</b><small class="muted">대표 직접 점검 · 성능점검기록부 등 공식 자료 올리기</small></span>${ic('chev')}</a>
