@@ -114,16 +114,6 @@
 @keyframes h-flare{from{opacity:0;transform:scaleX(.3)}}
 
 /* 상담 선택 */
-.consult{width:100%;max-width:520px;margin:auto auto 0;padding:0;border:0;border-radius:16px 16px 0 0;background:var(--panel);color:var(--text)}
-.consult::backdrop{background:rgba(0,0,0,.66)}
-.consult__in{display:grid;gap:10px;padding:24px 20px calc(16px + env(safe-area-inset-bottom))}
-.consult h2{font-size:21px}
-.consult .who{display:flex;align-items:center;gap:14px;margin-bottom:6px}
-.consult .who img{width:56px;height:56px;border-radius:50%;object-fit:cover}
-.consult .who p{color:var(--muted);font-size:15px}
-.consult .btn{min-height:54px}
-.consult .btn--light+.btn--light{background:var(--card);border:1px solid var(--line);color:var(--text)}
-.consult .btn[data-x]{background:none}
 
 /* 하단 구역 */
 .home .inventory__head h2{max-width:none}
@@ -180,7 +170,6 @@
   .why__in--text{grid-template-columns:1fr}
   .why__photo{max-height:none}
   .inspect{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,6vw,88px)}
-  .consult{margin:auto;border-radius:16px}
 }
 @media(min-width:981px){
   .hero{min-height:max(620px,100vh);min-height:max(620px,100svh);padding-bottom:0}
