@@ -276,15 +276,32 @@ function histCells(v) {
 }
 function sHist(c) {
   const l = c.v.legal || {}, insDoc = c.docs.find(d => /보험|이력/.test(d.kind)), cells = histCells(c.v);
-  // 핵심(사고 이력·운행 기간)은 크게, 나머지는 한 줄씩
+  // 핵심(사고 이력·운행 기간)은 크게, 확인된 나머지는 한 줄씩, 미확인은 한 줄로 묶는다(빈 값을 나열하지 않는다)
   const key = cells.filter(x => ['사고 이력', '운행 기간'].includes(x[0])), rest = cells.filter(x => !key.includes(x)), docs = docRows(c).filter(r => r.list.length || r.url);
+  const known = rest.filter(x => x[2] !== 'unk'), unknown = rest.filter(x => x[2] === 'unk').map(x => x[0].replace(' 변경', '').replace('·침수', ''));
+  const src = [l.histSrc, l.histAt && `${l.histAt} 기준`].filter(Boolean).join(' · ');
   return html`${head('hist', c.n, c.total)}<div class="sx__b hs">
     <dl class="hs__k">${key.map(([k, t, tone]) => html`<div class="${tone ? `is-${tone}` : ''}"><dt>${k}</dt><dd>${t}</dd></div>`)}</dl>
-    <dl class="hs__r">${rest.map(([k, t, tone]) => html`<div class="${tone ? `is-${tone}` : ''}"><dt>${k}</dt><dd>${t}</dd></div>`)}</dl>
-    <p class="sx__fine">${l.histSrc || l.histAt ? `${[l.histSrc, l.histAt && `${l.histAt} 기준`].filter(Boolean).join(' · ')}. ` : ''}미확인은 아직 확인하지 못한 항목이며, 이력이 없다는 뜻이 아닙니다.</p>
+    ${histLine(c)}
+    ${known.length ? html`<dl class="hs__r">${known.map(([k, t, tone]) => html`<div class="${tone ? `is-${tone}` : ''}"><dt>${k}</dt><dd>${t}</dd></div>`)}</dl>` : ''}
+    ${unknown.length ? html`<button type="button" class="hs__unk" data-sh="hist"><span>미확인</span><b>${unknown.join(' · ')}</b>${I.next}</button>` : ''}
+    ${src ? html`<p class="sx__fine">${src}</p>` : ''}
     <div class="sx__two"><button type="button" class="sx__more" data-sh="hist">전체 과거이력</button><button type="button" class="sx__more" ${insDoc ? html`data-doc="${insDoc.id}"` : html`data-sh="ins"`}>전체 보험이력</button></div>
     ${docs.length ? html`<div class="hs__dc"><p class="hs__dt">공식 증빙자료</p><ul class="dc__l" data-fit>${docs.map(docItem)}</ul>
       <button type="button" class="hs__more" data-sh="docs" data-more hidden>전체 증빙자료 <span></span></button></div>` : ''}</div>`;
+}
+/* 운행 타임라인: 최초 등록 → 성능점검 → 대표 직접 점검 → 지금(주행거리·연평균). 등록된 날짜·값만 쓰고 추정하지 않는다. 남는 세로 공간을 채운다 */
+const ymd = d => String(d || '').slice(0, 10).replace(/-/g, '.');
+function histLine(c) {
+  const v = c.v, m = /^(\d{4})-(\d{2})/.exec(v.firstReg || ''), ev = [];
+  if (m) ev.push(['최초 등록', ymd(v.firstReg)]);
+  const insp = c.docs.find(d => /성능|상태점검/.test(d.kind) && d.date); if (insp) ev.push(['성능·상태점검', ymd(insp.date)]);
+  if (c.rep?.checkedAt) ev.push(['대표 직접 점검', ymd(c.rep.checkedAt)]);
+  const mo = m ? (new Date().getFullYear() - m[1]) * 12 + new Date().getMonth() + 1 - m[2] : 0, y = v.km > 0 && mo >= 6 ? v.km / mo * 12 : 0;
+  const per = y >= 10000 ? `${(Math.round(y / 1000) / 10).toLocaleString('ko-KR')}만` : num(Math.round(y / 100) * 100);
+  if (v.km > 0) ev.push(['지금', html`${num(v.km)}km${y ? html`<small>연평균 약 ${per}km</small>` : ''}`, 'now']);
+  if (ev.length < 2) return '';
+  return html`<ol class="hs__tl" style="--n:${ev.length}">${ev.sort((a, b) => a[2] ? 1 : b[2] ? -1 : String(a[1]).localeCompare(String(b[1]))).map(([k, t, now]) => html`<li class="${now ? 'is-now' : ''}"><span>${k}</span><b>${t}</b></li>`)}</ol>`;
 }
 
 /* 공식 증빙자료(과거이력 아래): 공개로 올린 문서·외부 열람 주소만. 문서 이름은 등록한 제목 그대로(종류를 만들어 붙이지 않음) */
@@ -306,6 +323,14 @@ function specRows(v, all) {
   return [...base, ['연료', v.fuel], ['진단 방법', ev.soh != null && ev.sohMethod], ['충전 특이사항', ev.charging], ['소프트웨어 적용', ['eap', 'fsd'].includes(t.ap) && !unk(t.applied) && YN[t.applied]], ['소프트웨어 이전', ['eap', 'fsd'].includes(t.ap) && !unk(t.transfer) && YN[t.transfer]], ['하드웨어 참고', t.hwNote], ['테슬라 참고', t.note],
     ['관리번호', v.stockNo], ['차량번호', l.showPlate && l.plate], ['압류·저당', !unk(l.lien) && LIEN[l.lien] + (l.lienNote ? ` (${l.lienNote})` : '')], ['제시신고번호', l.presentationNo], ['성능점검기록부 번호', l.inspectionNo], ['매매 유형', l.saleType && SALETYPE[l.saleType] + (l.saleTypeNote ? ` (${l.saleTypeNote})` : '')], ['정보 수정일', dateText(v.updatedAt)]];
 }
+// 남는 세로 공간은 이 차량의 실제 측면·후면 사진으로 채운다(예시 이미지는 쓰지 않음). 공간이 좁으면 숨긴다
+const SIDE = ['left', 'right', 'r45', 'rear'];
+function specPhoto({ v, media }) {
+  const real = media.filter(m => m.actual), m = SIDE.map(k => real.find(x => x.shot === k)).find(Boolean) || real.find(x => /측면|후면/.test(x.category)) || real[1] || real[0];
+  if (!m) return '';
+  const y = m.ft >= 0 && m.fb <= 100 ? Math.round((m.ft + m.fb) / 2) : 50;
+  return html`<figure class="sp__ph"><img src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" loading="lazy" decoding="async" style="object-position:50% ${y}%"></figure>`;
+}
 const chip = (list, code, name) => { const c = list.find(x => x.code === code); return name ? html`<span class="sp__c">${c ? html`<i style="background:${c.hex[1] ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]}"></i>` : ''}${name}</span>` : ''; };
 function sSpec(c) {
   const v = c.v, hide = new Set(['모델', '연식', '주행거리', '구동 방식', '외장 색상', '내장 색상']);
@@ -313,6 +338,7 @@ function sSpec(c) {
   const rows = [...specRows(v).filter(([k]) => !hide.has(k)).slice(0, 1), ['외장 색상', chip(EXT_COLORS, v.extColorCode, v.extColor)], ['내장 색상', chip(INT_COLORS, v.intColorCode, v.intColor)], ...specRows(v).filter(([k]) => !hide.has(k)).slice(1)];
   return html`${head('spec', c.n, c.total)}<div class="sx__b sp">
     <p class="sp__m"><b>${v.model}</b>${v.trim ? html`<span>${v.trim}</span>` : ''}</p>
+    ${specPhoto(c)}
     ${key.length ? html`<dl class="sp__k" style="--n:${key.length}">${key.map(([x, k]) => html`<div><dd>${x}</dd><dt>${k}</dt></div>`)}</dl>` : ''}
     <dl class="sp__l" data-fit>${rows.map(([k, x]) => row(k, x))}</dl>
     <div class="sx__two"><button type="button" class="sx__more" data-sh="spec">전체 제원·법정 고지</button><button type="button" class="sx__more" data-cmp aria-pressed="false">비교 담기</button></div></div>`;
@@ -464,6 +490,11 @@ export function renderSnap(root, data, opt = {}) {
       return;
     }
     if (s.dataset.k === 'opts') return fitOpts(s, b);
+    const ph = $('.sp__ph', s); if (ph) { ph.hidden = false; ph.hidden = ph.clientHeight < 96; }
+    // 과거이력 타임라인: 좁으면 가운데 기록(점검 날짜)부터 접고, 그래도 넘치면 통째로 숨긴다(운행 기간은 위에 있음)
+    const tl = $$('.hs__tl li', s), tlBox = $('.hs__tl', s); if (tlBox) tlBox.hidden = false; tl.forEach(x => { x.hidden = false; });
+    for (let i = tl.length - 2; i > 0 && b.scrollHeight > b.clientHeight + 1; i--) tl[i].hidden = true;
+    if (tlBox && b.scrollHeight > b.clientHeight + 1) tlBox.hidden = true;
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
@@ -717,17 +748,18 @@ function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
   s.d.classList.add('wsh--ps');
   getExtSvc().catch(() => null).then(d => { st.doc = d; if (s.d.isConnected) s.redraw(); });
 }
-function ways(c, v) {
-  return html`<div class="ways">${c.tel ? html`<a href="${c.tel}">${I.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
+function ways(c, v, row) {
+  return html`<div class="ways${row ? ' ways--row' : ''}">${c.tel ? html`<a href="${c.tel}">${I.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
 }
 
 /* 상담하기: 전화·카카오톡·상담 신청. 이 차량 정보가 함께 간다 */
 async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:consult', v: v.id });
   const msg = ask ? `[질문] ${ask}` : calcX ? (calcX.cash ? `현금 구매, 총 예상 ${num(calcX.total)}만원 기준으로 상담 원해요.` : `선수금 ${S.down}%, ${S.months}개월(연 ${calcX.rate}%) 조건으로 상담 원해요.`) : '';
-  const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="wsh__hint">${fullName(v)}${v.stockNo ? ` · 관리번호 ${v.stockNo}` : ''} 정보가 함께 전달돼요.</p>${ways(c, v)}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
-  s.d.classList.add('wsh--cta');
-  if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg });
+  // 문의 차량은 한 줄로만(신청하면 함께 전달된다). 전화·카카오톡은 한 줄 버튼, 그 아래 한 화면 신청 양식
+  const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="cs__car"><b>${fullName(v)}</b>${v.stockNo ? html`<span>${v.stockNo}</span>` : ''}</p>${ways(c, v, 'row')}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
+  s.d.classList.add('wsh--cta', 'wsh--cs');
+  if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg, compact: true });
 }
 async function visitSheet(ctx, c, form, opt) {
   if (!opt.preview) track('cta', { page: 'car:visit', v: ctx.v.id });
@@ -757,7 +789,7 @@ async function leadIn(box, type, ctx, x = {}) {
   if (!document.querySelector('link[data-lead-css]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/pages.css'; l.dataset.leadCss = ''; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
   const [{ leadForm }, S] = await Promise.all([import('./leadform.js'), import('./suite-api.js')]);
   const booking = type === 'visit' ? await S.getBooking().catch(() => null) : null;
-  leadForm(box, type, { home: ctx.home, dealer: ctx.dealer, booking, topic: x.topic ? S.TOPICS.find(t => t[0] === x.topic)?.[1] : null, vehicle: { id: ctx.v.id, name: fullName(ctx.v) }, extra: x.extra, onDone: x.onDone, fixture: ctx.fixture });
+  leadForm(box, type, { home: ctx.home, dealer: ctx.dealer, booking, topic: x.topic ? S.TOPICS.find(t => t[0] === x.topic)?.[1] : null, vehicle: { id: ctx.v.id, name: fullName(ctx.v) }, extra: x.extra, onDone: x.onDone, fixture: ctx.fixture, compact: x.compact });
   if (x.message && box.querySelector('[name=message]')) box.querySelector('[name=message]').value = x.message;
 }
 
@@ -799,12 +831,14 @@ function buySheet(ctx, c, form, opt, calc, S, start) {
     if (st.step === 1) return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">인수 방식</p><div class="bf__opt" role="radiogroup">${[['visit', '방문 인수', '매장에서 직접 받아 가요'], ['ship', '탁송', '원하는 곳으로 보내 드려요. 탁송비는 상담 때 확정']].map(([k, l, t]) => html`<button type="button" role="radio" data-g="${k}" aria-checked="${st.get === k}"><b>${l}</b><small>${t}</small></button>`)}</div>
       <p class="bf__k">언제쯤 받고 싶으세요?</p><div class="bf__when" role="radiogroup">${WHEN.map(([k, l]) => html`<button type="button" role="radio" data-w="${k}" aria-checked="${st.when === k}">${l}</button>`)}</div>
       <button type="button" class="bf__go" data-n ${st.get ? '' : raw('disabled')}>다음</button></div>`);
-    return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">신청하면 이렇게 진행돼요</p>
-      <p class="bf__safe">${I.ok}<span><b>지금은 결제되지 않아요.</b> ${pi ? '신청한 뒤 원하시면 계약금을 온라인으로 낼 수 있어요.' : '구매 신청은 계약 확정이 아니에요.'}</span></p>
-      <ol class="bf__flow">${flow.map((t, i) => html`<li><i>${i + 1}</i><span>${t}</span></li>`)}</ol>
-      ${tr.filter(t => t.k !== 'steps').length ? html`<p class="bf__tags">${tr.filter(t => t.k !== 'steps').slice(0, 3).map(t => html`<span>${I.ok}${t.label}</span>`)}</p>` : ''}
-      ${d?.name ? html`<div class="bf__dl">${d.photoUrl ? html`<img src="${d.photoUrl}" alt="">` : ''}<p><b>${d.name}</b><small>${d.title || '대표'} · 직접 확인하고 연락드려요</small></p></div>` : ''}
-      <p class="bf__t bf__t--s">연락처</p>${form ? html`<div class="lf" id="cdlf"></div>` : ways(c, v)}</div>`);
+    // 신청 화면: 안심 한 줄(결제 없음 + 대표 확인) → 진행 순서는 필요할 때만 펼침 → 한 화면 신청 양식
+    const tags = tr.filter(t => t.k !== 'steps').slice(0, 3);
+    return set(b, html`<div class="bf bf--form">${head}${dots}
+      <details class="bf__how"><summary>${I.ok}<span><b>지금은 결제되지 않아요.</b> ${d?.name ? `${d.name} ${d.title || '대표'}가 직접 전화드려요.` : '대표가 직접 전화드려요.'}</span><em>진행 순서</em></summary>
+        <ol class="bf__flow">${flow.map((t, i) => html`<li><i>${i + 1}</i><span>${t}</span></li>`)}</ol>
+        ${tags.length ? html`<p class="bf__tags">${tags.map(t => html`<span>${I.ok}${t.label}</span>`)}</p>` : ''}
+        <p class="bf__k">${pi ? '신청한 뒤 원하시면 계약금을 온라인으로 낼 수 있어요.' : '구매 신청은 계약 확정이 아니에요.'}</p></details>
+      ${form ? html`<div class="lf" id="cdlf"></div>` : ways(c, v, 'row')}</div>`);
   };
   const s = open('바로구매', paint, (e, { redraw: r }) => {
     const t = e.target;
@@ -817,7 +851,7 @@ function buySheet(ctx, c, form, opt, calc, S, start) {
     const w = t.closest('[data-w]'); if (w) { st.when = w.dataset.w; return r(); }
     if (t.closest('[data-n]')) { st.step++; r(); if (st.step === 2 && form) {
       const x = calc(), when = WHEN.find(([k]) => k === st.when)?.[1], summary = `결제: ${PAY[st.pay]}${st.pay !== 'cash' ? ` (선수금 ${S.down}%, ${S.months}개월 계산 기준)` : ''} · 인수: ${st.get === 'ship' ? '탁송' : '방문 인수'}${when ? ` · 희망 시기: ${when}` : ''} · 총 예상 ${num(x.total)}만원`;
-      leadIn($('#cdlf', s.d), 'intent', ctx, { extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: leadId => {
+      leadIn($('#cdlf', s.d), 'intent', ctx, { compact: true, extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: leadId => {
         try { const m = JSON.parse(localStorage.getItem(BUYKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(BUYKEY, JSON.stringify(m)); } catch {}
         opt.onWish?.(true);
         const f = $('#cdlf', s.d), name = f?.querySelector('[name=name]')?.value.trim(), phone = f?.querySelector('[name=phone]')?.value.replace(/\D/g, '');
