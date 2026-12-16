@@ -100,6 +100,47 @@ export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurren
   }
 });
 
+// 회원 화면 촬영(MY TESLA CARE): 인증 회원만. 회원별 하루·한 달 횟수는 서버 전용 memberScan/{uid}에서 센다(회원에게 숫자는 보이지 않는다)
+// read: 사진을 AI로 읽어 결과만 돌려주고 30분 동안 보관(사진은 남기지 않음) → save: 회원이 확인하면 보관한 값만 members/{uid}에 쓴다(브라우저가 보낸 값은 쓰지 않음)
+const SCAN_DAY = 3, SCAN_MONTH = 20, SCAN_KEEP = 30 * 60e3;
+const kst = () => new Date(Date.now() + 9 * 36e5).toISOString();
+export const memberScan = onCall({ region: 'asia-northeast3', maxInstances: 2, concurrency: 20, memory: '256MiB', timeoutSeconds: 60, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
+  const uid = req.auth?.uid, prov = req.auth?.token.firebase?.sign_in_provider || '';
+  if (!uid || prov.includes('anonymous')) throw new HttpsError('unauthenticated', '회원 로그인이 필요합니다.');
+  const mRef = db.doc(`members/${uid}`), m = (await mRef.get()).data();
+  if (m?.status !== 'verified') throw new HttpsError('permission-denied', '구매 인증 회원만 사용할 수 있습니다.');
+  const { action, carId } = req.data || {}, car = (m.cars || []).find(c => c.id === carId);
+  if (!car) throw new HttpsError('invalid-argument', '차량을 다시 골라 주세요.');
+  const sRef = db.doc(`memberScan/${uid}`);
+  if (action === 'read') {
+    const day = kst().slice(0, 10), mon = day.slice(0, 7);
+    const ok = await db.runTransaction(async t => {
+      const q = (await t.get(sRef)).data() || {}, dn = q.d === day ? q.dn || 0 : 0, mn = q.m === mon ? q.mn || 0 : 0;
+      if (dn >= SCAN_DAY || mn >= SCAN_MONTH) return false;
+      t.set(sRef, { d: day, dn: dn + 1, m: mon, mn: mn + 1 }, { merge: true }); return true;
+    });
+    if (!ok) throw new HttpsError('resource-exhausted', '지금은 읽을 수 없어요. 잠시 후 다시 시도해 주세요.');
+    let vals;
+    try { vals = (await aiService.run('run', { task: 'mscan', data: { model: car.model || '' }, images: req.data.images }, { role: 'admin', email: 'member', who: `m:${uid}` })).text; }
+    catch (e) {
+      logger.error('memberScan 읽기 실패', { name: e?.name, code: e?.code });
+      if (e instanceof AiError && e.code === 'bad-request') throw new HttpsError('invalid-argument', e.message);
+      throw new HttpsError('unavailable', '지금은 읽을 수 없어요. 잠시 후 다시 시도해 주세요.');
+    }
+    await sRef.set({ last: { carId, vals, at: Date.now() } }, { merge: true });
+    return { vals };
+  }
+  if (action === 'save') {
+    const last = (await sRef.get()).data()?.last;
+    if (!last || last.carId !== carId || Date.now() - last.at > SCAN_KEEP) throw new HttpsError('failed-precondition', '다시 찍어 주세요.');
+    const v = last.vals || {}, at = Date.now(), patch = { [`scan.${carId}`]: { ...v, at } };
+    if (v.odo) patch[`odo.${carId}`] = { km: v.odo, at };
+    await mRef.update(patch); await sRef.update({ last: FieldValue.delete() });
+    return { ok: true, at };
+  }
+  throw new HttpsError('invalid-argument', '지원하지 않는 요청입니다.');
+});
+
 // 계약금 결제(토스페이먼츠, 지금은 테스트 키만). 개발(에뮬레이터)은 모의 결제사(PAY_MOCK_URL)만 부른다. PAY_LIVE=1이면 토스 테스트 서버로
 const payService = createPayService({
   db, FieldValue,

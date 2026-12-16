@@ -353,3 +353,37 @@ TASKS.faq = {
     return { groups };
   },
 };
+
+// 회원 화면 촬영(MY TESLA CARE): 회원이 찍은 테슬라 차량 화면·타이어 옆면 사진(1~4장)에서 관리 값만 읽는다
+// 결과는 회원이 화면에서 확인하고 저장한다. 사진은 서버에 남기지 않는다. 비용은 관리자 예산(회원별 횟수 제한은 memberScan 함수에서)
+export const SCAN_SHOTS = { soft: '소프트웨어 화면(주행거리·버전)', tire: '타이어 공기압 화면', charge: '충전·배터리 화면', side: '타이어 옆면', other: '그 밖의 사진' };
+const SCAN_NUM = { odo: [0, 999999], fl: [1, 80], fr: [1, 80], rl: [1, 80], rr: [1, 80], pct: [0, 100], range: [0, 1000] };
+const scanNum = (k, v) => { const n = Number(String(v ?? '').replace(/[^\d.]/g, '')); const [a, b] = SCAN_NUM[k]; return String(v ?? '').trim() && Number.isFinite(n) && n >= a && n <= b ? n : null; };
+const SCAN_PROPS = { shots: { type: 'array', items: { type: 'string', enum: Object.keys(SCAN_SHOTS) } }, odo: { type: 'string' }, sw: { type: 'string' }, fl: { type: 'string' }, fr: { type: 'string' }, rl: { type: 'string' }, rr: { type: 'string' }, unit: { type: 'string', enum: ['psi', 'bar', 'kPa', ''] }, pct: { type: 'string' }, range: { type: 'string' }, brand: { type: 'string' }, tname: { type: 'string' }, size: { type: 'string' }, dot: { type: 'string' } };
+TASKS.mscan = {
+  budget: 'admin', maxIn: 400, maxOut: 500, cacheSec: 0,
+  images(v) {
+    const a = Array.isArray(v) ? v : [];
+    if (!a.length || a.length > 4 || a.some(s => typeof s !== 'string' || s.length > IMG_MAX)) throw new AiError('bad-request', '사진은 1~4장, 장당 1.5MB 이하로 보내 주세요.');
+    return a;
+  },
+  build(d) {
+    return { instructions: `첨부 사진은 테슬라 차주가 찍은 차량 가운데 화면(소프트웨어·타이어 공기압·충전 화면) 또는 타이어 옆면이다. data.model은 참고용 차량 모델이다. 사진마다 어떤 화면인지 shots에 넣고(data.shots의 키), 사진에 실제로 보이는 글자·숫자만 읽는다. odo: 주행거리(총 누적 km, 숫자만, 트립 거리는 넣지 않는다). sw: 소프트웨어 버전(예: 2025.44.3). fl·fr·rl·rr: 앞 왼쪽·앞 오른쪽·뒤 왼쪽·뒤 오른쪽 타이어 공기압 숫자, unit: 화면 단위(psi, bar, kPa). pct: 배터리 잔량 %(숫자). range: 지금 표시된 주행 가능 거리 km(숫자). brand·tname: 타이어 옆면의 제조사·제품명. size: 타이어 규격(예: 235/45R18). dot: DOT 번호 맨 끝 4자리 숫자(제조 주차·연도). 보이지 않거나 흐려서 확실하지 않은 항목은 빈 문자열로 둔다. 추측·계산·일반 지식으로 채우지 않는다. 차대번호·차량번호·사람 이름·전화번호는 어디에도 쓰지 않는다. ${GUARD}`,
+      data: { model: str(d?.model, 20), shots: SCAN_SHOTS } };
+  },
+  json: { name: 'mscan', schema: { type: 'object', additionalProperties: false, required: Object.keys(SCAN_PROPS), properties: SCAN_PROPS } },
+  check(o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.shots)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const r = { shots: [...new Set(o.shots.filter(s => Object.hasOwn(SCAN_SHOTS, s)))] };
+    for (const k of Object.keys(SCAN_NUM)) { const n = scanNum(k, o[k]); if (n != null) r[k] = Math.round(n * 10) / 10; }
+    if (r.odo != null) r.odo = Math.round(r.odo);
+    const tp = ['fl', 'fr', 'rl', 'rr'].filter(k => r[k] != null);
+    if (tp.length) { const u = ['psi', 'bar', 'kPa'].includes(o.unit) ? o.unit : (Math.max(...tp.map(k => r[k])) <= 5 ? 'bar' : 'psi'); r.unit = u; }
+    const sw = str(o.sw, 20).trim(); if (/^20\d\d\.\d{1,2}(\.\d{1,3}){0,2}$/.test(sw)) r.sw = sw;
+    const size = str(o.size, 20).replace(/\s/g, '').toUpperCase(); if (/^\d{3}\/\d{2}Z?R\d{2}$/.test(size)) r.size = size;
+    const dot = str(o.dot, 8).replace(/\D/g, ''), wk = +dot.slice(0, 2), yy = +dot.slice(2);
+    if (dot.length === 4 && wk >= 1 && wk <= 53 && 2000 + yy <= new Date().getFullYear()) r.dot = dot;
+    for (const k of ['brand', 'tname']) { const v = str(o[k], 30).trim(); if (v && !PERSONAL.test(v)) r[k] = v; }
+    return r;
+  },
+};

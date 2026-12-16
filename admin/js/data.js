@@ -71,10 +71,14 @@ export const count = (arr, key) => { const m = new Map(); arr.forEach(x => { con
 export const pct = (a, b) => b ? `${Math.round(a / b * 1000) / 10}%` : '-';
 
 // 회원 구매 차량 요약(MEMBERS): 판매 기록(vehicleFinance)의 출고일·판매가, 차량의 연식·주행거리·배터리 진단을 그대로 옮긴다. PC 관리자·업무앱이 같이 쓴다
+// img: 주소 문자열 또는 api.coverPhoto() 결과({ img, mid, ft, fb })
 export function memberCar(v, f = {}, img = '', name = '') {
-  const c = { id: v.id, name: name || [v.model, v.trim].filter(Boolean).join(' '), model: v.model || '', trim: v.trim || '', year: String(v.year || ''), stockNo: v.stockNo || '', img };
+  const ph = typeof img === 'object' && img ? img : { img: img || '' };
+  const c = { id: v.id, name: name || [v.model, v.trim].filter(Boolean).join(' '), model: v.model || '', trim: v.trim || '', year: String(v.year || ''), stockNo: v.stockNo || '', img: ph.img || '' };
+  if (ph.mid) c.imgMid = ph.mid; if (ph.ft >= 0 && ph.fb <= 100) { c.ft = ph.ft; c.fb = ph.fb; }
   if (f.saleDate) c.purchasedAt = f.saleDate; if (f.salePrice) c.price = +f.salePrice; if (v.km != null) c.km = +v.km;
   if (v.ev?.soh) c.battery = { soh: +v.ev.soh, at: v.ev.sohDate || '', method: v.ev.sohMethod || '' };
   if (v.ev?.warranty) c.warranty = v.ev.warranty;
+  if (v.firstReg) c.firstReg = v.firstReg; // 보증 남은 기간 계산(CARE)
   return c;
 }

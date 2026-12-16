@@ -72,6 +72,12 @@ export function adminUrl(path) { // 비공개 사진도 볼 수 있는 관리자
   return urlCache.get(path);
 }
 export const coverUrl = v => v.cover ? adminUrl(mediaPath(v.id, v.cover.mid, 's')) : null;
+// 회원 MY TESLA 첫 화면용 대표 사진: 큰 사진(m) 주소 + AI가 정한 차 위치(ft·fb). 회원 화면은 이 값으로 글자가 차를 가리지 않게 배치한다
+export async function coverPhoto(v) {
+  if (!v?.cover) return {};
+  const f = await fs(), [img, d] = await Promise.all([adminUrl(mediaPath(v.id, v.cover.mid, 'm')), f.getDoc(f.doc(f.db, 'vehicles', v.id, 'vehicleMedia', v.cover.mid)).catch(() => null)]);
+  return { img, mid: v.cover.mid, ...(d?.exists() ? frameOf(d.data()) : {}) };
+}
 // 차량 사진은 고칠 때마다 새 번호로 올라가 같은 주소의 내용이 바뀌지 않는다 → 고객 기기에 30일 보관(다시 받지 않아 다운로드 요금 절약)
 async function upload(path, blob, cache = 'public,max-age=3600') {
   const s = await storage();

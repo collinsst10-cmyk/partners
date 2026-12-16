@@ -30,12 +30,15 @@ export const I = {
   eye: svg('<path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   eyeOff: svg('<path d="M10.600 5.100A10 10 0 0 1 12 5c6.400 0 10 7 10 7a17 17 0 0 1-2.900 3.900M6.600 6.600A17 17 0 0 0 2 12s3.600 7 10 7a9.700 9.700 0 0 0 5.400-1.600M9.900 9.900a3 3 0 0 0 4.200 4.200M3 3l18 18"/>'),
   swap: svg('<path d="M4 8h15l-4-4M20 16H5l4 4"/>'),
+  // MY TESLA 탭: 고객 하단 메뉴와 같은 T 로고(채움). 앱 전환: 네모 넷
+  tesla: svg('<path fill="currentColor" stroke="none" d="M2.6 4.6C8.2 2.3 15.8 2.3 21.4 4.6L20.9 5.6C15.5 3.6 8.5 3.6 3.1 5.6ZM3.3 6.5C5.6 5.7 8.2 5.3 10.4 5.3L12 8.1 13.6 5.3C15.8 5.3 18.4 5.7 20.7 6.5 19.6 6.9 18.6 7.7 18 8.7 16.8 8.1 15.4 7.9 14.2 8L12 21.6 9.8 8C8.6 7.9 7.2 8.1 6 8.7 5.4 7.7 4.4 6.9 3.3 6.5Z"/>'),
+  apps: svg('<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'),
 };
 // 비회원 첫 화면 사진. 고해상도 사진이 준비되면 이 경로만 바꾼다(브리프: project-files members/club-hero-brief.md)
 const HERO = 'assets/lineup/model-s.webp?v=2';
 // 간편 로그인 표식(각 회사 표기 지침의 기본 모양)
-const KAKAO = raw('<svg class="club__ssoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.5C6.750 3.500 2.500 6.850 2.500 11c0 2.650 1.750 4.980 4.400 6.320l-.9 3.300c-.08.300.25.540.51.370l3.920-2.600c.5.050 1.020.080 1.570.080 5.250 0 9.500-3.350 9.500-7.500S17.250 3.500 12 3.500z"/></svg>');
-const GOOGLE = raw('<svg class="club__ssoi" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>');
+export const KAKAO = raw('<svg class="club__ssoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.5C6.750 3.500 2.500 6.850 2.500 11c0 2.650 1.750 4.980 4.400 6.320l-.9 3.300c-.08.300.25.540.51.370l3.920-2.600c.5.050 1.020.080 1.570.080 5.250 0 9.500-3.350 9.500-7.500S17.250 3.500 12 3.500z"/></svg>');
+export const GOOGLE = raw('<svg class="club__ssoi" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>');
 // X 로그인: 콘솔(X 개발자 앱·Firebase Twitter) 설정 전이라 숨겨 둔다(사용자 2026-12-16 'X는 다음에'). 설정 후 true
 const X_ON = false;
 const XLOGO = raw('<svg class="club__ssoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.240 2.250h3.310l-7.230 8.260 8.500 11.240h-6.660l-5.210-6.820-5.970 6.820H1.680l7.730-8.840L1.250 2.250h6.830l4.710 6.230zm-1.160 17.520h1.830L7.080 4.130H5.120z"/></svg>');
@@ -48,7 +51,7 @@ export default async function (root, ctx) {
   document.documentElement.classList.add('club-on');
   const q = new URLSearchParams(location.search), inv = q.get('invite');
   if (inv && /^[a-z0-9]{20,40}$/.test(inv)) { ss.set(inv); history.replaceState(null, '', location.pathname + location.hash); }
-  let st = { state: 'guest' }, mode = '', early = false;
+  let st = { state: 'guest' }, mode = '', early = false, toVerify = false; // toVerify: '오너 인증'으로 들어와 로그인하면 바로 인증 요청 화면
   const show = (h, k = '') => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club ${k} is-in">${h}<p class="club__info"><button type="button" class="infolink" data-info>사업자 정보</button><button type="button" class="infolink" data-ins hidden>앱 설치 방법</button></p></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in'));
     // 앱 설치 방법은 휴대폰에서만(사업자 정보와 나란히 따로)
     import('../core/install.js').then(m => { const b = $('[data-ins]', root); if (b && m.phone) { b.hidden = false; b.onclick = () => m.showInstall(true); } }).catch(() => {}); };
@@ -62,6 +65,8 @@ export default async function (root, ctx) {
       catch (x) { console.error(x); ss.set(''); toast(errText(x), 'bad'); }
     }
     redrawMember();
+    // 관심차량 화면 등에서 로그인하러 왔으면 로그인이 끝난 뒤 그 화면으로 돌아간다
+    if (['member', 'pending', 'verified'].includes(st.state)) { let r = ''; try { r = sessionStorage.getItem('pc.ret') || ''; sessionStorage.removeItem('pc.ret'); } catch { /* */ } if (r.startsWith(location.origin)) return location.replace(r); }
     if (early && st.state === 'guest' && !mode) { early = false; return; } // 이미 소개가 떠 있으면 다시 그리지 않는다
     early = false; draw();
   };
@@ -71,17 +76,21 @@ export default async function (root, ctx) {
   const modeBack = () => { if (hops) return history.back(); history.replaceState(history.state, '', location.pathname + location.search); mode = ''; scrollTo(0, 0); draw(); };
   const goMode = m => { if (!m) return modeBack(); if (location.hash !== '#' + m) location.hash = m; else { mode = m; draw(); } };
   addEventListener('hashchange', () => {
-    hops++; if (location.hash.startsWith('#/') || st.state !== 'guest') return;
-    const m = ['#login', '#join', '#id', '#phone'].includes(location.hash) ? location.hash.slice(1) : '';
+    hops++; if (location.hash.startsWith('#/') || !['guest', 'member', 'pending'].includes(st.state)) return;
+    const m = (st.state === 'guest' ? ['#login', '#join', '#id', '#phone'] : ['#verify']).includes(location.hash) ? location.hash.slice(1) : '';
     if (m !== mode) { mode = m; scrollTo(0, 0); draw(); }
   });
   function draw() {
-    setNavBack(st.state === 'guest' && mode ? modeBack : navLeave);
+    setNavBack(mode && ['guest', 'member', 'pending'].includes(st.state) ? modeBack : navLeave);
     if (st.state === 'verified') return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
       .catch(e => { console.error(e); show(html`<p class="club__wait" role="status">MY TESLA를 열지 못했습니다.</p><button type="button" class="club__ghost" data-retry>다시 시도</button>`); });
     if (st.state === 'link') return login(true);
     if (st.state === 'guest') return mode === 'id' ? idLogin() : mode === 'phone' ? login() : mode ? social() : intro();
-    return verify();
+    // 일반 회원(구매 인증 전·확인 중): 회원 HOME, 오너 인증 요청은 #verify
+    if (toVerify && st.state === 'member') { toVerify = false; mode = 'verify'; history.replaceState(history.state, '', location.pathname + location.search + '#verify'); }
+    if (mode === 'verify' || st.user?.id) return verify();
+    return import('./club-general.js').then(m => m.default(root, { st, show, verify: () => goMode('verify') }))
+      .catch(e => { console.error(e); verify(); });
   }
   async function signOut() { await M.signOut().catch(() => {}); st = { state: 'guest' }; mode = ''; redrawMember(); draw(); scrollTo(0, 0); }
 
@@ -94,8 +103,8 @@ export default async function (root, ctx) {
       <ul class="club__icons"><li>${I.wrench}<b>전용 케어</b><small>점검일 알림·기록</small></li><li>${I.gift}<b>오너 혜택</b><small>회원 전용 우대</small></li><li>${I.talk}<b>전용 상담</b><small>대표와 바로 연결</small></li></ul>
       ${perks.length ? html`<ul class="club__perks">${perks.map(p => html`<li>${I.check}<span>${p}</span></li>`)}</ul>` : ''}
       ${demo ? html`<div class="club__acts"><button type="button" class="club__go" data-demo-member>예시 회원 화면 보기</button><p class="club__fine">예시 미리보기에서는 실제 로그인을 하지 않습니다.</p></div>` : html`<div class="club__acts">
-        ${invited ? html`<button type="button" class="club__go" data-mode="join">초대받은 번호로 인증</button>` : html`<button type="button" class="club__go" data-mode="login">회원 로그인</button>
-        <p class="club__fine">처음이신가요? <button type="button" class="club__lk" data-mode="join">구매 고객 인증</button></p>`}</div>`}`, 'club--intro');
+        ${invited ? html`<button type="button" class="club__go" data-mode="join">초대받은 번호로 인증</button>` : html`<button type="button" class="club__go" data-mode="login">회원 로그인 · 가입</button>
+        <p class="club__fine">PARTNERS에서 구매하셨나요? <button type="button" class="club__lk" data-mode="join">오너 인증</button></p>`}</div>`}`, 'club--intro');
   }
 
   /* 회원 로그인(v4.5, 사용자 결정 카카오·구글·X): 간편 로그인이 먼저, 휴대전화 번호는 아래 보조.
@@ -103,8 +112,8 @@ export default async function (root, ctx) {
      구글은 카카오톡·네이버 등 앱 안 브라우저에서 구글이 막으므로 그때는 숨긴다 */
   function social() {
     const invited = !!ss.get(), join = invited || mode === 'join', inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/.test(navigator.userAgent);
-    show(html`<h1 class="club__h">${join ? '구매 고객 인증' : '회원 로그인'}</h1>
-      <p class="club__sub">${invited ? '초대받은 번호로 확인하면 바로 MY TESLA가 열립니다.' : '처음 한 번만 휴대전화를 확인하면, 다음부터는 바로 들어옵니다.'}</p>
+    show(html`<h1 class="club__h">${invited ? '구매 고객 인증' : join ? '오너 인증' : '회원 로그인 · 가입'}</h1>
+      <p class="club__sub">${invited ? '초대받은 번호로 확인하면 바로 MY TESLA가 열립니다.' : join ? '먼저 로그인해 주세요. 처음이면 자동으로 가입됩니다.' : '처음이면 자동으로 가입됩니다. 휴대전화는 처음 한 번만 확인해요.'}</p>
       <div class="club__sns">
         <button type="button" class="club__sso club__sso--kakao" data-sso="kakao">${KAKAO}<span>카카오로 계속하기</span></button>
         ${inApp ? '' : html`<button type="button" class="club__sso club__sso--google" data-sso="google">${GOOGLE}<span>Google로 계속하기</span></button>`}
@@ -217,8 +226,8 @@ export default async function (root, ctx) {
       <p class="club__sub">업무앱 상담문의 › 회원에서 새 ID를 발급받아 주세요.</p>
       <button type="button" class="club__link club__out" data-out>${I.out}<span>로그아웃 · ${st.user.id}</span></button>`);
     const d = st.doc || {}, wait = st.state === 'pending';
-    show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${wait ? '확인하고 있습니다' : '구매 고객 인증'}</h1>
-      <p class="club__sub">${wait ? '판매 기록을 확인하면 MY TESLA가 열립니다.' : 'PARTNERS에서 구매하신 분만 이용할 수 있습니다. 대표가 판매 기록과 이 번호를 확인합니다.'}</p>
+    show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${wait ? '확인하고 있습니다' : '오너 인증 요청'}</h1>
+      <p class="club__sub">${wait ? '판매 기록을 확인하면 MY TESLA가 열립니다.' : '대표가 판매 기록과 이 번호를 확인하면, 지금 계정이 그대로 오너로 올라갑니다.'}</p>
       <form class="club__form" novalidate>
         <label class="club__in"><span>구매자 이름</span><input name="name" maxlength="40" autocomplete="name" value="${d.name || ''}" required></label>
         <label class="club__in"><span>차량 번호 <small>선택</small></span><input name="note" maxlength="40" value="${d.note || ''}" placeholder="예: 12가 3456"></label>
@@ -231,7 +240,7 @@ export default async function (root, ctx) {
       e.preventDefault(); const err = $('.club__err', f), name = f.name.value.trim();
       if (!name) { err.textContent = '구매자 이름을 입력해 주세요.'; return f.name.focus(); }
       const b = $('.club__go', f); b.disabled = true;
-      try { await M.requestVerify({ name, note: f.note.value.trim() }); toast('인증을 요청했습니다'); await load(); }
+      try { await M.requestVerify({ name, note: f.note.value.trim() }); toast('인증을 요청했습니다'); mode = ''; history.replaceState(null, '', location.pathname + location.search); await load(); }
       catch (x) { console.error(x); err.textContent = '요청하지 못했습니다. 잠시 후 다시 시도해 주세요.'; b.disabled = false; }
     };
   }
@@ -240,12 +249,12 @@ export default async function (root, ctx) {
     if (st.state === 'verified') return;
     if (e.target.closest('[data-retry]')) return location.reload();
     if (e.target.closest('[data-demo-member]')) { M.demoMember(true); scrollTo(0, 0); return load(); }
-    const m = e.target.closest('[data-mode]'); if (m) { scrollTo(0, 0); return goMode(m.dataset.mode); }
+    const m = e.target.closest('[data-mode]'); if (m) { scrollTo(0, 0); if (m.dataset.mode === 'join') toVerify = true; return goMode(m.dataset.mode); }
     if (e.target.closest('[data-out]')) return signOut();
   });
   if (ss.get() && !demo) mode = 'join';
   // club/#login: 바로 로그인 화면(헤더·안내 링크, 기기 점검용)
-  else if (['#login', '#join', '#id', '#phone'].includes(location.hash)) mode = location.hash.slice(1);
+  else if (['#login', '#join', '#id', '#phone', '#verify'].includes(location.hash)) mode = location.hash.slice(1);
   // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)
   if (!M.cached() && !mode) { early = true; intro(); } else show(html`<p class="club__wait" role="status">불러오는 중</p>`);
   await load();

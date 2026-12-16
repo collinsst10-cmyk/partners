@@ -253,4 +253,18 @@ await t('차량 ASK 이어 묻기: 앞선 대화 2개까지 data.h, 전화번호
   const sent = JSON.stringify(m.calls[0].b); assert.ok(sent.includes('data.h') && sent.includes('셋') && !sent.includes('하나') && !/2222-3333/.test(sent));
   assert.ok(!('h' in await TASKS.ask.load({ id: 'a', q: '배터리' }, { vehicles: async () => [{ id: 'a', ...ASKCAR.a }] })));
 });
+await t('회원 화면 촬영(mscan): 범위 밖 숫자·잘못된 규격·미래 DOT는 버리고, 공기압 단위를 맞춘다', async () => {
+  const { TASKS } = await import('../functions/lib/ai/tasks.js'); const T = TASKS.mscan;
+  const r = T.check({ shots: ['soft', 'tire', 'nope'], odo: '41,280 km', sw: '2025.44.3', fl: '2.9', fr: '2.9', rl: '2.8', rr: '2.6', unit: '', pct: '78', range: '402', brand: 'Michelin', tname: '', size: '235/45 R18', dot: '2299' });
+  assert.deepEqual(r.shots, ['soft', 'tire']); assert.equal(r.odo, 41280); assert.equal(r.unit, 'bar'); assert.equal(r.size, '235/45R18'); assert.ok(!('dot' in r)); assert.ok(!('tname' in r));
+  const z = T.check({ shots: [], odo: '1234567', sw: 'abc', fl: '', fr: '', rl: '', rr: '', unit: 'psi', pct: '140', range: '', brand: '010-1234-5678', tname: '', size: '', dot: '' });
+  assert.deepEqual(z, { shots: [] });
+  assert.throws(() => T.images(['a', 'b', 'c', 'd', 'e'])); assert.equal(T.images(['a']).length, 1);
+});
+await t('회원 화면 촬영: memberScan과 같은 호출 형식(run, 관리자 예산, 회원 who)으로 사진을 읽는다', async () => {
+  const json = JSON.stringify({ shots: ['soft'], odo: '41280', sw: '', fl: '', fr: '', rl: '', rr: '', unit: '', pct: '', range: '', brand: '', tname: '', size: '', dot: '' });
+  const m = await make({ handler: () => res(200, body(json)) });
+  const r = await m.run('run', { task: 'mscan', data: { model: 'Model 3' }, images: [IMG] }, { role: 'admin', email: 'member', who: 'm:u1' });
+  assert.equal(r.text.odo, 41280); assert.equal(m.calls.length, 1);
+});
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);

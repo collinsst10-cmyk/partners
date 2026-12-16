@@ -84,19 +84,59 @@ export async function current() {
   const id = idOf(u?.email);
   if (u && !u.phoneNumber && !id && u.providerData.some(p => Object.values(SOCIAL).includes(p.providerId))) { remember(''); return { user: { uid: u.uid, phone: '', id: '', via: u.providerData[0]?.providerId }, state: 'link' }; }
   if (!u || !(u.phoneNumber || id)) { remember(''); return { state: 'guest' }; }
-  const s = await f.getDoc(f.doc(f.db, 'members', u.uid));
-  const doc = s.exists() ? s.data() : null;
+  const ref = f.doc(f.db, 'members', u.uid), s = await f.getDoc(ref);
+  let doc = s.exists() ? s.data() : null;
+  // 처음 로그인한 고객은 일반 회원으로 가입(v4.10). 이 기기에 담아 둔 관심차량을 같이 올린다. 직원 ID는 업무앱이 만든다
+  if (!doc && !id) {
+    const d = { phone: local(u.phoneNumber), status: 'member', email: '', createdAt: f.serverTimestamp(), via: await via(u), wish: localWish(), want: localWant() };
+    try { await f.setDoc(ref, d); doc = { ...d, createdAt: null }; } catch (e) { console.error(e); }
+  }
   const state = doc?.status === 'verified' ? 'verified' : doc?.status === 'pending' ? 'pending' : 'member';
   remember(state === 'verified' ? 'verified' : 'member');
+  // 계정에 둔 관심차량을 이 기기에 합치고, 이 기기에만 있던 차는 계정에 올린다
+  if (doc && !id) { mergeWish(doc); if (!sameWish(doc.wish || [], localWish()) || (doc.want || []).length !== localWant().length) syncWish(); }
   return { user: { uid: u.uid, phone: local(u.phoneNumber) || doc?.phone || '', id }, doc, state };
 }
 export async function signOut() { if (demo) return demoMember(false); const f = await rt(); await f.am.signOut(f.au); remember(''); }
+
+/* 관심차량 동기화(v4.10): 로그인한 회원은 관심차량·입고 알림 모델을 계정에 둔다. 휴대폰·브라우저를 바꿔도 남는다.
+   이 기기 목록(site.js wish, wish-meta)과 계정 목록을 합쳐 양쪽에 같은 내용을 둔다 */
+const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const MODELS = ['Model 3', 'Model Y', 'Model S', 'Model X'];
+function localWish() {
+  const ids = rd('wish') || [], meta = rd('wish-meta') || {};
+  return ids.filter(i => /^[A-Za-z0-9]{6,40}$/.test(i)).slice(-60).map(i => ({ i, p: +meta[i]?.p > 0 ? Math.round(+meta[i].p) : 0 }));
+}
+// 입고 알림을 신청한 모델(buy.js가 'stock-want'에 남긴다)
+const localWant = () => [...new Set(rd('stock-want') || [])].filter(m => MODELS.includes(m));
+export function addWant(m) { const a = rd('stock-want') || []; if (!MODELS.includes(m) || a.includes(m)) return; a.push(m); try { localStorage.setItem('stock-want', JSON.stringify(a)); } catch { /* */ } syncWish(); }
+export const sameWish = (a = [], b = []) => JSON.stringify(a.map(x => x.i).sort()) === JSON.stringify(b.map(x => x.i).sort());
+// 계정에 있고 이 기기에 없는 차를 이 기기에 넣는다(로그인할 때 한 번). 빼는 건 기기에서 한 것만 따른다
+export function mergeWish(doc) {
+  if (demo || !Array.isArray(doc?.wish)) return;
+  const ids = rd('wish') || [], meta = rd('wish-meta') || {}; let ch = false;
+  for (const w of doc.wish) if (w?.i && !ids.includes(w.i)) { ids.push(w.i); meta[w.i] = { p: w.p || null, t: Date.now(), n: '' }; ch = true; }
+  const want = [...new Set([...(rd('stock-want') || []), ...(doc.want || [])])].filter(m => MODELS.includes(m));
+  try { if (ch) { localStorage.setItem('wish', JSON.stringify(ids)); localStorage.setItem('wish-meta', JSON.stringify(meta)); } localStorage.setItem('stock-want', JSON.stringify(want)); } catch { /* */ }
+}
+let syncT = 0;
+// 관심 담기·빼기 뒤에 부른다(site.js). 로그인한 회원 기기에서만, 1초 모아서 한 번 쓴다
+export function syncWish() {
+  if (demo || !cached()) return;
+  clearTimeout(syncT); syncT = setTimeout(async () => {
+    try { const f = await rt(), u = f.au.currentUser; if (!u) return; await f.updateDoc(f.doc(f.db, 'members', u.uid), { wish: localWish(), want: localWant() }); }
+    catch (e) { console.error(e); }
+  }, 1000);
+}
+
+// 로그인 방식(업무앱 회원 목록 표시): 'oidc.kakao' | 'google.com' | 'twitter.com' | 'phone' | 'password'. 규칙이 지금 토큰의 공급자와 같은지 확인한다
+const via = async u => (await u.getIdTokenResult()).claims?.firebase?.sign_in_provider || '';
 
 // 구매 고객 인증 요청. 관리자가 판매 기록을 확인하고 승인한다
 // 연락처는 인증한 휴대전화 번호 그대로(규칙도 같은 번호만 받는다)
 export async function requestVerify({ name, note }) {
   const f = await rt(), u = f.au.currentUser, ref = f.doc(f.db, 'members', u.uid);
-  const s = await f.getDoc(ref), d = { name, phone: local(u.phoneNumber), note, status: 'pending', requestedAt: f.serverTimestamp() };
+  const s = await f.getDoc(ref), d = { name, phone: local(u.phoneNumber), note, status: 'pending', requestedAt: f.serverTimestamp(), via: await via(u) };
   if (s.exists()) await f.updateDoc(ref, d);
   else await f.setDoc(ref, { ...d, email: '', createdAt: f.serverTimestamp() });
 }
@@ -110,7 +150,7 @@ export async function claimInvite(t) {
   if ((inv.exp?.toMillis?.() || 0) < Date.now()) throw Object.assign(new Error('지난 초대'), { code: 'invite/expired' });
   const ref = f.doc(f.db, 'members', u.uid), old = await f.getDoc(ref), b = f.writeBatch(f.db), now = f.serverTimestamp();
   if (inv.phone !== local(u.phoneNumber)) throw Object.assign(new Error('다른 번호'), { code: 'invite/phone' });
-  const d = { name: inv.name, phone: inv.phone, status: 'verified', email: '', cars: inv.cars, memberNo: inv.memberNo, refCode: inv.refCode, invite: t, verifiedAt: now };
+  const d = { name: inv.name, phone: inv.phone, status: 'verified', email: '', cars: inv.cars, memberNo: inv.memberNo, refCode: inv.refCode, invite: t, verifiedAt: now, via: await via(u) };
   if (inv.customerId) d.customerId = inv.customerId;
   if (old.exists()) b.update(ref, d); else b.set(ref, { ...d, note: '', createdAt: now });
   b.update(f.doc(f.db, 'memberInvites', t), { used: true, usedBy: u.uid, usedAt: now });
@@ -160,4 +200,20 @@ export function errText(e, fallback = x => '처리하지 못했습니다. 잠시
   if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/invalid-login-credentials'].includes(c)) return 'ID 또는 비밀번호를 확인해 주세요.';
   if (c === 'auth/user-disabled') return '사용이 중지된 ID입니다.';
   return fallback(e);
+}
+
+// 회원 화면 촬영: 서버(memberScan)가 사진을 AI로 읽고, 회원이 확인하면 서버가 보관한 값만 저장한다. 횟수 제한도 서버에서
+let scanFn;
+const scanCall = () => scanFn ??= (async () => {
+  const f = await rt(), m = await import(SDK + 'firebase-functions.js'), fns = m.getFunctions(f.a, 'asia-northeast3');
+  if (emulator) m.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+  return m.httpsCallable(fns, 'memberScan', { timeout: 60000 });
+})().catch(e => { scanFn = null; throw e; });
+export async function scanRead(carId, images) {
+  if (demo) return (await X()).scan(images.length);
+  return (await (await scanCall())({ action: 'read', carId, images })).data.vals;
+}
+export async function scanSave(carId) {
+  if (demo) return { ok: true, at: Date.now() };
+  return (await (await scanCall())({ action: 'save', carId })).data;
 }

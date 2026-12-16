@@ -30,9 +30,11 @@ const idp = async (pg, email) => {
   ck('구글 로그인 후: 처음 한 번 휴대전화 확인', /휴대전화 확인/.test(await h(p)), await body(p));
   await p.screenshot({ path: OUT + '/social-link-390.png' });
   await phoneIn(p, '010-4444-5555'); await p.waitForTimeout(1000);
-  ck('번호 연결 후: 구매 고객 인증 요청 화면', /구매 고객 인증/.test(await h(p)), await body(p));
+  await p.waitForSelector('.cg', { timeout: 10000 }).catch(() => {});
+  ck('번호 연결 후: 일반 회원 HOME(자동 가입)', !!(await p.$('.cg__oc')), await body(p));
+  await p.click('.cg__oc [data-verify]'); await p.waitForSelector('[name=name]', { timeout: 5000 }).catch(() => {});
   await p.fill('[name=name]', '구글회원'); await p.click('.club__go'); await p.waitForTimeout(1500);
-  ck('간편 로그인 회원: 인증 요청 저장(규칙 통과)', /확인하고 있습니다/.test(await h(p)), await body(p));
+  ck('간편 로그인 회원: 오너 인증 요청 저장(규칙 통과)', /확인하고 있어요/.test(await body(p)), await body(p));
   await p.context().close();
   /* 2) 예전 문자 로그인 회원이 구글로 → 같은 번호 확인 → 그 회원 계정으로 합쳐짐 */
   p = await page();

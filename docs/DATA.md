@@ -18,10 +18,11 @@
 | 기기 저장(업무 앱 계정) | 관리자 기기 localStorage만 | `partners-biz-me`(uid·이메일·이름·대표 여부): 업무 앱을 바로 열기 위한 지난번 확인 결과. 권한이 아니며(자료는 보안 규칙이 지킴) 로그아웃·권한 없음·다른 계정이면 지운다(v3.67) |
 | `consults`(+`messages`) | 익명 로그인한 본인 대화만 읽기·이어 쓰기(접수가 켜진 동안 시작) | 대표와 상담하기. 이름·연락처(선택)·주제·문의 차량, 마지막 글, 새 글 표시. 읽기·답변·종료·삭제는 대표(`users.owner == true`)만, 일반 관리자도 차단. 글 수정 불가 |
 | `users` | 차단(본인 문서만 읽기) | 관리자 권한(`role: admin`, `active: true`). `owner: true` = 대표, 없으면 개발자. 대표 지정은 Firebase 콘솔에서만. 대표는 개발자 추가(`role`·`active`·`name`만)·중지·재사용 가능, 대표 계정·`owner`·`role` 변경과 삭제는 불가 |
-| `members` | 본인 문서만 읽기(휴대전화 로그인, 예전 이메일 회원도 허용), 인증 요청(이름·인증한 번호·메모, status pending)만 쓰기. 목록·승인·차량 연결은 관리자만 | PARTNERS CLUB 회원. 관리자가 판매 기록 확인 후 `status: verified`, 구매 차량 요약 `cars`(이름·연식·관리번호·사진 주소), `customerId`(연락처가 같은 고객) |
+| `members` | 본인 문서만 읽기(휴대전화 로그인, 예전 이메일 회원도 허용), 인증 요청(이름·인증한 번호·메모, status pending)만 쓰기. 목록·승인·차량 연결은 관리자만 | PARTNERS CLUB 회원. 관리자가 판매 기록 확인 후 `status: verified`, 구매 차량 요약 `cars`(이름·연식·관리번호·사진 주소·최초 등록일), `customerId`(연락처가 같은 고객), `scan.{차량}`(회원이 테슬라 화면을 찍어 확인한 주행거리·공기압·배터리·타이어, 서버만 씀) |
 | `members/{uid}/care` | 본인(인증 회원)만 읽기, 쓰기는 관리자 | 관리·정비·배터리 진단 기록. 회원 문서의 `cars[]`에 구매일·가격·km·타이어 규격·배터리·다음 일정(`next`)·예상 매입가(`tradeEst`)·시세(`value`, 출처 있을 때만), `docs[]`(서류 경로), 본인이 바꾸는 `notify`·`odo`·`pushToken`(관리 일정 알림 기기 토큰, 예약 함수 notifyCare가 7일 전·하루 전 발송) |
 | `memberInvites` | 무작위 24자 ID로만 읽기, 사용은 1회·기한 안·초대받은 번호로 인증한 회원만·회원 문서와 함께 | 구매 인증 초대 |
 | `memberCatalog` | 인증 회원만 읽기, 쓰기는 관리자 | 타이어·서비스·혜택(`on`만 공개), `config`(지인 추천) |
+| `memberScan` | 서버 함수만(브라우저 접근 없음) | 회원 화면 촬영 횟수(하루·한 달)와 확인 대기 중인 읽기 결과(30분). 사진은 저장하지 않음 |
 | `memberRequests` | 인증 회원이 본인 것만 작성·읽기 | 견적·예약·상담. 처리 상태·답변·견적(예상)·금액(확정)은 관리자 |
 | Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
