@@ -42,18 +42,19 @@ export default async function (root, { home }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fit = () => findFit({ ...a, budget: a.budget ? +a.budget : 0 }, cars);
   const step = () => {
-    const [k, title, opts] = Q[i], any = Object.keys(a).length, n = any ? fit().length : 0;
+    const [k, title, opts] = Q[i], any = Object.keys(a).length;
     document.documentElement.classList.remove('find-res');
     set(root, html`<section class="pg pg--find fq"><div class="fq__top"><button class="fq__back" type="button" data-back aria-label="이전 질문" ${i ? '' : 'hidden'}>${IC.back}이전</button><p class="find__n" aria-live="polite">${i + 1} / ${Q.length}</p></div>
       <div class="find__bar"><i style="width:${pw}%"></i></div><div class="fq__q ${dir > 0 ? 'is-next' : 'is-prev'}"><h1 tabindex="-1">${title}</h1>
       <div class="find__o">${opts.map(([v, l]) => html`<button type="button" data-v="${v}" aria-pressed="${a[k] === v}">${l}</button>`)}</div></div>
-      <div class="fq__foot"><button class="btn btn--line" type="button" data-skip>건너뛰기</button><button class="btn btn--line fq__now" type="button" data-now ${any ? '' : 'disabled'}>바로 결과 보기${any ? html` <b>${n}대</b>` : ''}</button></div>
+      <div class="fq__foot"><button class="btn btn--line" type="button" data-skip>건너뛰기</button><button class="btn btn--line fq__now" type="button" data-now ${any ? '' : 'disabled'}>바로 결과 보기</button></div>
       <p class="fq__hint">${any ? '지금까지 고른 조건으로 바로 볼 수 있어요' : '고를수록 나에게 맞는 차가 좁혀져요'}</p></section>`);
     const w = (i + 1) / Q.length * 100, bar = $('.find__bar i', root); pw = w; busy = false;
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = w + '%'; }));
     if (i) $('h1', root).focus({ preventScroll: true });
   };
   const result = (fx = false) => {
+    busy = false;
     const all = fit(), R = all.slice(0, 3); if (!failed) recDone(a, R.length, 'find');
     const chips = Q.filter(q => q[0] !== 'timing' && a[q[0]]).map(q => chip(q[0], a[q[0]]));
     const head = failed ? '차량 정보를 불러오지 못했어요' : R.length ? (all.length > R.length ? `가장 잘 맞는 ${R.length}대` : `조건에 맞는 차량 ${R.length}대`) : '지금은 맞는 차량이 없어요';
