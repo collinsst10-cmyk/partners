@@ -8,6 +8,7 @@ const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 export const emulator = local;
 export const configured = emulator || demo || !!firebaseConfig.projectId;
 const cfg = emulator ? { apiKey: 'demo', authDomain: 'localhost', projectId: 'demo-partners', storageBucket: 'demo-partners.appspot.com', appId: 'demo' } : firebaseConfig;
+export const projectId = cfg.projectId || 'partners';
 
 // 예시 미리보기: 서버 대신 이 탭의 예시 저장소를 쓴다. 켜지 않은 화면에서는 내려받지도 않는다
 let D = null, demoP;
