@@ -1,4 +1,4 @@
-/* 차량 상세 상담하기·바로구매·관심차량 '대표에게 묻기'가 함께 쓰는 한 화면 상담 양식(v3.86, v3.97에 분리): 차량 → 전화·카카오톡 한 줄 → 고르기 → 이름·번호 → 동의 → 보내기 */
+/* 차량 상세 상담하기·바로구매·관심차량 '대표에게 묻기'가 함께 쓰는 한 화면 상담 양식(v3.86, v4.2에 분리): 차량 → 전화·카카오톡 한 줄 → 고르기 → 이름·번호 → 동의 → 보내기 */
 .ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .ways a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;border-radius:14px;background:var(--card);font-size:14px}
 .ways svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
@@ -38,7 +38,7 @@
   .lead--c{gap:8px}.lc__pick span{min-height:38px}.lead--c :is(.lc__row input,textarea){min-height:44px}.lead--c textarea{height:44px}
   .ways--row a{min-height:44px}
 }
-/* 전화·카카오톡 배지(v3.97) */
+/* 전화·카카오톡 배지(v4.2) */
 .ways .ways__b{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px}
 .ways .ways__b svg{width:17px;height:17px;fill:currentColor;stroke:none}
 .ways__b--kakao{background:#FEE500;color:#191919}

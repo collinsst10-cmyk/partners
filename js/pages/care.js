@@ -4,7 +4,7 @@ import { $, set, html, raw } from '../core/util.js';
 import * as api from '../core/public-api.js';
 import { menuOn } from '../core/model.js';
 import { article } from '../core/blocks.js';
-import { ctaButtons, to } from '../core/site.js';
+import { ctaButtons, to, setNavBack, navLeave } from '../core/site.js';
 
 const I = {
   first: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/>',
@@ -78,7 +78,7 @@ export default async function (root, { home, dealer }) {
     <section class="gsec"><h2>문제가 생기면</h2>${dl(STEPS)}</section>
     ${qa.length ? html`<section class="gsec" id="faq"><h2>자주 묻는 질문</h2>${qa.map(article)}</section>` : ''}${help}</section>`;
   const detail = i => { const [k, t, s, rows, where] = TOPICS[i], next = TOPICS[(i + 1) % TOPICS.length];
-    return html`<section class="pg topic-d"><a class="topic-d__back" href="#">‹ 사후 관리</a><div class="topic-d__head"><span class="topic__ic">${ico(k)}</span><div><h1>${t}</h1><p>${s}</p></div></div>
+    return html`<section class="pg topic-d"><div class="topic-d__head"><span class="topic__ic">${ico(k)}</span><div><h1>${t}</h1><p>${s}</p></div></div>
       ${dl(rows)}<p class="topic-d__where">${where}</p>
       <a class="topic-d__next" href="#${next[0]}"><small>다음 주제</small><b>${next[1]}</b>${arrow}</a>${help}</section>`; };
   let y = 0;
@@ -86,11 +86,13 @@ export default async function (root, { home, dealer }) {
     const i = TOPICS.findIndex(x => x[0] === location.hash.slice(1));
     if (i < 0) { set(root, list()); scrollTo({ top: y, behavior: 'instant' }); }
     else { if (!$('.topic-d', root)) y = scrollY; set(root, detail(i)); scrollTo({ top: 0, behavior: 'instant' }); }
+    setNavBack(i < 0 ? navLeave : toList);
     document.title = (i < 0 ? '사후 관리' : TOPICS[i][1] + ' · 사후 관리') + ' | PARTNERS';
   };
   // 목록으로: 주제에서 들어왔으면 뒤로 가기, 바로 열었으면 주소만 비운다
-  root.addEventListener('click', e => { if (e.target.closest('.topic-d__back')) { e.preventDefault(); if (history.state?.care) history.back(); else { history.replaceState(null, '', location.pathname + location.search); draw(); } } });
-  root.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]:not(.topic-d__back)'); if (!a) return; e.preventDefault(); if (!$('.topic-d', root)) y = scrollY; history.pushState({ care: 1 }, '', a.getAttribute('href')); draw(); });
+  // 헤더 뒤로 화살표가 주제 화면에서는 목록으로 간다
+  function toList() { if (history.state?.care) history.back(); else { history.replaceState(null, '', location.pathname + location.search); draw(); } }
+  root.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); if (!$('.topic-d', root)) y = scrollY; history.pushState({ care: 1 }, '', a.getAttribute('href')); draw(); });
   addEventListener('popstate', draw);
   draw();
 }

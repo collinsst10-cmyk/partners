@@ -23,6 +23,13 @@ h2{font-size:clamp(26px,3.2vw,44px);line-height:1.25;font-weight:600;letter-spac
 .nav.is-solid{background:rgba(16,17,19,.96)}
 .nav__links{display:flex;gap:4px}
 .nav .wordmark{min-height:44px;justify-self:start}
+/* 하위 화면 헤더: 뒤로 화살표 + 로고(차량 상세 .top 버튼과 같은 선 굵기·크기) */
+.nav__start{display:flex;align-items:center;justify-self:start;min-width:0;margin-left:-12px}
+.nav__start:has(.nav__back[hidden]){margin-left:0}
+.nav__back{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--text);transition:transform .12s}
+.nav__back[hidden]{display:none}
+.nav__back:active{transform:scale(.9)}
+.nav__back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav__links a,.nav__wish,.nav__menu{padding:8px 16px;border-radius:4px;font-size:15px;font-weight:500;background:none;border:0;transition:background .2s}
 .nav__links a:hover,.nav__wish:hover,.nav__menu:hover{background:rgba(255,255,255,.14)}
 .nav__end{display:flex;justify-content:flex-end;gap:4px;margin-right:-16px}
@@ -213,7 +220,7 @@ input[type=range]{width:100%;height:24px;margin:0;accent-color:var(--red);cursor
 
 /* 회원 버튼(PARTNERS CLUB): 프리미엄 캡슐. 비회원 MEMBERS, 구매 인증 회원 MY TESLA(골드). 보이는 높이 34px, 터치 영역 44px */
 .nav__end{align-items:center}
-.nav__member{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 11px;margin:0 2px;border:1px solid #71654D;border-radius:17px;background:#24221E;color:#CBB58A;font:600 11.5px/1 var(--en);letter-spacing:.1em;white-space:nowrap;transition:background .3s,color .3s,border-color .3s}
+.nav__member{position:relative;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 11px;margin:0 2px;border:1px solid #71654D;border-radius:17px;background:#24221E;color:#CBB58A;font:600 11.5px/1 var(--brand);letter-spacing:.1em;white-space:nowrap;transition:background .3s,color .3s,border-color .3s}
 .nav__member::before{content:"";position:absolute;inset:-5px -2px}
 .nav__member svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav__member.is-verified{border-color:#CBB58A;background:#CBB58A;color:#1a1814}

@@ -26,7 +26,7 @@
 .sq-car.is-lit .sq-car__beam{opacity:1;transition:opacity .5s .3s ease-out}
 @media(prefers-reduced-motion:reduce){.sq-car.is-lit .sq-car__lamps,.sq-car.is-lit .sq-car__beam{transition:none}}
 .sq-entry__in{position:relative;flex:none;margin-top:-6px}
-.sq-eyebrow{font:600 11px/1 var(--en);letter-spacing:.28em;color:var(--gold);margin:0 0 10px}
+.sq-eyebrow{font:600 11px/1 var(--brand);letter-spacing:.28em;color:var(--gold);margin:0 0 10px}
 .sq-entry h1{font-size:clamp(26px,7.6vw,32px);line-height:1.25;font-weight:700;letter-spacing:-.02em}
 .sq-entry__sub{margin-top:6px;font-size:14px;color:var(--muted)}
 /* 장점 3가지: 같은 너비 3칸, 골드 라인 아이콘 + 얇은 세로 구분선(테두리 칸 없음) */
@@ -45,7 +45,7 @@
 .sq-step{display:flex;flex-direction:column;gap:14px;padding-top:4px;padding-bottom:16px}
 .sq-prog{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .sq-prog i{height:2px;border-radius:2px;background:var(--ln)}.sq-prog .is-on{background:var(--text)}
-.sq-hd small{font:600 11px/1 var(--en);letter-spacing:.24em;color:var(--ti)}
+.sq-hd small{font:600 11px/1 var(--brand);letter-spacing:.24em;color:var(--ti)}
 .sq-hd h1{margin-top:6px;font-size:22px;font-weight:700;letter-spacing:-.02em}
 .sq-g{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .sq-g legend{display:block;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -67,7 +67,7 @@
 .sq-c--icon{flex-direction:column;min-height:72px;gap:4px;font-size:12.5px}
 .sq-c--icon svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sq-member{display:grid;gap:8px;padding:12px;border:1px solid #3a3428;border-radius:12px}
-.sq-member p{margin:0;font-size:13px;color:var(--muted)}.sq-member b{font:600 11px/1 var(--en);letter-spacing:.2em;color:var(--gold);margin-right:6px}
+.sq-member p{margin:0;font-size:13px;color:var(--muted)}.sq-member b{font:600 11px/1 var(--brand);letter-spacing:.2em;color:var(--gold);margin-right:6px}
 
 /* 상세 정보 아코디언 */
 .sq-more{border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
@@ -141,6 +141,14 @@
 .sq .vd-ask b{font-size:14.5px}
 
 /* 내 견적 */
+/* 내 견적 조회(인증 전): 진입 화면처럼 한 화면. 차 사진이 남는 높이를 받고, 좁은 화면에서는 줄어든다 */
+.sq-my--in{display:flex;flex-direction:column;height:calc(100vh - 64px - var(--bar) - var(--tab) - 14px);height:calc(100svh - 64px - var(--bar) - var(--tab) - 14px);min-height:330px;padding-top:4px;padding-bottom:4px}
+.sq-my--in .sq-hero{min-height:0;margin-top:4px;align-items:center}
+.sq-my--in .sq-car img{opacity:.9}
+.sq-my--in .sq-points{margin:10px 0 16px}
+.sq-my--in .sq-err:empty{display:none}
+.sq-my--in .sq-text{margin-top:6px}
+@media(max-height:560px){.sq-my--in .sq-hd small{display:none}.sq-my--in .sq-hd h1{margin-top:0}.sq-my--in .sq-points{margin:6px 0 10px}}
 .sq-who{display:flex;align-items:center;gap:10px;margin:4px 0 0;font-size:14px;color:var(--muted)}
 .sq-list{display:grid;gap:10px}
 .sq-qt{display:grid;gap:10px;padding:14px;border:1px solid var(--ln);border-radius:14px;background:var(--ch)}
@@ -172,7 +180,7 @@
 body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-sq=s2] .tabbar{display:none}
 .sf{position:fixed;z-index:60;left:0;right:0;top:calc(var(--sft,0px) + var(--bar,0px));height:calc(100vh - var(--bar,0px));height:calc(var(--sfh,100dvh) - var(--bar,0px));display:flex;flex-direction:column;background:var(--bg);padding-top:env(safe-area-inset-top)}
 .sf-hd{flex:none;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 6px 0 16px}
-.sf-logo{font:600 13px/1 var(--en);letter-spacing:.32em;color:var(--text)}
+.sf-logo{font:600 13px/1 var(--brand);letter-spacing:.32em;color:var(--text)}
 .sf-x{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--text);cursor:pointer}
 .sf-x svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .sf>.sq-prog{flex:none;width:calc(100% - 32px);max-width:528px;margin:0 auto}
@@ -201,11 +209,9 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-row>span>small{font-size:12.5px;color:var(--ti);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sq-row>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8}
 /* STEP 02 */
-.sq-trust{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted)}.sq-trust span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sq-trust img{flex:none;width:28px;height:28px;object-fit:contain}.sq-trust b{color:var(--text);font-weight:600}
-.sq-car2{display:flex;align-items:center;gap:12px;padding:6px 4px 6px 6px;border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
-.sq-car2 img{flex:none;width:64px;height:auto;aspect-ratio:4/3;object-fit:contain;border-radius:8px;background:#0c0d0f}
-.sq-car2 p{flex:1;min-width:0;margin:0;display:grid;gap:2px}.sq-car2 b{font:600 16px/1.2 var(--en)}.sq-car2 small{font-size:12.5px;color:var(--muted)}
+.sq-sub{margin:6px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.sq-car2{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--ch)}
+.sq-car2 p{flex:1;min-width:0;margin:0;display:grid;gap:2px}.sq-car2 b{font:600 15px/1.2 var(--en)}.sq-car2 small{font-size:13px;color:var(--muted)}.sq-car2 small span{white-space:nowrap}
 .sq-car2 .sq-link{flex:none;padding:0 10px;color:var(--text)}
 .sf .sq-c--icon{min-height:58px}
 .sq-want{margin-top:6px}.sq-want .sq-c{font-size:12.5px}
@@ -214,8 +220,6 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-ag{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sq-ag label{flex:1}
 .sq-ag .sq-link{min-height:44px;padding:0 4px;font-size:12.5px}
-.sq-fine{margin:2px 0 0;font-size:11.5px;line-height:1.45;color:var(--ti)}
-.sq-fine .sq-link{min-height:0;padding:0;font-size:11.5px}
 /* 바텀시트 */
 .sf-sh{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end}
 .sf-sh__bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
@@ -239,6 +243,13 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(prefers-reduced-motion:reduce){.sf--fwd .sf-body,.sf--back .sf-body,.sf-sh__p{animation:none}}
 /* 낮은 화면: 진행률이 단계를 알려 주므로 STEP 표시를 빼고 간격을 줄인다(글자·터치 영역은 그대로) */
-@media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-trust{margin-top:4px}.sq-car2{padding:3px 4px 3px 5px}.sq-car2 img{width:54px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
+@media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-sub{margin-top:4px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
 .sq-gp>summary>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;transition:transform .2s}
 @media(max-width:370px){.sq-sel .pk{font-size:14px;padding-right:26px;letter-spacing:-.2px}}
+
+/* STEP 02 다듬기(v3.99): 작은 수정 버튼, 둥근 체크, 아이콘 이전 버튼 */
+.sq-edit{flex:none;min-height:34px;padding:0 14px;border:1px solid var(--ln);border-radius:9px;background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.sq-agree input{-webkit-appearance:none;appearance:none;margin:0;border:1.5px solid #4a4d53;border-radius:6px;background:transparent;cursor:pointer;transition:background-color .15s,border-color .15s}
+.sq-agree input:checked{border-color:#E8E9EB;background:#E8E9EB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101113' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-8.5'/%3E%3C/svg%3E") center/14px no-repeat}
+.sq-agree input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.sq-cta--ic{grid-template-columns:52px 1fr}.sq-cta--ic .sq-btn--line{padding:0}

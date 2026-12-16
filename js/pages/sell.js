@@ -8,7 +8,8 @@ import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { CONSENT, fullName } from '../core/model.js';
 import { contactLinks } from '../core/detail.js';
-import { to } from '../core/site.js';
+import { to, setNavBack } from '../core/site.js';
+import { onBack } from '../core/back.js';
 import { sid, src, track, trackOnce } from '../core/track.js';
 import * as M from '../core/member.js';
 import * as A from '../core/sellauth.js';
@@ -44,7 +45,6 @@ const telFmt = v => { const d = String(v || '').replace(/\D/g, '').slice(0, 11);
 // STEP 02 판매 목적 이름과 목적별 신청 버튼
 const PLABEL = { sell: '차량 판매', switch: '테슬라 교체', price: '내 차 가격 확인' };
 const CTA = { sell: '매입 견적 요청하기', switch: '차량 교체 상담받기', price: '내 차 견적 알아보기' };
-const MASCOT = 'assets/brand/partners-mascot.webp';
 // 같은 너비 칸(내용 수에 맞춰 2~5열)
 const cols = n => n <= 3 ? n : n === 4 ? 4 : n === 5 ? 5 : 3;
 const chip = (k, v, on, label = v, extra = '') => html`<button type="button" class="sq-c" data-k="${k}" data-v="${v}" aria-pressed="${on ? 'true' : 'false'}">${extra}<span>${label}</span></button>`;
@@ -67,8 +67,6 @@ export default async function (root, ctx) {
   try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d) { delete d.phone; delete d.addFor; Object.assign(st, d); } } catch { /* 저장본 없음 */ }
   const save = () => { try { const { addFor, ...x } = st; localStorage.setItem(DRAFT, JSON.stringify(x)); } catch { /* 저장 불가 */ } };
   // 대표 이름·캐릭터(운영관리 › 대표 프로필 공개 항목, 없으면 판매자 정보)
-  let prof = null;
-  if (configured) api.getRepresentativeProfile().then(p => { prof = p; const el = $('.sq-trust', root); if (el) set(el, trustIn()); }).catch(() => {});
   // 퍼널 분석(개인정보 없이 단계 이름만). 업무앱 시장분석 › 내 차 판매 단계에서 본다
   const ev = (k, v) => track('cta', { page: 'sell_' + k, ...(v ? { v: String(v).slice(0, 40) } : {}) });
   let pics = [], who = null, conf = null, quotes = null, member = null;
@@ -77,16 +75,20 @@ export default async function (root, ctx) {
   const view = () => location.hash.replace(/^#/, '').split('/')[0] || 'entry';
   const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
   // 내 견적은 열 때마다 새로 읽는다(대표가 바꾼 상태·가격 반영)
-  addEventListener('hashchange', () => { if (view() === 'my') quotes = null; draw(); });
+  let hops = 0;
+  addEventListener('hashchange', () => { hops++; if (view() === 'my') quotes = null; draw(); });
+  // 헤더 뒤로 화살표(내 견적 조회·추가 정보·완료 화면): 온 단계로, 바로 열었으면 한 단계 위로
+  const sellBack = () => { if (hops && view() !== 'done') return history.back(); const up = view() === 'add' ? '#my' : ''; history.replaceState(null, '', location.pathname + location.search + up); draw(); };
 
   /* ---------- 진입 ---------- */
   // 차 사진은 HOME 히어로와 같은 이미지(차체 + 헤드라이트 레이어). 비율 그대로, 남는 높이 안에서 가로 최대
-  const entry = () => html`<section class="sq sq-entry">
-    <div class="sq-hero"><div class="sq-car">
+  const hero = () => html`<div class="sq-hero"><div class="sq-car">
       <picture><source type="image/avif" srcset="${to('assets/hero/hero-car-900.avif')} 900w, ${to('assets/hero/hero-car-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__body" src="${to('assets/hero/hero-car-900.webp')}" srcset="${to('assets/hero/hero-car-900.webp')} 900w, ${to('assets/hero/hero-car-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916" fetchpriority="high"></picture>
       <picture><source type="image/avif" srcset="${to('assets/hero/hero-lamps-900.avif')} 900w, ${to('assets/hero/hero-lamps-1710.avif')} 1710w" sizes="(min-width:600px) 560px, 100vw"><img class="sq-car__lamps" src="${to('assets/hero/hero-lamps-900.webp')}" srcset="${to('assets/hero/hero-lamps-900.webp')} 900w, ${to('assets/hero/hero-lamps-1710.webp')} 1710w" sizes="(min-width:600px) 560px, 100vw" alt="" width="1710" height="916"></picture>
       <i class="sq-car__beam sq-car__beam--l"></i><i class="sq-car__beam sq-car__beam--r"></i>
-    </div></div>
+    </div></div>`;
+  const entry = () => html`<section class="sq sq-entry">
+    ${hero()}
     <div class="sq-entry__in">
       <p class="sq-eyebrow">SELL YOUR TESLA</p>
       <h1>당신의 테슬라,<br>얼마일까요?</h1>
@@ -157,31 +159,25 @@ export default async function (root, ctx) {
   };
 
   /* ---------- STEP 02 ---------- */
-  const trustIn = () => {
-    const name = String(prof?.name || dealer?.name || '').trim(), role = String(prof?.title || '대표').trim();
-    return html`<img src="${prof?.mascotUrl || to(MASCOT)}" alt="" width="28" height="28"><span>${name ? html`<b>${role} ${name}</b> · 직접 확인하고 연락드려요` : '대표가 직접 차량 정보를 확인하고 연락드려요'}</span>`;
-  };
   function phoneBox(kind) {
     if (who) return html`<div class="sq-ver"><span>${I.ok}</span><p><b>${A.mask(who.phone)}</b><small>${kind === 'my' || A.fresh(who) ? '휴대전화 인증 완료' : '신청할 때 인증번호를 다시 보내드려요'}</small></p><button type="button" class="sq-link" data-out>다른 번호</button></div>`;
-    if (kind === 's2') return html`<label class="sq-f"><span class="sq-f__l">휴대전화 번호 <small>회원가입 없이 문자 인증으로 신청</small></span><span class="sq-in"><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" value="${phone}"></span></label>`;
+    if (kind === 's2') return html`<label class="sq-f"><span class="sq-f__l">휴대전화 번호 <small>가입 없이 문자 인증</small></span><span class="sq-in"><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" value="${phone}"></span></label>`;
     const w = Math.ceil(A.smsWait() / 1000);
     return html`<div class="sq-phone"><label class="sq-f"><span class="sq-f__l">휴대전화 번호</span><span class="sq-in sq-in--btn"><input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" value="${phone}"><button type="button" class="sq-mini" data-send ${w ? raw('disabled') : ''}>${conf ? '다시 받기' : '인증번호 받기'}</button></span></label>
       ${conf ? html`<label class="sq-f"><span class="sq-f__l">인증번호 <small class="sq-timer" data-timer>${w ? `${w}초 후 다시 받기` : ''}</small></span><span class="sq-in sq-in--btn"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6자리"><button type="button" class="sq-mini sq-mini--on" data-verify>확인</button></span></label>` : ''}
       <p class="sq-hint">접수한 번호로 인증하면 내 견적만 보여요.</p></div>`;
   }
   const s2 = () => {
-    const L = SELL_MODELS.find(x => x[0] === st.car.model)?.[1];
-    return shell(2, html`<header class="sq-hd"><small>STEP 02</small><h1>내 차 견적 받기</h1><p class="sq-trust">${trustIn()}</p></header>
-      <div class="sq-car2">${L ? html`<img src="${IMG(L)}" alt="" width="480" height="360">` : ''}<p><b>${st.car.model}</b><small>${[st.car.year && `${st.car.year}년식`, st.car.trim !== UNKNOWN && st.car.trim, kmText(st.car.km)].filter(Boolean).join(' · ')}</small></p><button type="button" class="sq-link" data-go="s1">수정</button></div>
+    return shell(2, html`<header class="sq-hd"><small>STEP 02</small><h1>내 차 견적 받기</h1><p class="sq-sub">대표가 직접 확인하고 연락드려요</p></header>
+      <div class="sq-car2"><p><b>${st.car.model}</b><small>${[st.car.year && `${st.car.year}년식`, st.car.trim !== UNKNOWN && st.car.trim, kmText(st.car.km)].filter(Boolean).map((x, i) => html`${i ? ' · ' : ''}<span>${x}</span>`)}</small></p><button type="button" class="sq-edit" data-go="s1">수정</button></div>
       <fieldset class="sq-g"><legend>판매 목적</legend><div class="sq-grid sq-purp" style="--n:3">${Object.entries(PLABEL).map(([k, t]) => html`<button type="button" class="sq-c sq-c--icon" data-k="purpose" data-v="${k}" aria-pressed="${st.purpose === k ? 'true' : 'false'}">${I[k]}<span>${t}</span></button>`)}</div>
         ${st.purpose === 'switch' ? html`<div class="sq-grid sq-want" style="--n:4" aria-label="희망 모델(선택)">${SELL_MODELS.map(([v, l]) => chip('want', v, st.want.includes(v), `→ ${l}`))}</div>${wantCar ? html`<p class="sq-hint">보던 차량: ${wantCar.name}</p>` : ''}` : ''}</fieldset>
       <fieldset class="sq-g"><legend>판매 희망 시기 <small>선택</small></legend><div class="sq-grid" style="--n:4">${TIMING.map(x => chip('timing', x, st.timing === x))}</div></fieldset>
       <div class="sq-g" id="sqph">${phoneBox('s2')}</div>
       <div class="sq-agree">
         <div class="sq-ag"><label><input type="checkbox" name="consent" ${st.consent ? raw('checked') : ''}><span>개인정보 수집·이용 동의 <small>필수</small></span></label><button type="button" class="sq-link" data-sheet="privacy">보기</button></div>
-        <div class="sq-ag"><label><input type="checkbox" name="ad" ${st.ad ? raw('checked') : ''}><span>광고성 정보 수신 동의 <small>선택</small></span></label><button type="button" class="sq-link" data-sheet="ad">보기</button></div>
-        <p class="sq-fine">문자 인증은 Google Firebase·reCAPTCHA로 처리돼요 <button type="button" class="sq-link" data-sheet="privacy">자세히</button></p></div>`,
-      html`<div class="sq-cta--2"><button type="button" class="sq-btn sq-btn--line" data-go="s1">${I.back}<span>이전</span></button><button type="submit" form="sqf" class="sq-btn sq-btn--red" data-submit>${CTA[st.purpose] || CTA.sell}</button></div>`);
+        <div class="sq-ag"><label><input type="checkbox" name="ad" ${st.ad ? raw('checked') : ''}><span>광고성 정보 수신 동의 <small>선택</small></span></label><button type="button" class="sq-link" data-sheet="ad">보기</button></div></div>`,
+      html`<div class="sq-cta--2 sq-cta--ic"><button type="button" class="sq-btn sq-btn--line" data-go="s1" aria-label="이전">${I.back}</button><button type="submit" form="sqf" class="sq-btn sq-btn--red" data-submit>${CTA[st.purpose] || CTA.sell}</button></div>`);
   };
 
   /* ---------- 바텀시트: 상세 정보·약관·인증번호 ---------- */
@@ -198,9 +194,12 @@ export default async function (root, ctx) {
     const b = sheetBox(); if (!b) return;
     if (kind === 'more') set(b, sheetHtml('more', '상세 정보 추가', html`<p class="sq-hint">선택 사항이에요. 아는 것만 골라 주세요.</p><div id="sqmore" data-bare="1">${groupsHtml(st)}</div>`, html`<button type="button" class="sq-btn sq-btn--red" data-shx>완료</button>`));
     else if (TERMS[kind]) set(b, sheetHtml(kind, TERMS[kind][0], TERMS[kind][1]()));
-    $('.sf-sh__p', b)?.focus?.();
+    $('.sf-sh__p', b)?.focus?.(); armSheet();
   }
-  const closeSheet = () => { const b = sheetBox(); if (b) set(b, ''); };
+  // 휴대폰 뒤로 버튼으로도 시트만 닫힌다
+  let shRel = null;
+  const armSheet = () => { shRel ??= onBack(() => { shRel = null; const was = $('.sf-sh', root)?.dataset.sh; closeSheet(); if (was === 'more') draw(false); }); };
+  const closeSheet = () => { const b = sheetBox(); if (b) set(b, ''); shRel?.(); shRel = null; };
   const fmtLocal = p => telFmt(A.local(p));
   function openCode() {
     const b = sheetBox(); if (!b || !conf) return;
@@ -208,7 +207,7 @@ export default async function (root, ctx) {
       <label class="sq-otp"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" aria-label="인증번호 6자리"><span aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(() => html`<i></i>`)}</span></label>
       <p class="sq-otp__meta"><span data-timer></span><button type="button" class="sq-link" data-resend>인증번호 다시 받기</button></p><p class="sq-err" role="alert"></p>`,
       html`<button type="button" class="sq-btn sq-btn--red" data-verify disabled>인증하고 신청 완료</button>`));
-    paintOtp(); timer(); setTimeout(() => $('[name=code]', b)?.focus(), 60);
+    paintOtp(); timer(); armSheet(); setTimeout(() => $('[name=code]', b)?.focus(), 60);
   }
   const paintOtp = () => { const i = $('.sq-otp input', root); if (!i) return; const v = i.value; root.querySelectorAll('.sq-otp i').forEach((x, k) => { x.textContent = v[k] || ''; x.classList.toggle('is-cur', k === Math.min(v.length, 5) && document.activeElement === i); }); const b = $('[data-verify]', root); if (b && !checking) b.disabled = v.length !== 6; };
 
@@ -236,8 +235,12 @@ export default async function (root, ctx) {
     ${q2.offer != null ? html`<p class="${q2.final != null ? 'is-sub' : ''}"><small>대표 제안 가격 <em>실차 확인 전</em></small><b>${num(q2.offer)}<i>만원</i></b>${q2.validUntil ? html`<span>${dstr(q2.validUntil)}까지 유효</span>` : ''}</p>` : ''}
     ${q2.offer == null && q2.final == null ? html`<p class="is-wait"><small>견적</small><b class="sq-wait">대표가 확인하고 있어요</b></p>` : ''}</div>`;
   function myView() {
-    if (!who) return html`<section class="sq sq-step sq-my"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1></header><div id="sqph">${phoneBox('my')}</div><p class="sq-err" role="alert"></p>
-      <div class="sq-cta"><a class="sq-btn sq-btn--line" href="#s1">새로 견적 받기</a></div></section>`;
+    // 인증 전: 한 화면(하단 메뉴 위). 제목 → 차(남는 높이) → 볼 수 있는 것 → 번호 인증 → 새로 견적 받기
+    if (!who) return html`<section class="sq sq-my sq-my--in"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1></header>
+      ${hero()}
+      <ul class="sq-points">${[['진행 상황', I.search], ['대표 제안가', I.shield], ['추가 정보 제출', I.add]].map(([t, i]) => html`<li>${i}<span>${t}</span></li>`)}</ul>
+      <div id="sqph">${phoneBox('my')}</div><p class="sq-err" role="alert"></p>
+      <a class="sq-text" href="#s1">새로 견적 받기${I.next}</a></section>`;
     if (!quotes) { loadQuotes(); return html`<section class="sq sq-step sq-my"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1></header><p class="sq-hint">불러오는 중…</p></section>`; }
     return html`<section class="sq sq-step sq-my"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1><p class="sq-who">${A.mask(who.phone)} <button type="button" class="sq-link" data-out>다른 번호</button></p></header>
       ${quotes.length ? html`<ul class="sq-list">${quotes.map(x => {
@@ -279,10 +282,12 @@ export default async function (root, ctx) {
     set(root, v === 's1' ? s1() : v === 's2' ? s2() : v === 'my' ? myView() : v === 'add' ? addView(id) : v === 'done' && last ? doneView(last) : entry());
     pickSelects(root);
     document.body.dataset.sq = ['s1', 's2', 'my', 'add', 'done'].includes(v) ? v : 'entry';
+    setNavBack(['my', 'add', 'done'].includes(v) ? sellBack : null);
     const sf = $('.sf', root);
     if (sf) { if (prev !== v && prev && ['s1', 's2'].includes(prev)) sf.classList.add(v === 's2' ? 'sf--fwd' : 'sf--back'); if (prev === v) $('.sf-body', root).scrollTop = sy; }
     if (focus !== false && prev !== v) scrollTo(0, 0);
     if (v === 'done') $('h1', root)?.focus();
+    if (v === 'my' && !who) light();
     if (v === 'entry' || !['s1', 's2', 'my', 'add', 'done'].includes(v)) { light(); trackOnce('cta', 'sell_view', { page: 'sell_view' }); }
     if (v === 's1') trackOnce('cta', 'sell_s1', { page: 'sell_s1' });
     prev = v;
@@ -524,5 +529,7 @@ export default async function (root, ctx) {
   }).catch(() => {});
 
   if (view() === 'done') history.replaceState(null, '', '#my');
+  // 링크로 내 견적 조회에 바로 들어와도 휴대폰 뒤로 버튼이 앱 밖이 아니라 첫 화면으로 가게 한 칸을 둔다
+  if (['my', 'add'].includes(view()) && window.parent === window) { const h = location.hash; history.replaceState(null, '', location.pathname + location.search); history.pushState(null, '', h); hops = 1; }
   draw();
 }

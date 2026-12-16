@@ -29,12 +29,12 @@ const PAGES = pick(process.env.ONLY, [
   { id: 'home', u: '/?view=customer', one: true }, { id: 'cars', u: '/cars/', one: true },
   { id: 'wish', u: '/cars/?wish=1' }, { id: 'car', u: '/car/?id=demo0car00', one: true }, { id: 'car-sold', u: '/car/?id=demo0car08' },
   { id: 'contact', u: '/contact/', snap: true }, { id: 'contact-visit', u: '/contact/?type=visit&v=demo0car00' }, { id: 'contact-buy', u: '/contact/?type=buy&v=demo0car00' },
-  { id: 'sell', u: '/sell/', one: true }, { id: 'sell-s1', u: '/sell/#s1', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true },
+  { id: 'sell', u: '/sell/', one: true }, { id: 'sell-s1', u: '/sell/#s1', one: true }, { id: 'sell-my', u: '/sell/#my', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true },
   ...['care/tire', 'care/battery', 'care/maint', 'care/extra', 'benefits', 'my', 'my/settings', 'my/records'].map(h => ({ id: 'club-' + h.replace('/', '-'), u: '/club/#/' + h })), { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
   { id: 'report', u: '/report/?id=demo0car00' }, { id: 'compare', u: '/compare/?ids=demo0car00,demo0car01,demo0car04' },
   { id: 'cost', u: '/cost/?id=demo0car00' }, { id: 'find', u: '/find/' }, { id: 'reviews', u: '/reviews/' }, { id: 'guide', u: '/guide/' },
   { id: 'story', u: '/story/' }, { id: 'for', u: '/for/?p=demo0proposal0001' }, { id: 'privacy', u: '/privacy/' },
-  ...['today', 'reg', 'cars', 'talk', 'talk/c/demochat0001', 'stats', 'ops'].map(h => ({ id: 'biz-' + h.split('/')[0] + (h.includes('/c/') ? '-chat' : ''), u: '/biz/#/' + h, biz: true })),
+  ...['today', 'reg', 'cars', 'talk', 'talk/c/demochat0001', 'stats', 'ops', 'ops/updates', 'ops/updates/4.0'].map(h => ({ id: 'biz-' + (h.startsWith('ops/') ? h.replace(/\//g, '-').replace(/\./g, '') : h.split('/')[0] + (h.includes('/c/') ? '-chat' : '')), u: '/biz/#/' + h, biz: true })),
 ]);
 
 // 화면 안에서 실행: 문제 목록을 돌려준다
@@ -46,7 +46,7 @@ function inspect([one, snap]) {
   const clippedX = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(s.overflowX)) return true; } return false; };
   const sw = document.documentElement.scrollWidth;
   if (sw > W + 1) out.push({ k: '가로 넘침', d: `문서 폭 ${sw}px > 화면 ${W}px` });
-  const all = [...document.body.querySelectorAll('*')].filter(e => !e.closest('svg,partners-loading,[hidden],dialog:not([open]),[aria-hidden="true"]'));
+  const all = [...document.body.querySelectorAll('*')].filter(e => !e.closest('svg,partners-loading,[hidden],dialog:not([open]),[aria-hidden="true"],[inert]'));
   let n = 0;
   for (const el of all) {
     if (n > 8) break; const r = el.getBoundingClientRect();
@@ -59,7 +59,7 @@ function inspect([one, snap]) {
   if (bar && shown(bar) && barTop) {
     const b = bar.getBoundingClientRect(), top = Math.min(b.top, ...[...bar.querySelectorAll('*')].map(x => x.getBoundingClientRect().top).filter(t => t > 0));
     for (const el of document.querySelectorAll('a,button,input,select,textarea,[role=button]')) {
-      if (bar.contains(el) || el.closest('[hidden],dialog:not([open]),.sheet:not(.open)') || !shown(el)) continue;
+      if (bar.contains(el) || el.closest('[hidden],dialog:not([open]),.sheet:not(.open),[inert]') || !shown(el)) continue;
       const fixed = (() => { for (let p = el; p; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; })();
       const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.top >= H || r.bottom <= 0 || r.right <= 0 || r.left >= W) continue;
       // 안쪽에서 세로로 스크롤되는 상자(업무앱 페이지 등)는 끝까지 내리기 전이면 이어지는 내용이다
@@ -77,7 +77,7 @@ function inspect([one, snap]) {
     let k = 0;
     for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,li,strong,b,span,small,em,dd,dt,input,output')) {
       if (k > 4) break;
-      if (bar.contains(el) || !shown(el) || el.closest('svg,[hidden],dialog:not([open]),.sheet:not(.open),[aria-hidden="true"]')) continue;
+      if (bar.contains(el) || !shown(el) || el.closest('svg,[hidden],dialog:not([open]),.sheet:not(.open),[aria-hidden="true"],[inert]')) continue;
       if (!el.textContent.trim() && !/^(INPUT|BUTTON|A)$/.test(el.tagName)) continue;
       const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom <= top + 1 || r.top >= H - 1) continue;
       let seen = false, hid = false;
@@ -98,7 +98,7 @@ function inspect([one, snap]) {
   // 세로로 잘린 글자·버튼: 높이가 고정되고 넘침을 숨기는 상자(한 화면 섹션 등) 아래로 밀려난 내용
   let v = 0;
   for (const el of document.querySelectorAll('h1,h2,h3,p,a,button,label,li,strong,b,span,small,em,dd,dt')) {
-    if (v > 5) break; if (!el.textContent.trim() || !shown(el) || el.closest('svg,[hidden],dialog:not([open]),[aria-hidden="true"]')) continue;
+    if (v > 5) break; if (!el.textContent.trim() || !shown(el) || el.closest('svg,[hidden],dialog:not([open]),[aria-hidden="true"],[inert]')) continue;
     const r = el.getBoundingClientRect(); if (r.height < 4 || r.width < 4) continue;
     for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
       const s = getComputedStyle(p); if (!/hidden|clip/.test(s.overflowY) || p.scrollHeight <= p.clientHeight + 1) continue;

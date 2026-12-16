@@ -350,7 +350,7 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .tc__l div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:15px}
 .tc__l dt{color:var(--muted)}.tc__l dd{font-variant-numeric:tabular-nums}
 .tc__sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:14px;border-top:1px solid var(--line)}
-.tc__sum span{font-weight:600}.tc__sum b{font-family:Montserrat,Pretendard,sans-serif;font-size:28px;font-weight:700;letter-spacing:-.02em}.tc__sum i{font-style:normal;font-size:15px;font-weight:500;margin-left:2px}
+.tc__sum span{font-weight:600}.tc__sum b{font-family:var(--en);font-size:28px;font-weight:700;letter-spacing:-.02em}.tc__sum i{font-style:normal;font-size:15px;font-weight:500;margin-left:2px}
 .tc__note{margin:6px 0 14px;font-size:13px;color:var(--muted);text-align:right}
 .dg{margin:4px 0 14px;padding:4px 16px;border-radius:16px;background:var(--panel)}
 .dg li{display:flex;gap:14px;align-items:center;padding:14px 0}.dg li+li{border-top:1px solid var(--line)}

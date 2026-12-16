@@ -148,6 +148,7 @@ export default function (box, { me, alive }) {
     <div class="bh-indicators" role="group" aria-label="HOME 페이지 이동">${TITLES.map((title, i) => html`<button type="button" data-page="${i}" aria-label="${title}" aria-current="${i === 0}"><i></i></button>`)}</div>
   </div>`);
   const root = $('.business-home', box), scroller = $('.bh-scroller', root);
+  setTimeout(() => import('./updates.js').then(m => m.homeNotice(root, alive)).catch(() => {}), 600); // 새 업데이트 알림(v4.0)
   const pages = $$('.bh-page', root), contents = $$('.bh-content', root);
   const dots = $$('[data-page]', root);
   let stats = new Map(), stock, analytics, lastInv = '';
