@@ -260,15 +260,32 @@ function histCells(v) {
 }
 function sHist(c) {
   const l = c.v.legal || {}, insDoc = c.docs.find(d => /보험|이력/.test(d.kind)), cells = histCells(c.v);
-  // 핵심(사고 이력·운행 기간)은 크게, 나머지는 한 줄씩
+  // 핵심(사고 이력·운행 기간)은 크게, 확인된 나머지는 한 줄씩, 미확인은 한 줄로 묶는다(빈 값을 나열하지 않는다)
   const key = cells.filter(x => ['사고 이력', '운행 기간'].includes(x[0])), rest = cells.filter(x => !key.includes(x)), docs = docRows(c).filter(r => r.list.length || r.url);
+  const known = rest.filter(x => x[2] !== 'unk'), unknown = rest.filter(x => x[2] === 'unk').map(x => x[0].replace(' 변경', '').replace('·침수', ''));
+  const src = [l.histSrc, l.histAt && `${l.histAt} 기준`].filter(Boolean).join(' · ');
   return html`${head('hist', c.n, c.total)}<div class="sx__b hs">
     <dl class="hs__k">${key.map(([k, t, tone]) => html`<div class="${tone ? `is-${tone}` : ''}"><dt>${k}</dt><dd>${t}</dd></div>`)}</dl>
-    <dl class="hs__r">${rest.map(([k, t, tone]) => html`<div class="${tone ? `is-${tone}` : ''}"><dt>${k}</dt><dd>${t}</dd></div>`)}</dl>
-    <p class="sx__fine">${l.histSrc || l.histAt ? `${[l.histSrc, l.histAt && `${l.histAt} 기준`].filter(Boolean).join(' · ')}. ` : ''}미확인은 아직 확인하지 못한 항목이며, 이력이 없다는 뜻이 아닙니다.</p>
+    ${histLine(c)}
+    ${known.length ? html`<dl class="hs__r">${known.map(([k, t, tone]) => html`<div class="${tone ? `is-${tone}` : ''}"><dt>${k}</dt><dd>${t}</dd></div>`)}</dl>` : ''}
+    ${unknown.length ? html`<button type="button" class="hs__unk" data-sh="hist"><span>미확인</span><b>${unknown.join(' · ')}</b>${I.next}</button>` : ''}
+    ${src ? html`<p class="sx__fine">${src}</p>` : ''}
     <div class="sx__two"><button type="button" class="sx__more" data-sh="hist">전체 과거이력</button><button type="button" class="sx__more" ${insDoc ? html`data-doc="${insDoc.id}"` : html`data-sh="ins"`}>전체 보험이력</button></div>
     ${docs.length ? html`<div class="hs__dc"><p class="hs__dt">공식 증빙자료</p><ul class="dc__l" data-fit>${docs.map(docItem)}</ul>
       <button type="button" class="hs__more" data-sh="docs" data-more hidden>전체 증빙자료 <span></span></button></div>` : ''}</div>`;
+}
+/* 운행 타임라인: 최초 등록 → 성능점검 → 대표 직접 점검 → 지금(주행거리·연평균). 등록된 날짜·값만 쓰고 추정하지 않는다. 남는 세로 공간을 채운다 */
+const ymd = d => String(d || '').slice(0, 10).replace(/-/g, '.');
+function histLine(c) {
+  const v = c.v, m = /^(\d{4})-(\d{2})/.exec(v.firstReg || ''), ev = [];
+  if (m) ev.push(['최초 등록', ymd(v.firstReg)]);
+  const insp = c.docs.find(d => /성능|상태점검/.test(d.kind) && d.date); if (insp) ev.push(['성능·상태점검', ymd(insp.date)]);
+  if (c.rep?.checkedAt) ev.push(['대표 직접 점검', ymd(c.rep.checkedAt)]);
+  const mo = m ? (new Date().getFullYear() - m[1]) * 12 + new Date().getMonth() + 1 - m[2] : 0, y = v.km > 0 && mo >= 6 ? v.km / mo * 12 : 0;
+  const per = y >= 10000 ? `${(Math.round(y / 1000) / 10).toLocaleString('ko-KR')}만` : num(Math.round(y / 100) * 100);
+  if (v.km > 0) ev.push(['지금', html`${num(v.km)}km${y ? html`<small>연평균 약 ${per}km</small>` : ''}`, 'now']);
+  if (ev.length < 2) return '';
+  return html`<ol class="hs__tl" style="--n:${ev.length}">${ev.sort((a, b) => a[2] ? 1 : b[2] ? -1 : String(a[1]).localeCompare(String(b[1]))).map(([k, t, now]) => html`<li class="${now ? 'is-now' : ''}"><span>${k}</span><b>${t}</b></li>`)}</ol>`;
 }
 
 /* 공식 증빙자료(과거이력 아래): 공개로 올린 문서·외부 열람 주소만. 문서 이름은 등록한 제목 그대로(종류를 만들어 붙이지 않음) */
@@ -290,6 +307,14 @@ function specRows(v, all) {
   return [...base, ['연료', v.fuel], ['진단 방법', ev.soh != null && ev.sohMethod], ['충전 특이사항', ev.charging], ['소프트웨어 적용', ['eap', 'fsd'].includes(t.ap) && !unk(t.applied) && YN[t.applied]], ['소프트웨어 이전', ['eap', 'fsd'].includes(t.ap) && !unk(t.transfer) && YN[t.transfer]], ['하드웨어 참고', t.hwNote], ['테슬라 참고', t.note],
     ['관리번호', v.stockNo], ['차량번호', l.showPlate && l.plate], ['압류·저당', !unk(l.lien) && LIEN[l.lien] + (l.lienNote ? ` (${l.lienNote})` : '')], ['제시신고번호', l.presentationNo], ['성능점검기록부 번호', l.inspectionNo], ['매매 유형', l.saleType && SALETYPE[l.saleType] + (l.saleTypeNote ? ` (${l.saleTypeNote})` : '')], ['정보 수정일', dateText(v.updatedAt)]];
 }
+// 남는 세로 공간은 이 차량의 실제 측면·후면 사진으로 채운다(예시 이미지는 쓰지 않음). 공간이 좁으면 숨긴다
+const SIDE = ['left', 'right', 'r45', 'rear'];
+function specPhoto({ v, media }) {
+  const real = media.filter(m => m.actual), m = SIDE.map(k => real.find(x => x.shot === k)).find(Boolean) || real.find(x => /측면|후면/.test(x.category)) || real[1] || real[0];
+  if (!m) return '';
+  const y = m.ft >= 0 && m.fb <= 100 ? Math.round((m.ft + m.fb) / 2) : 50;
+  return html`<figure class="sp__ph"><img src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" loading="lazy" decoding="async" style="object-position:50% ${y}%"></figure>`;
+}
 const chip = (list, code, name) => { const c = list.find(x => x.code === code); return name ? html`<span class="sp__c">${c ? html`<i style="background:${c.hex[1] ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]}"></i>` : ''}${name}</span>` : ''; };
 function sSpec(c) {
   const v = c.v, hide = new Set(['모델', '연식', '주행거리', '구동 방식', '외장 색상', '내장 색상']);
@@ -297,6 +322,7 @@ function sSpec(c) {
   const rows = [...specRows(v).filter(([k]) => !hide.has(k)).slice(0, 1), ['외장 색상', chip(EXT_COLORS, v.extColorCode, v.extColor)], ['내장 색상', chip(INT_COLORS, v.intColorCode, v.intColor)], ...specRows(v).filter(([k]) => !hide.has(k)).slice(1)];
   return html`${head('spec', c.n, c.total)}<div class="sx__b sp">
     <p class="sp__m"><b>${v.model}</b>${v.trim ? html`<span>${v.trim}</span>` : ''}</p>
+    ${specPhoto(c)}
     ${key.length ? html`<dl class="sp__k" style="--n:${key.length}">${key.map(([x, k]) => html`<div><dd>${x}</dd><dt>${k}</dt></div>`)}</dl>` : ''}
     <dl class="sp__l" data-fit>${rows.map(([k, x]) => row(k, x))}</dl>
     <div class="sx__two"><button type="button" class="sx__more" data-sh="spec">전체 제원·법정 고지</button><button type="button" class="sx__more" data-cmp aria-pressed="false">비교 담기</button></div></div>`;
@@ -448,6 +474,11 @@ export function renderSnap(root, data, opt = {}) {
       return;
     }
     if (s.dataset.k === 'opts') return fitOpts(s, b);
+    const ph = $('.sp__ph', s); if (ph) { ph.hidden = false; ph.hidden = ph.clientHeight < 96; }
+    // 과거이력 타임라인: 좁으면 가운데 기록(점검 날짜)부터 접고, 그래도 넘치면 통째로 숨긴다(운행 기간은 위에 있음)
+    const tl = $$('.hs__tl li', s), tlBox = $('.hs__tl', s); if (tlBox) tlBox.hidden = false; tl.forEach(x => { x.hidden = false; });
+    for (let i = tl.length - 2; i > 0 && b.scrollHeight > b.clientHeight + 1; i--) tl[i].hidden = true;
+    if (tlBox && b.scrollHeight > b.clientHeight + 1) tlBox.hidden = true;
     const lists = $$('[data-fit]', s), more = $('[data-more]', s); lists.forEach(l => [...l.children].forEach(x => { x.hidden = false; })); if (more) more.hidden = false;
     const over = () => b.scrollHeight > b.clientHeight + 1;
     if (over()) s.classList.add('is-tight');
