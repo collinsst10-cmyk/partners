@@ -79,14 +79,14 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('.mhero', { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(800);
   ck('승인 후: MY TESLA·헤더 골드 기억', /Model Y/.test(await p.textContent('.mhero__m')) && (await p.evaluate(() => localStorage.getItem('pc.member'))) === 'verified');
   ck('회원 전용 4칸 메뉴, 일반 메뉴 숨김', (await p.$$eval('.mnav a', a => a.map(x => x.textContent.trim()))).join() === 'MY TESLA,CARE,BENEFITS,MY' && !(await p.isVisible('.tabbar')) && !(await p.isVisible('#nav')));
-  ck('핵심 정보 3칸', (await p.$$('.mstats div')).length === 3 && /D\+12[78]/.test(await p.textContent('.mstats')));
+  ck('핵심 정보 3칸', (await p.$$('.mfig div')).length === 3 && /D\+12[78]/.test(await p.textContent('.mfig')));
   ck('NEXT CARE', /타이어 위치 교환/.test(await p.textContent('.mnext')) && /D-2[23]/.test(await p.textContent('.mnext')));
   ck('시세 미연동: 시세 숫자 없이 가치 상담', /차량 가치 상담/.test(await p.textContent('#value')) && !/참고 시세/.test(await p.textContent('#value')));
   ck('차량 2대: 선택 칩', (await p.$$('.mchips button')).length === 2);
   await p.screenshot({ path: OUT + '/mytesla-390.png' });
   await p.evaluate(() => document.querySelector('#value').scrollIntoView()); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/value-390.png' });
   await p.click('.mnav a[data-tab=care]'); await p.waitForSelector('.mtabs'); await p.waitForTimeout(400);
-  const prods = await p.$$eval('.mprod__i b', b => b.map(x => x.textContent));
+  const prods = await p.$$eval('.mprod__n b', b => b.map(x => x.textContent));
   ck('타이어: 장착 규격 맞는 공개 제품만', prods.includes('Pilot Sport EV') && !prods.includes('Other size') && !prods.includes('Hidden tire') && /378,000/.test(await p.textContent('.mprod')));
   await p.screenshot({ path: OUT + '/care-tire-390.png' });
   await p.click('[data-req=tire][data-item=t1]'); await p.waitForSelector('.mask'); await p.fill('.mask textarea', '다음 주 토요일 가능'); await p.click('.mask button.mbtn'); await p.waitForTimeout(1200);
@@ -95,13 +95,13 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   await p.goto('http://localhost:5520/club/#/care/battery'); await p.waitForSelector('.mbat', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
   ck('배터리: 최신 진단 기록', /95/.test(await p.textContent('.mbat')));
   await p.goto('http://localhost:5520/club/#/benefits'); await p.waitForSelector('.mcard', { timeout: 8000 }); await p.waitForTimeout(400);
-  ck('BENEFITS: 카드·혜택·추천 링크', /OC-0001/.test(await p.textContent('.mcard')) && /세차 쿠폰/.test(await p.textContent('.mben')) && /ref=K7Q2PM/.test(await p.textContent('.mref')) && /회원 매입 우대/.test(await p.textContent('.mben')));
+  ck('BENEFITS: 카드·혜택·추천 링크', /OC-0001/.test(await p.textContent('.mcard')) && /세차 쿠폰/.test(await p.textContent('.mtiles')) && /ref=K7Q2PM/.test(await p.textContent('#refer')) && /회원 매입 우대/.test(await p.textContent('.mfeat')));
   await p.screenshot({ path: OUT + '/benefits-390.png' });
   await p.goto('http://localhost:5520/club/#/my'); await p.waitForSelector('.mme', { timeout: 8000 }); await p.waitForTimeout(300); await p.screenshot({ path: OUT + '/my-390.png' });
-  await p.click('.mtog'); await p.waitForTimeout(1500);
+  await p.goto('http://localhost:5520/club/#/my/settings'); await p.waitForSelector('.mtog', { timeout: 8000 }); await p.click('.mtog'); await p.waitForTimeout(1500);
   const nm = await (await fetch(`${FS}/members/${uid}`, { headers: owner })).json();
   ck('MY: 관리 일정 알림 켜기 저장(기기 알림 불가면 이유 안내)', nm.fields?.notify?.booleanValue === true && (!!nm.fields.pushToken || !!(await p.textContent('#toast').catch(() => ''))), JSON.stringify(nm.fields?.notify));
-  await p.goto('http://localhost:5520/club/#/my/history'); await p.waitForSelector('.mrec', { timeout: 8000 }).catch(() => {}); ck('MY: 요청 이력', /타이어/.test(await p.textContent('.mpage')));
+  await p.goto('http://localhost:5520/club/#/my/history'); await p.waitForSelector('.mrec', { timeout: 8000 }).catch(() => {}); ck('MY: 요청 이력', /타이어/.test(await p.textContent('.mview')));
   // 폭별 첫 화면: 같은 계정으로 로그인
   for (const w of [360, 430]) {
     const q = shots[w]; await q.click('[data-mode=login]'); await q.click('[data-mode=phone]'); await phoneIn(q, '010-3333-4444');
@@ -110,12 +110,12 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
     ck(`${w}px: 가로 넘침 없음`, !over); await q.screenshot({ path: `${OUT}/mytesla-${w}.png` });
   }
   await shots[390].close();
-  await p.goto('http://localhost:5520/club/#/my'); await p.waitForSelector('[data-out]'); await p.click('[data-out]'); await p.waitForTimeout(800);
+  await p.goto('http://localhost:5520/club/#/my/settings'); await p.waitForSelector('[data-out]', { timeout: 8000 }); await p.click('[data-out]'); await p.waitForTimeout(800);
   ck('로그아웃: 비회원·일반 메뉴 복귀', /MEMBERS/.test(await p.textContent('.nav__member')) && !(await p.$('.mnav')) && await p.isVisible('.tabbar'));
   /* 3) 일회용 초대 링크: 초대받은 번호로 인증하면 바로 MY TESLA (다른 번호는 거절) */
   const tok = 'abcdefghijkmnpqrstuvwxyz2';
   await put(`memberInvites/${tok}`, { name: '박초대', phone: '01099990000', cars: [car], memberNo: 'OC-0002', refCode: 'ZZ88AA', used: false, exp: new Date(Date.now() + 864e5) });
-  const iv = await page(390, 844); await iv.goto(`http://localhost:5520/club/?invite=${tok}`, { waitUntil: 'networkidle' }); await iv.waitForSelector('.club__form', { timeout: 10000 });
+  const iv = await page(390, 844); await iv.goto(`http://localhost:5520/club/?invite=${tok}`, { waitUntil: 'networkidle' }); await iv.waitForSelector('[data-mode=phone]', { timeout: 10000 }); await iv.click('[data-mode=phone]');
   await phoneIn(iv, '010-9999-0000');
   await iv.waitForSelector('.mhero', { timeout: 10000 }).catch(() => {}); await iv.waitForTimeout(600);
   ck('초대: 인증 즉시 MY TESLA', !!(await iv.$('.mhero')));
