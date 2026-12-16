@@ -36,9 +36,11 @@ export async function shrink(file) {
 }
 
 // 차량 상세 아래 창(상담하기·바로구매)용 한 화면 양식: 단계·카드 없이 고르기 → 이름·번호 → 동의 → 보내기
-const SHORT = { avail: '판매 여부', see: '실차 보기', battery: '배터리', photo: '사진·영상', cost: '구매 비용', loan: '할부 조건', buy: '구매 희망', terms: '가격·조건 협의', process: '계약 절차', trade: '대차 포함' };
+const SHORT = { avail: '판매 여부', see: '실차 보기', battery: '배터리', photo: '사진·영상', cost: '구매 비용', loan: '할부 조건', other: '다른 차량', etc: '기타', buy: '구매 희망', terms: '가격·조건 협의', process: '계약 절차', trade: '대차 포함' };
+// 상담 양식 궁금한 점은 4×2: 목록에 없는 질문은 '기타'(고르면 아래 칸에 직접 적기, 필수)
+const ETC = ['etc', '기타 문의'];
 const compactForm = (type, o) => {
-  const list = type === 'intent' ? S.INTENTS : S.TOPICS.filter(([k]) => SHORT[k] && !['buy'].includes(k)), on = list.find(([, l]) => l === o.topic)?.[1] || list[0][1];
+  const list = type === 'intent' ? S.INTENTS : [...S.TOPICS.filter(([k]) => SHORT[k] && !['buy'].includes(k)), ETC], on = list.find(([, l]) => l === o.topic)?.[1] || list[0][1];
   return html`<form class="lead lead--c" novalidate>
     <fieldset class="lc__pick lc__pick--${list.length}"><legend>${type === 'intent' ? '어떤 도움이 필요하세요?' : '무엇이 궁금하세요?'}</legend>${list.map(([k, l]) => html`<label><input type="radio" name="topic" value="${l}" ${l === on ? html`checked` : ''}><span>${SHORT[k]}</span></label>`)}</fieldset>
     <div class="lc__row"><input name="name" maxlength="40" autocomplete="name" placeholder="이름" aria-label="이름" required><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="휴대폰 번호" aria-label="휴대폰 번호" required></div>
@@ -50,13 +52,14 @@ const compactForm = (type, o) => {
     <button class="btn btn--red lead__go">${type === 'intent' ? '구매 신청' : GO[type]}</button></form>`;
 };
 
-export function leadForm(root, type, { home, dealer, vehicle, booking, topic, prefill = {}, extra = null, onDone = null, fixture = null, compact = false }) {
+export function leadForm(root, type, { home, dealer, vehicle: vehicleIn, booking, topic, prefill = {}, extra: extraIn = null, onDone = null, fixture = null, compact = false }) {
   if ((!configured && !fixture) || home.formsOpen !== true) {
     // 아래 창에서는 전화·카카오톡 버튼이 이미 위에 있다
     if (compact) return set(root, '');
     return set(root, noContact(dealer, home) ? html`<p class="empty"><b>상담 준비 중입니다</b>연락처가 등록되면 이곳에서 안내합니다.</p>`
       : html`<div class="formoff"><p>${type === 'sell' ? '모델, 연식, 주행거리와 차량 사진을 보내주시면 담당자가 직접 안내해 드립니다.' : type === 'want' ? `원하시는 차량${prefill.model && TESLA[prefill.model] ? `(${prefill.model})` : ''}과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.` : '원하시는 내용을 남겨주시면 담당자가 직접 답변합니다.'}</p><div class="ctas">${ctaButtons(dealer, home)}</div></div>`);
   }
+  const vehicle = typeof vehicleIn === 'function' ? vehicleIn() : vehicleIn;
   let photos = [], sentId = null;
   if (compact) set(root, compactForm(type, { topic }));
   else set(root, html`<form class="lead" novalidate>
@@ -70,9 +73,11 @@ export function leadForm(root, type, { home, dealer, vehicle, booking, topic, pr
     <button class="btn btn--red lead__go">${GO[type]}</button></form>`);
   const f = $('form', root), err = $('.lead__err', root), t0 = Date.now();
   pickSelects(f);
+  // 기타: 아래 칸을 필수로 바꾸고 바로 적게 한다
+  if (compact && f.message) f.addEventListener('change', e => { if (e.target.name !== 'topic') return; const etc = e.target.value === ETC[1]; f.message.required = etc; f.message.placeholder = etc ? '궁금한 점을 적어 주세요 (필수)' : type === 'intent' ? '요청 사항 (선택)' : '더 궁금한 점 (선택)'; if (etc) f.message.focus(); });
   if (compact) $('[data-cv]', f).onclick = e => { const v = $('.lc__cv', f), o = v.hidden; v.hidden = !o; e.currentTarget.setAttribute('aria-expanded', o); e.currentTarget.textContent = o ? '접기' : '내용 보기'; };
   else leadSteps(f, type);
-  f.addEventListener('focusin', () => trackOnce('form', type, { page: type, v: vehicle?.id }), { once: true });
+  f.addEventListener('focusin', () => trackOnce('form', type, { page: type, v: (typeof vehicle === 'function' ? vehicle() : vehicle)?.id }), { once: true });
   f.model?.addEventListener('change', () => set(f.trim, opt(TESLA[f.model.value] || [], '선택')));
   if (prefill.model && f.model) { f.model.value = prefill.model; set(f.trim, opt(TESLA[f.model.value] || [], '선택')); if (prefill.trim) f.trim.value = prefill.trim; }
   if (type === 'visit' && booking?.on) bookPicker(f, root, booking);
@@ -90,6 +95,8 @@ export function leadForm(root, type, { home, dealer, vehicle, booking, topic, pr
   }
   f.onsubmit = async e => {
     e.preventDefault(); err.textContent = '';
+    // 관심차량 묻기처럼 보내기 직전에 차량이 바뀌는 창은 함수로 넘긴다
+    const vehicle = typeof vehicleIn === 'function' ? vehicleIn() : vehicleIn, extra = typeof extraIn === 'function' ? extraIn() : extraIn;
     const bad = (el, m) => { err.textContent = m; el?.focus(); };
     if (f.website.value || Date.now() - t0 < 1500) return bad(null, '잠시 후 다시 시도해 주세요.');
     const miss = [...f.elements].find(x => x.required && x.type !== 'checkbox' && !x.value.trim());

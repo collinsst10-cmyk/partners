@@ -1,52 +1,89 @@
 // 나에게 맞는 테슬라 찾기. 고르는 일은 정해진 규칙으로 실제 재고에서만 한다. AI(설정 시)는 고른 차량의 맞춤 설명만 덧붙인다
-import { $, set, html, num } from '../core/util.js';
+// 질문: 한 화면에 질문 하나, 아래 같은 너비 두 버튼(건너뛰기 · 바로 결과 보기 n대). 결과: 요약 1화면 + 차 한 대당 1화면(스마트폰은 화면 단위 넘김)
+import { $, set, html, man, km } from '../core/util.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { to } from '../core/site.js';
-import { card } from '../core/card.js';
+import { pic } from '../core/card.js';
+import { STATUS, fullName } from '../core/model.js';
 import { wish, setWish, drawWishCount } from '../core/site.js';
 import { findFit } from '../core/calc.js';
 import { trackWish, recStart, recDone, recNext } from '../core/track.js';
 import { explain } from '../core/ai.js';
 
 const label = (k, v) => Q.find(q => q[0] === k)[2].find(x => x[0] === v)?.[1] || '';
+// [값, 질문 화면 문구, 결과 요약 칩(짧게)]
 const Q = [
-  ['budget', '희망 예산은 어느 정도인가요?', [['3500', '3,500만원 이하'], ['4500', '4,500만원 이하'], ['6000', '6,000만원 이하'], ['9000', '9,000만원 이하']]],
-  ['model', '마음에 둔 모델이 있나요?', [['Model 3', 'Model 3'], ['Model Y', 'Model Y'], ['Model S', 'Model S'], ['Model X', 'Model X'], ['any', '아직 모르겠다']]],
-  ['people', '주로 몇 명이 타나요?', [['few', '혼자 또는 둘'], ['many', '가족이 함께']]],
-  ['purpose', '가장 중요한 용도는 무엇인가요?', [['commute', '출퇴근'], ['family', '가족용'], ['trip', '여행과 주말']]],
-  ['distance', '장거리 주행이 잦은가요?', [['long', '자주 다닌다'], ['short', '가끔 또는 거의 없다']]],
-  ['charge', '충전 환경은 어떤가요?', [['home', '집에서 충전 가능'], ['work', '직장·근처 충전소'], ['none', '아직 모르겠다']]],
-  ['taste', '어느 쪽이 더 끌리나요?', [['space', '넉넉한 공간'], ['perf', '강한 성능'], ['eco', '부담 없는 가격']]],
-  ['prio', '차를 고를 때 가장 중요한 것은?', [['price', '가격'], ['km', '짧은 주행거리'], ['year', '최근 연식']]],
-  ['timing', '언제쯤 구매할 생각인가요?', [['now', '한 달 안에'], ['soon', '3개월 안에'], ['later', '천천히 알아보는 중']]],
+  ['budget', '희망 예산은 어느 정도인가요?', [['3500', '3,500만원 이하', '3,500만 이하'], ['4500', '4,500만원 이하', '4,500만 이하'], ['6000', '6,000만원 이하', '6,000만 이하'], ['9000', '9,000만원 이하', '9,000만 이하']]],
+  ['model', '마음에 둔 모델이 있나요?', [['Model 3', 'Model 3'], ['Model Y', 'Model Y'], ['Model S', 'Model S'], ['Model X', 'Model X'], ['any', '아직 모르겠다', '모델 무관']]],
+  ['people', '주로 몇 명이 타나요?', [['few', '혼자 또는 둘', '1~2명'], ['many', '가족이 함께', '가족 탑승']]],
+  ['purpose', '가장 중요한 용도는 무엇인가요?', [['commute', '출퇴근'], ['family', '가족용'], ['trip', '여행과 주말', '여행·주말']]],
+  ['distance', '장거리 주행이 잦은가요?', [['long', '자주 다닌다', '장거리 잦음'], ['short', '가끔 또는 거의 없다', '장거리 적음']]],
+  ['charge', '충전 환경은 어떤가요?', [['home', '집에서 충전 가능', '집 충전'], ['work', '직장·근처 충전소', '직장 충전'], ['none', '아직 모르겠다', '충전 미정']]],
+  ['taste', '어느 쪽이 더 끌리나요?', [['space', '넉넉한 공간'], ['perf', '강한 성능'], ['eco', '부담 없는 가격', '가격 부담 적게']]],
+  ['prio', '차를 고를 때 가장 중요한 것은?', [['price', '가격', '가격 우선'], ['km', '짧은 주행거리', '주행거리 우선'], ['year', '최근 연식', '연식 우선']]],
+  ['timing', '언제쯤 구매할 생각인가요?', [['now', '한 달 안에'], ['soon', '3개월 안에'], ['later', '천천히 알아보는 중', '천천히']]],
 ];
+const chip = (k, v) => { const o = Q.find(q => q[0] === k)[2].find(x => x[0] === v); return o ? o[2] || o[1] : ''; };
+const esc = s => String(s).replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`);
+const IC = {
+  back: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`,
+  next: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`,
+  down: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`,
+  heart: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z"/></svg>`,
+};
+
 export default async function (root, { home }) {
   let cars = [], failed = false; if (configured) try { cars = (await api.getListed()).filter(v => v.status === 'available'); } catch (e) { console.error(e); failed = true; }
   const a = {}; let i = 0;
+  const fit = () => findFit({ ...a, budget: a.budget ? +a.budget : 0 }, cars);
   const step = () => {
-    const [k, title, opts] = Q[i];
-    set(root, html`<section class="pg pg--find"><p class="find__n" aria-live="polite">${i + 1} / ${Q.length}</p><div class="find__bar"><i style="width:${(i + 1) / Q.length * 100}%"></i></div><h1 tabindex="-1">${title}</h1>
-      <div class="find__o">${opts.map(([v, l]) => html`<button type="button" data-v="${v}" aria-pressed="${a[k] === v}">${l}</button>`)}</div><div class="find__b">${i ? html`<button class="btn btn--line" type="button" data-back>이전</button>` : ''}<button class="btn btn--line" type="button" data-skip>건너뛰기</button><button class="btn btn--line" type="button" data-now>지금까지로 보기</button></div></section>`);
+    const [k, title, opts] = Q[i], any = Object.keys(a).length, n = any ? fit().length : 0;
+    document.documentElement.classList.remove('find-res');
+    set(root, html`<section class="pg pg--find fq"><div class="fq__top"><button class="fq__back" type="button" data-back aria-label="이전 질문" ${i ? '' : 'hidden'}>${IC.back}이전</button><p class="find__n" aria-live="polite">${i + 1} / ${Q.length}</p></div>
+      <div class="find__bar"><i style="width:${(i + 1) / Q.length * 100}%"></i></div><h1 tabindex="-1">${title}</h1>
+      <div class="find__o">${opts.map(([v, l]) => html`<button type="button" data-v="${v}" aria-pressed="${a[k] === v}">${l}</button>`)}</div>
+      <div class="fq__foot"><button class="btn btn--line" type="button" data-skip>건너뛰기</button><button class="btn btn--line fq__now" type="button" data-now ${any ? '' : 'disabled'}>바로 결과 보기${any ? html` <b>${n}대</b>` : ''}</button></div>
+      <p class="fq__hint">${any ? '지금까지 고른 조건으로 바로 볼 수 있어요' : '고를수록 나에게 맞는 차가 좁혀져요'}</p></section>`);
     if (i) $('h1', root).focus({ preventScroll: true });
   };
   const result = () => {
-    const R = findFit({ ...a, budget: a.budget ? +a.budget : 0 }, cars).slice(0, 3); if (!failed) recDone(a, R.length, 'find');
+    const all = fit(), R = all.slice(0, 3); if (!failed) recDone(a, R.length, 'find');
     const want = `contact/?type=want${a.budget ? `&budget=${a.budget}` : ''}${a.purpose ? `&purpose=${encodeURIComponent(label('purpose', a.purpose))}` : ''}${a.model && a.model !== 'any' ? `&model=${encodeURIComponent(a.model)}` : ''}`;
-    set(root, html`<section class="pg"><div class="pg__head"><h1 tabindex="-1">${failed ? '차량 정보를 불러오지 못했습니다' : R.length ? `조건에 맞는 차량 ${R.length}대` : '지금은 맞는 차량이 없습니다'}</h1><p class="muted">${R.length ? '선택하신 조건과 차량 정보를 정해진 기준으로 비교한 결과입니다.' : '다른 차를 억지로 권하지 않습니다. 조건을 남겨주시면 맞는 차량이 들어올 때 연락드립니다.'}</p></div>
-      ${R.length ? html`<div class="cards">${R.map(r => html`<div class="fit">${card(r.v)}<ul class="fit__w" data-fit="${r.v.id}">${r.why.map(w => html`<li>${w}</li>`)}</ul>${r.note.length ? html`<p class="muted">확인해 주세요: ${r.note.join(', ')}</p>` : ''}</div>`)}</div>` : ''}
-      <div class="fact"><button class="btn btn--line" type="button" data-again>다시 고르기</button>${R.length > 1 ? html`<a class="btn btn--line" data-rn="compare" href="${to('compare/?ids=' + R.slice(0, 3).map(r => r.v.id).join(','))}">위 차량 비교</a>` : ''}<a class="btn btn--light" data-rn="want" href="${to(want)}">원하는 차량 추천 요청</a></div></section>`);
+    const chips = Q.filter(q => q[0] !== 'timing' && a[q[0]]).map(q => chip(q[0], a[q[0]]));
+    const head = failed ? '차량 정보를 불러오지 못했어요' : R.length ? (all.length > R.length ? `가장 잘 맞는 ${R.length}대` : `조건에 맞는 차량 ${R.length}대`) : '지금은 맞는 차량이 없어요';
+    const sub = failed ? '잠시 후 다시 시도해 주세요.' : R.length ? (all.length > R.length ? `맞는 차량 ${all.length}대 중 조건에 가까운 순서예요.` : '고르신 조건과 실제 재고를 비교했어요.') : '다른 차를 억지로 권하지 않아요. 조건을 남겨주시면 맞는 차가 들어올 때 연락드려요.';
+    document.documentElement.classList.toggle('find-res', R.length > 0);
+    set(root, html`<section class="pg pg--find fr">
+      <div class="fr__s fr__sum"><div class="fr__head"><h1 tabindex="-1">${head}</h1><p class="muted">${sub}</p></div>
+        ${chips.length ? html`<ul class="fr__c" aria-label="고른 조건">${chips.map(c => html`<li>${c}</li>`)}</ul>` : ''}
+        ${R.length ? html`<ol class="fr__list">${R.map((r, n) => html`<li><a href="#fr-${n + 1}" data-go="${n + 1}"><span class="fr__th">${pic(r.v, '96px', true)}</span><span class="fr__nm"><b>${fullName(r.v)}</b><small><em>${man(r.v.price)}</em>${r.v.year}년 · ${km(r.v.km)}</small></span>${IC.next}</a></li>`)}</ol>` : ''}
+        <div class="fr__act"><button class="btn btn--line" type="button" data-again>다시 고르기</button>${R.length > 1 ? html`<a class="btn btn--line" data-rn="compare" href="${to('compare/?ids=' + R.map(r => r.v.id).join(','))}">${R.length}대 비교하기</a>` : html`<a class="btn btn--light" data-rn="want" href="${to(want)}">원하는 조건 남기기</a>`}</div>
+        ${R.length > 1 ? html`<a class="fr__want" data-rn="want" href="${to(want)}">원하는 차가 없나요? <u>조건 남기기</u></a>` : ''}
+        ${R.length ? html`<button class="fr__more" type="button" data-go="1" aria-label="첫 번째 차량 보기">${IC.down}</button>` : ''}</div>
+      ${R.map((r, n) => { const v = r.v, name = fullName(v); return html`<article class="fr__s fr__car" id="fr-${n + 1}">
+        <div class="fr__img">${pic(v, '(min-width:981px) 520px, 100vw', n === 0)}<span class="fr__no">${n + 1} / ${R.length}</span>
+          <button class="fr__wish" type="button" data-wish="${v.id}" aria-pressed="${wish.has(v.id)}" aria-label="${name} 관심 차량">${IC.heart}</button></div>
+        <div class="fr__info"><p class="st st--${v.status}">${STATUS[v.status]}</p><h2><a href="${to('car/?id=' + v.id)}">${name}</a></h2>
+          <p class="fr__meta">${[`${v.year}년`, km(v.km), v.extColor, v.ev?.soh != null ? `배터리 ${v.ev.soh}%` : ''].filter(Boolean).join(' · ')}</p>
+          <p class="fr__price">${man(v.price)}</p>
+          <ul class="fit__w" data-fit="${v.id}">${r.why.map(w => html`<li>${w}</li>`)}</ul>
+          ${r.note.length ? html`<p class="fr__note">확인해 주세요: ${r.note.join(', ')}</p>` : ''}</div>
+        <div class="fr__foot"><button class="btn btn--line" type="button" data-calc="${v.id}">할부 계산</button><a class="btn btn--light" href="${to('car/?id=' + v.id)}">자세히 보기</a></div>
+      </article>`; })}
+    </section>`);
     $('h1', root).focus({ preventScroll: true }); scrollTo(0, 0);
-    if (R.length && !failed) explain(a, R.map(r => r.v.id)).then(m => { for (const [id, t] of Object.entries(m || {})) { const u = root.querySelector(`[data-fit="${CSS.escape(id)}"]`); u?.insertAdjacentHTML('afterend', `<p class="fit__ai"><b>맞춤 설명</b>${t.replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`)}<small>자동 작성된 설명입니다. 가격·상태는 차량 정보가 기준입니다.</small></p>`); } });
+    if (R.length && !failed) explain(a, R.map(r => r.v.id)).then(m => { for (const [id, t] of Object.entries(m || {})) { const u = root.querySelector(`[data-fit="${CSS.escape(id)}"]`); u?.insertAdjacentHTML('afterend', `<p class="fit__ai"><b>맞춤 설명</b><span>${esc(t)}</span><small>자동 작성 · 가격·상태는 차량 정보 기준</small></p>`); } });
   };
   const next = () => { i + 1 < Q.length ? (i++, step()) : result(); };
   root.addEventListener('click', e => {
     const ln = e.target.closest('a[data-rn]'); if (ln) return recNext(ln.dataset.rn, 'find');
-    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); document.getElementById('fr-' + go.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.v || 'skip' in d || 'now' in d) recStart('find');
-    if (d.v) { a[Q[i][0]] = d.v; next(); } else if ('skip' in d) { delete a[Q[i][0]]; next(); } else if ('back' in d) { i--; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; step(); }
+    if (d.v) { a[Q[i][0]] = d.v; next(); } else if ('skip' in d) { delete a[Q[i][0]]; next(); } else if ('back' in d) { i--; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; scrollTo(0, 0); step(); }
     else if (d.wish) { const on = !wish.has(d.wish); setWish(d.wish, on, cars.find(c => c.id === d.wish)); b.setAttribute('aria-pressed', on); drawWishCount(); trackWish(d.wish, on, 'find'); }
-    else if (d.calc) { const id = b.closest('.card')?.querySelector('[data-wish]')?.dataset.wish; if (id) location.href = to('cost/?id=' + id); }
+    else if (d.calc) location.href = to('cost/?id=' + d.calc);
   });
   step();
 }
