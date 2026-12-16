@@ -34,13 +34,31 @@ export async function shrink(file) {
   return new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error()), 'image/jpeg', .82));
 }
 
-export function leadForm(root, type, { home, dealer, vehicle, booking, topic, prefill = {}, extra = null, onDone = null, fixture = null }) {
+// 차량 상세 아래 창(상담하기·바로구매)용 한 화면 양식: 단계·카드 없이 고르기 → 이름·번호 → 동의 → 보내기
+const SHORT = { avail: '판매 여부', see: '실차 보기', battery: '배터리', photo: '사진·영상', cost: '구매 비용', loan: '할부 조건', buy: '구매 희망', terms: '가격·조건 협의', process: '계약 절차', trade: '대차 포함' };
+const compactForm = (type, o) => {
+  const list = type === 'intent' ? S.INTENTS : S.TOPICS.filter(([k]) => SHORT[k] && !['buy'].includes(k)), on = list.find(([, l]) => l === o.topic)?.[1] || list[0][1];
+  return html`<form class="lead lead--c" novalidate>
+    <fieldset class="lc__pick lc__pick--${list.length}"><legend>${type === 'intent' ? '어떤 도움이 필요하세요?' : '무엇이 궁금하세요?'}</legend>${list.map(([k, l]) => html`<label><input type="radio" name="topic" value="${l}" ${l === on ? html`checked` : ''}><span>${SHORT[k]}</span></label>`)}</fieldset>
+    <div class="lc__row"><input name="name" maxlength="40" autocomplete="name" placeholder="이름" aria-label="이름" required><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="휴대폰 번호" aria-label="휴대폰 번호" required></div>
+    <textarea name="message" rows="2" maxlength="1000" placeholder="${type === 'intent' ? '요청 사항 (선택)' : '더 궁금한 점 (선택)'}" aria-label="문의 내용"></textarea>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="lc__ok"><label><input type="checkbox" name="consent" required><span>개인정보 수집·이용 동의 <i>필수</i></span></label><button type="button" data-cv aria-expanded="false">내용 보기</button></div>
+    <div class="lc__cv" hidden><dl><div><dt>수집 항목</dt><dd>${CONSENT.items}</dd></div><div><dt>이용 목적</dt><dd>${CONSENT.purpose}</dd></div><div><dt>보유 기간</dt><dd>${CONSENT.keep}</dd></div></dl><p>${CONSENT.deny}</p></div>
+    <p class="lead__err" role="alert"></p>
+    <button class="btn btn--red lead__go">${type === 'intent' ? '구매 신청' : GO[type]}</button></form>`;
+};
+
+export function leadForm(root, type, { home, dealer, vehicle, booking, topic, prefill = {}, extra = null, onDone = null, fixture = null, compact = false }) {
   if ((!configured && !fixture) || home.formsOpen !== true) {
+    // 아래 창에서는 전화·카카오톡 버튼이 이미 위에 있다
+    if (compact) return set(root, '');
     return set(root, noContact(dealer, home) ? html`<p class="empty"><b>상담 준비 중입니다</b>연락처가 등록되면 이곳에서 안내합니다.</p>`
       : html`<div class="formoff"><p>${type === 'sell' ? '모델, 연식, 주행거리와 차량 사진을 보내주시면 담당자가 직접 안내해 드립니다.' : type === 'want' ? `원하시는 차량${prefill.model && TESLA[prefill.model] ? `(${prefill.model})` : ''}과 예산을 알려주시면 맞는 차량이 들어올 때 연락드립니다.` : '원하시는 내용을 남겨주시면 담당자가 직접 답변합니다.'}</p><div class="ctas">${ctaButtons(dealer, home)}</div></div>`);
   }
   let photos = [], sentId = null;
-  set(root, html`<form class="lead" novalidate>
+  if (compact) set(root, compactForm(type, { topic }));
+  else set(root, html`<form class="lead" novalidate>
     ${vehicle ? html`<p class="lead__car">문의 차량 <b>${vehicle.name}</b></p>` : ''}
     <div class="lead__grid">${PARTS[type]({ booking, topic, vehicle })}${F('이름', html`<input name="name" maxlength="40" autocomplete="name" required>`, 1)}${F('연락처', html`<input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="010-0000-0000" required>`, 1)}
     <label class="fld fld--w"><span>${type === 'sell' ? '차량 상태와 요청 사항' : '문의 내용'}</span><textarea name="message" rows="4" maxlength="1000"></textarea></label></div>
@@ -50,7 +68,8 @@ export function leadForm(root, type, { home, dealer, vehicle, booking, topic, pr
     <p class="lead__err" role="alert"></p>
     <button class="btn btn--red lead__go">${GO[type]}</button></form>`);
   const f = $('form', root), err = $('.lead__err', root), t0 = Date.now();
-  leadSteps(f, type);
+  if (compact) $('[data-cv]', f).onclick = e => { const v = $('.lc__cv', f), o = v.hidden; v.hidden = !o; e.currentTarget.setAttribute('aria-expanded', o); e.currentTarget.textContent = o ? '접기' : '내용 보기'; };
+  else leadSteps(f, type);
   f.addEventListener('focusin', () => trackOnce('form', type, { page: type, v: vehicle?.id }), { once: true });
   f.model?.addEventListener('change', () => set(f.trim, opt(TESLA[f.model.value] || [], '선택')));
   if (prefill.model && f.model) { f.model.value = prefill.model; set(f.trim, opt(TESLA[f.model.value] || [], '선택')); if (prefill.trim) f.trim.value = prefill.trim; }
@@ -72,7 +91,7 @@ export function leadForm(root, type, { home, dealer, vehicle, booking, topic, pr
     const bad = (el, m) => { err.textContent = m; el?.focus(); };
     if (f.website.value || Date.now() - t0 < 1500) return bad(null, '잠시 후 다시 시도해 주세요.');
     const miss = [...f.elements].find(x => x.required && x.type !== 'checkbox' && !x.value.trim());
-    if (miss) return bad(miss, `필수 항목을 입력해 주세요: ${miss.closest('.fld')?.querySelector('span')?.firstChild?.textContent || ''}`);
+    if (miss) return bad(miss, `필수 항목을 입력해 주세요: ${miss.getAttribute('aria-label') || miss.closest('.fld')?.querySelector('span')?.firstChild?.textContent || ''}`);
     const phone = f.phone.value.replace(/\D/g, ''); if (!/^0\d{8,11}$/.test(phone)) return bad(f.phone, '연락처를 확인해 주세요.');
     if (type === 'visit' && booking?.on) { if (!f.visitDate.value || !f.visitTime.value) return bad(null, '방문 날짜와 시간을 선택해 주세요.'); }
     else if (f.visitDate && f.visitDate.value < f.visitDate.min) return bad(f.visitDate, '내일 이후 날짜를 선택해 주세요.');
