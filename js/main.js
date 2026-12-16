@@ -46,35 +46,18 @@ function renderPick() {
   cta.querySelector('.cta__txt').textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
   cta.classList.toggle('is-ready', !!(go || want));
 }
-// 모델을 고르면 그 카드와 아래 버튼이 이어져 보이게 한다: 카드가 빛나고 → 카드에서 버튼으로 빛줄기가 내려가 → 버튼 글자가 바뀌고 테두리에 빛이 돈다.
-// transform·opacity·작은 선 하나만 움직여 저가폰에서도 끊김 없게. 동작 줄이기 설정이면 상태만 바뀐다
+// 모델을 고르면 아래 버튼이 흐린(꺼진) 상태에서 밝게 켜진다: 카드가 한 번 빛나고 → 버튼 글자가 바뀌며 켜지고 테두리에 빛이 한 번 돈다.
+// 동작 줄이기 설정이면 상태만 바뀐다
 const REDUCE = matchMedia('(prefers-reduced-motion:reduce)');
 function linkPick(a) {
   const cta = $('.hero__cta .cta'), txt = cta.querySelector('.cta__txt');
   a.classList.remove('is-pop'); void a.offsetWidth; a.classList.add('is-pop');
   if (!cta.classList.contains('is-ready')) return;
-  const box = $('.hero__act'), o = box.getBoundingClientRect(), t = a.getBoundingClientRect(), c = cta.getBoundingClientRect();
-  const x1 = t.left + t.width / 2 - o.left, y1 = t.bottom - o.top, y2 = c.top - o.top, ym = (y1 + y2) / 2;
-  const x2 = Math.min(Math.max(x1, c.left - o.left + 28), c.right - o.left - 28); // 버튼 위 가장 가까운 곳으로 들어간다
-  cta.classList.toggle('is-rtl', x1 > c.left + c.width / 2 - o.left);
   cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
   if (REDUCE.matches) return;
-  txt.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 200, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-  let svg = box.querySelector('.hm-link');
-  if (!svg) { box.insertAdjacentHTML('beforeend', '<svg class="hm-link" aria-hidden="true"><path/><path/></svg>'); svg = box.querySelector('.hm-link'); }
-  const r = Math.min(6, Math.abs(x2 - x1) / 2, (y2 - y1) / 2), dir = Math.sign(x2 - x1);
-  const d = dir ? `M${x1} ${y1}V${ym - r}q0 ${r} ${dir * r} ${r}H${x2 - dir * r}q${dir * r} 0 ${dir * r} ${r}V${y2}` : `M${x1} ${y1}V${y2}`;
-  svg.querySelectorAll('path').forEach(p => {
-    p.getAnimations().forEach(x => x.cancel()); p.setAttribute('d', d); const L = p.getTotalLength();
-    p.style.strokeDasharray = `${L} ${L}`;
-    p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 300, delay: 60, easing: 'ease-in', fill: 'both' });
-  });
-  svg.getAnimations().forEach(x => x.cancel());
-  // 빛줄기는 흐려진 채 남아 '이 카드 → 이 버튼' 연결을 계속 보여 준다(화면 크기가 바뀌면 지운다)
-  svg.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .35 }], { duration: 1000, fill: 'forwards' });
+  txt.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
 }
 function pickModels() {
-  addEventListener('resize', () => $('.hm-link')?.remove());
   $('.hero__cta .cta').addEventListener('animationend', e => { if (e.animationName === 'ctaFlash') e.currentTarget.classList.remove('is-nudge'); });
   $('#heroModels').addEventListener('animationend', e => { if (e.animationName === 'hmPick') e.target.classList.remove('is-pop'); });
   $('#heroModels').addEventListener('click', e => {
