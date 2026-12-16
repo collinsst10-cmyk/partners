@@ -121,7 +121,7 @@ export const memberScan = onCall({ region: 'asia-northeast3', maxInstances: 2, c
     });
     if (!ok) throw new HttpsError('resource-exhausted', '지금은 읽을 수 없어요. 잠시 후 다시 시도해 주세요.');
     let vals;
-    try { vals = (await aiService.run({ task: 'mscan', data: { model: car.model || '' }, images: req.data.images }, { role: 'admin', email: 'member', who: `m:${uid}` })).text; }
+    try { vals = (await aiService.run('run', { task: 'mscan', data: { model: car.model || '' }, images: req.data.images }, { role: 'admin', email: 'member', who: `m:${uid}` })).text; }
     catch (e) {
       logger.error('memberScan 읽기 실패', { name: e?.name, code: e?.code });
       if (e instanceof AiError && e.code === 'bad-request') throw new HttpsError('invalid-argument', e.message);

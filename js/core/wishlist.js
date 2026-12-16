@@ -1,7 +1,8 @@
 // 관심차량: 저장 목록이 아니라 구매 후보를 비교하고 대표에게 한 번에 묻는 곳 (매물조회 화면 안 ?wish=1).
 // 관심 목록은 이 기기에만 있다(비회원). 가격·판매 상태는 늘 지금 서버 값으로 보여 주고, 담을 때 가격과 비교한다
 import { $, set, html, raw, num, man, km, toast, dateText as dt } from './util.js';
-import { configured } from './firebase.js';
+import { configured, demo } from './firebase.js';
+import { cached } from './member.js';
 import * as api from './public-api.js';
 import * as S from './suite-api.js';
 import { STATUS, fullName, keyFacts, canFeature, relatedCars } from './model.js';
@@ -123,6 +124,7 @@ export function wishView(el, listed, { failed } = {}) {
       <div class="wv__head"><h1>관심차량 <b>${n}</b>대</h1>
         ${edit ? '' : html`<button type="button" class="wv__hb ${sort === 'saved' ? '' : 'is-on'}" data-wsort aria-haspopup="dialog" aria-label="정렬: ${SORTS[sort]}">${I.sort}<span>${sort === 'saved' ? '정렬' : SORTS[sort]}</span></button>`}
         <button type="button" class="wv__hb wv__edit ${edit ? 'is-on' : ''}" data-wedit aria-pressed="${edit}">${edit ? '완료' : html`${I.pen}<span>편집</span>`}</button></div>
+      ${!edit && !demo && !cached() ? html`<button type="button" class="wv__join" data-wjoin>${I.bell}<span><b>가격이 내려가면 알려 드릴까요?</b><small>기기를 바꿔도 그대로 남아요</small></span><em>알림 받기</em></button>` : ''}
       ${flt.length > 1 && !edit ? html`<div class="wv__flt wv__flt--${flt.length}" role="tablist">${flt.map(([k, l]) => html`<button type="button" role="tab" data-wflt="${k}" aria-selected="${k === filter}">${l}<b>${cnt[k]}</b></button>`)}</div>` : ''}
       <div class="wv__tools ${live.length && !edit ? 'wv__tools--3' : ''}"><button type="button" data-wcmp>${I.cmp}<span>차량 비교</span></button><button type="button" data-walert>${I.bell}<span>희망 가격</span></button>${live.length && !edit ? html`<button type="button" class="wv__askbtn" data-wask aria-label="어떤 차량이 더 좋을까요? 대표에게 물어보기">${I.chat}<span>대표에게 묻기</span></button>` : ''}</div>
       <div class="wv__list">${list.map(card)}</div>
@@ -182,6 +184,7 @@ export function wishView(el, listed, { failed } = {}) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.wph) return openHist(d.wph);
+    if ('wjoin' in d) return joinSheet();
     if (d.wflt) { filter = d.wflt; return draw(); }
     if ('wsort' in d) return sortSheet();
     if (d.walert1) return alertOne(d.walert1);
@@ -196,5 +199,26 @@ export function wishView(el, listed, { failed } = {}) {
     else if ('walert' in d) alertFlow();
     else if ('wask' in d) { b.disabled = true; contact().then(c => askSheet(liveCars(), c, 'wish')).finally(() => { b.disabled = false; }); }
   });
+  /* 로그인 시트(v4.10): 담기·비교·상담은 지금처럼 로그인 없이. 로그인하면 알림을 받고 기기를 바꿔도 목록이 남는다.
+     간편 로그인은 처음 한 번 휴대전화 확인이 MEMBERS 화면에 있어서, 로그인 뒤 그 화면을 거쳐 여기로 돌아온다(pc.ret). 돌아오면 바로 알림 신청 */
+  async function joinSheet() {
+    track_('cta', { page: 'wish', v: 'join' });
+    const c = await import('../pages/club.js'), inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/.test(navigator.userAgent);
+    const ret = () => { try { sessionStorage.setItem('pc.ret', location.href); sessionStorage.setItem('pc.walert', '1'); } catch { /* */ } };
+    sheet('관심차량을 계정에 저장', b => set(b, html`<p class="wsh__note wj__sub">처음 한 번만 휴대폰을 확인해요</p>
+      <ul class="wj__list"><li>${I.check}가격 인하·판매 완료 알림</li><li>${I.check}원하는 모델 입고 알림</li><li>${I.check}휴대폰·브라우저를 바꿔도 관심차량 유지</li></ul>
+      <div class="club__sns"><button type="button" class="club__sso club__sso--kakao" data-jsso="kakao">${c.KAKAO}<span>카카오로 계속하기</span></button>
+      ${inApp ? '' : html`<button type="button" class="club__sso club__sso--google" data-jsso="google">${c.GOOGLE}<span>Google로 계속하기</span></button>`}
+      <p class="club__err" role="alert"></p><button type="button" class="club__ghost" data-jphone>휴대전화 번호로</button></div>`),
+    async (e, { d }) => {
+      if (e.target.closest('[data-jphone]')) { ret(); location.href = to('club/#phone'); return; }
+      const b = e.target.closest('[data-jsso]'); if (!b || b.disabled) return;
+      const M = await import('./member.js'), err = $('.club__err', d); err.textContent = ''; b.disabled = true;
+      try { ret(); await M.socialLogin(b.dataset.jsso); location.href = to('club/'); }
+      catch (x) { console.error(x); err.textContent = M.socialErr(x); b.disabled = false; }
+    });
+  }
+  // 로그인하고 돌아왔으면 약속한 가격 알림 신청을 바로 연다
+  try { if (cached() && sessionStorage.getItem('pc.walert')) { sessionStorage.removeItem('pc.walert'); setTimeout(() => alertFlow(), 400); } } catch { /* */ }
   return { draw, reset: () => { edit = false; picked.clear(); } };
 }

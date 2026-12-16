@@ -290,6 +290,47 @@
 .club__sso--x{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #3A3C40}
 .club__sns .club__ghost{margin-top:4px;font-size:15px}
 @media (max-height:700px){.club__sns{gap:8px}.club__sso,.club__sns .club__ghost{height:46px}.club__sns .club__ghost{margin-top:0}}
+
+/* 일반 회원 HOME(v4.10): 회원 본인 것이 먼저(관심차량 → 알림 두 칸), 아래 오너 카드 중간 크기. 한 화면 */
+.club--general{gap:0;padding-top:4px;padding-bottom:12px}
+.cg{display:flex;flex-direction:column}
+.cg__hi{margin:0 0 16px}.cg__hi .club__en{margin:0 0 8px;font-size:10px}
+.cg__h{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.cg__sub{margin:4px 0 0;font-size:13px;color:#8E9198}
+.cg__sec{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.cg__sec b{font-size:15px;font-weight:600}
+.cg__sec a{display:inline-flex;align-items:center;min-height:40px;font-size:12.5px;color:#8E9198}
+.cg__sec svg,.cg__empty svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8}
+.cg__list{list-style:none;margin:0;padding:0}
+.cg__car{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #1F2125;color:inherit}
+.cg__th{flex:none;width:72px;height:48px;border-radius:8px;overflow:hidden;background:radial-gradient(90% 90% at 50% 40%,#25272B,#121315)}
+.cg__th img{width:100%;height:100%;object-fit:cover}
+.cg__nm{flex:1;min-width:0}.cg__nm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg__nm small{font-size:12px;color:#8E9198}
+.cg__pr{flex:none;text-align:right;font:600 14px var(--en)}
+.cg__pr i{display:block;font-style:normal;font-size:11.5px;font-weight:500;color:var(--gold)}
+.cg__empty{display:flex;align-items:center;justify-content:space-between;padding:16px 14px;border-radius:12px;background:#151619;font-size:13px;color:#B5B8BF}
+.cg__empty span{display:inline-flex;align-items:center;color:var(--text)}
+.cg__tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cg__tiles a{padding:11px 14px;border-radius:12px;background:#151619;border:1px solid #202227;color:inherit;min-width:0}
+.cg__tiles small{display:block;font-size:11.5px;color:#8E9198;margin-bottom:3px}
+.cg__tiles b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 오너 카드: 사진(어두운 차고의 흰 차 앞모습) 위에 왼쪽을 어둡게 덮어 글이 읽히게 */
+.cg__oc{margin-top:14px;padding:16px 16px 12px;border-radius:14px;overflow:hidden;border:1px solid rgba(203,181,138,.3);
+  background:linear-gradient(90deg,rgba(8,8,9,.95),rgba(8,8,9,.8) 50%,rgba(8,8,9,.1) 85%),var(--oc) 30% 30%/150% auto no-repeat #0B0B0C}
+.cg__k{margin:0;font:600 9.5px/1 var(--brand);letter-spacing:.3em;color:var(--gold)}
+.cg__oc h2{margin:7px 0 26px;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.cg__bn{list-style:none;margin:0 0 12px;padding:0;display:flex;gap:12px;font-size:11.5px;color:#C9CBD0}
+.cg__bn li{display:flex;align-items:center;gap:4px}
+.cg__bn svg{width:15px;height:15px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cg__go{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid rgba(203,181,138,.2)}
+.cg__go small{font-size:12px;color:#8E9198}
+.cg__btn{flex:none;min-height:36px;padding:0 13px;border:0;border-radius:9px;background:linear-gradient(180deg,#D6C29A,#BFA676);color:#17140E;font:700 12.5px var(--sans)}
+.cg__btn--line{background:none;border:1px solid rgba(203,181,138,.55);color:#E6D5B3;font-weight:600}
+.cg__out{align-self:center;margin-top:8px;min-height:40px;font-size:12px;color:#6E7178}
+@media (max-height:700px){.cg__hi{margin-bottom:10px}.cg__h{font-size:20px}.cg__car{padding:6px 0}.cg__oc h2{margin-bottom:14px}.cg__tiles{margin-top:8px}.cg__oc{margin-top:10px}}
+@media (max-height:640px){.cg__list li:nth-child(3),.cg__sub{display:none}.cg__hi .club__en{margin-bottom:4px}.cg__oc{padding:12px 14px 10px}.cg__oc h2{font-size:16px;margin:5px 0 10px}.cg__bn{margin-bottom:8px}.cg__go{padding-top:8px}.cg__out{margin-top:2px}}
+@media (max-height:640px){.cg__hi{margin-bottom:6px}.cg__h{font-size:19px}.cg__car{padding:5px 0}.cg__th{height:42px}.cg__tiles a{padding:8px 12px}.cg__sec a{min-height:34px}}
 /* CARE 구체화(v4.9): 촬영 업데이트 · 상태 목록 · 보증 · 충전 습관 · 찍을 화면 안내 · 필터 직접 교체 */
 .mscan{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 12px 10px 14px;border:1px solid var(--gold-line);border-radius:12px;background:var(--gold-bg);color:var(--gold);text-align:left}
 .mscan>svg:first-child{flex:none;width:22px;height:22px}.mscan>svg:last-child{flex:none;width:16px;height:16px;margin-left:auto;color:var(--muted)}
