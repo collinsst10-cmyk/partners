@@ -28,7 +28,7 @@
 .views button{display:grid;place-items:center;width:40px;height:38px;border:0;border-radius:6px;background:none;color:var(--muted);transition:color .3s}
 .views button[aria-pressed=true]{color:var(--text)}
 .views svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.fbtn:active,.models button:active{opacity:.6}
+
 .fbtn svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 .fbtn b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--text);color:#101113;font-size:12px;line-height:20px;text-align:center}
 
