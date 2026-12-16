@@ -652,7 +652,7 @@ function costPage(ctx, c, form, opt, calc, S, D, tab) {
 /* 구매 준비(PURCHASE SUPPORT): 금융사·보험사의 공식 조회 페이지로 보낸다. 제휴·중개·추천이 아니며 조회 결과를 받지 않는다 */
 // 예시 모드·개발 미리보기 전용 공식 로고(내부 확인용, 사용 허락 전이라 실제 고객 화면에는 쓰지 않는다)
 const PV_LOGO = { kakaobank: 'kakaobank.png', shinhan: 'shinhancard.svg', kbcap: 'kbcapital.png', samsung: 'samsungfire.svg', hyundai: 'hyundaimarine.png' };
-const psLogo = (s, pv) => { const u = pv && PV_LOGO[s.id] ? `../assets/fin/${PV_LOGO[s.id]}` : okLogo(s.logo); return html`<i class="ps__lg" aria-hidden="true">${u ? html`<img src="${u}" alt="">` : s.name.replace(/\s/g, '').slice(0, 2)}</i>`; };
+const psLogo = (s, pv) => { const u = pv && PV_LOGO[s.id] ? `../assets/fin/${PV_LOGO[s.id]}` : okLogo(s.logo); return html`<i class="ps__lg ${pv && s.id === 'kakaobank' ? 'is-app' : ''}" aria-hidden="true">${u ? html`<img src="${u}" alt="">` : s.name.replace(/\s/g, '').slice(0, 2)}</i>`; };
 function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
   const { v } = ctx, st = { tab: kind === 'ins' ? 'ins' : 'loan', go: null, doc: undefined };
   const T = page => { if (!opt.preview) track('cta', { page: page.slice(0, 40), v: v.id }); };
