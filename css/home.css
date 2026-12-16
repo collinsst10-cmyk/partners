@@ -67,9 +67,19 @@
 .cta.is-ready{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8))}
 .cta__sweep{position:absolute;inset:-1.5px;padding:1.5px;border-radius:inherit;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .cta__sweep::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%);transform:translateX(-100%)}
-.cta.is-nudge .cta__sweep::before{animation:ctaSweep .6s ease-in-out}
+/* v4.3 고른 모델 → 버튼 연결: 카드가 한 번 눌리듯 빛나고, 카드에서 나온 빛줄기가 버튼으로 들어가면 버튼 글자가 바뀌며 테두리에 빛이 돈다(들어온 쪽에서 출발) */
+.cta__txt{display:block}
+.cta.is-nudge .cta__sweep::before{animation:ctaSweep .6s ease-in-out .36s}
+.cta.is-nudge.is-rtl .cta__sweep::before{animation-direction:reverse}
+.cta.is-nudge{animation:ctaFlash .9s ease-out .34s}
 @keyframes ctaSweep{to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){.cta.is-nudge .cta__sweep::before{animation:none}}
+@keyframes ctaFlash{25%{box-shadow:0 0 34px rgba(200,218,255,.55),inset 0 0 22px rgba(170,195,255,.28)}}
+.hero__models a.is-pop{animation:hmPick .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes hmPick{0%{transform:scale(.95)}55%{transform:scale(1.03);box-shadow:0 0 0 1px #fff inset,0 0 34px rgba(190,210,255,.55)}100%{transform:scale(1)}}
+.hm-link{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hm-link path{stroke:#fff;stroke-width:1.6}
+.hm-link path+path{stroke:rgba(190,210,255,.6);stroke-width:7}
+@media(prefers-reduced-motion:reduce){.cta.is-nudge,.cta.is-nudge .cta__sweep::before,.hero__models a.is-pop{animation:none}.hm-link{display:none}}
 /* 모델을 고민하는 고객: 맞춤 차량 추천. 테두리·배경·밑줄 없이 골드 별빛 아이콘 + 두 줄 */
 .cta2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 4px;white-space:nowrap;text-align:left}
 .cta2__ic{width:26px;height:26px;flex:none;fill:none;stroke:#D8C49B;stroke-width:1.1;stroke-linejoin:round}
