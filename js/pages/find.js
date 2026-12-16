@@ -35,16 +35,19 @@ const IC = {
 
 export default async function (root, { home }) {
   let cars = [], failed = false; if (configured) try { cars = (await api.getListed()).filter(v => v.status === 'available'); } catch (e) { console.error(e); failed = true; }
-  const a = {}; let i = 0;
+  const a = {}; let i = 0, pw = 0, dir = 1, busy = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fit = () => findFit({ ...a, budget: a.budget ? +a.budget : 0 }, cars);
   const step = () => {
     const [k, title, opts] = Q[i], any = Object.keys(a).length, n = any ? fit().length : 0;
     document.documentElement.classList.remove('find-res');
     set(root, html`<section class="pg pg--find fq"><div class="fq__top"><button class="fq__back" type="button" data-back aria-label="이전 질문" ${i ? '' : 'hidden'}>${IC.back}이전</button><p class="find__n" aria-live="polite">${i + 1} / ${Q.length}</p></div>
-      <div class="find__bar"><i style="width:${(i + 1) / Q.length * 100}%"></i></div><h1 tabindex="-1">${title}</h1>
-      <div class="find__o">${opts.map(([v, l]) => html`<button type="button" data-v="${v}" aria-pressed="${a[k] === v}">${l}</button>`)}</div>
+      <div class="find__bar"><i style="width:${pw}%"></i></div><div class="fq__q ${dir > 0 ? 'is-next' : 'is-prev'}"><h1 tabindex="-1">${title}</h1>
+      <div class="find__o">${opts.map(([v, l]) => html`<button type="button" data-v="${v}" aria-pressed="${a[k] === v}">${l}</button>`)}</div></div>
       <div class="fq__foot"><button class="btn btn--line" type="button" data-skip>건너뛰기</button><button class="btn btn--line fq__now" type="button" data-now ${any ? '' : 'disabled'}>바로 결과 보기${any ? html` <b>${n}대</b>` : ''}</button></div>
       <p class="fq__hint">${any ? '지금까지 고른 조건으로 바로 볼 수 있어요' : '고를수록 나에게 맞는 차가 좁혀져요'}</p></section>`);
+    const w = (i + 1) / Q.length * 100, bar = $('.find__bar i', root); pw = w; busy = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = w + '%'; }));
     if (i) $('h1', root).focus({ preventScroll: true });
   };
   const result = () => {
@@ -81,7 +84,8 @@ export default async function (root, { home }) {
     const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); document.getElementById('fr-' + go.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
     if (d.v || 'skip' in d || 'now' in d) recStart('find');
-    if (d.v) { a[Q[i][0]] = d.v; next(); } else if ('skip' in d) { delete a[Q[i][0]]; next(); } else if ('back' in d) { i--; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; scrollTo(0, 0); step(); }
+    if (busy) return;
+    if (d.v) { a[Q[i][0]] = d.v; dir = 1; busy = true; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); b.classList.add('is-pick'); setTimeout(next, calm ? 0 : 280); } else if ('skip' in d) { delete a[Q[i][0]]; dir = 1; next(); } else if ('back' in d) { i--; dir = -1; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; pw = 0; dir = 1; scrollTo(0, 0); step(); }
     else if (d.wish) { const on = !wish.has(d.wish); setWish(d.wish, on, cars.find(c => c.id === d.wish)); b.setAttribute('aria-pressed', on); drawWishCount(); trackWish(d.wish, on, 'find'); }
     else if (d.calc) location.href = to('cost/?id=' + d.calc);
   });

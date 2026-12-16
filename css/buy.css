@@ -83,11 +83,24 @@ body.sub>#root{min-height:100svh}
 /* ---------- 찾기 ---------- */
 .find__n{color:var(--muted)}
 .find__bar{height:4px;margin:6px 0 24px;border-radius:2px;background:var(--line);overflow:hidden}
-.find__bar i{display:block;height:100%;background:var(--red);transition:width .25s}
+.find__bar i{position:relative;display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8F784C,#CBB58A 70%,#EBDDB8);box-shadow:0 0 10px rgba(203,181,138,.45);transition:width .55s cubic-bezier(.22,1,.36,1);overflow:hidden}
+.find__bar i::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:translateX(-120%);animation:fqsweep 2.4s ease-in-out .5s infinite}
+@keyframes fqsweep{60%,100%{transform:translateX(320%)}}
 .pg--find h1{font-size:26px;outline:0}
 .find__o{display:grid;gap:8px;margin:22px 0}
-.find__o button{min-height:58px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);text-align:left;font-size:17px;transition:background .18s,border-color .18s}
-.find__o [aria-pressed=true]{border-color:var(--text);background:var(--active)}
+.find__o button{min-height:58px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);text-align:left;font-size:17px;transition:background .18s,border-color .18s,transform .12s}
+.find__o [aria-pressed=true]{border-color:#CBB58A;background:rgba(203,181,138,.1)}
+.find__o button:active{transform:scale(.985)}
+.fq__q .find__o .is-pick{animation:fqpick .28s ease-out}
+@keyframes fqpick{0%{transform:scale(.97)}60%{transform:scale(1.01);box-shadow:0 0 0 4px rgba(203,181,138,.18)}100%{transform:none;box-shadow:none}}
+.fq__q.is-next{animation:fqin .38s cubic-bezier(.22,1,.36,1)}
+.fq__q.is-prev{animation:fqback .38s cubic-bezier(.22,1,.36,1)}
+.fq__q .find__o button{animation:fqfade .4s cubic-bezier(.22,1,.36,1) backwards}
+.fq__q .find__o button:nth-child(2){animation-delay:.04s}.fq__q .find__o button:nth-child(3){animation-delay:.08s}.fq__q .find__o button:nth-child(4){animation-delay:.12s}.fq__q .find__o button:nth-child(5){animation-delay:.16s}
+@keyframes fqin{from{opacity:0;transform:translateX(28px)}}
+@keyframes fqback{from{opacity:0;transform:translateX(-28px)}}
+@keyframes fqfade{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.find__bar i,.find__bar i::after,.fq__q,.fq__q .find__o button,.find__o .is-pick{animation:none;transition:none}}
 .fit__w{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:14px}
 .fit__w li::before{content:"✓ ";color:var(--good)}
 
@@ -178,7 +191,7 @@ body.sub>#root{min-height:100svh}
 .fq .find__o{margin:20px 0 16px}
 .fq__foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
 .fq__foot .btn{min-width:0;padding:0 10px;font-size:15px;border-radius:8px}
-.fq__now b{margin-left:6px;color:var(--good);font-weight:700}
+.fq__now b{margin-left:6px;color:#CBB58A;font-weight:700}
 .fq__now:disabled{opacity:.45}
 .fq__hint{margin-top:8px;min-height:18px;color:var(--muted);font-size:13px;text-align:center}
 @media(max-height:700px){.fq .find__bar{margin-bottom:14px}.fq h1{font-size:23px}.fq .find__o{margin:14px 0 12px;gap:6px}.find__o button{min-height:48px}.fq__hint{display:none}}
