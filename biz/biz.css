@@ -970,7 +970,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dlist p{margin:4px 0 0}
 #upf .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px}
 
-/* 운영관리 > 업데이트 사항(v3.96): 날짜마다 한 화면, 버전 하나는 쉬운 설명 → 자세한 내용(접힘) → 이전·다음 */
+/* 운영관리 > 업데이트 사항(v4.0): 날짜마다 한 화면, 버전 하나는 쉬운 설명 → 자세한 내용(접힘) → 이전·다음 */
 .upd-new{position:relative;padding-right:12px}
 .upd-new::after,.upd-dot{content:'';position:absolute;top:50%;right:0;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--bad)}
 .upd-dot{position:static;flex:none;margin:0}
@@ -1000,3 +1000,17 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .upd-nav .ic{width:17px;height:17px;color:var(--muted)}
 .upd-nav.is-off{visibility:hidden}
 .ext-pv{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;text-decoration:none}.ext-pv svg{width:18px;height:18px}
+
+/* HOME 위 업데이트 알림(v4.0): 머리 아래로 내려오는 흰 한 줄, 누르면 세부 내용 */
+.business-home{position:relative}
+.upd-pop{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 50px);left:12px;right:12px;display:flex;align-items:center;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(23,23,23,.12);animation:upd-in .32s cubic-bezier(.22,.7,.2,1)}
+.upd-pop a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 4px 8px 14px;color:var(--text)}
+.upd-pop span{flex:1;min-width:0;display:flex;flex-direction:column}
+.upd-pop small{font-size:12px;color:var(--muted)}
+.upd-pop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+.upd-pop__dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.upd-pop .ic{width:17px;height:17px;color:var(--muted)}
+.upd-pop button{flex:none;display:grid;place-items:center;width:44px;height:56px;border:0;background:none;color:var(--muted)}
+.upd-pop.is-out{opacity:0;transform:translateY(-8px);transition:.24s}
+@keyframes upd-in{from{opacity:0;transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.upd-pop{animation:none}}

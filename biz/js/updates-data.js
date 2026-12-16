@@ -1,4 +1,4 @@
-// 업데이트 사항(v3.96) 순수 함수: CHANGELOG.md 글 → 버전 목록. 브라우저·Node 모두에서 쓴다(tests/updates.test.mjs)
+// 업데이트 사항(v4.0) 순수 함수: CHANGELOG.md 글 → 버전 목록. 브라우저·Node 모두에서 쓴다(tests/updates.test.mjs)
 const HEAD = /^##\s+v(\d+(?:\.\d+)*)\s*·\s*(\d{4}-\d{2}-\d{2})\s*(.*)$/;
 
 // 버전 비교: 3.70.3 < 3.71 < 3.100

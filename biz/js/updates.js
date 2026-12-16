@@ -1,4 +1,4 @@
-// 운영관리 > 업데이트 사항(v3.96). 저장소 CHANGELOG.md 하나를 그대로 읽는다(서버·DB 없음).
+// 운영관리 > 업데이트 사항(v4.0). 저장소 CHANGELOG.md 하나를 그대로 읽는다(서버·DB 없음).
 // 버전 제목(## v3.94 · 2026-12-16 제목) 바로 아래 '> ' 줄 = 대표가 읽는 쉬운 설명, '- ' 줄 = 자세한 변경 내용.
 // 쉬운 설명이 없는 옛 항목은 자세한 내용에서 파일 이름·코드만 빼고 보여 준다. 새 항목 표시는 이 기기에만 기억(localStorage).
 import { html, set, $ } from '../../js/core/util.js';
@@ -21,6 +21,8 @@ function state(L) {
 }
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
 export const isNew = (s, e) => cmp(e.v, s.base) > 0 && !s.read.includes(e.key);
+export async function unseen() { const L = await load(), s = state(L); return L.filter(e => isNew(s, e)); }
+export async function markAll() { const L = await load(), s = state(L); for (const e of L) if (isNew(s, e)) s.read.push(e.key); save(s); }
 export async function newCount() { const L = await load(), s = state(L); return { n: L.filter(e => isNew(s, e)).length, top: L[0] }; }
 
 const md = d => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
@@ -72,4 +74,13 @@ function detail(box, L, s, key) {
     ${more.length ? html`<details class="upd-more"><summary>자세한 변경 내용<small>${more.length}개</small>${ic('chev')}</summary><ul>${more.map(x => html`<li>${x}</li>`)}</ul></details>` : ''}
     <div class="upd-navs">${nav(L[i + 1], 'prev')}${nav(L[i - 1], 'next')}</div>
   </section>`);
+}
+
+// HOME 위 알림(v4.0): 안 본 업데이트가 있으면 머리 아래에 내려오는 한 줄. 누르면 가장 새 업데이트, ✕는 모두 본 것으로
+export async function homeNotice(root, alive) {
+  const L = await unseen().catch(() => []); if (!L.length || !alive() || !root.isConnected) return;
+  const e = L[0], el = document.createElement('div'); el.className = 'upd-pop'; el.setAttribute('role', 'status');
+  set(el, html`<a href="#/ops/updates/${e.key}"><i class="upd-pop__dot" aria-hidden="true"></i><span><small>업데이트 내역이 있습니다${L.length > 1 ? ` · ${L.length}개` : ''}</small><b>v${e.v} ${e.t}</b></span>${ic('chev')}</a><button type="button" aria-label="닫기">${ic('x')}</button>`);
+  $('button', el).onclick = () => { el.classList.add('is-out'); markAll(); setTimeout(() => el.remove(), 260); };
+  root.append(el);
 }

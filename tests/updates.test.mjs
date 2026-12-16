@@ -1,4 +1,4 @@
-// 업무앱 업데이트 사항(v3.96): CHANGELOG.md를 읽어 버전 목록을 만든다. 실행: node tests/updates.test.mjs
+// 업무앱 업데이트 사항(v4.0): CHANGELOG.md를 읽어 버전 목록을 만든다. 실행: node tests/updates.test.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { parse, cmp, plain } from '../biz/js/updates-data.js';

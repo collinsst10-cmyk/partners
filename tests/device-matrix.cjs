@@ -34,7 +34,7 @@ const PAGES = pick(process.env.ONLY, [
   { id: 'report', u: '/report/?id=demo0car00' }, { id: 'compare', u: '/compare/?ids=demo0car00,demo0car01,demo0car04' },
   { id: 'cost', u: '/cost/?id=demo0car00' }, { id: 'find', u: '/find/' }, { id: 'reviews', u: '/reviews/' }, { id: 'guide', u: '/guide/' },
   { id: 'story', u: '/story/' }, { id: 'for', u: '/for/?p=demo0proposal0001' }, { id: 'privacy', u: '/privacy/' },
-  ...['today', 'reg', 'cars', 'talk', 'talk/c/demochat0001', 'stats', 'ops', 'ops/updates', 'ops/updates/3.96'].map(h => ({ id: 'biz-' + (h.startsWith('ops/') ? h.replace(/\//g, '-').replace(/\./g, '') : h.split('/')[0] + (h.includes('/c/') ? '-chat' : '')), u: '/biz/#/' + h, biz: true })),
+  ...['today', 'reg', 'cars', 'talk', 'talk/c/demochat0001', 'stats', 'ops', 'ops/updates', 'ops/updates/4.0'].map(h => ({ id: 'biz-' + (h.startsWith('ops/') ? h.replace(/\//g, '-').replace(/\./g, '') : h.split('/')[0] + (h.includes('/c/') ? '-chat' : '')), u: '/biz/#/' + h, biz: true })),
 ]);
 
 // 화면 안에서 실행: 문제 목록을 돌려준다
