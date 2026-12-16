@@ -30,8 +30,8 @@ export const catalog = () => [
   { id: 't2', kind: 'tire', on: true, brand: '예시 타이어', name: '저소음 퍼포먼스', size: '235/45R18', price: 310000, memberPrice: 268000 },
   { id: 't3', kind: 'tire', on: true, brand: '예시 타이어', name: 'SUV 전용 사계절', size: '255/45R19', price: 340000, memberPrice: 289000 },
   // 혜택 예시: 대표가 내용을 정하기 전 보여 주기용(사용자 2026-12-16 '있다고 가정하고 보여줘'). 실제 회원에게는 업무앱에서 켠 것만 보인다
-  { id: 'b3', kind: 'benefit', on: true, name: '대차 우대', desc: '다음 테슬라로 바꿀 때 우대', req: true },
-  { id: 'b2', kind: 'benefit', on: true, name: '배터리 무료 진단', desc: '연 1회, 진단 결과 기록', req: true },
+  { id: 'b3', kind: 'benefit', on: true, name: '대차 우대', desc: '다음 차로 바꿀 때', req: true },
+  { id: 'b2', kind: 'benefit', on: true, name: '배터리 무료 진단', desc: '연 1회, 결과 기록', req: true },
   { id: 'b1', kind: 'benefit', on: true, name: '실내 클리닝 1회', desc: '구매 후 1년 안에 한 번', req: true },
   { id: 's1', kind: 'service', on: true, cat: 'wash', name: '출장 세차', desc: '예시 제휴 업체', price: 50000, memberPrice: 40000 },
   { id: 's2', kind: 'service', on: true, cat: 'coat', name: '유리막 코팅', desc: '예시 제휴 업체', price: 600000, memberPrice: 480000 },

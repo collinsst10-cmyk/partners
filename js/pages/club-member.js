@@ -50,7 +50,7 @@ export default async function (root, { home, dealer, st, signOut }) {
   const empty = t => html`<p class="mempty">${t}</p>`;
   /* 한 화면 = 한 주제. 화면 안에 들어가면 스크롤 없이, 넘치면 화면 단위로 넘긴다(.mstage 세로 스냅).
      화면은 회원 하단 메뉴 위에서 끝난다(가려지는 내용 없음). 다음 화면이 있으면 맨 아래 작은 화살표 */
-  const stage = (pages, sub = '') => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}${i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
+  const stage = (pages, sub = '', arrow = true) => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}${arrow && i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
 
   // 다음 관리 일정: 관리자가 정한 항목(t), 예정일(due), 기준일(from)만 쓴다
   const nextOf = c => (c?.next || []).filter(n => n.t && ymd(n.due)).sort((a, b) => ymd(a.due) - ymd(b.due));
@@ -181,31 +181,32 @@ export default async function (root, { home, dealer, st, signOut }) {
     set(box, html`${top('CARE')}${stage(pages, html`${carChips()}<nav class="mtabs" role="tablist" style="--n:${tabs.length}">${tabs.map(([k, t]) => html`<a href="#/care/${k}" role="tab" aria-selected="${k === sub}">${t}</a>`)}</nav>`)}`);
   }
 
-  /* BENEFITS: 멤버십 카드 → 대표 혜택(매입 우대) 한 줄 → 나머지 혜택은 같은 크기 타일 2칸 → 지인 소개 화면. 관리자가 켠 것만 */
+  /* BENEFITS(아래 화살표 없음: 지인 소개는 타일로 연다): 멤버십 카드 → 대표 혜택(매입 우대) 한 줄 → 나머지 혜택은 같은 크기 타일 2칸 → 지인 소개 화면. 관리자가 켠 것만 */
   async function benefits(box, sub) {
     await need('cat');
     const y = new Date(toMs(me.verifiedAt) || Date.now()).getFullYear(), bs = items('benefit'), tires = items('tire').filter(t => Number(t.memberPrice) > 0), c = cfg();
     const link = me.refCode ? `${to('')}?ref=${me.refCode}` : '';
-    const go = t => html`<em class="mgo">${t}</em>`;
-    // 혜택 이름으로 아이콘을 고른다(모두 선물 상자면 구분이 안 됨)
-    const bIcon = b => I[/배터리/.test(b.name) ? 'battery' : /대차|교체|매입/.test(b.name) ? 'swap' : /타이어/.test(b.name) ? 'tire' : /정비|점검|클리닝|세차|코팅/.test(b.name) ? 'wrench' : 'gift'];
+    // 혜택 칸: 아이콘 없이 번호·이름·한 줄 설명(글자와 얇은 선만). 칸 전체가 버튼, 신청할 수 있으면 '신청'
+    const cell = ([attr, name, desc, tag], i) => { const inner = html`<i>${String(i + 1).padStart(2, '0')}</i><b>${name}</b>${desc ? html`<small>${desc}</small>` : ''}${tag ? html`<em>${tag}</em>` : ''}`;
+      return html`<li>${attr.href ? html`<a href="${attr.href}">${inner}</a>` : attr.req ? html`<button type="button" data-req="${attr.req}" ${attr.item ? raw(`data-item="${attr.item}"`) : ''}>${inner}</button>` : html`<div>${inner}</div>`}</li>`; };
+    const cells = [
+      ...bs.map(b => [b.req ? { req: 'benefit', item: b.id } : {}, b.name, b.desc, b.req ? '신청' : '']),
+      tires.length && [{ href: '#/care/tire' }, '회원 타이어 가격', `규격에 맞는 ${tires.length}개 제품`, ''],
+      c.referOn && link && [{ href: '#/benefits/refer' }, '지인 소개', '계약되면 감사 혜택', ''],
+      [{ req: 'talk' }, '대표 직통 상담', '회원 요청을 먼저 확인', ''],
+    ].filter(Boolean), cols = cells.length % 3 === 0 ? 3 : cells.length <= 4 ? 2 : 3;
+    const nm = String(me.name || 'MEMBER'), latin = /^[\x20-\x7e]+$/.test(nm);
     set(box, html`${top('BENEFITS')}${stage([
-      ['', html`<div class="mcard">${I.tesla}<span class="mcard__c">OWNERS CLUB</span><em class="mcard__v">${I.check}VERIFIED</em>
-        <b class="mcard__n">${me.name || 'MEMBER'}</b>
-        <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div></dl></div>
-      ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small>${I.next}</a>` : ''}
-      <ul class="mtiles">
-        ${tires.length ? html`<li><a href="#/care/tire">${I.tire}<b>회원 타이어 가격</b><small>규격에 맞는 ${tires.length}개 제품</small></a></li>` : ''}
-        ${bs.map(b => b.req ? html`<li><button type="button" data-req="benefit" data-item="${b.id}">${bIcon(b)}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}${go('신청')}</button></li>`
-          : html`<li><div>${bIcon(b)}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</div></li>`)}
-        ${c.referOn && link ? html`<li><a href="#/benefits/refer">${I.share}<b>지인 소개</b><small>소개가 계약되면 감사 혜택</small></a></li>` : ''}
-        <li><button type="button" data-req="talk">${I.talk}<b>대표 직통 상담</b><small>회원 요청을 먼저 확인합니다</small></button></li>
-      </ul>`],
+      ['', html`<div class="mcard"><span class="mcard__c">${I.tesla}OWNERS CLUB</span><i class="mcard__chip" aria-hidden="true"></i>
+        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b>
+        <span class="mcard__f"><span>${me.memberNo || ''}</span><span>SINCE ${y}</span></span></div>
+      ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small></a>` : ''}
+      <ul class="mtiles" style="--n:${cols}">${cells.map(cell)}</ul>`],
       c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
         <button type="button" class="mref__l" data-copy="${link}"><span>${link.replace(/^https?:\/\//, '')}</span><em>복사</em></button>
         <p class="mnote">소개받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p>
         <div class="mfoot"><button type="button" class="mbtn" data-share="${link}">${I.share}소개 링크 보내기</button></div>`],
-    ])}`);
+    ], '', false)}`);
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
   }
 
