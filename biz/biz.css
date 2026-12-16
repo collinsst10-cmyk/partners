@@ -966,3 +966,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dlist ul li em{font-style:normal;font-size:12px;font-weight:700}.dlist ul li em.ok{color:var(--good,#2e7d32)}
 .dlist p{margin:4px 0 0}
 #upf .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px}
+.ext-pv{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;text-decoration:none}.ext-pv svg{width:18px;height:18px}
