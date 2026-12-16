@@ -462,10 +462,22 @@ service cloud.firestore {
     function memberLogin() { return request.auth != null && (request.auth.token.firebase.sign_in_provider in ['phone', 'password'] || socialLogin()); }
     // 전화·간편 로그인이면 회원 연락처는 인증(연결)한 번호와 같아야 한다
     function samePhone(p) { return request.auth.token.firebase.sign_in_provider == 'password' || p == localPhone(); }
+    // 로그인 방식 표시(업무앱 회원 목록): 지금 로그인한 공급자 그대로만
+    function viaOk(d) { return d.get('via', request.auth.token.firebase.sign_in_provider) == request.auth.token.firebase.sign_in_provider; }
     function memberUser(uid) { return memberLogin() && request.auth.uid == uid; }
+    // 일반 회원(v4.10): 누구나 가입. 관심차량(wish: [{i 차량 번호, p 담을 때 가격}])·입고 알림 모델(want)만 본인이 저장한다. 구매 인증은 같은 계정이 올라간다
+    function wishOk(d) {
+      return d.get('wish', []) is list && d.get('wish', []).size() <= 60
+        && d.get('want', []) is list && d.get('want', []).hasOnly(['Model 3', 'Model Y', 'Model S', 'Model X']);
+    }
+    function memberJoin(d) {
+      return d.keys().hasOnly(['phone', 'status', 'email', 'createdAt', 'via', 'wish', 'want']) && d.status == 'member'
+        && d.phone is string && d.phone.matches('^[0-9]{9,12}$') && samePhone(d.phone) && viaOk(d) && wishOk(d)
+        && d.email in ['', request.auth.token.get('email', '')] && d.createdAt == request.time;
+    }
     function memberAsk(d) {
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 40 && d.phone is string && d.phone.matches('^[0-9]{9,12}$')
-        && d.note is string && d.note.size() <= 200 && d.status == 'pending' && d.requestedAt == request.time && samePhone(d.phone);
+        && d.note is string && d.note.size() <= 200 && d.status == 'pending' && d.requestedAt == request.time && samePhone(d.phone) && viaOk(d);
     }
     function invite(t) { return get(/databases/$(database)/documents/memberInvites/$(t)).data; }
     function inviteClaim(uid, d) {
@@ -474,7 +486,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/memberInvites/$(d.invite)).data.usedBy == uid
         && d.status == 'verified' && d.cars == invite(d.invite).cars && d.memberNo == invite(d.invite).memberNo && d.refCode == invite(d.invite).refCode
         && d.name == invite(d.invite).name && d.phone == invite(d.invite).phone && d.get('customerId', '') == invite(d.invite).get('customerId', '')
-        && samePhone(invite(d.invite).phone) && d.email in ['', request.auth.token.get('email', '')] && d.verifiedAt == request.time;
+        && samePhone(invite(d.invite).phone) && d.email in ['', request.auth.token.get('email', '')] && d.verifiedAt == request.time && viaOk(d);
     }
     // 내 인증 상태(본인 계정, 휴대전화·이메일 로그인)
     function verifiedMember() {
@@ -484,13 +496,15 @@ service cloud.firestore {
     match /members/{uid} {
       allow get: if memberUser(uid) || isAdmin();
       allow list, delete: if isAdmin();
-      allow create: if (memberUser(uid) && request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt', 'email', 'createdAt'])
+      allow create: if (memberUser(uid) && memberJoin(request.resource.data))
+        || (memberUser(uid) && request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt', 'email', 'createdAt', 'via'])
           && memberAsk(request.resource.data) && request.resource.data.email in ['', request.auth.token.get('email', '')] && request.resource.data.createdAt == request.time) || isAdmin()
-        || (request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'email', 'createdAt', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId'])
+        || (request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'email', 'createdAt', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId', 'via'])
           && request.resource.data.createdAt == request.time && inviteClaim(uid, request.resource.data));
-      allow update: if isAdmin() || (memberUser(uid) && resource.data.status != 'verified'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt']) && memberAsk(request.resource.data))
-        || (resource.data.status != 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'status', 'email', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId'])
+      allow update: if isAdmin() || (memberUser(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wish', 'want']) && wishOk(request.resource.data))
+        || (memberUser(uid) && resource.data.status != 'verified'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt', 'via']) && memberAsk(request.resource.data))
+        || (resource.data.status != 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'status', 'email', 'cars', 'memberNo', 'refCode', 'invite', 'verifiedAt', 'customerId', 'via'])
           && inviteClaim(uid, request.resource.data))
         || (memberUser(uid) && resource.data.status == 'verified' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notify', 'odo', 'pushToken'])
           && request.resource.data.get('notify', false) is bool

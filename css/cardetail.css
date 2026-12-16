@@ -130,8 +130,6 @@
 
 /* 03 주요 옵션(v3.82): Tesla 제품 페이지처럼 사진·글자만. 카드 배경·테두리·그림자 없음. 골드 = 상품 가치, 레드 = 구매 버튼만 */
 .sx--opts{--op-t:#F3F3F5;--op-s:#92959D;--op-g:#C7B28A;--op-l:#303236}
-.op__ask .askb{width:44px;height:44px;margin:0 -8px 0 0;border:0;border-radius:50%;background:none}
-.op__ask .askb__t{display:none}.op__ask .askb__ic{width:22px;height:22px}
 .sx__b.op{gap:clamp(14px,2.6vh,26px)}
 .op__s{flex:none;display:flex;flex-direction:column;gap:clamp(8px,1.3vh,12px)}
 .op__s[hidden]{display:none}
@@ -142,6 +140,10 @@
 .op img,.op__eq img{width:100%;height:100%;object-fit:cover;display:block}
 .op__ic{position:absolute;inset:0;display:grid;place-items:center;color:#5E626A}
 .op__ic svg{width:30%;max-width:34px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.op__cd{align-content:center;gap:6px;background:radial-gradient(120% 90% at 50% 0%,#24262B,#16171A 70%);color:var(--op-g,#C7B28A)}
+.op__cd span{display:grid;place-items:center}.op__cd svg{width:22px;max-width:none}
+.op figure .op__cd b{display:block;margin-top:0;font:600 30px/1 var(--en);letter-spacing:.08em;color:var(--op-t,#F3F3F5);margin-right:-.08em}
+.op .op__eq figure .op__cd b{font-size:16px}.op__eq .op__cd svg{width:16px}
 .op figure em,.op__eq figure em{position:absolute;left:6px;top:6px;padding:2px 6px;border-radius:4px;background:rgba(17,18,20,.72);font:500 10px/1.4 var(--sans);font-style:normal;color:var(--op-t,#F3F3F5)}
 .op__hl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .op__hl li{min-width:0}
@@ -257,6 +259,17 @@
 .hs__tl span{font-size:13px;color:var(--muted)}.hs__tl b{font-size:14.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .hs__tl b small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted)}
 .hs__tl .is-now::before{border-color:var(--text);background:var(--text);box-shadow:0 0 0 4px rgba(255,255,255,.12)}.hs__tl .is-now span{color:var(--text);font-weight:600}.hs__tl .is-now b{font:700 17px/1.2 var(--en)}
+/* 과거이력 화면에 들어올 때: 최초 등록부터 지금까지 점이 차례로 켜지고 선이 아래로 이어진다(시간이 흐르는 느낌). 지금 점은 은은하게 맥박친다 */
+.hs__tl li{--d:calc(.15s + var(--i,0)*.42s)}
+.hs__tl .is-now::after{content:"";position:absolute;left:-3.5px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;border:1.5px solid var(--text);opacity:0;pointer-events:none}
+.sx:not([inert]) .hs__tl li::before{animation:tlDot .32s cubic-bezier(.3,1.5,.5,1) var(--d) both}
+.sx:not([inert]) .hs__tl li>*{animation:tlIn .4s ease-out calc(var(--d) + .06s) both}
+.sx:not([inert]) .hs__tl li:not(:last-child)::after{transform-origin:top;animation:tlLine .38s cubic-bezier(.4,0,.6,1) calc(var(--d) + .16s) both}
+.sx:not([inert]) .hs__tl .is-now::after{animation:pcPulse 2.2s ease-out calc(var(--d) + .4s) infinite}
+@keyframes tlDot{from{opacity:0;transform:scale(.2)}}
+@keyframes tlIn{from{opacity:0;translate:0 -6px}}
+@keyframes tlLine{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.sx .hs__tl li::before,.sx .hs__tl li::after,.sx .hs__tl li>*{animation:none!important}}
 .hs__unk{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;border-bottom:1px solid #26292D;background:none;color:var(--muted);text-align:left}
 .hs__unk span{flex:none;font-size:13px}.hs__unk b{flex:1;min-width:0;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hs__unk svg{width:16px}
 .hs__dc{display:flex;flex-direction:column;gap:2px;min-height:0;padding-top:4px}
@@ -282,7 +295,31 @@
 .sp__l{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-content:start}
 .sp__l div{padding:8px 0;border-bottom:1px solid #26292D;min-width:0}
 .sp__l dt{font-size:12px;color:var(--muted)}.sp__l dd{font-size:14.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-.sp__ph{flex:1 1 0;min-height:0;margin:0;border-radius:12px;overflow:hidden;background:#17191C}.sp__ph img{display:block;width:100%;height:100%;object-fit:cover}
+.sp__bt{position:relative;isolation:isolate;flex:1 1 0;min-height:0;max-height:240px;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:16px 18px;border-radius:14px;background:radial-gradient(90% 120% at 100% 0%,rgba(216,191,135,.13),transparent 60%),linear-gradient(160deg,#1C1E22,#141518);overflow:hidden}
+.sp__bt::before{content:"";position:absolute;inset:0;z-index:-1;padding:1px;border-radius:inherit;background:linear-gradient(135deg,rgba(216,191,135,.55),rgba(216,191,135,.06) 40%,rgba(216,191,135,.06) 60%,rgba(216,191,135,.4));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.sp__bt::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(241,220,171,.1) 50%,transparent 65%);transform:translateX(-100%);pointer-events:none}
+.sp__bs,.sp__br{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.sp__bs>span,.sp__br>span{font-size:13px;color:var(--muted)}
+.sp__bs b{font:700 40px/1 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#FFFFFF 35%,#E6D7B2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sp__br b{font:700 20px/1 var(--en);font-variant-numeric:tabular-nums}
+.sp__bs small,.sp__br small{margin-left:2px;font-size:15px;font-weight:600;color:#C7B28A;-webkit-text-fill-color:#C7B28A}
+.sp__bt>.sp__br:only-child b{font-size:34px}
+.sp__bb{flex:none;position:relative;height:6px;border-radius:6px;background:#2C2E33}
+.sp__bb i{position:relative;display:block;width:var(--w);height:100%;border-radius:6px;background:linear-gradient(90deg,#8C7955,#D8BF87 85%,#F1DCAB);transform-origin:left;overflow:hidden}
+.sp__bb i::before{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-120%)}
+.sp__bb b{position:absolute;top:50%;left:var(--w);width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#F1DCAB;box-shadow:0 0 0 3px rgba(241,220,171,.18),0 0 12px rgba(241,220,171,.7)}
+.sp__bb b::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1.5px solid #F1DCAB;opacity:0}
+.sp__bd{font-size:11px;color:#6C7077;text-align:right}
+/* 화면에 들어올 때: 숫자·막대가 함께 차오르고 끝점이 따라가 멈춘 뒤 맥박, 카드에 빛이 한 번 지나가고 막대 위로 빛이 흐른다 */
+.sx:not([inert]) .sp__bb i{animation:pcGrow .9s cubic-bezier(.22,.8,.3,1) .2s both}
+.sx:not([inert]) .sp__bb b{animation:spTip .9s cubic-bezier(.22,.8,.3,1) .2s both}
+.sx:not([inert]) .sp__bb b::after{animation:pcPulse 2.2s ease-out 1.1s infinite}
+.sx:not([inert]) .sp__bb i::before{animation:spShine 3.2s ease-in-out 1.1s infinite}
+.sx:not([inert]) .sp__bt::after{animation:spSweep 1.4s ease-out .9s both}
+@keyframes spTip{from{left:0;opacity:0}}
+@keyframes spShine{0%{transform:translateX(-120%)}45%,100%{transform:translateX(260%)}}
+@keyframes spSweep{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.sx .sp__bb i,.sx .sp__bb b,.sx .sp__bb b::after,.sx .sp__bb i::before,.sx .sp__bt::after{animation:none!important}}
+.sp:has(.sp__bt:not([hidden])) [data-bat]{display:none}
 .sp__c{display:inline-flex;align-items:center;gap:6px}.sp__c i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
 @media(min-height:780px){.sp__l div{padding:11px 0}}
 

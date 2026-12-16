@@ -381,12 +381,28 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('간편 로그인: 구글 + 다른 번호 차단', no(setDoc(doc(K1, 'members/k1'), ask('K', '01044445555'))));
   await t('간편 로그인: 카카오 + 연결 번호로 인증 요청', ok(setDoc(doc(K1, 'members/k1'), ask('K', '01066667777'))));
   await t('간편 로그인: X + 연결 번호로 인증 요청', ok(setDoc(doc(soc('t9', 'twitter.com', '+821088889999').firestore(), 'members/t9'), ask('T', '01088889999'))));
+  await t('로그인 방식: 지금 공급자로 저장', ok(setDoc(doc(soc('v1', 'oidc.kakao', '+821012120000').firestore(), 'members/v1'), { ...ask('V', '01012120000'), via: 'oidc.kakao' })));
+  await t('로그인 방식: 다른 공급자로 꾸미기 차단', no(setDoc(doc(soc('v2', 'google.com', '+821012120001').firestore(), 'members/v2'), { ...ask('V', '01012120001'), via: 'oidc.kakao' })));
   await t('간편 로그인: 다른 제공자 차단', no(setDoc(doc(X1, 'members/x1'), ask('X', '01011112222'))));
   await t('간편 로그인: 본인 문서 조회, 남의 문서 차단', Promise.all([ok(getDoc(doc(G1, 'members/g1'))), no(getDoc(doc(G1, 'members/k1')))]));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa5'), { name: 'G', phone: '01044445555', cars: car, memberNo: 'OC-0005', refCode: 'ABC125', used: false, exp: new Date(Date.now() + 864e5) }));
   const G2 = soc('g2', 'google.com', '+821044445555').firestore();
   await t('간편 로그인: 초대받은 번호로 사용 → 인증', ok(claim(G2, 'g2', 'invaaaaaaaaaaaaaaaaaaaaa5', { email: 'g2@g.com', name: 'G', phone: '01044445555', memberNo: 'OC-0005', refCode: 'ABC125' })));
   await t('간편 로그인: 인증 후 회원 상품 조회', ok(getDocs(collection(G2, 'memberCatalog'))));
+  // 일반 회원(v4.10): 누구나 가입, 관심차량·입고 모델만 본인이 저장. 일반 회원은 회원 상품을 못 본다
+  const join = (ph, x = {}) => ({ phone: ph, status: 'member', email: '', createdAt: serverTimestamp(), via: 'oidc.kakao', wish: [{ i: 'car000001', p: 4890 }], want: ['Model Y'], ...x });
+  const J1 = soc('j1', 'oidc.kakao', '+821030300000').firestore();
+  await t('일반 회원: 카카오 + 연결 번호로 가입', ok(setDoc(doc(J1, 'members/j1'), join('01030300000'))));
+  await t('일반 회원: 가입하며 스스로 인증 회원 차단', no(setDoc(doc(soc('j2', 'oidc.kakao', '+821030300001').firestore(), 'members/j2'), join('01030300001', { status: 'verified' }))));
+  await t('일반 회원: 다른 번호로 가입 차단', no(setDoc(doc(soc('j3', 'oidc.kakao', '+821030300002').firestore(), 'members/j3'), join('01030300009'))));
+  await t('일반 회원: 다른 칸(cars) 넣어 가입 차단', no(setDoc(doc(soc('j4', 'oidc.kakao', '+821030300003').firestore(), 'members/j4'), join('01030300003', { cars: car }))));
+  await t('일반 회원: 없는 모델 입고 알림 차단', no(setDoc(doc(soc('j5', 'oidc.kakao', '+821030300004').firestore(), 'members/j5'), join('01030300004', { want: ['Cybertruck'] }))));
+  await t('일반 회원: 관심차량 저장', ok(updateDoc(doc(J1, 'members/j1'), { wish: [{ i: 'car000002', p: 4000 }], want: ['Model 3', 'Model Y'] })));
+  await t('일반 회원: 관심차량과 함께 상태 바꾸기 차단', no(updateDoc(doc(J1, 'members/j1'), { wish: [], status: 'verified' })));
+  await t('일반 회원: 61대 이상 차단', no(updateDoc(doc(J1, 'members/j1'), { wish: Array.from({ length: 61 }, (_, k) => ({ i: 'c' + k, p: 1 })) })));
+  await t('일반 회원: 회원 상품 조회 차단', no(getDocs(collection(J1, 'memberCatalog'))));
+  await t('일반 회원: 오너 인증 요청으로 올리기', ok(updateDoc(doc(J1, 'members/j1'), { name: '김', note: '', status: 'pending', requestedAt: serverTimestamp(), via: 'oidc.kakao' })));
+  await t('인증 회원: 관심차량 저장', ok(updateDoc(doc(G2, 'members/g2'), { wish: [{ i: 'car000003', p: 5000 }] })));
 }
 // 계약금 결제: 결제 기록·잠금은 서버만 쓴다. 설정은 관리자만, 테스트 키만
 {

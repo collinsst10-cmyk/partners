@@ -157,3 +157,7 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 .wsh--askg .aa__go{width:100%;min-height:46px;margin:6px 0 4px;border:0;border-radius:12px;background:var(--text);color:#111214;font-size:15px;font-weight:700}
 .wsh--askg .aa__go--sub{border:1px solid rgba(255,255,255,.22);background:transparent;color:var(--text)}
 .wsh--askg .sx__fine{margin:6px 0;font-size:12px;line-height:1.5;color:var(--muted)}
+/* 상담 종류 줄: 옆으로 넘기지 않고 같은 너비 2칸 격자(v4.14) */
+.cx__form .chips--type{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 16px;padding:0;overflow:visible}
+.cx__form .chips--type>*{display:flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:0 6px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx__form .chips--type>:last-child:nth-child(odd){grid-column:1/-1}

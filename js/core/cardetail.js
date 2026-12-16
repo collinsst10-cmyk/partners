@@ -8,7 +8,7 @@ import { KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut,
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
-import { rankOptions, genOf, optArt, splitHighlights } from './options.js';
+import { rankOptions, genOf, optArt, splitHighlights, OI, OI_OF, OPT_CODE } from './options.js';
 import { configured, fileUrl } from './firebase.js';
 import { sheet, ways as waysRow } from './asksheet.js';
 import { askBtn } from './askbtn.js';
@@ -179,19 +179,7 @@ function optList(c) {
     return { ...o, img, ref: !mine && !!img, own: !!mine };
   });
 }
-// 이미지가 없을 때: 깨진 이미지·글자 상자 대신 종류별 미니멀 아이콘 하나
-const OI = {
-  chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>',
-  seat: '<path d="M8 3.5h5l-1 9H7.5z"/><path d="M7.5 12.5h8.5l1 4H7"/><path d="M9 16.5l-1 4M15.5 16.5l1 4"/>',
-  wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.4M13.8 10.5h6.4M12 14v6.5"/>',
-  sky: '<path d="M4 9.5l8-5 8 5v9H4z"/><path d="M8 13.5h8"/>', sound: '<path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
-  bolt: '<path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/>', air: '<path d="M3 8.5h11a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 16.5h7"/>',
-  door: '<path d="M6 21V5.5L14 3v18M14 5h4v16M11 12.5v1"/>', dot: '<circle cx="12" cy="12" r="7.5"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
-};
-const OI_OF = { fsd: 'chip', eap: 'chip', basic: 'chip', hw3: 'chip', hw4: 'chip', hw25: 'chip', ryzen: 'chip', atom: 'chip', tegra: 'chip', mcu2: 'chip', pc: 'chip', rearscreen: 'chip',
-  vent: 'seat', heat: 'seat', heatrear: 'seat', recline: 'seat', seat6: 'seat', seat7: 'seat', white: 'seat', cream: 'seat', wheel: 'wheel', heatwheel: 'wheel', yoke: 'wheel', adapt: 'wheel', air: 'wheel', tow: 'wheel',
-  roof: 'sky', sunroof: 'sky', glass2: 'sky', ambient: 'sky', audio: 'sound', fusc: 'bolt', ccs: 'bolt', boost: 'bolt', heatpump: 'air', hepa: 'air', falcon: 'door', autodoor: 'door', ptg: 'door' };
-const optFig = (o, lazy, mixed) => html`<figure>${o.img ? html`<img ${raw(lazy ? `src="${o.img}" loading="lazy"` : `data-src="${o.img}"`)} alt="" decoding="async">` : html`<i class="op__ic">${svg(OI[OI_OF[o.key] || 'dot'])}</i>`}${mixed && o.own ? html`<em>이 차량</em>` : ''}</figure>`;
+const optFig = (o, lazy, mixed) => html`<figure>${o.img ? html`<img ${raw(lazy ? `src="${o.img}" loading="lazy"` : `data-src="${o.img}"`)} alt="" decoding="async">` : OPT_CODE[o.key] ? html`<i class="op__ic op__cd"><span>${svg(OI[OI_OF[o.key] || 'dot'])}</span><b>${OPT_CODE[o.key]}</b></i>` : html`<i class="op__ic">${svg(OI[OI_OF[o.key] || 'dot'])}</i>`}${mixed && o.own ? html`<em>이 차량</em>` : ''}</figure>`;
 const OPT_EQ = 6;
 function sOpts(c) {
   const { top, rest, perk } = c.hl, eq = rest.slice(0, OPT_EQ), mixed = c.opts.some(o => o.ref) && c.opts.some(o => o.own);
@@ -301,7 +289,7 @@ function histLine(c) {
   const per = y >= 10000 ? `${(Math.round(y / 1000) / 10).toLocaleString('ko-KR')}만` : num(Math.round(y / 100) * 100);
   if (v.km > 0) ev.push(['지금', html`${num(v.km)}km${y ? html`<small>연평균 약 ${per}km</small>` : ''}`, 'now']);
   if (ev.length < 2) return '';
-  return html`<ol class="hs__tl" style="--n:${ev.length}">${ev.sort((a, b) => a[2] ? 1 : b[2] ? -1 : String(a[1]).localeCompare(String(b[1]))).map(([k, t, now]) => html`<li class="${now ? 'is-now' : ''}"><span>${k}</span><b>${t}</b></li>`)}</ol>`;
+  return html`<ol class="hs__tl" style="--n:${ev.length}">${ev.sort((a, b) => a[2] ? 1 : b[2] ? -1 : String(a[1]).localeCompare(String(b[1]))).map(([k, t, now], i) => html`<li class="${now ? 'is-now' : ''}" style="--i:${i}"><span>${k}</span><b>${t}</b></li>`)}</ol>`;
 }
 
 /* 공식 증빙자료(과거이력 아래): 공개로 올린 문서·외부 열람 주소만. 문서 이름은 등록한 제목 그대로(종류를 만들어 붙이지 않음) */
@@ -323,13 +311,22 @@ function specRows(v, all) {
   return [...base, ['연료', v.fuel], ['진단 방법', ev.soh != null && ev.sohMethod], ['충전 특이사항', ev.charging], ['소프트웨어 적용', ['eap', 'fsd'].includes(t.ap) && !unk(t.applied) && YN[t.applied]], ['소프트웨어 이전', ['eap', 'fsd'].includes(t.ap) && !unk(t.transfer) && YN[t.transfer]], ['하드웨어 참고', t.hwNote], ['테슬라 참고', t.note],
     ['관리번호', v.stockNo], ['차량번호', l.showPlate && l.plate], ['압류·저당', !unk(l.lien) && LIEN[l.lien] + (l.lienNote ? ` (${l.lienNote})` : '')], ['제시신고번호', l.presentationNo], ['성능점검기록부 번호', l.inspectionNo], ['매매 유형', l.saleType && SALETYPE[l.saleType] + (l.saleTypeNote ? ` (${l.saleTypeNote})` : '')], ['정보 수정일', dateText(v.updatedAt)]];
 }
-// 남는 세로 공간은 이 차량의 실제 측면·후면 사진으로 채운다(예시 이미지는 쓰지 않음). 공간이 좁으면 숨긴다
-const SIDE = ['left', 'right', 'r45', 'rear'];
-function specPhoto({ v, media }) {
-  const real = media.filter(m => m.actual), m = SIDE.map(k => real.find(x => x.shot === k)).find(Boolean) || real.find(x => /측면|후면/.test(x.category)) || real[1] || real[0];
-  if (!m) return '';
-  const y = m.ft >= 0 && m.fb <= 100 ? Math.round((m.ft + m.fb) / 2) : 50;
-  return html`<figure class="sp__ph"><img src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" loading="lazy" decoding="async" style="object-position:50% ${y}%"></figure>`;
+// 화면에 들어올 때 숫자가 0부터 차오른다(막대와 같은 속도). 동작 줄이기면 그대로 둔다
+function countUp(sec) {
+  const els = $$('[data-count]', sec); if (!els.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now() + 200, D = 900, ease = x => 1 - Math.pow(1 - x, 3);
+  els.forEach(e => { e.textContent = '0'; });
+  const step = t => { const q = Math.max(0, Math.min(1, (t - t0) / D)); els.forEach(e => { e.textContent = num(Math.round(+e.dataset.count * ease(q))); }); if (q < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+// 남는 세로 공간은 고객이 가장 많이 묻는 배터리 건강도·완충 주행거리를 크게 보여 준다(확인된 값만). 공간이 좁으면 숨기고 아래 목록 줄로 보여 준다
+function specBat({ v }) {
+  const ev = v.fuel === '전기' ? v.ev || {} : {}, soh = Number.isFinite(ev.soh) ? ev.soh : null, rg = ev.range > 0 ? ev.range : 0;
+  if (soh == null && !rg) return '';
+  const rgRow = html`<div class="sp__br"><span>완충 주행거리</span><b>약 <span data-count="${rg}">${num(rg)}</span><small>km</small></b></div>`;
+  return html`<section class="sp__bt" aria-label="배터리">
+    ${soh != null ? html`<div class="sp__bs"><span>배터리 건강도</span><b><span data-count="${soh}">${soh}</span><small>%</small></b></div><div class="sp__bb" aria-hidden="true" style="--w:${Math.max(0, Math.min(100, soh))}%"><i></i><b></b></div>` : ''}
+    ${rg ? rgRow : ''}${ev.sohDate && soh != null ? html`<p class="sp__bd">${ev.sohDate} 진단 기준</p>` : ''}</section>`;
 }
 const chip = (list, code, name) => { const c = list.find(x => x.code === code); return name ? html`<span class="sp__c">${c ? html`<i style="background:${c.hex[1] ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]}"></i>` : ''}${name}</span>` : ''; };
 function sSpec(c) {
@@ -338,9 +335,9 @@ function sSpec(c) {
   const rows = [...specRows(v).filter(([k]) => !hide.has(k)).slice(0, 1), ['외장 색상', chip(EXT_COLORS, v.extColorCode, v.extColor)], ['내장 색상', chip(INT_COLORS, v.intColorCode, v.intColor)], ...specRows(v).filter(([k]) => !hide.has(k)).slice(1)];
   return html`${head('spec', c.n, c.total)}<div class="sx__b sp">
     <p class="sp__m"><b>${v.model}</b>${v.trim ? html`<span>${v.trim}</span>` : ''}</p>
-    ${specPhoto(c)}
+    ${specBat(c)}
     ${key.length ? html`<dl class="sp__k" style="--n:${key.length}">${key.map(([x, k]) => html`<div><dd>${x}</dd><dt>${k}</dt></div>`)}</dl>` : ''}
-    <dl class="sp__l" data-fit>${rows.map(([k, x]) => row(k, x))}</dl>
+    <dl class="sp__l" data-fit>${rows.map(([k, x]) => /^(배터리 건강도|완충 주행거리)$/.test(k) && x ? html`<div data-bat><dt>${k}</dt><dd>${x}</dd></div>` : row(k, x))}</dl>
     <div class="sx__two"><button type="button" class="sx__more" data-sh="spec">전체 제원·법정 고지</button><button type="button" class="sx__more" data-cmp aria-pressed="false">비교 담기</button></div></div>`;
 }
 
@@ -437,7 +434,7 @@ export function renderSnap(root, data, opt = {}) {
     n = Math.max(0, Math.min(keys.length - 1, n)); if (n === cur) return;
     dwellMove(); cur = n; root.dataset.sec = n; lock = Date.now(); place(how !== 'jump');
     secs.forEach((s, k) => { s.inert = k !== n; s.setAttribute('aria-hidden', k !== n); });
-    load(n); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
+    load(n); countUp(secs[n]); if (!opt.preview) trackOnce('sec', `${v.id}:${n}`, { page: `car:${keys[n]}`, v: v.id, n: n + 1 });
   };
   root._go = go;
   if (!document.getElementById('cd-ai-g')) document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cd-ai-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E6C2"/><stop offset=".55" stop-color="#D4B87A"/><stop offset="1" stop-color="#A8884E"/></linearGradient></defs></svg>');
@@ -492,7 +489,7 @@ export function renderSnap(root, data, opt = {}) {
       return;
     }
     if (s.dataset.k === 'opts') return fitOpts(s, b);
-    const ph = $('.sp__ph', s); if (ph) { ph.hidden = false; ph.hidden = ph.clientHeight < 96; }
+    const bt = $('.sp__bt', s); if (bt) { bt.hidden = false; bt.hidden = bt.clientHeight < 112; }
     // 과거이력 타임라인: 좁으면 가운데 기록(점검 날짜)부터 접고, 그래도 넘치면 통째로 숨긴다(운행 기간은 위에 있음)
     const tl = $$('.hs__tl li', s), tlBox = $('.hs__tl', s); if (tlBox) tlBox.hidden = false; tl.forEach(x => { x.hidden = false; });
     for (let i = tl.length - 2; i > 0 && b.scrollHeight > b.clientHeight + 1; i--) tl[i].hidden = true;
