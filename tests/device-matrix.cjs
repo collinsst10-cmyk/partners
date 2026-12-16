@@ -29,7 +29,7 @@ const PAGES = pick(process.env.ONLY, [
   { id: 'home', u: '/?view=customer', one: true }, { id: 'cars', u: '/cars/', one: true },
   { id: 'wish', u: '/cars/?wish=1' }, { id: 'car', u: '/car/?id=demo0car00', one: true }, { id: 'car-sold', u: '/car/?id=demo0car08' },
   { id: 'contact', u: '/contact/', snap: true }, { id: 'contact-visit', u: '/contact/?type=visit&v=demo0car00' }, { id: 'contact-buy', u: '/contact/?type=buy&v=demo0car00' },
-  { id: 'sell', u: '/sell/', one: true }, { id: 'sell-s1', u: '/sell/#s1', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true },
+  { id: 'sell', u: '/sell/', one: true }, { id: 'sell-s1', u: '/sell/#s1', one: true }, { id: 'sell-my', u: '/sell/#my', one: true }, { id: 'club', u: '/club/' }, { id: 'club-login', u: '/club/#login', guest: true },
   ...['care/tire', 'care/battery', 'care/maint', 'care/extra', 'benefits', 'my', 'my/settings', 'my/records'].map(h => ({ id: 'club-' + h.replace('/', '-'), u: '/club/#/' + h })), { id: 'care', u: '/care/' }, { id: 'chat', u: '/chat/' },
   { id: 'report', u: '/report/?id=demo0car00' }, { id: 'compare', u: '/compare/?ids=demo0car00,demo0car01,demo0car04' },
   { id: 'cost', u: '/cost/?id=demo0car00' }, { id: 'find', u: '/find/' }, { id: 'reviews', u: '/reviews/' }, { id: 'guide', u: '/guide/' },
