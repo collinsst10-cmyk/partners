@@ -245,3 +245,22 @@
 .wa__cp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
 @media(max-height:700px){.wsh--wa .wsh__img{display:none}.wsh--wa .wsh__cars button{min-height:44px;padding-left:12px}.wsh--wa .lc__pick legend{display:none}.wsh--wa .ways--row{margin-bottom:10px}}
 @media(max-height:600px){.wsh--wa .lead--c textarea:not(:required){display:none}.wsh--wa .lead--c{gap:6px}.wsh--wa .wsh__cars button{min-height:42px}.wsh--wa .ways--row a{min-height:42px}}
+
+/* 비회원 알림 받기 줄 + 로그인 시트(v4.10). 간편 로그인 버튼 모양은 MEMBERS(club.css)와 같게 */
+.wv__join{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:11px 14px;border:1px solid rgba(203,181,138,.22);border-radius:12px;background:linear-gradient(120deg,#17181B,#101113);color:var(--text);text-align:left}
+.wv__join>svg{flex:none;width:20px;height:20px;fill:none;stroke:#CBB58A;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.wv__join span{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.wv__join b{font-size:13.5px;font-weight:600}.wv__join small{font-size:12px;color:#9A9DA4}
+.wv__join em{flex:none;font-style:normal;font-size:12.5px;font-weight:600;color:#E6D5B3;padding:7px 11px;border:1px solid rgba(203,181,138,.55);border-radius:9px}
+.wj__sub{margin:-4px 0 10px}
+.wj__list{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px;font-size:14px;color:#C9CBD0}
+.wj__list li{display:flex;align-items:center;gap:8px}
+.wj__list svg{flex:none;width:16px;height:16px;fill:none;stroke:#CBB58A;stroke-width:1.8}
+.wsh .club__sns{display:grid;gap:10px}
+.wsh .club__sso{position:relative;display:flex;align-items:center;justify-content:center;height:52px;border:0;border-radius:12px;font-size:16px;font-weight:600}
+.wsh .club__sso:disabled{opacity:.6}
+.wsh .club__ssoi{position:absolute;left:18px;width:22px;height:22px}
+.wsh .club__sso--kakao{background:#FEE500;color:rgba(0,0,0,.85)}
+.wsh .club__sso--google{background:#fff;color:#1F1F1F}
+.wsh .club__ghost{height:52px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--text);font-size:15px}
+.wsh .club__err{font-size:13px;color:var(--bad)}.wsh .club__err:empty{display:none}

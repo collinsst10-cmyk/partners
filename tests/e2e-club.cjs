@@ -39,10 +39,25 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   await p.screenshot({ path: OUT + '/guest-390.png' });
   await p.click('[data-mode=join]'); await p.click('[data-mode=phone]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
   await p.waitForSelector('[name=name]', { timeout: 10000 }); await p.waitForTimeout(400);
-  ck('가입 후: 구매 고객 인증', /구매 고객 인증/.test(await p.textContent('.club__h')));
+  ck('오너 인증으로 가입 후: 바로 인증 요청 화면', /오너 인증 요청/.test(await p.textContent('.club__h')));
   await p.fill('[name=name]', '이회원'); await p.fill('[name=note]', '12가3456'); await p.click('.club__go');
-  await p.waitForFunction(() => /확인하고 있습니다/.test(document.querySelector('.club__h')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
-  ck('요청 후: 승인 대기', /확인하고 있습니다/.test(await p.textContent('.club__h')));
+  await p.waitForFunction(() => /확인하고 있어요/.test(document.querySelector('.cg__oc')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  ck('요청 후: 일반 회원 HOME + 오너 카드에 확인 중', /확인하고 있어요/.test(await p.textContent('.cg__oc')));
+  /* 2-1) 일반 회원(v4.10): 회원 로그인 → 자동 가입 → 회원 HOME, 이 기기 관심차량이 계정으로 */
+  {
+    const g = await page(390, 844);
+    await g.goto('http://localhost:5520/club/', { waitUntil: 'networkidle' }); await g.evaluate(() => { localStorage.setItem('wish', JSON.stringify(['carW000001'])); localStorage.setItem('wish-meta', JSON.stringify({ carW000001: { p: 5000, t: Date.now(), n: '예시' } })); });
+    await g.waitForSelector('.club__acts'); await g.click('[data-mode=login]'); await g.click('[data-mode=phone]'); await phoneIn(g, '010-5555-6666');
+    await g.waitForSelector('.cg', { timeout: 10000 }).catch(() => {}); await g.waitForTimeout(1500);
+    ck('일반 회원: 로그인하면 회원 HOME(관심차량 먼저, 오너 카드 아래)', !!(await g.$('.cg__list, .cg__empty')) && !!(await g.$('.cg__oc [data-verify]')), (await g.textContent('.club').catch(() => '')).slice(0, 200));
+    ck('일반 회원: 헤더 MY PAGE', /MY PAGE/.test(await g.textContent('.nav__member').catch(() => '')));
+    const l2 = await (await fetch(`${FS}/members`, { headers: owner })).json(), gm = l2.documents.find(d => d.fields.phone?.stringValue === '01055556666');
+    ck('일반 회원: 문서 status member + 관심차량 저장', gm?.fields.status.stringValue === 'member' && gm.fields.wish?.arrayValue?.values?.[0]?.mapValue.fields.i.stringValue === 'carW000001', JSON.stringify(gm?.fields || {}).slice(0, 300));
+    await g.screenshot({ path: OUT + '/general-390.png' });
+    await g.click('.cg__oc [data-verify]'); await g.waitForSelector('[name=name]', { timeout: 5000 }).catch(() => {});
+    ck('일반 회원: 오너 인증 요청 화면 열림', /오너 인증 요청/.test(await g.textContent('.club__h').catch(() => '')));
+    await g.close();
+  }
   const list = await (await fetch(`${FS}/members`, { headers: owner })).json(); const m = list.documents.find(d => d.fields.phone?.stringValue === '01033334444');
   ck('인증 요청 저장', m?.fields.status.stringValue === 'pending' && m.fields.phone.stringValue === '01033334444');
   const uid = m.name.split('/').pop(), day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
