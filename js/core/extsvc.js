@@ -57,3 +57,6 @@ export function readPlan(vid) {
   try { const p = JSON.parse(sessionStorage.getItem(PLAN) || 'null'); return p && p.v === vid && Date.now() - p.at < 6 * 3600e3 ? p : null; } catch { return null; }
 }
 export function donePlan() { try { const p = JSON.parse(sessionStorage.getItem(PLAN) || 'null'); if (p) { delete p.out; sessionStorage.setItem(PLAN, JSON.stringify(p)); } } catch {} }
+
+// 연결 전 미리보기(예시 모드·개발 미리보기 전용): 켜진 것이 없으면 등록된 서비스 전체를 '연결된 모습'으로 보여 준다. 실제 고객 화면에는 쓰지 않는다
+export const previewSvcs = (doc, kind) => allSvcs(doc).filter(s => s.kind === kind && s.name);

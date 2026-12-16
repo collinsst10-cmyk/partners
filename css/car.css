@@ -248,7 +248,7 @@ blockquote p+p{margin-top:.5em;font-size:17px;font-weight:400;letter-spacing:0;l
 .flaws b{display:block;font-weight:600}
 @media(min-width:900px){.flaws{grid-template-columns:1fr 1fr;gap:16px 24px}}
 .adminbar--demo{background:#7a4a00}
-@media(max-width:520px){.adminbar__x{display:none}}
+@media(max-width:520px){.adminbar__x{display:none}.adminbar--demo>.switch:not(.adminbar__role,:last-child){display:none}.adminbar--demo{gap:8px}.adminbar--demo .switch a{padding:4px 10px;white-space:nowrap}.adminbar--demo>span{white-space:nowrap}}
 
 /* 상세 개편: 첫 화면·상태·상담 세 화면 넘김, 핵심 숫자, 가격 안내 접기, 추천 이유 두 줄, 상담하기 하나 */
 .buy__mo{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:16px;cursor:pointer}
