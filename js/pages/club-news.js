@@ -1,12 +1,12 @@
 // 회원 NEWS: ① 오늘의 소식(큰 사진 + 제목) + 다음 소식 2개 → ② 내 차도 FSD 될까(한국 현황) → ③ FSD 발전 과정 → ④ 지난 소식
-// 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed). 누르면 원문(출처) 새 창. 기사 본문·사진은 쓰지 않고, 사진은 주제별 자체 이미지다
+// 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed). 누르면 원문(출처) 새 창. 기사 본문·사진은 쓰지 않고, 사진은 주제별 자체 이미지다(assets/news)
 import { html } from '../core/util.js';
 import { to } from '../core/site.js';
 import * as F from '../core/fsd.js';
 
-// 주제별 사진(자체 이미지). 주제 전용 사진이 준비되기 전에는 라인업 사진을 쓴다
-const IMG = { FSD: 'model-y', 업데이트: 'model-3', 한국: 'model-y', 신차: 'model-x', 충전: 'model-3', 회사: 'model-s' };
-const img = tag => to(`assets/lineup/${IMG[tag] || 'model-y'}.webp?v=2`);
+// 주제별 사진(자체 이미지, assets/news). 위쪽에 장면이 있고 아래는 어둡게 비어 있어 위 기준으로 자른다
+const IMG = { FSD: 'fsd', 업데이트: 'update', 한국: 'korea', 신차: 'car', 충전: 'charge', 회사: 'company' };
+const img = tag => to(`assets/news/${IMG[tag] || 'company'}.webp`);
 const mmdd = t => { const d = new Date(t); return `${d.getMonth() + 1}.${d.getDate()}`; };
 const wrap = (x, cls, body) => x.url ? html`<a class="${cls}" href="${x.url}" target="_blank" rel="noopener">${body}</a>` : html`<div class="${cls}">${body}</div>`;
 const meta = x => html`<small class="nw__m"><em>${x.tag}</em>${x.src} · ${mmdd(x.at)}</small>`;

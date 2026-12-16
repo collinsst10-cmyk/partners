@@ -288,7 +288,7 @@
 /* NEWS(v4.13): 오늘의 소식(큰 사진) · 소식 줄(작은 사진) · 한국 FSD 현황 · FSD 발전 과정(금색 = 한국) */
 .nlead{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;color:inherit}
 .nlead__p{position:relative;flex:1;min-height:120px;margin:0 -18px 6px;overflow:hidden;background:#000}
-.nlead__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nlead__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
 .nlead__p::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,var(--bg))}
 .nlead__p em{position:absolute;left:18px;bottom:10px;z-index:1;padding:4px 10px;border-radius:6px;background:var(--gold);color:#16140F;font:600 11.5px var(--sans);font-style:normal}
 .nlead__t{font-size:23px;font-weight:700;line-height:1.3;letter-spacing:-.02em}
@@ -297,7 +297,7 @@
 .nrows{display:grid;border-top:1px solid var(--line)}
 .nrows li+li{border-top:1px solid var(--line)}
 .nrow{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;min-height:76px;padding:9px 0;color:inherit}
-.nrow img{width:76px;height:57px;border-radius:8px;object-fit:cover;background:#000}
+.nrow img{width:76px;height:57px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:#000}
 .nrow span{display:grid;gap:4px}
 .nrow b{font-size:15px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .nkr{display:grid;gap:10px}
