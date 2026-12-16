@@ -16,6 +16,9 @@ const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', t
 const NEXT_M = { tire: { t: 'rotation', m: 6 }, rotation: { m: 6 }, battery: { m: 12 }, filter: { m: 24 }, wiper: { m: 12 }, brake: { m: 12 } };
 const addMonths = (d, m) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + m); return x.toISOString().slice(0, 10); };
 const CARE = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '기타 정비' };
+// 로그인 방식(v4.6): 회원 문서 via(간편 로그인 때 저장) → 없으면 발급 ID·휴대폰으로 판단
+const VIA = { 'oidc.kakao': '카카오', 'google.com': '구글', 'twitter.com': 'X', password: 'ID', phone: '휴대폰' };
+export const viaOf = m => VIA[m.via] || (m.loginId ? 'ID' : '휴대폰');
 const SITE = new URL('../../', import.meta.url).href;
 const digits = s => String(s || '').replace(/\D/g, '');
 const telFmt = p => { const d = digits(p); return /^01\d{8,9}$/.test(d) ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : p || ''; };
@@ -24,6 +27,8 @@ const inviteSms = (name, t) => `[PARTNERS] ${name}님, 구매해 주셔서 감�
 
 // 업무앱 다른 화면(채팅 목록)에서 쓰는 인증 회원 번호 묶음
 export async function memberPhones() { return new Set((await safe(list('members'))).filter(m => m.status === 'verified').map(m => digits(m.phone)).filter(Boolean)); }
+// 지인 소개 코드(?ref=)로 들어온 문의의 소개 회원
+export async function memberByRef(code) { return code ? (await safe(list('members'))).find(m => m.refCode === code) || null : null; }
 export async function newRequests() { return (await safe(list('memberRequests'))).filter(r => r.status === 'new').length; }
 
 export default async function (box, ctx) {
@@ -76,7 +81,7 @@ export default async function (box, ctx) {
         : html`<p class="muted small">새 요청이 없습니다.</p>`}
       ${wait.length ? html`<h2 class="ops-h">인증 대기 ${wait.length}</h2><ul class="list">${wait.map(m => html`<li><button class="row" type="button" data-ok="${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}</small></span><span class="tag">승인</span></button></li>`)}</ul>` : ''}
       <h2 class="ops-h">회원 ${mem.length}</h2>
-      ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
+      ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name} <span class="tag tag--line">${viaOf(m)}</span></b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
         : empty('아직 회원이 없습니다', '판매 완료 후 초대 문자를 보내면 고객이 휴대전화 인증만으로 회원이 됩니다.')}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
       <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
@@ -93,7 +98,7 @@ export default async function (box, ctx) {
     recs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const tel = telHref(m.phone), sms = smsHref(m.phone);
     set(box, html`${bar(m.name || '회원', { back: '#/members' })}<section class="pad">
-      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''}${m.notify ? ' · 알림 동의' : ''}</small></span>
+      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''} · ${viaOf(m)} 로그인${m.notify ? ' · 알림 동의' : ''}</small></span>
         ${tel ? html`<a class="btn btn--sm" href="${tel}">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}">${ic('msg')}</a>` : ''}</div></div>
       ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>
         ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}

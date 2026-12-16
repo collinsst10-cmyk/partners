@@ -1017,3 +1017,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .upd-pop.is-out{opacity:0;transform:translateY(-8px);transition:.24s}
 @keyframes upd-in{from{opacity:0;transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){.upd-pop{animation:none}}
+/* 문의 상세: 지인 소개 보상 지급 기록(v4.6) */
+.dl dd .btn--sm{min-height:32px;margin:0;padding:0 10px;font-size:13px;vertical-align:middle}
+.linkbtn{background:none;border:0;padding:4px;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+/* 희망 매물 자동 매칭 카드 */
+.mtc .h small{display:block;margin-top:2px;font-size:12px;font-weight:400}
+.mtc .list.mt{margin:6px -14px -6px}
+.mtc .rbtn+.rbtn{margin-left:-4px}
