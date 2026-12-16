@@ -23,10 +23,10 @@ const I = {
   cam: svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 14),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 20),
-  // 판매 목적 아이콘
-  sell: svg('<circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2"/>', 24),
+  // 판매 목적 아이콘: 판매 = ₩ 동전, 교체 = 순환 화살표, 가격 확인 = 돋보기+체크
+  sell: svg('<circle cx="12" cy="12" r="9"/><path d="M7.6 8.2l1.9 7.6 2.5-6.3 2.5 6.3 1.9-7.6M6.8 11.6h10.4"/>', 24),
   switch: svg('<path d="M19.5 9A8 8 0 0 0 5.2 7.5M4.5 15a8 8 0 0 0 14.3 1.5"/><path d="M5 3.5v4h4M19 20.5v-4h-4"/>', 24),
-  price: svg('<path d="M3.5 11.5v-8h8l9 9-8 8z"/><circle cx="8" cy="8" r="1.4"/>', 24),
+  price: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L20 20M7.8 10.6l1.9 1.9 3.3-3.6"/>', 24),
   shield: svg('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>', 18),
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>', 18),
   talk: svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M20 20a3 3 0 0 1-3 2h-3"/>', 18),
