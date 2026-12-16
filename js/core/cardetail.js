@@ -4,7 +4,7 @@ import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs } from '
 import { HISTORY, HW, AP, YN, LIEN, SALETYPE, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
 import { EXT_COLORS, INT_COLORS } from './colors.js';
 import { ytId, getExtSvc } from './public-api.js';
-import { KINDS, NOTICE, liveSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, readPlan, donePlan } from './extsvc.js';
+import { KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, readPlan, donePlan } from './extsvc.js';
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
@@ -32,6 +32,7 @@ const I = {
   ok: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), warn: svg('<path d="M12 7v6M12 17h.01"/>'), dash: svg('<path d="M8 12h8"/>'), dot: svg('<circle cx="12" cy="12" r="3.5"/>'),
   play: svg('<path d="M8 5l11 7-11 7z"/>'), up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), doc: svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'), tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
   chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
+  copy: svg('<rect width="12" height="12" x="9" y="9" rx="2"/><path d="M5 15c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h8c1.1 0 2 .9 2 2"/>'),
   ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
   // 가격 이상의 구매 가치 아이콘(Gauge·Calendar·BatteryCharging·Sparkles·Shield·Chip) + 비교(저울)
   vkm: svg('<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="14" r="1.2"/>'),
@@ -81,6 +82,21 @@ export function costItems(v, D) {
 }
 const PAY = { cash: '현금', loan: '할부', mix: '혼합' };
 const DOWNS = [0, 10, 20, 30, 50];
+// 할부 체감: 하루 금액(100원 단위)과 '일시불 → 지금 낼 돈 + 월 납입' 비교. 금리는 예시 금리(확정 아님)
+const perDay = pay => Math.round(pay * 1e4 / 30 / 100) * 100;
+const won = m => m ? `${num(m)}만원` : '0원';
+function loanHero(v, x, S) {
+  const dn = Math.round(v.price * S.down / 100);
+  return html`<section class="lh" aria-live="polite"><p class="lh__k">할부로 사면</p>
+    <p class="lh__m"><span>월</span><b>${num(x.pay)}</b><small>만원</small></p>
+    <p class="lh__d">하루 약 <b>${num(perDay(x.pay))}원</b> · ${S.months}개월 · 연 ${x.rate}% 예시 금리</p>
+    <div class="lh__bar" role="img" aria-label="차량가 ${num(v.price)}만원 중 지금 ${won(dn)}, 나머지 ${num(x.principal)}만원은 ${S.months}개월로 나눠 내요" data-w="${S.down}" data-n="${S.months}"><i></i><s></s></div>
+    <dl class="lh__vs"><div><dt>일시불이면</dt><dd>${num(v.price)}만원</dd></div><div class="is-now"><dt>지금 낼 돈</dt><dd>${won(dn)}</dd></div><div><dt>나눠 낼 돈</dt><dd>${num(x.principal)}만원</dd></div></dl></section>`;
+}
+const loanChips = S => html`<div class="lc"><p class="cs__k">선수금</p><div class="cs__chips" role="radiogroup" aria-label="선수금">${DOWNS.map(d => html`<button type="button" role="radio" data-dn="${d}" aria-checked="${S.down === d}">${d}%</button>`)}</div>
+  <p class="cs__k">기간</p><div class="cs__chips" role="radiogroup" aria-label="할부 기간">${LOAN_MONTHS.map(m => html`<button type="button" role="radio" data-mo="${m}" aria-checked="${S.months === m}">${m}개월</button>`)}</div></div>`;
+// 막대: 선수금 칸 너비와 나머지를 개월 수만큼 나눈 칸(인라인 style 대신 CSS 변수)
+const paintBar = b => $$('.lh__bar', b).forEach(e => { e.style.setProperty('--w', `${e.dataset.w}%`); e.style.setProperty('--n', e.dataset.n); });
 
 /* ---------- 섹션 정의 ---------- */
 // 차량 상세 섹션 순서(사용자 결정 2026-12-15): 매력·전문성 → 가격 합리성 → 불안 해소 → 상세정보. 데이터 없는 섹션은 건너뛴다
@@ -537,6 +553,9 @@ export function renderSnap(root, data, opt = {}) {
   root._vid = v.id;
   if (!opt.preview && !root._psBack) { root._psBack = true; const back = () => { if (document.visibilityState !== 'visible' || !root._vid || !readPlan(root._vid)?.out) return; donePlan(); track('cta', { page: 'purchase_plan_resume', v: root._vid }); }; document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); }
   if (resumed) setTimeout(() => finSheet(resumed.tab, c, ctx, opt, calc, S, form, true), 250);
+  // 업무앱 '고객 화면 미리보기'에서 바로 구매 준비 창을 연다(예시 모드에서만)
+  const psq = demo && !opt.preview && !root._psq && new URLSearchParams(location.search).get('ps');
+  if (psq === 'loan' || psq === 'ins') { root._psq = true; setTimeout(() => finSheet(psq, c, ctx, opt, calc, S, form), 400); }
   // 계약금 결제창에서 돌아온 경우 결과 화면
   if (!opt.preview) { const r = takeReturn(); if (r) payResult(ctx, c, r, opt, root); }
 }
@@ -634,20 +653,19 @@ function costPage(ctx, c, form, opt, calc, S, D, tab) {
   const paint = b => {
     const x = calc(), dn = Math.round(v.price * S.down / 100), T = S.tab;
     set(b, html`<div class="cp">
-      <section class="cp__tot"><p>총 예상 구매비용</p><b>${num(x.total)}<small>만원</small></b><span>${x.full ? '차량가 + 취득세·등록비 등 예상' : '차량가 기준 · 취득세·등록비는 상담 때 안내'}</span></section>
+      ${T === 'loan' ? loanHero(v, x, S) : html`<section class="cp__tot"><p>총 예상 구매비용</p><b>${num(x.total)}<small>만원</small></b><span>${x.full ? '차량가 + 취득세·등록비 등 예상' : '차량가 기준 · 취득세·등록비는 상담 때 안내'}</span></section>`}
       <div class="cp__pills" role="tablist" aria-label="구매비용 보기">${[['cost', '구매 비용'], ['loan', '할부']].map(([k, l]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${T === k}">${l}</button>`)}</div>
       <div role="tabpanel" aria-label="${T === 'loan' ? '할부' : '구매 비용'}" class="cp__panel">${T === 'loan'
-        ? html`<p class="cs__k">선수금</p><div class="cs__chips" role="radiogroup" aria-label="선수금">${DOWNS.map(d => html`<button type="button" role="radio" data-dn="${d}" aria-checked="${S.down === d}">${d}%</button>`)}</div>
-        <p class="cs__k">기간</p><div class="cs__chips" role="radiogroup" aria-label="할부 기간">${LOAN_MONTHS.map(m => html`<button type="button" role="radio" data-mo="${m}" aria-checked="${S.months === m}">${m}개월</button>`)}</div>
-        <p class="cp__res" aria-live="polite"><span>예상 월 납입금</span><b>${num(x.pay)}<small>만원</small></b><em>${S.months}개월 · 연 ${x.rate}% · 원리금균등</em></p>
-        <dl class="rows"><div><dt>선수금</dt><dd>${num(dn)}만원</dd></div><div><dt>할부 원금</dt><dd>${num(x.principal)}만원</dd></div><div><dt>총 이자(예상)</dt><dd>${num(x.interest)}만원</dd></div></dl>
+        ? html`${loanChips(S)}
+        <dl class="rows"><div><dt>할부 원금</dt><dd>${num(x.principal)}만원</dd></div><div><dt>총 이자(예상)</dt><dd>${num(x.interest)}만원</dd></div><div><dt>총 낼 금액(예상)</dt><dd>${num(dn + x.principal + x.interest)}만원</dd></div></dl>
         <button type="button" class="cp__lnk" data-fin="loan">내 대출한도 알아보기 ${I.next}</button>
-        <p class="sx__fine">금리는 금융사 심사로 정해지며, 위 금액은 확정 비용이 아닌 예상치입니다.</p>`
+        <p class="sx__fine">원리금균등 기준. 금리는 금융사 심사로 정해지며, 위 금액은 확정 비용이 아닌 예상치입니다.</p>`
         : html`<dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>합계(예상)</dt><dd><b>${num(x.total)}만원</b></dd></div></dl>
         <h3>별도 비용</h3><ul class="cp__etc"><li><b>탁송비</b><span>받으실 지역에 따라 상담 때 알려 드려요</span></li><li><b>자동차 보험료</b><span>나이·운전 경력에 따라 달라요</span><button type="button" data-fin="ins">보험료 조회</button></li></ul>
         <p class="sx__fine">${x.full ? `${D?.taxNote || '취득세는 지역·감면에 따라 달라질 수 있어요.'} ` : ''}위 금액은 확정 비용이 아닌 예상치입니다.</p>`}
         <a class="sx__more" href="../cost/?id=${v.id}">직접 자세히 계산하기</a></div>
       <div class="cp__foot"><p class="cp__sum" aria-live="polite"><small>${T === 'loan' ? `할부 ${S.months}개월 · 월 예상` : '일시불 · 총 예상'}</small><b>${num(T === 'loan' ? x.pay : x.total)}<i>만원</i></b></p><button type="button" class="cp__ask" data-ask="cost">이 조건으로 상담</button></div></div>`);
+    paintBar(b);
   };
   const s = open('구매비용', paint, (e, { redraw, close }) => {
     const t = e.target, p = t.closest('[data-tab]'), d = t.closest('[data-dn]'), m = t.closest('[data-mo]');
@@ -663,42 +681,61 @@ function costPage(ctx, c, form, opt, calc, S, D, tab) {
   s.d.classList.add('wsh--full'); const x = $('[data-x]', s.d); x.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; x.setAttribute('aria-label', '뒤로');
 }
 /* 구매 준비(PURCHASE SUPPORT): 금융사·보험사의 공식 조회 페이지로 보낸다. 제휴·중개·추천이 아니며 조회 결과를 받지 않는다 */
-const psLogo = s => { const u = okLogo(s.logo); return html`<i class="ps__lg" aria-hidden="true">${u ? html`<img src="${u}" alt="">` : s.name.replace(/\s/g, '').slice(0, 2)}</i>`; };
+// 예시 모드·개발 미리보기 전용 공식 로고(내부 확인용, 사용 허락 전이라 실제 고객 화면에는 쓰지 않는다)
+const PV_LOGO = { kakaobank: 'kakaobank.png', shinhan: 'shinhancard.svg', kbcap: 'kbcapital.png', samsung: 'samsungfire.svg', hyundai: 'hyundaimarine.png' };
+const psLogo = (s, pv) => { const u = pv && PV_LOGO[s.id] ? `../assets/fin/${PV_LOGO[s.id]}` : okLogo(s.logo); return html`<i class="ps__lg ${pv && s.id === 'kakaobank' ? 'is-app' : ''}" aria-hidden="true">${u ? html`<img src="${u}" alt="">` : s.name.replace(/\s/g, '').slice(0, 2)}</i>`; };
 function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
   const { v } = ctx, st = { tab: kind === 'ins' ? 'ins' : 'loan', go: null, doc: undefined };
   const T = page => { if (!opt.preview) track('cta', { page: page.slice(0, 40), v: v.id }); };
   const seen = new Set(), opened = k => { if (back || seen.has(k)) return; seen.add(k); T(k === 'ins' ? 'insurance_service_open' : 'loan_service_open'); };
   opened(st.tab);
   const x0 = () => calc?.() || null;
-  const planText = x => x ? (x.cash ? `일시불 · 총 예상 ${num(x.total)}만원` : `${S.down}% · ${S.months}개월 · 연 ${x.rate}%`) : '';
+  if (st.tab === 'loan') S.pay = 'loan';
+  const planText = x => x ? (x.cash ? `일시불 · 총 예상 ${num(x.total)}만원` : `${S.down}% · ${S.months}개월 · 월 ${num(x.pay)}만원`) : '';
+  // 예시 모드·개발 미리보기: 켜진 서비스가 없으면 등록된 서비스로 '연결된 모습'을 보여 준다(이동은 막음)
+  const mockOk = !!opt.preview || demo;
+  const isPv = () => mockOk && st.doc !== undefined && !liveSvcs(st.doc, st.tab).length;
+  const svcs = () => st.doc === undefined ? null : isPv() ? previewSvcs(st.doc, st.tab) : liveSvcs(st.doc, st.tab);
+  const loanText = () => { const x = x0(); return [`테슬라 ${fullName(v)}`, v.year && `${v.year}년식`, `차량가 ${num(v.price)}만원`, x && !x.cash && `희망 대출금 ${num(x.principal)}만원`, x && !x.cash && `${S.months}개월`].filter(Boolean).join(' · '); };
+  const carText = () => [`테슬라 ${fullName(v)}`, v.year && `${v.year}년식`, v.firstReg && `최초 등록 ${v.firstReg}`, v.price && `구입 가격 ${num(v.price)}만원`].filter(Boolean).join(' · ');
   const paint = b => {
-    const x = x0(), list = st.doc === undefined ? null : liveSvcs(st.doc, st.tab), g = st.go;
-    const foot = x ? html`<div class="ps__foot"><p class="ps__plan"><small>${x.cash ? '내 구매 조건' : '선수금 · 기간 · 예시 금리'}</small><span>${planText(x)}</span></p><button type="button" class="ps__ask" data-ask="plan">이 조건으로 상담</button></div>` : '';
+    const x = x0(), list = svcs(), g = st.go, L = st.tab === 'loan', pv = isPv();
+    const foot = x ? html`<div class="ps__foot"><p class="ps__plan"><small>${x.cash ? '내 구매 조건' : '선수금 · 기간 · 월 예상'}</small><span>${planText(x)}</span></p><button type="button" class="ps__ask" data-ask="plan">이 조건으로 상담</button></div>` : '';
     const note = html`<p class="ps__note">${NOTICE[0]}<br>${NOTICE[1]}</p>`;
     if (g) {
-      const url = okUrl(g.url), k = inKakao();
-      return set(b, html`<div class="ps ps--go"><div class="ps__gh">${psLogo(g)}<p><b>${g.name}</b><small>${g.svc}</small></p></div>
+      const url = okUrl(g.url) || '#', k = inKakao() && url !== '#';
+      return set(b, html`<div class="ps ps--go"><div class="ps__gh">${psLogo(g, mockOk)}<p><b>${g.name}</b><small>${g.svc}</small></p></div>
         <p class="ps__gt">${g.name} 공식 페이지로 이동해요</p>
         <p class="ps__gs">${k ? '카카오톡 밖 브라우저에서 열려요.' : '새 창에서 열려요.'} 돌아오면 보던 조건 그대로예요.</p>
+        <button type="button" class="ps__cp" data-copy>${I.copy}<span>${L ? '대출 조건 복사' : '차량 정보 복사'}<small>${L ? loanText() : carText()}</small></span></button>
+        ${pv ? html`<p class="ps__pv">연결 전 미리보기예요. 대표 확인 후 실제 페이지로 연결돼요.</p>` : ''}
         <a class="ps__btn" href="${k ? kakaoOut(url) : url}" ${k ? '' : raw('target="_blank"')} rel="noopener noreferrer" data-out="${g.id}">이동하기${I.ext}</a>
         <button type="button" class="ps__back" data-psback>다른 서비스 보기</button>${note}</div>`);
     }
+    // 대출한도: 이 차 가격으로 필요한 대출금·월 납입을 먼저 보여 준다. 보험료: 보험사 계산에 넣을 이 차 정보
+    const top = L ? (x && !x.cash ? html`<dl class="ps__nd"><div><dt>필요한 대출금</dt><dd>${num(x.principal)}<small>만원</small></dd></div><div><dt>월 납입 예상</dt><dd>${num(x.pay)}<small>만원</small></dd><em>하루 약 ${num(perDay(x.pay))}원</em></div></dl>${loanChips(S)}<p class="ps__fx">연 ${x.rate}% 예시 금리 · 원리금균등. 실제 한도·금리는 금융사 심사로 정해져요.</p>` : '')
+      : html`<div class="ps__ih"><p>보험사 계산에 넣을 이 차 정보</p><button type="button" data-copy>${I.copy}복사</button></div>
+        <dl class="ps__car"><div><dt>차량</dt><dd>테슬라 ${fullName(v)}</dd></div>${v.year ? html`<div><dt>연식</dt><dd>${v.year}년식${v.firstReg ? html`<small>최초 등록 ${v.firstReg}</small>` : ''}</dd></div>` : ''}${v.price ? html`<div><dt>구입 가격</dt><dd>${num(v.price)}만원</dd></div>` : ''}</dl>
+        <p class="ps__fx">보험료는 나이·운전 경력·보장 범위에 따라 달라요. 공식 계산으로 내 조건 그대로 확인하세요.</p>`;
     set(b, html`<div class="ps"><p class="ps__eb">PURCHASE SUPPORT</p>
       <div class="ps__tabs" role="tablist" aria-label="조회 종류">${KINDS.map(([k, l]) => html`<button type="button" role="tab" data-pt="${k}" aria-selected="${st.tab === k}">${l}</button>`)}</div>
-      <div role="tabpanel" class="ps__panel">${list == null ? html`<p class="ps__gs" role="status">불러오는 중</p>`
-        : list.length ? html`<ul class="ps__l">${list.map(s => html`<li><button type="button" data-svc="${s.id}">${psLogo(s)}<span><b>${s.name}</b>${s.svc ? html`<small>${s.svc}</small>` : ''}${s.desc ? html`<em>${s.desc}</em>` : ''}</span>${I.ext}</button></li>`)}</ul>`
-        : html`<p class="ps__gs">지금 연결된 ${st.tab === 'ins' ? '보험료' : '대출한도'} 조회 서비스가 없어요. 상담으로 알려 드려요.</p>${ways(c, v)}`}</div>
+      <div role="tabpanel" class="ps__panel">${top}${list == null ? html`<p class="ps__gs" role="status">불러오는 중</p>`
+        : list.length ? html`<p class="ps__lt">${L ? '공식 한도 조회' : '공식 보험료 계산'}${pv ? html`<span class="ps__pvb">연결 전 미리보기</span>` : ''}</p><ul class="ps__l">${list.map(s => html`<li><button type="button" data-svc="${s.id}">${psLogo(s, mockOk)}<span><b>${s.name}</b>${s.svc ? html`<small>${s.svc}</small>` : ''}${s.desc ? html`<em>${s.desc}</em>` : ''}</span>${I.ext}</button></li>`)}</ul>`
+        : html`<p class="ps__gs">${L ? '공식 한도 조회 연결은 준비 중이에요. 이 조건으로 상담하면 대출 진행을 도와드려요.' : '공식 보험료 계산 연결은 준비 중이에요. 상담 때 함께 알려 드려요.'}</p>`}</div>
       ${note}${foot}</div>`);
   };
   const s = open('구매 준비', paint, (e, { redraw, close }) => {
     const t = e.target, tb = t.closest('[data-pt]');
-    if (tb) { st.tab = tb.dataset.pt; opened(st.tab); return redraw(); }
-    const sv = t.closest('[data-svc]'); if (sv) { st.go = liveSvcs(st.doc, st.tab).find(x => x.id === sv.dataset.svc) || null; return redraw(); }
+    if (tb) { st.tab = tb.dataset.pt; if (st.tab === 'loan') S.pay = 'loan'; opened(st.tab); return redraw(); }
+    const d = t.closest('[data-dn]'), m = t.closest('[data-mo]');
+    if (d || m) { if (d) S.down = +d.dataset.dn; else S.months = +m.dataset.mo; S.pay = 'loan'; if (!opt.preview) trackOnce('calc', `${v.id}:car`, { page: 'car', v: v.id }); return redraw(); }
+    if (t.closest('[data-copy]')) { const txt = st.tab === 'loan' ? loanText() : carText(); (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast(st.tab === 'loan' ? '대출 조건을 복사했어요' : '차량 정보를 복사했어요'), () => toast(txt)); return; }
+    const sv = t.closest('[data-svc]'); if (sv) { st.go = (svcs() || []).find(x => x.id === sv.dataset.svc) || null; return redraw(); }
     if (t.closest('[data-psback]')) { st.go = null; return redraw(); }
     const out = t.closest('[data-out]');
     if (out) {
-      const g = st.go, url = g && okUrl(g.url); if (!url) { e.preventDefault(); return; }
-      if (opt.preview) { e.preventDefault(); return toast('미리보기에서는 외부로 이동하지 않아요'); }
+      const g = st.go, url = g && okUrl(g.url); if (!url && !isPv()) { e.preventDefault(); return; }
+      if (opt.preview || isPv()) { e.preventDefault(); return toast(isPv() ? '연결 전 미리보기예요. 실제 이동은 연결 후에 돼요' : '미리보기에서는 외부로 이동하지 않아요'); }
       const x = x0(); savePlan({ v: v.id, tab: st.tab, pay: S.pay, down: S.down, months: S.months, rate: x?.rate ?? null, sec: +(document.querySelector('.cd')?.closest('[data-sec]')?.dataset.sec ?? 0) });
       T(`external_service_click:${g.id}`);
       // 카카오톡 밖으로 못 나가면(앱 미설치·차단) 같은 창에서 연다. 돌아오면 조건이 복원된다

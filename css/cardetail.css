@@ -445,9 +445,9 @@
 .cp__tot p{font-size:13px;color:var(--muted)}
 .cp__tot b{display:block;margin:4px 0 2px;font:600 34px/1.1 var(--en);letter-spacing:-.03em}.cp__tot b small,.cp__res b small{font:500 16px var(--sans);margin-left:2px}
 .cp__tot span{font-size:12.5px;color:var(--muted)}
-.cp__pills{position:sticky;top:0;z-index:1;display:flex;gap:8px;margin:6px -20px 0;padding:10px 20px;background:var(--bg)}
-.cp__pills button{min-height:40px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:none;color:#C9CDD3;font-size:14px;font-weight:500}
-.cp__pills [aria-selected=true]{border-color:var(--text);background:var(--text);color:#101113;font-weight:650}
+.cp__pills{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px -20px 0;padding:8px 20px;background:var(--bg)}
+.cp__pills button{min-height:40px;padding:0;border:0;border-radius:8px;background:#17181A;color:var(--muted);font-size:14px;font-weight:500}
+.cp__pills [aria-selected=true]{background:#2B2D31;color:var(--text);font-weight:650}
 .cp__panel{display:grid;gap:10px}
 .cp__res{display:grid;margin-top:6px}
 .cp__res span{font-size:13px;color:var(--muted)}.cp__res b{font:600 28px/1.2 var(--en);letter-spacing:-.03em}.cp__res em{font-style:normal;font-size:12.5px;color:var(--muted)}
@@ -591,3 +591,40 @@
   .bf--form .bf__dots{margin-bottom:8px}.bf--form .bf__how{margin-bottom:8px}.bf--form .bf__how summary{padding:8px 10px}
 }
 @media(max-height:600px){.bf--form .bf__car{display:none}}
+/* v3.87 할부 체감(구매비용 › 할부, 구매 준비 › 대출한도) */
+.cp__ask{border:1px solid var(--gold);background:none;color:var(--gold);font-weight:650;box-shadow:none}
+.cp__ask:active{background:#24221E}@media(hover:hover){.cp__ask:hover{background:#24221E}}
+.cp__ask::after{background:linear-gradient(105deg,transparent 30%,rgba(201,169,110,.18) 50%,transparent 70%)}
+.lh{display:grid;gap:4px;padding:18px 16px 14px;border-radius:14px;background:var(--panel)}
+.lh__k{font-size:13px;color:var(--muted)}
+.lh__m{display:flex;align-items:baseline;gap:4px}.lh__m span{font-size:17px;font-weight:600}
+.lh__m b{font:600 40px/1.1 var(--en);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.lh__m small{font-size:16px;font-weight:500}
+.lh__d{font-size:13px;color:var(--muted)}.lh__d b{color:var(--gold);font-weight:650}
+.lh__bar{position:relative;display:flex;height:10px;margin:12px 0 4px;border-radius:3px;overflow:hidden;background:#26292D}
+.lh__bar i{flex:0 0 var(--w,30%);background:var(--text)}
+.lh__bar s{flex:1;background:repeating-linear-gradient(90deg,var(--gold) 0 calc(100% / var(--n,48) - 1px),transparent 0 calc(100% / var(--n,48)));opacity:.75}
+.lh__vs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.lh__vs div{display:grid;gap:1px;min-width:0}.lh__vs dt{font-size:11.5px;color:var(--muted)}
+.lh__vs dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lh__vs div:first-child dd{color:var(--muted);font-weight:500}
+.lh__vs .is-now dt{color:var(--text)}.lh__vs div:last-child dt{color:var(--gold)}
+.lc{display:grid;gap:8px}
+.ps__panel{display:grid;gap:10px}
+.ps__nd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.ps__nd div{display:grid;gap:2px;padding:12px 14px;border-radius:12px;background:#17181A}
+.ps__nd dt{font-size:12px;color:var(--muted)}.ps__nd dd{margin:0;font:600 24px/1.15 var(--en);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ps__nd dd small{margin-left:2px;font:500 13px var(--sans)}.ps__nd em{font-style:normal;font-size:12px;color:var(--gold)}
+.ps__fx{margin:0;font-size:12px;line-height:1.5;color:#7D828B}
+.ps__lt{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.ps__ih{display:flex;align-items:center;justify-content:space-between}.ps__ih p{margin:0;font-size:13px;color:var(--muted)}
+.ps__ih button{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--text);font-size:13px}
+.ps__ih svg,.ps__cp svg{width:15px;height:15px}
+.ps__car{display:grid;margin:0;padding:4px 14px;border-radius:12px;background:#17181A}
+.ps__car div{display:grid;grid-template-columns:5.5em 1fr;gap:10px;padding:8px 0}.ps__car div+div{border-top:1px solid #26292D}
+.ps__car dt{font-size:13px;color:var(--muted)}.ps__car dd{margin:0;font-size:14px;font-weight:600}.ps__car dd small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.ps__cp{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--text);text-align:left;font-size:14px}
+.ps__cp span{display:grid;min-width:0}.ps__cp small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps__lt{display:flex;align-items:center;justify-content:space-between}
+.ps__pvb{padding:2px 8px;border:1px solid var(--gold);border-radius:4px;color:var(--gold);font-size:11px}
+.ps__pv{margin:0;font-size:12.5px;color:var(--gold)}
+.ps__lg.is-app img{padding:0}
