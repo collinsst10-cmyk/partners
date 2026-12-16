@@ -30,6 +30,7 @@ export default async function (box, { parts, me, alive }) {
     return preview(panel, { alive });
   }
   if (sub === 'profile') return (await import('./profile.js')).profile(box, { parts, me, alive });
+  if (sub === 'updates') return (await import('./updates.js')).default(box, { parts, alive });
   if (sub === 'faq') return (await import('./faq.js')).default(box, me, alive);
   if (sub === 'ai') return aiView(box, me, alive);
   if (sub === 'aiset') return aiSet(box, me, alive, parts[2] || 'conn');
@@ -82,6 +83,10 @@ async function main(box, me, alive) {
       ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
       <li><button type="button" id="bk">${ic('doc')}<span>데이터 백업<small>차량·고객·손익·설정 파일 내려받기</small></span>${ic('chev')}</button></li>
     </ul>
+    <h2 class="ops-h">앱</h2>
+    <ul class="dh-list">
+      ${row('#/ops/updates', 'clock', '업데이트 사항', '버전별로 바뀐 점', html`<b id="updN"></b>`)}
+    </ul>
     <h2 class="ops-h">개발자</h2>
     <ul class="dh-list">
       ${row('#/ops/dev-preview', 'eye', '고객 앱 미리보기', '예시 자료 · 휴대폰 기종별 화면')}
@@ -89,6 +94,12 @@ async function main(box, me, alive) {
     <p class="muted small ops-foot">메뉴·배너·콘텐츠·계정은 <a class="ops-link" href="../admin/#/settings">PC 관리자</a>에서 바꿉니다.</p>
   </section>`);
   // 최근 90일 질문 수(상담문의 저장본 재사용). 실패해도 메뉴는 그대로
+  // 업데이트 사항: 최신 버전·날짜, 아직 안 본 새 업데이트가 있으면 작은 점(CHANGELOG.md 재사용)
+  import('./updates.js').then(m => m.newCount()).then(({ n, top }) => {
+    const b = $('#updN', box); if (!b || !alive() || !top) return;
+    b.textContent = `v${top.v}`; b.closest('a').querySelector('span small').textContent = `${+top.d.slice(5, 7)}월 ${+top.d.slice(8, 10)}일 · 버전별로 바뀐 점`;
+    if (n) { b.classList.add('upd-new'); b.setAttribute('aria-label', `v${top.v}, 새 업데이트 ${n}개`); }
+  }).catch(() => {});
   import('./faq.js').then(m => m.faqCount()).then(n => { const b = $('#faqN', box); if (b && alive() && n) b.textContent = `${num(n)}건`; }).catch(() => {});
   box.addEventListener('change', async e => {
     const k = e.target.dataset.k; if (!k) return; const on = e.target.checked;
