@@ -2,6 +2,7 @@
 import { html, set, $, $$, telHref, man, num, toast, toMs } from '../../js/core/util.js';
 import { fullName, LEAD_TYPES, LEAD_STATUS } from '../../js/core/model.js';
 import * as chat from '../../js/core/chat.js';
+import { demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads, updateLead } from '../../admin/js/data.js';
 import { hydrate } from '../../admin/js/ui.js';
@@ -92,7 +93,8 @@ function keyboard(root) {
 
 async function room(box, { me, alive }, cid) {
   if (!me.owner) { set(box, html`${bar('채팅', { back: '#/talk/leads' })}<section class="pad">${empty('대표 계정만 볼 수 있습니다', '상담 채팅은 대표 계정만 읽고 답할 수 있습니다.')}</section>`); return; }
-  let C = null, M = [], car = null, first = true;
+  let C = null, M = [], car = null, first = true, aiOk = false;
+  if (!demo) import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); quick(); autoDraft(); }).catch(() => {});
   // 고객 이름·전화·문자를 상단 한 줄에 둔다(별도 고객 줄 없이)
   set(box, html`<header class="bar chatbar"><a class="bar__btn" href="#/talk" aria-label="뒤로">${ic('back')}</a><div class="chatbar__who" id="ch"><b>채팅</b></div><span class="chatbar__acts" id="cha"></span><button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button></header>
     <div class="chatcar" id="cc" hidden></div><ol class="msgs" id="msgs" aria-live="polite"></ol>
@@ -105,7 +107,9 @@ async function room(box, { me, alive }, cid) {
     const cc = $('#cc', box); cc.hidden = !C.vehicleId;
     if (C.vehicleId) set(cc, html`<a class="carlink" href="#/car/${C.vehicleId}">${ic('cars')}<span>${C.vehicleName || '문의 차량'}</span>${ic('chev')}</a>`);
   };
-  const quick = () => { if (alive()) set(qr, html`${car ? html`<button type="button" data-q="car" class="is-key">차량 정보 넣기 <small>배터리·주행거리·가격</small></button>` : ''}${QUICK.map(([t, q], i) => html`<button type="button" data-q="${i}" title="${q}">${t}</button>`)}`); };
+  // AI 답장 초안: 마지막 고객 메시지와 문의 차량 사실로 초안만 만든다(입력창에 넣기만, 보내기는 대표가)
+  const lastC = () => [...M].reverse().find(m => m.from !== 'o' && !String(m.text).startsWith(CB));
+  const quick = () => { if (!alive()) return; const half = aiOk && car ? 'is-half' : ''; set(qr, html`${aiOk ? html`<button type="button" data-q="ai" class="is-key ${half}">AI 답장 초안 <small>마지막 질문에 맞춰</small></button>` : ''}${car ? html`<button type="button" data-q="car" class="is-key ${half}">차량 정보 넣기 <small>배터리·주행거리·가격</small></button>` : ''}${QUICK.map(([t, q], i) => html`<button type="button" data-q="${i}" title="${q}">${t}</button>`)}`); };
   const openQr = v => { qr.hidden = !v; qrt.setAttribute('aria-expanded', v); pad(); if (v) scrollTo(0, document.body.scrollHeight); };
   // 메시지 목록 아래 여백 = 입력창 높이(빠른 답장을 열어도 마지막 메시지가 가려지지 않게)
   const pad = () => { box.style.setProperty('--cmp', cf.offsetHeight + 'px'); };
@@ -121,7 +125,24 @@ async function room(box, { me, alive }, cid) {
   ta.addEventListener('input', fit);
   ta.addEventListener('focus', () => setTimeout(() => scrollTo(0, document.body.scrollHeight), 300));
   qrt.onclick = () => openQr(qr.hidden);
-  qr.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; ta.value = q === 'car' ? carFacts(car) : (ta.value ? ta.value + ' ' : '') + QUICK[q][1]; openQr(false); fit(); ta.focus(); };
+  // 비서처럼: 마지막 메시지가 고객이면 대화를 열 때 답장 초안을 입력창에 미리 써 둔다(같은 메시지는 한 번만, 보내기는 대표가)
+  const autoDraft = () => {
+    const last = M[M.length - 1]; if (!aiOk || !last || last.from === 'o' || ta.value.trim() || ta.disabled || C?.status === 'closed') return;
+    const k = `${cid}:${last.id || toMs(last.at)}`; let seen = []; try { seen = JSON.parse(sessionStorage.getItem('biz.rd') || '[]'); } catch {}
+    if (seen.includes(k)) return; try { sessionStorage.setItem('biz.rd', JSON.stringify([...seen.slice(-50), k])); } catch {}
+    aiDraft(true);
+  };
+  const aiDraft = async auto => {
+    if (!lastC()) return auto ? null : toast('답할 고객 메시지가 없습니다', 'bad');
+    const keep = ta.value; ta.value = ''; ta.placeholder = 'AI가 답장을 쓰는 중…'; ta.disabled = true;
+    try {
+      const m = await import('../../admin/js/ai-service.js'), v = car;
+      const t = await m.ask({ task: 'reply', data: { msgs: M.slice(-8).map(x => ({ from: x.from === 'o' ? 'o' : 'c', text: m.scrub(x.text) })), ...(v ? { car: { name: fullName(v), price: man(v.price), facts: carFacts(v).split('\n').slice(1).map(l => l.replace(/^· /, '')).filter(l => !l.includes('미확인')) } } : {}) } });
+      ta.value = t.replace(/!/g, '.').replace(/추천/g, '안내').trim().slice(0, 200) || keep;
+    } catch (err) { ta.value = keep; if (!auto) toast(err.message || 'AI 답장을 만들지 못했습니다', 'bad'); }
+    finally { ta.disabled = false; ta.placeholder = '답장 입력'; fit(); if (!auto) ta.focus(); }
+  };
+  qr.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; if (q === 'ai') { openQr(false); return aiDraft(); } ta.value = q === 'car' ? carFacts(car) : (ta.value ? ta.value + ' ' : '') + QUICK[q][1]; openQr(false); fit(); ta.focus(); };
   cf.onsubmit = async e => {
     e.preventDefault(); const t = ta.value.trim(); if (!t) return;
     sendB.disabled = true;
@@ -142,7 +163,7 @@ async function room(box, { me, alive }, cid) {
     head(); draw(); if (c.ownerNew) chat.seen('owner', cid).catch(() => {});
     if (c.vehicleId && !car) api.loadVehicle(c.vehicleId).then(r => { car = r?.vehicle || null; quick(); }).catch(() => {});
   });
-  const s2 = await chat.watchMessages('owner', cid, (list, err) => { if (!alive()) return; if (err) return toast(api.errText(err), 'bad'); M = list; draw(); });
+  const s2 = await chat.watchMessages('owner', cid, (list, err) => { if (!alive()) return; if (err) return toast(api.errText(err), 'bad'); M = list; draw(); setTimeout(autoDraft, car || !C?.vehicleId ? 0 : 1200); });
   quick(); pad();
   const kb = keyboard(document.documentElement);
   return () => { s1?.(); s2?.(); kb(); };

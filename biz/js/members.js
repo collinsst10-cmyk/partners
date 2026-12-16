@@ -10,6 +10,9 @@ import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
+// 다음 예정일 자동 계산(개월). 테슬라 일반 관리 주기 기준의 기본값이며 대표가 날짜를 넣으면 그 값을 쓴다
+const NEXT_M = { tire: { t: 'rotation', m: 6 }, rotation: { m: 6 }, battery: { m: 12 }, filter: { m: 24 }, wiper: { m: 12 }, brake: { m: 12 } };
+const addMonths = (d, m) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + m); return x.toISOString().slice(0, 10); };
 const CARE = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '기타 정비' };
 const SITE = new URL('../../', import.meta.url).href;
 const digits = s => String(s || '').replace(/\D/g, '');
@@ -77,7 +80,7 @@ export default async function (box, ctx) {
         ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}
         <form class="card" data-care="${c.id}"><div class="grid2"><label class="f"><span>항목</span><select name="kind">${Object.entries(CARE).map(([k, t]) => html`<option value="${k}">${t}</option>`)}</select></label><label class="f"><span>날짜</span><input type="date" name="date" value="${today()}" required></label></div>
           <label class="f"><span>메모 <small>회원에게 보임</small></span><input name="note" maxlength="120" placeholder="예: 앞 타이어 2개 교체, 공기압 점검"></label>
-          <div class="grid2"><label class="f"><span>다음 예정일 <small>선택</small></span><input type="date" name="due"></label><label class="f"><span>배터리 SOH <small>진단 시 %</small></span><input name="soh" inputmode="numeric" maxlength="3"></label></div>
+          <div class="grid2"><label class="f"><span>다음 예정일 <small>비우면 자동</small></span><input type="date" name="due"></label><label class="f"><span>배터리 SOH <small>진단 시 %</small></span><input name="soh" inputmode="numeric" maxlength="3"></label></div>
           <button class="btn btn--main btn--block">케어 기록 저장</button></form>`)}
       <h2 class="ops-h">관리 기록</h2>
       ${recs.length ? html`<ul class="list">${recs.slice(0, 20).map(r => html`<li><div class="row"><span class="row__m"><b>${r.title || CARE[r.kind] || '관리'}</b><small class="muted">${r.date}${r.soh ? ` · SOH ${r.soh}%` : ''}${r.note ? ` · ${r.note}` : ''}</small></span></div></li>`)}</ul>` : html`<p class="muted small">기록이 없습니다.</p>`}
@@ -88,8 +91,8 @@ export default async function (box, ctx) {
       if (!o.date) return toast('날짜를 넣어 주세요', 'bad');
       if (soh && (soh < 50 || soh > 100)) return toast('SOH를 확인해 주세요', 'bad');
       const r = { carId: cid, kind: o.kind, date: o.date, ...(o.note ? { note: o.note.trim() } : {}), ...(soh ? { soh } : {}) };
-      const t = CARE[o.kind], patch = {};
-      if (o.due) patch.next = [...(c.next || []).filter(n => n.t !== t), { t, due: o.due, from: o.date }];
+      const nm = NEXT_M[o.kind], t = CARE[nm?.t || o.kind], due = o.due || (nm ? addMonths(o.date, nm.m) : ''), patch = {};
+      if (due) patch.next = [...(c.next || []).filter(n => n.t !== t), { t, due, from: o.date }];
       if (o.kind === 'battery' && soh) patch.battery = { soh, at: o.date, method: '' };
       await busy(f.querySelector('button'), '저장 중', async () => {
         try {

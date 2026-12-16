@@ -36,6 +36,18 @@ export const TASKS = {
       data: { draft: str(d?.draft, 1200), needs: { model: str(d?.needs?.model, 30), budget: str(String(d?.needs?.budget ?? ''), 20), purpose: str(d?.needs?.purpose, 60) }, notes: list(d?.notes, 3, 300), cars: (Array.isArray(d?.cars) ? d.cars.slice(0, 3) : []).map(car) } }),
   },
 };
+// 업무앱 상담 채팅: 마지막 고객 메시지에 대한 답장 초안(대표가 고쳐서 직접 보낸다. 자동 전송 없음)
+TASKS.reply = {
+  budget: 'admin', maxIn: 2400, maxOut: 400, cacheSec: 0,
+  build: d => ({ instructions: `중고 테슬라 판매점 대표가 상담 채팅에서 고객에게 보낼 답장 초안을 쓴다. data.msgs는 최근 대화(from c=고객, o=대표)이고, 마지막 고객 메시지에 답한다. 차량 정보는 data.car에 있는 사실만 숫자 그대로 쓰고, 자료에 없는 것(할인, 보증, 사고 여부, 재고, 일정 확정)은 약속하지 말고 확인 후 안내하겠다고 쓴다. 존댓말, 짧은 문장 2~4개, 200자 이내. '추천'이라는 말과 느낌표, 구매 압박은 쓰지 않는다. 인사말 반복 없이 답장 본문만 쓴다. ${GUARD}`,
+    data: { msgs: (Array.isArray(d?.msgs) ? d.msgs.slice(-8) : []).map(m => ({ from: m?.from === 'o' ? 'o' : 'c', text: str(m?.text, 300) })).filter(m => m.text), ...(d?.car?.name ? { car: car(d.car) } : {}) } }),
+};
+// 업무앱 대표 직접 점검: 확인한 항목으로 고객용 종합 의견 초안(저장은 대표가)
+TASKS.checksum = {
+  budget: 'admin', maxIn: 1500, maxOut: 200, cacheSec: 0,
+  build: d => ({ instructions: `중고 테슬라 판매점 대표가 직접 점검한 결과(data.items: 항목, 상태, 메모)로 고객 화면에 보일 종합 의견을 대표 말투(존댓말, 담백하게)로 1~2문장, 80자 이내로 쓴다. 확인한 항목만 근거로 쓰고, 특이사항이 있으면 숨기지 말고 짧게 함께 적는다. 자료에 없는 정비·교체·보증 내용은 쓰지 않는다. '추천'이라는 말과 느낌표는 쓰지 않는다. 문장만 쓴다. ${GUARD}`,
+    data: { car: str(d?.car, 80), items: (Array.isArray(d?.items) ? d.items.slice(0, 8) : []).map(x => ({ n: str(x?.n, 20), s: str(x?.s, 10), note: str(x?.note, 60) })).filter(x => x.n && x.s) } }),
+};
 export const taskOf = id => Object.hasOwn(TASKS, id) ? TASKS[id] : null;
 
 // 고객 추천 설명(P1-A). 브라우저는 고른 조건(선택지 값)과 규칙 추천 차량 id(최대 3)만 보낸다
