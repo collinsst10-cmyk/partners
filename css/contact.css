@@ -25,7 +25,7 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 /* A. 대표 소개 */
 .cx__me{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;min-height:0}
 .cx__id{display:grid;gap:4px;padding-bottom:6px;min-width:0}
-.cx__en{font:600 11px/1 var(--en);letter-spacing:.24em;color:var(--cx-sub)}
+.cx__en{font:600 11px/1 var(--brand);letter-spacing:.24em;color:var(--cx-sub)}
 .cx__me h1{font-size:clamp(21px,6vw,25px);font-weight:700;line-height:1.28;letter-spacing:-.02em;color:var(--cx-text)}
 .cx__who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:6px}
 .cx__who small{font-size:13px;color:var(--cx-sub)}
@@ -60,7 +60,7 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 
 /* D. ASK PARTNERS */
 .cx__ask{display:grid;gap:2px;width:100%;padding:14px;border:1px solid var(--gold-line);border-radius:16px;background:var(--gold-bg);color:var(--cx-text);text-align:left}
-.cx__askh{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;font:600 12px/1 var(--en);letter-spacing:.14em;color:var(--gold)}
+.cx__askh{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;font:600 12px/1 var(--brand);letter-spacing:.14em;color:var(--gold)}
 .cx__askh svg{width:16px;height:16px}
 .cx__askh i{padding:2px 5px;border:1px solid var(--gold-line);border-radius:5px;font-style:normal;font-size:10px;letter-spacing:.06em}
 .cx__ask>b{font-size:17px;font-weight:700}
@@ -126,7 +126,7 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 /* ASK PARTNERS 일반 상담 창: 차량 상세 ASK와 같은 모양(그 파일은 상세 화면에서만 읽어 여기에 범위를 좁혀 둔다) */
 .wsh--askg{--gold:#CBB58A;max-width:560px;max-height:none;height:100dvh;border-radius:0;background:#111214}
 .wsh--askg .wsh__top{padding:env(safe-area-inset-top) 4px 0 20px;min-height:52px;border-bottom:1px solid rgba(255,255,255,.06)}
-.wsh--askg .wsh__top h2{font:600 14px/1 var(--en);letter-spacing:.14em;color:var(--gold)}
+.wsh--askg .wsh__top h2{font:600 14px/1 var(--brand);letter-spacing:.14em;color:var(--gold)}
 .wsh--askg .wsh__body{flex:1;padding:8px 20px calc(24px + env(safe-area-inset-bottom))}
 .wsh--askg svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wsh--askg .ak__sub{margin:8px 0 14px;font-size:14px;color:var(--muted)}
