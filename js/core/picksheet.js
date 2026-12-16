@@ -1,5 +1,6 @@
 // 고객 화면 기본 select 대신 쓰는 선택 UI: 값 버튼 + 짧은 다크 바텀시트(같은 너비 칸 그리드).
 // 원래 <select>는 숨겨 둔 채 값·change 이벤트를 그대로 쓰므로 폼 데이터와 기존 흐름은 바뀌지 않는다.
+import { onBack } from './back.js';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DOWN = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const X = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -24,7 +25,9 @@ export function openPick(s) {
   el.innerHTML = `<div class="pks__bg" data-x></div><div class="pks__p" role="dialog" aria-modal="true" aria-label="${esc(title(s))}" tabindex="-1">
     <header class="pks__hd"><b>${esc(title(s))}</b><button type="button" class="pks__x" data-x aria-label="닫기">${X}</button></header>
     <div class="pks__g" role="listbox" style="--n:${cols(list)}">${list.map(o => `<button type="button" role="option" class="pks__o" data-v="${esc(o.value)}" aria-selected="${o.selected && s.value === o.value ? 'true' : 'false'}">${esc(o.text)}</button>`).join('')}</div></div>`;
-  const close = () => { el.remove(); removeEventListener('keydown', key); btn.focus({ preventScroll: true }); };
+  // 휴대폰 뒤로 버튼으로도 닫힌다
+  let rel = null;
+  const close = () => { rel?.(); rel = null; el.remove(); removeEventListener('keydown', key); btn.focus({ preventScroll: true }); };
   const key = e => { if (e.key === 'Escape') close(); };
   el.addEventListener('click', e => {
     if (e.target.closest('[data-x]')) return close();
@@ -34,7 +37,7 @@ export function openPick(s) {
     if (!same) s.dispatchEvent(new Event('change', { bubbles: true }));
   });
   addEventListener('keydown', key);
-  host.append(el);
+  host.append(el); rel = onBack(() => { rel = null; close(); });
   (el.querySelector('[aria-selected=true]') || el.querySelector('.pks__p')).focus({ preventScroll: true });
 }
 

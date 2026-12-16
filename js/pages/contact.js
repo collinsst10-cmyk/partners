@@ -8,7 +8,8 @@ import { fullName, menuOn } from '../core/model.js';
 import { contactLinks } from '../core/detail.js';
 import { leadForm } from '../core/leadform.js';
 import { openVisit } from '../core/visit-open.js';
-import { to, wish } from '../core/site.js';
+import { to, wish, setNavBack, navLeave } from '../core/site.js';
+import { onBack } from '../core/back.js';
 import * as S from '../core/suite-api.js';
 import * as C from '../core/chat.js';
 import { monthlyGuess, guessNote, loanTerms, LOAN_MONTHS, findFit } from '../core/calc.js';
@@ -58,6 +59,8 @@ const MASCOT = 'assets/brand/partners-mascot.webp';
 
 export default async function (root, ctx) {
   const { home, dealer: d } = ctx, c = contactLinks(d, home), q = new URLSearchParams(location.search);
+  // 다른 화면(차량 상세 등)에서 상담 종류를 담아 들어왔으면 헤더에 뒤로 화살표를 둔다
+  if (['type', 'v', 'model', 'car'].some(k => q.has(k))) setNavBack(navLeave);
   const digits = String(d?.phone || '').replace(/\D/g, '');
   const form = home.formsOpen === true, legacy = form && !!(T[q.get('type')] || q.get('model'));
   const wishIds = wish.list().slice(0, 30);
@@ -167,7 +170,7 @@ export default async function (root, ctx) {
     const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
     const fr = goal === 'pick' ? fitCars() : [], anyFit = FIT.some(([k]) => fit[k] && fit[k] !== 'etc');
     const bv = +fit.budget || BUD.max, bp = (bv - BUD.min) / (BUD.max - BUD.min) * 100;
-    set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}</h2>
+    set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}<button type="button" class="cx__x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
       ${goal === 'pick' ? html`${FIT.map(([k, l, opts]) => k === 'budget'
           ? html`<div class="cx__fit cx__fit--rng"><p>${l}</p><label class="cx__rng"><output id="cxbo">${budText(fit.budget)}</output><input type="range" min="${BUD.min}" max="${BUD.max}" step="${BUD.step}" value="${bv}" data-budget style="--p:${bp}%" aria-label="예산(만원 이하)" aria-valuetext="${budText(fit.budget)}"></label></div>`
           : html`<div class="cx__fit" role="group" aria-label="${l}"><p>${l}</p><div style="--n:${opts.length}">${opts.map(([val, t]) => html`<button type="button" data-fit="${k}" data-val="${val}" aria-pressed="${fit[k] === val}">${t}</button>`)}</div></div>`)}
@@ -185,7 +188,7 @@ export default async function (root, ctx) {
   const open = async g => {
     goal = g; drawSheet();
     if (g === 'pick' && !stock) listed().then(l => { stock = l.filter(v => v.status === 'available' && v.price > 0); if (goal === 'pick') drawSheet(); }); sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('is-open'));
-    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden'; rel ??= onBack(() => { rel = null; close(); });
     if (g === 'wish' && !cars) {
       const list = await Promise.all((carQ ? [carQ, ...wishIds.filter(x => x !== carQ)] : wishIds).map(id => configured ? api.getCarInfo(id).catch(() => null) : null));
       cars = list.filter(Boolean).map(x => ({ ...x, img: x.status === 'sold' ? '' : api.coverOf(x) }));
@@ -193,7 +196,8 @@ export default async function (root, ctx) {
       if (goal === 'wish') drawSheet();
     }
   };
-  const close = () => { const p = $('.cx__panel', sheet); p.style.bottom = p.style.maxHeight = ''; sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
+  let rel = null; // 휴대폰 뒤로 버튼으로 시트만 닫는다
+  const close = () => { rel?.(); rel = null; const p = $('.cx__panel', sheet); p.style.bottom = p.style.maxHeight = ''; sheet.classList.remove('is-open'); document.documentElement.style.overflow = ''; setTimeout(() => { sheet.hidden = true; }, 200); };
   const onClick = async e => {
     const g = e.target.closest('[data-goal]');
     // 온라인 접수가 켜져 있으면 내 차 판매는 전용 화면(차량·사진·연락처)으로 보낸다

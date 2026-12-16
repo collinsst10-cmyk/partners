@@ -1,5 +1,6 @@
 // PARTNERS Business: 대표·직원용 모바일 업무 앱. PC 관리자(/admin/)의 로그인·권한·데이터를 그대로 쓴다.
 // 권한은 firestore.rules 가 지킨다(관리자: users.role == admin, active == true / 상담 채팅: users.owner == true).
+import '../../js/core/back.js';
 import { $, html, set, toast } from '../../js/core/util.js';
 import { configured, demo, clearCache } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
