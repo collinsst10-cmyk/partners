@@ -11,6 +11,7 @@ import { visitDay } from './today.js';
 import { consultKind, koreaDay } from './home-data.js';
 import { bookingTimes } from '../../js/core/suite-api.js';
 import { state as app, markLeadRead } from './app.js';
+import * as MT from './match.js';
 // 010-1234-5678 형태로 보여 준다(저장값은 그대로)
 // 같은 번호의 문의·매입 접수·채팅을 한 고객으로 묶는다(번호 숫자만 비교)
 const digits = p => String(p || '').replace(/\D/g, '');
@@ -199,9 +200,14 @@ function nextLabel(l, today) {
 // 고객이 차량 상세 ASK PARTNERS에서 물어본 것(summary 안 'ASK 질문: …')과 그 외 신청 내용을 나눈다
 const splitAsk = t => { const s = String(t || ''), i = s.indexOf('ASK 질문: '); return i < 0 ? { rest: s, asks: [] } : { rest: s.slice(0, i).replace(/\s*·\s*$/, ''), asks: s.slice(i + 8).split(' / ').map(x => x.trim()).filter(Boolean) }; };
 const tried = new Map();
-// AI 통화 포인트: 물어본 질문이 있는 문의를 처음 열 때 한 번 만든다(관리자 AI 예산, 이름·연락처는 보내지 않음)
+// AI 통화 포인트: 진행 중인 문의를 처음 열 때 한 번 만든다(관리자 AI 예산, 이름·연락처는 보내지 않음).
+// ASK 질문이 없어도 신청 종류·고른 항목·희망 조건을 글로 묶어 보낸다(v4.6)
+const noteOf = l => { const d = l.detail || {};
+  return [['신청', kindOf(l)], ['문의', d.topic], ['방문 목적', l.type === 'visit' && d.kind], ['희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['예산', d.budget], ['연식', d.year], ['주행거리', d.km], ['색상', d.color], ['옵션', d.options], ['구매 시기', d.timing], ['방문 희망', [d.visitDate, d.visitTime].filter(Boolean).join(' ')]]
+    .filter(([, v]) => v && String(v).trim()).map(([k, v]) => `${k}: ${v}`).join(' · '); };
 async function makeNote(l) {
-  const d = l.detail || {}, r = await (await import('../../admin/js/ai-service.js')).call('run', { task: 'leadnote', data: { id: l.vehicleId || '', type: l.type, purpose: d.purpose || '', summary: d.summary || '', message: l.message || '' } });
+  const d = l.detail || {}, summary = [d.summary, noteOf(l)].filter(Boolean).join(' · ').slice(0, 500);
+  const r = await (await import('../../admin/js/ai-service.js')).call('run', { task: 'leadnote', data: { id: l.vehicleId || '', type: l.type, purpose: d.purpose || '', summary, message: l.message || '' } });
   if (!r?.text?.need) throw new Error('AI가 정리하지 못했습니다');
   const aiNote = { need: r.text.need, first: r.text.first || [], at: Date.now() }; await updateLead(l.id, { aiNote }); return aiNote;
 }
@@ -248,14 +254,17 @@ async function lead(box, { alive }, id) {
   const S = l?.type === 'visit' ? await import('../../admin/js/suite.js') : null, B = S ? await S.getBooking().catch(() => null) : null;
   const slots = B ? bookingTimes(B) : [];
   const addr = S ? (await api.getDealer().catch(() => null))?.address || '' : '';
+  // 희망 매물: 지금 판매 중인 차 중 조건이 맞는 차(문자 한 번으로 안내)
+  const VS = l?.type === 'want' ? await api.listVehicles().catch(() => []) : [], fit = () => l ? MT.carsFor(l, VS).map(v => ({ l, v })) : [];
+  if (VS.length) MT.bind(box, fit, () => alive() && draw());
   // 회원 '지인 소개' 링크(?ref=코드)로 들어온 문의: 소개한 회원을 찾아 보여 준다(보상 약속 확인용)
   const rc = l?.src?.source === 'referral' && l.src.content || '', rm = rc ? await import('./members.js').then(m => m.memberByRef(rc)).catch(() => null) : null;
   const refBy = rc ? (rm ? `${rm.name || '회원'}님 소개${rm.memberNo ? ` (${rm.memberNo})` : ''}` : `회원 소개 코드 ${rc}`) : '';
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
-    const vis = !!S, info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', !vis && visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['선호 색상', d.color], ['구매 시기', d.timing], ['소개', refBy], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
-    const asks = splitAsk(d.summary).asks, canNote = asks.length > 0 || /^\[질문\]/.test(l.message || ''), N = l.aiNote;
+    const vis = !!S, info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', !vis && visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['선호 색상', d.color], ['구매 시기', d.timing], ['소개', refBy && html`${refBy}${l.referPaid ? html` <span class="tag tag--gray">보상 지급 ${new Date(l.referPaid).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</span> <button type="button" class="linkbtn" data-rp="0">취소</button>` : ['contract', 'done'].includes(l.status) ? html` <button type="button" class="btn btn--sm" data-rp="1">보상 지급함</button>` : html` <small class="muted">계약하면 보상</small>`}`], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
+    const asks = splitAsk(d.summary).asks, N = l.aiNote, canNote = !!N || !['done', 'lost'].includes(l.status);
     const pics = +(d.photos || 0);
     const opts = Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).filter(([k]) => k !== 'new' && !(l.type === 'visit' && k === 'confirm'));
     set(box, html`${bar(kindOf(l), { back: '#/talk/leads' })}<section class="pad">
@@ -264,7 +273,8 @@ async function lead(box, { alive }, id) {
         ${l.vehicleId ? html`<a class="carlink" href="#/car/${l.vehicleId}">${ic('cars')} ${l.vehicleName || '문의 차량'}</a>` : ''}
         ${phoneLog(l, ALL)}
         ${info.length ? html`<dl class="dl">${info.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>` : ''}${pics ? html`<div class="lpics">${Array.from({ length: pics }, (_, i) => html`<img data-path="leads/${l.id}/${i}.jpg" alt="고객 차량 사진 ${i + 1}" loading="lazy">`)}</div>` : ''}</div>
-      ${canNote ? html`<div class="card aino"><h2 class="h">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
+      ${(M => M.length ? html`<div class="card mtc"><h2 class="h h--in">맞는 매물 <b>${M.length}대</b><small class="muted">문자 버튼으로 바로 안내</small></h2>${MT.rows(M, 'lead')}</div>` : '')(fit())}
+      ${canNote ? html`<div class="card aino"><h2 class="h h--in">AI 통화 포인트</h2>${N ? html`<p><b>${N.need}</b></p>${N.first?.length ? html`<ul>${N.first.map(x => html`<li>${x}</li>`)}</ul>` : ''}<small class="muted">AI 정리예요. 숫자는 차량 정보로 한 번 더 확인하세요.</small>` : html`<p class="muted" id="ainost">${tried.get(id) || '정리하는 중…'}</p>${tried.get(id) ? html`<button class="btn" type="button" id="ainogo">다시 만들기</button>` : ''}`}
         ${asks.length ? html`<h3 class="aino__h">고객이 물어본 것</h3><ul class="aino__q">${asks.map(x => html`<li>${x}</li>`)}</ul>` : ''}</div>` : ''}
       ${S && ['new', 'confirm', 'follow'].includes(l.status) ? visitCard(l, slots, chat.smsHref(l.phone, visitSms(l, 'ok', d.slotDate, d.slotTime, addr))) : ''}
       <div class="card stq"><h2 class="h">진행 상태${opts.some(([k]) => k === l.status) ? '' : html` <small class="muted">지금: ${(LEAD_STATUS[l.type] || LEAD_STATUS.buy)[l.status] || l.status}</small>`}</h2>
@@ -279,6 +289,9 @@ async function lead(box, { alive }, id) {
     const gen = async () => { tried.set(id, ''); try { l.aiNote = await makeNote(l); } catch (err) { tried.set(id, err?.message || '정리하지 못했어요.'); } if (alive()) draw(); };
     if (canNote && !N && !tried.has(id)) gen();
     $('#ainogo', box)?.addEventListener('click', () => { tried.delete(id); draw(); });
+    // 지인 소개 보상: 계약·출고 후 대표가 지급하면 한 번 눌러 기록(소개 회원과 날짜가 문의 기록에 남는다)
+    $('[data-rp]', box)?.addEventListener('click', e => { const on = e.currentTarget.dataset.rp === '1';
+      busy(e.currentTarget, '저장 중…', async () => { try { await updateLead(id, { referPaid: on ? Date.now() : null }, on ? `지인 소개 보상 지급: ${refBy}` : '지인 소개 보상 지급 취소'); l = await load(); if (alive()) draw(); } catch (err) { toast(api.errText(err), 'bad'); } }); });
     $('#vb', box)?.addEventListener('click', e => {
       const b = e.target.closest('[data-vb]'); if (!b) return;
       const f = $('#vb', box), d = f.querySelector('[name=d]').value, t = f.querySelector('[name=t]').value, cancel = b.dataset.vb === 'cancel';

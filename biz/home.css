@@ -240,3 +240,11 @@
 .iv-more[open] summary { display: none; }
 .iv-more .iv-row { border-top: 1px solid #EFEEE9; }
 .bh-page--inv { padding-bottom: 2px; }
+
+/* HOME 오늘 할 일 맨 위: 구매 신청·희망 고객 안내(v4.6). 같은 너비 한 줄 */
+.ov-hots { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 0 0 8px; }
+.ov-hot { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px 0 12px; border-radius: 12px; background: rgba(255,255,255,.08); color: #fff; font-size: 13px; }
+.ov-hot span { flex: 1; min-width: 0; color: #ff6b6b; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-hot--m span { color: #d9f99d; }
+.ov-hot b { font-variant-numeric: tabular-nums; }
+.ov-hot .bh-chev { stroke: #B9B9B9; }
