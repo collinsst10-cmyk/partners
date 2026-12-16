@@ -41,6 +41,9 @@ function cars(D) {
     Object.assign(v.ev, { soh, range: soh && n % 3 !== 2 ? [438, 412, 365, 451, 398, 520, 489][n % 7] : null, sohDate: soh ? day(days) : '', sohMethod: soh ? '진단기 측정(예시)' : '', warranty: done ? `${year + 8}년 ${month}월까지(예시)` : '', charging: done ? '완속 충전 위주로 사용' : '' });
     Object.assign(v.tesla, { hw, ap, applied: ['eap', 'fsd'].includes(ap) ? 'yes' : 'unknown', transfer: ['eap', 'fsd'].includes(ap) ? 'yes' : 'unknown' });
     if (done) Object.assign(v.legal, { plate: status === 'sold' ? '' : plate, lien: 'none', presentationNo: `예시-${1000 + n}`, inspectionNo: `예시-${2000 + n}`, saleType: 'direct', owners: 1 + (n % 2), region: '예시시' });
+    // 옵션 수 예시: 많은 차(전체 옵션 보기), 적은 차(더보기 없음)
+    if (n === 0) v.condition.options += '\nAMD 라이젠\n히트펌프\n전동 트렁크\n열선 스티어링\n2열 열선 시트\n앰비언트 라이트\n이중접합 유리\n2열 디스플레이';
+    if (n === 3) v.condition.options = '글래스 루프\n팔콘윙 도어';
     if (n === 5) Object.assign(v, { priceWas: 4120, priceDropAt: ago(8), showDrop: true, priceWhy: '타이어 4개를 새로 교체했고, 정비 기록이 모두 있어요(예시)' });
     if (n === 0) Object.assign(v, { videoUrl: 'https://youtu.be/demo0000001', videoTitle: '예시 영상: 이 차를 함께 살펴봅니다', videoKind: 'car', videoMore: '실내 영상 | https://youtu.be/demo0000002\n주행 영상 | https://youtu.be/demo0000003\n충전 영상 | https://youtu.be/demo0000004' });
     D[`vehicles/${vid}`] = v; D[`vehicles/${vid}/private/data`] = { plate, memo: '예시 메모입니다. 고객에게 보이지 않습니다.' };

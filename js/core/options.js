@@ -102,3 +102,35 @@ export function checkFromLines(text) {
   const o = {}; for (const t of String(text || '').split(/[\n,]+/)) { const c = optKey(t.trim()); if (c && OPT_MANAGED.includes(c[0])) o[c[0]] = { s: 'yes', src: 'own' }; }
   return o;
 }
+
+// 차량 상세 주요 옵션 화면(v3.82): HIGHLIGHTS(핵심 최대 2) + EQUIPMENT(일반 최대 6) + 전체 옵션 시트
+// 핵심 후보 점수(고객 체감 가치)와 고객이 느끼는 장점 한 줄. 표에 없는 옵션(기본 오토파일럿·구형 컴퓨터·휠·직접 적은 줄)은 핵심 후보가 아니다
+export const OPT_HL = {
+  fsd: [100, '가장 앞선 주행 보조 패키지'], eap: [92, '더 편리한 주행 보조'], fusc: [88, '평생 무료 슈퍼차징'], boost: [80, '한층 빨라진 가속'],
+  hw4: [72, '최신 주행 보조 컴퓨터'], ryzen: [70, '쾌적한 디지털 경험'], vent: [66, '여름에도 쾌적한 시트'], air: [62, '부드러운 승차감'],
+  falcon: [60, '위로 열리는 2열 도어'], seat6: [58, '여유로운 2열 독립 시트'], white: [56, '밝고 고급스러운 실내'], heatpump: [55, '겨울에도 지키는 전비'],
+  mcu2: [54, '빨라진 화면 반응'], rearscreen: [52, '뒷좌석도 즐거운 이동'], audio: [50, '몰입감 있는 사운드'], autodoor: [50, '다가가면 열리는 앞문'],
+  yoke: [48, '특별한 조향 감각'], cream: [48, '따뜻한 크림 톤 실내'], seat7: [46, '온 가족이 타는 7인승'], pc: [44, '실시간 교통·스트리밍'],
+  adapt: [44, '노면에 맞춘 승차감'], sunroof: [42, '열고 닫는 선루프'], recline: [40, '편안한 뒷좌석'], hepa: [38, '깨끗한 실내 공기'],
+  glass2: [36, '한결 조용한 실내'], tow: [36, '캠핑·트레일러 견인'], hw3: [34, '주행 보조 컴퓨터'], heatwheel: [30, '겨울 아침 따뜻한 핸들'],
+  heatrear: [28, '뒷좌석까지 따뜻하게'], roof: [26, '탁 트인 개방감'], ambient: [24, '은은한 실내 무드'], ptg: [22, '버튼으로 여닫는 트렁크'],
+  heat: [20, '겨울에 따뜻한 시트'], ccs: [18, '더 많은 급속충전기'],
+};
+// 점수: 기본 점수에서, 그 모델·세대에 기본으로 들어가는 사양이면 희소성이 낮아 감점(신형 세대의 HW4도 기본)
+export function optScore(v, key, std = suggestOptions(v).std) {
+  const h = OPT_HL[key]; if (!h) return -1;
+  return h[0] - (std.includes(key) || (key === 'hw4' && genOf(v) === '2') ? 30 : 0);
+}
+// 확인된 옵션(rankOptions 결과) → { top: 핵심(최대 2), rest: 나머지(점수 순) }
+// 대표가 고른 것(condition.optTop, 옵션 키 배열) 중 실제 확인된 옵션만 먼저, 빈 자리는 점수 순 자동
+// 자동은 점수가 비슷하면 이미지가 있는 옵션을 앞에 둔다(핵심은 큰 사진으로 보이므로)
+export function splitHighlights(v, list) {
+  const std = suggestOptions(v).std, sc = o => o.key ? optScore(v, o.key, std) : -999, au = o => sc(o) + (o.img ? 8 : 0);
+  const pick = Array.isArray(v.condition?.optTop) ? v.condition.optTop : [];
+  const top = pick.map(k => list.find(o => o.key === k && OPT_HL[k])).filter(Boolean).slice(0, 2);
+  top.push(...list.filter(o => OPT_HL[o.key] && !top.includes(o)).sort((a, b) => au(b) - au(a)).slice(0, 2 - top.length));
+  const rest = list.filter(o => !top.includes(o)).sort((a, b) => sc(b) - sc(a));
+  return { top, rest, perk: o => OPT_HL[o.key]?.[1] || '' };
+}
+// 공용 이미지가 아직 없는 옵션(보완 대상). 다른 옵션·모델 사진으로 대신하지 않는다
+export const OPT_ART_MISSING = OPT_CATALOG.map(o => o[0]).filter(k => !OPT_ART.has(k));

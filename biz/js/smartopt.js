@@ -2,8 +2,8 @@
 // 확인 상태는 비공개 문서(P.optCheck = { 키: { s: 'yes'|'no', src: 'ai'|'rec'|'own' } })에, 고객에게는 '있음'만 condition.options 줄로 나간다
 // AI는 1단계에서 올린 차량 화면 사진을 읽을 때만 쓴다(snap.js). 추천·설명은 마스터(js/core/options.js) 그대로
 import { $, $$, html, set } from '../../js/core/util.js';
-import { fullName, HW, AP } from '../../js/core/model.js';
-import { OPT_MANAGED, OPT_DESC, optName, suggestOptions, mergeOptionLines, checkFromLines } from '../../js/core/options.js';
+import { fullName, HW, AP, confirmedOptions } from '../../js/core/model.js';
+import { OPT_MANAGED, OPT_DESC, OPT_HL, optName, optArt, suggestOptions, mergeOptionLines, checkFromLines, rankOptions, splitHighlights } from '../../js/core/options.js';
 import { sheet } from './ui.js';
 
 const KEY = id => `biz.opt.${id || 'new'}`;
@@ -19,6 +19,14 @@ export const forgetCheck = id => { try { localStorage.setItem(KEY(id), 'null'); 
 // 저장 직전: 확인 상태를 고객용 옵션 줄에 반영
 export const syncOptions = (F, P) => { if (P.optCheck) F.condition.options = mergeOptionLines(F.condition.options, P.optCheck); };
 export const countYes = P => OPT_MANAGED.filter(k => P.optCheck?.[k]?.s === 'yes').length;
+
+// 핵심 옵션(고객 차량 상세 HIGHLIGHTS) 후보: 지금 '있음'인 옵션 중 핵심 후보표(OPT_HL)에 있는 것. 고르지 않으면 고객 화면에서 자동 선정
+function topPick(F, O) {
+  const v = { ...F, condition: { ...F.condition, options: mergeOptionLines(F.condition.options, O) } };
+  const list = rankOptions(confirmedOptions(v)).map(o => ({ ...o, img: optArt(o.key) }));
+  const a = splitHighlights({ ...v, condition: { ...v.condition, optTop: [] } }, list), b = splitHighlights(v, list);
+  return { cand: [...a.top, ...a.rest].filter(o => OPT_HL[o.key]), auto: a.top, now: b.top };
+}
 
 export function open(F, P, { id, aiOk, snap, onChange }) {
   const O = loadCheck(F, P, id), sug = suggestOptions(F), rest = OPT_MANAGED.filter(k => !sug.std.includes(k) && !sug.ask.includes(k));
@@ -48,6 +56,10 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
           : html`<p class="so__row so__row--wait"><span>${optName(k)}</span></p>`)}</section>` : ''}
       <section class="so__sec"><button class="so__more" type="button" id="soMore" aria-expanded="${more}">전체 옵션 ${rest.filter(k => O[k]?.s === 'yes').length ? html`<small>${rest.filter(k => O[k]?.s === 'yes').length}개 선택</small>` : ''}<i>${more ? '접기' : '열기'}</i></button>
         ${more ? html`<div class="so__grid">${rest.map(k => html`<button type="button" data-one="${k}" aria-pressed="${O[k]?.s === 'yes'}">${optName(k)}</button>`)}</div>` : ''}</section>
+      ${(() => { const { cand, auto, now } = topPick(F, O), sel = (F.condition.optTop || []).filter(k => cand.some(o => o.key === k));
+        return cand.length ? html`<section class="so__sec"><h3>핵심 옵션 <small>고객 화면에 크게 · 최대 2개</small></h3>
+          <div class="so__grid so__grid--top">${cand.map(o => html`<button type="button" data-top="${o.key}" aria-pressed="${sel.includes(o.key)}">${o.name}</button>`)}</div>
+          <p class="so__hint">${sel.length ? html`고객 화면: <b>${now.map(o => o.name).join(' · ')}</b>${sel.length < 2 && now.length > 1 ? ' (한 자리는 자동)' : ''}` : html`고르지 않으면 자동: <b>${auto.map(o => o.name).join(' · ')}</b>`}</p></section>` : ''; })()}
       <div class="so__done"><button class="btn btn--main btn--block" type="button" data-close>옵션 등록 완료 <small>${yes.length}개</small></button></div>`);
   };
   d.addEventListener('click', e => {
@@ -62,6 +74,9 @@ export function open(F, P, { id, aiOk, snap, onChange }) {
     if (b.dataset.edit) { editQ = b.dataset.edit; return draw(); }
     if (b.id === 'soMore') { more = !more; return draw(); }
     if (b.dataset.one) { const k = b.dataset.one; if (O[k]?.s === 'yes') delete O[k]; else O[k] = { s: 'yes', src: 'own' }; save(); return draw(); }
+    if (b.dataset.top) { const k = b.dataset.top, t = (F.condition.optTop || []).filter(x => x !== k);
+      if (t.length === (F.condition.optTop || []).length) { t.push(k); if (t.length > 2) t.shift(); }
+      F.condition.optTop = t; save(); return draw(); }
     if (b.id === 'soSnap') { d.close(); snap(); }
   });
   draw();
