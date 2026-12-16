@@ -37,7 +37,8 @@
 .f1__g{flex:1 1 auto;width:100%;min-height:150px;max-height:calc(min(100vw,560px) * .9);position:relative}
 .f1__g .gal__view{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#0b0c0d}
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
-.f1__g .gal__item img{object-fit:cover}.f1__g .gal__item.is-tall img{object-fit:contain}
+/* 박스가 사진(4:3)보다 넓으면 위아래가 잘린다: 위쪽(옵션 글씨·지붕)은 지키고 바닥부터 자른다(위 15%·아래 85% 비율). 대표 입력 없이 모든 사진에 자동 */
+.f1__g .gal__item img{object-fit:cover;object-position:50% 15%}.f1__g .gal__item.is-tall img{object-fit:contain}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
 .f1__g .tag{top:auto;left:24px;bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(16,17,19,.72);color:#E4E6EA;font-weight:500}
 .f1__g .gal__count{right:24px;bottom:10px;gap:6px;padding:3px 9px;font-size:12px;font-weight:600}
