@@ -1,4 +1,4 @@
-// MEMBERS 구글·카카오 간편 로그인(v3.98): 간편 로그인 → 처음 한 번 휴대전화 확인(번호 연결) → 인증 요청 화면.
+// MEMBERS 구글·카카오 간편 로그인(v4.5): 간편 로그인 → 처음 한 번 휴대전화 확인(번호 연결) → 인증 요청 화면.
 // 이미 문자 로그인으로 가입한 번호면 그 회원 계정으로 합쳐진다(uid 유지). 에뮬레이터 데이터를 지운다
 // 실행: 에뮬레이터(auth 9099, firestore 8080) + node tests/serve.cjs 후 FB_DIR=<firebase@13.4.0 설치 폴더> OUT=<스크린샷 폴더> node tests/e2e-club-social.cjs
 const { chromium } = require('playwright'); const fs = require('fs');

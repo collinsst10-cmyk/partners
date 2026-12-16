@@ -35,7 +35,7 @@ export function idErrText(e) {
   return '';
 }
 
-/* 구글·카카오 간편 로그인(v3.98). 회원 확인은 휴대전화 번호로 하므로 처음 한 번만 문자 인증으로 번호를 이 계정에 붙인다(state 'link').
+/* 구글·카카오 간편 로그인(v4.5). 회원 확인은 휴대전화 번호로 하므로 처음 한 번만 문자 인증으로 번호를 이 계정에 붙인다(state 'link').
    그 번호로 이미 가입한 회원이면(예전 문자 로그인) 방금 만든 빈 계정을 지우고 그 회원 계정에 간편 로그인을 붙인다.
    카카오 = Firebase Identity Platform OIDC 공급자 'oidc.kakao'(콘솔 설정 필요). 구글은 카카오톡 등 앱 안 브라우저에서 막혀 club.js 가 숨긴다 */
 export const SOCIAL = { google: 'google.com', kakao: 'oidc.kakao' };

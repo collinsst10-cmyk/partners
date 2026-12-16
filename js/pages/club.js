@@ -95,7 +95,7 @@ export default async function (root, ctx) {
         <p class="club__fine">처음이신가요? <button type="button" class="club__lk" data-mode="join">구매 고객 인증</button></p>`}</div>`}`, 'club--intro');
   }
 
-  /* 회원 로그인(v3.98, 사용자 결정 구글+카카오): 간편 로그인이 먼저, 휴대전화 번호는 아래 보조.
+  /* 회원 로그인(v4.5, 사용자 결정 구글+카카오): 간편 로그인이 먼저, 휴대전화 번호는 아래 보조.
      간편 로그인 처음 한 번만 휴대전화를 확인하고(state 'link' → login(true)), 다음부터는 바로 들어온다.
      구글은 카카오톡·네이버 등 앱 안 브라우저에서 구글이 막으므로 그때는 숨긴다 */
   function social() {

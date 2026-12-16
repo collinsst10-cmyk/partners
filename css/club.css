@@ -25,8 +25,8 @@
 .mtop{flex:none;display:flex;align-items:center;gap:6px;height:56px;padding:0 10px;background:#0D0F12}
 .mtop__home,.mtop__b{display:flex;align-items:center;gap:2px;min-width:44px;min-height:44px;color:var(--text)}
 .mtop__home svg,.mtop__b svg{width:20px;height:20px;color:var(--ti)}
-.mtop__home b{font:600 15px var(--en);letter-spacing:.24em}
-.mtop__t{flex:1;font:600 15px var(--en);letter-spacing:.16em;text-align:center;margin-right:-44px}
+.mtop__home b{font:600 15px var(--brand);letter-spacing:.24em}
+.mtop__t{flex:1;font:600 15px var(--brand);letter-spacing:.16em;text-align:center;margin-right:-44px}
 .mtop__end{margin-left:auto;display:flex}
 .mtop__i{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text)}
 .mtop__i svg{width:22px;height:22px}
@@ -45,7 +45,7 @@
 .mnav a[aria-current]{color:var(--gold)}
 /* MY TESLA 첫 화면: 사진이 남는 높이를 채우고 줄어든다(작은 화면에서도 한 화면) */
 .mhero{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
-.mhero__k{display:flex;align-items:center;gap:8px;font:600 11px var(--en);letter-spacing:.26em;color:var(--gold)}
+.mhero__k{display:flex;align-items:center;gap:8px;font:600 11px var(--brand);letter-spacing:.26em;color:var(--gold)}
 .mhero__k em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--muted)}
 .mhero__k svg{width:11px;height:11px;stroke-width:2.4;color:var(--gold)}
 .mhero__m{margin-top:-6px;font:600 30px/1.1 var(--en);letter-spacing:-.01em}
@@ -62,12 +62,12 @@
 .mgrid a,.mgrid button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:60px;border:0;background:none;color:var(--text);font-size:12px;font-family:inherit}
 .mgrid svg{width:24px;height:24px;color:var(--gold)}
 .mnext{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 14px;border-radius:12px;background:var(--card);color:var(--text)}
-.mnext__k{grid-column:1/-1;font:600 10px var(--en);letter-spacing:.24em;color:var(--gold)}
+.mnext__k{grid-column:1/-1;font:600 10px var(--brand);letter-spacing:.24em;color:var(--gold)}
 .mnext b{font-size:15px;font-weight:600}
 .mnext__d{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--muted)}
 .mnext__d em{font:600 15px var(--en);font-style:normal;color:var(--gold)}
 .mbar{grid-column:1/-1;display:block;height:3px;margin-top:8px;border-radius:2px;background:linear-gradient(var(--gold),var(--gold)) 0/var(--p) 100% no-repeat,#34363A}
-.mk{font:600 11px var(--en);letter-spacing:.26em;color:var(--gold)}
+.mk{font:600 11px var(--brand);letter-spacing:.26em;color:var(--gold)}
 .mh{margin-top:-6px;font-size:22px;font-weight:600;letter-spacing:-.02em}
 .mk2{display:flex;align-items:baseline;justify-content:space-between;font-size:13px;font-weight:600;color:var(--muted)}
 .mk2 small{font-size:11.5px;font-weight:400}
@@ -134,12 +134,12 @@
 .modo .mbtn{flex:none}
 /* 멤버십 카드: 테두리 없이 은은한 그라데이션, 높이를 줄여 혜택 목록과 한 화면 */
 .mcard{position:relative;flex:none;display:grid;align-content:space-between;gap:10px;min-height:150px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#1F2023,#0F1012 55%,#26231D);overflow:hidden}
-.mcard__l{font:600 16px var(--en);letter-spacing:.32em;color:var(--text)}
-.mcard__c{margin-top:-8px;font:500 10px var(--en);letter-spacing:.3em;color:var(--gold)}
-.mcard__v{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:4px;font:600 9px var(--en);font-style:normal;letter-spacing:.14em;color:var(--gold)}
+.mcard__l{font:600 16px var(--brand);letter-spacing:.32em;color:var(--text)}
+.mcard__c{margin-top:-8px;font:500 10px var(--brand);letter-spacing:.3em;color:var(--gold)}
+.mcard__v{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:4px;font:600 9px var(--brand);font-style:normal;letter-spacing:.14em;color:var(--gold)}
 .mcard__v svg{width:12px;height:12px;stroke-width:2.4}
 .mcard dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:22px}
-.mcard dt{font:500 9px var(--en);letter-spacing:.2em;color:var(--muted)}
+.mcard dt{font:500 9px var(--brand);letter-spacing:.2em;color:var(--muted)}
 .mcard dd{font:600 15px var(--en);letter-spacing:.08em}
 .mcard dd.is-n{font:500 14px var(--sans);letter-spacing:0}
 .mben,.mlist{display:grid;border-radius:12px;background:var(--card);overflow:hidden}
@@ -160,7 +160,7 @@
 .mme{display:grid;gap:2px;padding:4px 0 6px}
 .mme b{font-size:22px;font-weight:600}
 .mme span{font-size:13px;color:var(--muted)}
-.mme em{font:500 12px var(--en);font-style:normal;letter-spacing:.14em;color:var(--gold)}
+.mme em{font:500 12px var(--brand);font-style:normal;letter-spacing:.14em;color:var(--gold)}
 .mref__l{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--muted);font:500 13px var(--en);text-align:left}
 .mref__l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mref__l em{font:600 13px var(--sans);font-style:normal;color:var(--text)}
@@ -184,7 +184,7 @@
 .wsh__top button[data-x] svg{grid-area:1/1;position:relative;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .wsh--full .wsh__top button[data-x]::before{content:none}
 .wsh__body{overflow-y:auto;padding:4px 16px calc(16px + env(safe-area-inset-bottom))}
-/* v3.98 비회원 첫 화면: 한 화면(하단 메뉴 위까지). 사진이 남는 높이를 채우고, 제목은 사진 아래쪽에 얹는다.
+/* v4.5 비회원 첫 화면: 한 화면(하단 메뉴 위까지). 사진이 남는 높이를 채우고, 제목은 사진 아래쪽에 얹는다.
    이 화면에서는 헤더 MEMBERS 버튼을 숨긴다(지금 있는 곳이라 중복). 버튼은 골드 채움 하나, 살짝 둥근 사각 */
 .club{padding-top:8px}.club .infolink{margin-top:0}
 .club__info{display:flex;justify-content:center;gap:4px 18px}.club__info .infolink{margin:0}
@@ -236,7 +236,7 @@
 .club__eye{position:absolute;top:50%;right:4px;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--muted)}
 .club__eye svg{width:22px;height:22px}
 .club__eye[aria-pressed=true]{color:var(--text)}
-/* 간편 로그인(v3.98): 카카오(지침 노란색) → 구글(흰색) → 휴대전화(보조 선 버튼). 같은 높이·살짝 둥근 사각 */
+/* 간편 로그인(v4.5): 카카오(지침 노란색) → 구글(흰색) → 휴대전화(보조 선 버튼). 같은 높이·살짝 둥근 사각 */
 .club__sns{display:grid;gap:10px;margin-top:6px}
 .club__sso{position:relative;display:flex;align-items:center;justify-content:center;height:52px;border:0;border-radius:12px;font-size:16px;font-weight:600}
 .club__sso:disabled{opacity:.6}

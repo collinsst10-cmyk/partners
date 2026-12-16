@@ -8,7 +8,7 @@
 .cd__tr{height:100%;display:flex;flex-direction:column;will-change:transform}
 .sx{flex:0 0 100%;min-height:0;display:flex;flex-direction:column;width:100%;max-width:560px;margin:0 auto;padding:10px 20px 0;overflow:hidden}
 .sx__h{flex:none;margin-bottom:12px}
-.sx__l{display:flex;align-items:center;justify-content:space-between;min-height:32px;font:600 11px/1 var(--en);letter-spacing:.16em;color:var(--muted)}
+.sx__l{display:flex;align-items:center;justify-content:space-between;min-height:32px;font:600 11px/1 var(--brand);letter-spacing:.16em;color:var(--muted)}
 .sx__h h2{font-size:23px;line-height:1.3;font-weight:650;letter-spacing:-.03em}
 .sx__b{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .sx__nx{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:#8E939B;font-size:12px;letter-spacing:-.01em}
@@ -106,7 +106,7 @@
   background: var(--card);
 }
 .why2__identity { display: grid; gap: 4px; padding-bottom: 8px; }
-.why2__label { color: var(--gold); font: 600 11px/1.4 var(--en); letter-spacing: .24em; }
+.why2__label { color: var(--gold); font: 600 11px/1.4 var(--brand); letter-spacing: .24em; }
 .why2__name { color: #fff; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
 .why2__lead {
   display: -webkit-box;
@@ -135,7 +135,7 @@
 .sx__b.op{gap:clamp(14px,2.6vh,26px)}
 .op__s{flex:none;display:flex;flex-direction:column;gap:clamp(8px,1.3vh,12px)}
 .op__s[hidden]{display:none}
-.op__k{display:flex;align-items:center;gap:10px;font:600 10.5px/1 var(--en);letter-spacing:.2em;color:var(--op-g)}
+.op__k{display:flex;align-items:center;gap:10px;font:600 10.5px/1 var(--brand);letter-spacing:.2em;color:var(--op-g)}
 .op__k i{flex:1;height:1px;background:var(--op-l)}
 .op__k small{font:500 11px/1 var(--sans);letter-spacing:0;color:var(--op-s)}
 .op figure,.op__eq figure{position:relative;margin:0;overflow:hidden;background:#1A1B1E}
@@ -212,7 +212,7 @@
 .dx__car img,.dx__car svg{position:absolute;inset:0;width:100%;height:100%}
 .dx__car svg{overflow:visible;pointer-events:none}
 .dx__ph{position:absolute;inset:0;display:grid;place-content:center;gap:6px;border:1px dashed #4A4D52;border-radius:34% / 15%;text-align:center;color:#6C7077}
-.dx__ph b{font:600 12px/1 var(--en);letter-spacing:.14em}.dx__ph span{font-size:11px;line-height:1.4}
+.dx__ph b{font:600 12px/1 var(--brand);letter-spacing:.14em}.dx__ph span{font-size:11px;line-height:1.4}
 .dx__ln{fill:none;stroke:#85888F;stroke-width:1;vector-effect:non-scaling-stroke}
 .dx__dot{fill:none;stroke:var(--c);stroke-width:9;stroke-linecap:round;vector-effect:non-scaling-stroke}.dx__dot--bg{stroke:#101113;stroke-width:14}
 .dx__hit{position:absolute;width:36px;height:36px;margin:-18px;border-radius:50%}
@@ -336,7 +336,7 @@
 .cta__arw svg{width:13px;height:13px;margin-left:-6px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .cta__trail{position:absolute;left:0;top:0;bottom:0;width:calc(var(--x,0px) + 47px);border-radius:99px;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.14));overflow:hidden;pointer-events:none}
 .cta__buy.is-anim .cta__trail{transition:width .3s cubic-bezier(.2,.8,.2,1)}
-.cta__mark{position:absolute;left:18px;top:50%;transform:translate(calc((1 - var(--p,0)) * -10px),-50%);font:600 10.5px/1 var(--en);letter-spacing:.34em;white-space:nowrap;color:#fff;opacity:clamp(0,calc((var(--p,0) - .4) * 3),1)}
+.cta__mark{position:absolute;left:18px;top:50%;transform:translate(calc((1 - var(--p,0)) * -10px),-50%);font:600 10.5px/1 var(--brand);letter-spacing:.34em;white-space:nowrap;color:#fff;opacity:clamp(0,calc((var(--p,0) - .4) * 3),1)}
 .cta__knob>svg,.cta__ok{transition:transform .25s,opacity .2s}
 .cta__ok{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.4)}
 .cta__buy::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-110%);pointer-events:none}
@@ -381,10 +381,6 @@
 .wsh--video .wsh__body{padding-top:0}
 .shx p{font-size:15px;line-height:1.65;margin-bottom:8px}.shx h3{margin:16px 0 6px;font-size:14px;color:var(--muted);font-weight:600}
 .fin__p{font-size:15px;line-height:1.6;margin:4px 0 14px}
-.ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.ways a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;border-radius:14px;background:var(--card);font-size:14px}
-.ways svg{width:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
-.ways:empty{display:none}
 .bf__dots{display:flex;gap:6px;margin-bottom:12px}.bf__dots i{flex:1;height:3px;border-radius:2px;background:var(--line)}.bf__dots .on{background:var(--text)}
 .bf__t{font-size:19px;font-weight:650;margin-bottom:10px}
 .bf__opt{display:grid;gap:8px;margin-bottom:16px}
@@ -533,7 +529,7 @@
 .pc__price b{font:800 clamp(30px,9.4vw,40px)/1 var(--en);letter-spacing:-.045em}.pc__price span{font-size:15px;font-weight:600}
 .pc__delta{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--market-sub)}
 .pc__delta b{font-size:15px;color:var(--tc)}.pc__delta em{font-style:normal;font-weight:650;color:var(--tc)}
-.pc__delta i{margin-left:auto;font:600 10.5px/1 var(--en);letter-spacing:.16em;font-style:normal;color:var(--tc)}
+.pc__delta i{margin-left:auto;font:600 10.5px/1 var(--brand);letter-spacing:.16em;font-style:normal;color:var(--tc)}
 .pc-gauge{display:grid;gap:6px}
 .pc-gauge__track{position:relative;height:50px;margin-inline:6px}
 .pc-gauge__track::before{content:"";position:absolute;left:0;right:0;top:36px;height:4px;border-radius:4px;background:#2C2E33}
@@ -565,7 +561,7 @@
 .pc__src svg,.pc__cmp svg,.pv__l svg{flex:none;width:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* 구매 가치 B안: 공통 영역 하나, 항목은 위 2px 색 선으로만 구분(개별 카드·테두리·배경·화살표 없음) */
 .pc__val{flex:none;display:grid;gap:6px;margin-top:12px}
-.pc__en{font:600 10.5px/1 var(--en);letter-spacing:.18em;color:var(--tc)}
+.pc__en{font:600 10.5px/1 var(--brand);letter-spacing:.18em;color:var(--tc)}
 .pc__val h3{font-size:16px;font-weight:700;line-height:1.3}
 .pv{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px;margin-top:6px}
 .pv li{display:grid;grid-template-rows:auto auto auto;align-content:start;gap:4px;min-width:0;padding-top:9px;border-top:2px solid var(--tc)}
@@ -591,7 +587,7 @@
 .wsh--cd.wsh--ps .wsh__body{padding:4px 16px 0}
 .wsh--ps .ps--go{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .ps{display:flex;flex-direction:column;gap:12px}
-.ps__eb{margin:0;color:var(--gold);font:600 11px/1.4 Montserrat,Pretendard,sans-serif;letter-spacing:.18em}
+.ps__eb{margin:0;color:var(--gold);font:600 11px/1.4 var(--brand);letter-spacing:.18em}
 .ps__tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:10px;background:#17181A}
 .ps__tabs button{min-height:40px;border:0;border-radius:7px;background:none;color:var(--muted);font-size:14px;font-weight:500}
 .ps__tabs [aria-selected=true]{background:#2B2D31;color:var(--text);font-weight:650}
@@ -624,35 +620,6 @@
 .sx--price.is-tight .sx__b,.sx--hist.is-tight .sx__b,.sx--check.is-tight .sx__b.dx{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
 .wsh--cd .vd__l--all{grid-template-columns:1fr 1fr}
 
-/* 상담하기·바로구매 한 화면 양식(v3.86): 차량 한 줄 → 전화·카카오톡 한 줄 → 고르기 → 이름·번호 → 동의 → 보내기 */
-.cs__car{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px;color:var(--muted);min-width:0}
-.cs__car b{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs__car span{flex:none;font-size:12.5px}
-.wsh--cs .wsh__body{min-height:0}
-.ways--row{grid-template-columns:repeat(auto-fit,minmax(0,1fr));margin-bottom:12px}
-.ways--row a{flex-direction:row;gap:8px;min-height:46px;border-radius:12px;font-size:14.5px}
-.ways--row svg{width:19px}
-.lead--c{display:grid;gap:10px}
-.lc__pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:0;border:0;min-width:0}
-.lc__pick--4{grid-template-columns:repeat(2,1fr)}
-.lc__pick legend{float:left;width:100%;grid-column:1/-1;margin-bottom:2px;padding:0;font-size:13.5px;color:var(--muted)}
-.lc__pick label{position:relative;display:grid;cursor:pointer}
-.lc__pick input{position:absolute;opacity:0;pointer-events:none}
-.lc__pick span{display:grid;place-items:center;min-height:42px;padding:0 4px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;text-align:center;white-space:nowrap;color:#C9CDD3}
-.lc__pick input:checked+span{border-color:var(--text);background:var(--card);color:var(--text);font-weight:600}
-.lc__pick input:focus-visible+span{outline:2px solid var(--text);outline-offset:2px}
-.lc__row{display:grid;grid-template-columns:2fr 3fr;gap:6px}
-.lead--c :is(.lc__row input,textarea){width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
-.lead--c textarea{min-height:0;height:58px;resize:none;line-height:1.45}
-.lead--c [aria-invalid=true]{border-color:#ff8d92}
-.lc__ok{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lc__ok label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}
-.lc__ok input{flex:none;width:20px;height:20px;accent-color:var(--red)}
-.lc__ok i{font-style:normal;font-size:12px;color:var(--warn,#E0B066)}
-.lc__ok button{flex:none;min-height:44px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline}
-.lc__cv{margin-top:-6px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12.5px;line-height:1.5;color:var(--muted)}
-.lc__cv dl{display:grid;gap:4px;margin:0 0 6px}.lc__cv dl div{display:grid;grid-template-columns:4.5em 1fr;gap:6px}.lc__cv p{margin:0}
-.lead--c .lead__err{min-height:0;margin:0;font-size:13.5px}.lead--c .lead__err:empty{display:none}
-.lead--c .lead__go{min-height:52px;margin:0;border-radius:12px;font-size:16px}
 /* 바로구매 신청 화면: 안심 한 줄, 진행 순서는 펼쳐 보기 */
 .bf__how{margin-bottom:12px;border-radius:12px;background:rgba(52,199,120,.08)}
 .bf__how summary{display:flex;gap:8px;align-items:flex-start;padding:11px 12px;font-size:13.5px;line-height:1.5;cursor:pointer;list-style:none}
@@ -661,13 +628,10 @@
 .bf__how summary span{flex:1}.bf__how summary em{flex:none;font-style:normal;font-size:12.5px;color:var(--muted);text-decoration:underline;margin-top:1px}
 .bf__how[open] summary em{color:var(--text)}
 .bf__how .bf__flow{margin:0;padding:0 12px 10px}.bf__how .bf__tags{padding:0 12px;margin-bottom:8px}.bf__how .bf__k{padding:0 12px 12px;margin:0;font-size:13px}
-.lead--c .lead__go{background:#D71920;color:#fff;border:0}.lead--c .lead__go:active{background:#BF151B}
 .wsh--cs,.wsh:has(.bf--form){max-height:94dvh}
 @media(max-height:700px){
   .bf--form .bf__car{margin-bottom:10px;padding:6px 8px}.bf--form .bf__car img{width:56px;height:42px}
   .bf--form .bf__dots{margin-bottom:8px}.bf--form .bf__how{margin-bottom:8px}.bf--form .bf__how summary{padding:8px 10px}
-  .lead--c{gap:8px}.lc__pick span{min-height:38px}.lead--c :is(.lc__row input,textarea){min-height:44px}.lead--c textarea{height:44px}
-  .ways--row a{min-height:44px}
 }
 @media(max-height:600px){.bf--form .bf__car{display:none}}
 /* v3.87 할부 체감(구매비용 › 할부, 구매 준비 › 대출한도) */

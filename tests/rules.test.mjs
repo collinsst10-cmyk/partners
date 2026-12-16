@@ -368,7 +368,7 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('전화 회원: 인증 후 회원 상품 조회', ok(getDocs(collection(T1, 'memberCatalog'))));
   await t('전화 회원: 본인 문서 조회', ok(getDoc(doc(T1, 'members/t1'))));
   await t('전화 회원: 남의 문서 차단', no(getDoc(doc(T2, 'members/t1'))));
-  // 구글·카카오 간편 로그인(v3.98): 휴대전화 번호를 연결한 계정만 회원 로그인
+  // 구글·카카오 간편 로그인(v4.5): 휴대전화 번호를 연결한 계정만 회원 로그인
   const soc = (u, pv, n) => env.authenticatedContext(u, { email: u + '@g.com', ...(n ? { phone_number: n } : {}), firebase: { sign_in_provider: pv } });
   const G1 = soc('g1', 'google.com', '+821044445555').firestore(), G0 = soc('g0', 'google.com').firestore(), K1 = soc('k1', 'oidc.kakao', '+821066667777').firestore(), X1 = soc('x1', 'facebook.com', '+821011112222').firestore();
   await t('간편 로그인: 번호 연결 안 한 구글 계정 차단', no(setDoc(doc(G0, 'members/g0'), ask('G', '01044445555'))));
