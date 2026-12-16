@@ -1,5 +1,5 @@
 /* ASK 버튼(공통, js/core/askbtn.js): 무광 차콜 캡슐 + 샴페인 골드. 그림자·글로우·글래스 없음 */
-.askb{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:80px;height:36px;padding:0;border:1px solid #8C7955;border-radius:18px;background:#191A1B;color:#D8BF87;font:500 13px/1 Montserrat,Pretendard,sans-serif;letter-spacing:1.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out;cursor:pointer}
+.askb{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:80px;height:36px;padding:0;border:1px solid #8C7955;border-radius:18px;background:#191A1B;color:#D8BF87;font:500 13px/1 var(--brand);letter-spacing:1.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s ease-out;cursor:pointer}
 .askb::after{content:'';position:absolute;inset:-4px -2px}/* 누르는 영역 44px 이상 */
 .askb__t{margin-right:-1.5px}/* 자간 끝 여백 보정 */
 .sx__l .askb:not(.askb--s){margin:4px 0}/* 기존 원형 버튼(44px)과 같은 줄 높이 유지: 헤더 위치 그대로 */

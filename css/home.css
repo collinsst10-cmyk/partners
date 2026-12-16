@@ -1,14 +1,14 @@
 /* 고객용 HOME. 스마트폰 기준으로 쓰고 넓은 화면을 덧붙인다 */
 .home{
   --bg:#05070D;--panel:#0B1224;--card:#0e1626;--active:#16203a;--line:#292F3A;--text:#F5F5F7;--muted:#A5ABB7;
-  --metal:#C4CAD4;--glow:#253451;--red:#C4CAD4;--en:"Montserrat",var(--sans);
+  --metal:#C4CAD4;--glow:#253451;--red:#C4CAD4;
 }
 .home .nav.is-solid{background:rgba(5,7,13,.97)}
 .home .nav__wish[aria-pressed=true]{color:#05070D}
-.home .wordmark{font-family:var(--en);font-weight:400}
+.home .wordmark{font-family:var(--brand);font-weight:400}
 .home .btn--red{color:#05070D}
 .home .btn--red:hover{background:#e3e7ee}
-.eyebrow{font:400 12px/1.4 var(--en);letter-spacing:.34em;color:var(--metal);margin-bottom:12px}
+.eyebrow{font:400 12px/1.4 var(--brand);letter-spacing:.34em;color:var(--metal);margin-bottom:12px}
 
 /* 히어로 */
 .hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:max(520px,100vh);min-height:max(520px,100svh);
@@ -16,7 +16,7 @@
   background:radial-gradient(95% 46% at 50% 60%,#253451 0,#142040 34%,#0B1224 62%,rgba(5,7,13,0) 100%),#05070D}
 .hero::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:30%;background:linear-gradient(rgba(5,7,13,0),#05070D 72%)}
 .hero__copy{position:relative;z-index:2;text-align:center;padding:clamp(6px,14svh - 72px,72px) 20px 0}
-.hero__en{font:300 clamp(20px,6vw,26px)/1.3 var(--en);letter-spacing:.2em;margin-right:-.2em;white-space:nowrap;color:var(--text)}
+.hero__en{font:300 clamp(20px,6vw,26px)/1.3 var(--brand);letter-spacing:.2em;margin-right:-.2em;white-space:nowrap;color:var(--text)}
 .hero__flare{display:block;width:min(56vw,220px);height:1px;margin:clamp(10px,2svh,20px) auto;background:linear-gradient(90deg,transparent,#8fa3d0 30%,#fff 50%,#8fa3d0 70%,transparent);box-shadow:0 0 14px rgba(170,195,255,.5)}
 .hero h1,.msg h1{font-size:clamp(27px,8vw,34px);line-height:1.22;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
 .hero__sub{margin-top:6px;font-size:16px;color:#c9cfdb}
@@ -48,7 +48,7 @@
 .hero__models a:hover .hm__img img{transform:scale(1.05)}
 .hero__models a.is-none .hm__img img{filter:grayscale(1)}
 .hero__models .hm__g{position:absolute;top:8px;left:10px;font:700 20px/1 "Antonio",var(--en);color:#eef1f6;letter-spacing:0;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.hero__models .hm__n{font:400 10px/1.2 var(--en);letter-spacing:.16em;margin-right:-.16em;color:#d5dae4}
+.hero__models .hm__n{font:400 10px/1.2 var(--brand);letter-spacing:.16em;margin-right:-.16em;color:#d5dae4}
 .hero__models small{display:block;font:400 12px/1.2 var(--sans);color:var(--muted)}
 .hero__models small:empty::before{content:"\a0"}
 .hero__models a.is-none{opacity:.55}
