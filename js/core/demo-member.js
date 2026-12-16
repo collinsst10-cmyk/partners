@@ -29,10 +29,10 @@ export const catalog = () => [
   { id: 't1', kind: 'tire', on: true, brand: '예시 타이어', name: '전기차 전용 사계절', size: '235/45R18', price: 260000, memberPrice: 219000 },
   { id: 't2', kind: 'tire', on: true, brand: '예시 타이어', name: '저소음 퍼포먼스', size: '235/45R18', price: 310000, memberPrice: 268000 },
   { id: 't3', kind: 'tire', on: true, brand: '예시 타이어', name: 'SUV 전용 사계절', size: '255/45R19', price: 340000, memberPrice: 289000 },
-  // 혜택 예시: 대표가 내용을 정하기 전 보여 주기용(사용자 2026-12-16 '있다고 가정하고 보여줘'). 실제 회원에게는 업무앱에서 켠 것만 보인다
+  // 혜택 예시: 대표가 내용을 정하기 전 보여 주기용(사용자 2026-12-16 '있다고 가정하고 보여줘'). 정비 시설 없이 판매 업체가 직접 해 줄 수 있는 것만. 실제 회원에게는 업무앱에서 켠 것만 보인다
   { id: 'b3', kind: 'benefit', on: true, name: '대차 우대', desc: '다음 차로 바꿀 때', req: true },
-  { id: 'b2', kind: 'benefit', on: true, name: '배터리 무료 진단', desc: '연 1회, 결과 기록', req: true },
-  { id: 'b1', kind: 'benefit', on: true, name: '실내 클리닝 1회', desc: '구매 후 1년 안에 한 번', req: true },
+  { id: 'b2', kind: 'benefit', on: true, name: '내 차 시세 확인', desc: '대표가 직접 알려 드려요', req: true },
+  { id: 'b1', kind: 'benefit', on: true, name: '입고 먼저 안내', desc: '원하는 차가 들어오면 먼저', req: true },
   { id: 's1', kind: 'service', on: true, cat: 'wash', name: '출장 세차', desc: '예시 제휴 업체', price: 50000, memberPrice: 40000 },
   { id: 's2', kind: 'service', on: true, cat: 'coat', name: '유리막 코팅', desc: '예시 제휴 업체', price: 600000, memberPrice: 480000 },
 ];
