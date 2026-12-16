@@ -3,6 +3,7 @@
 // 예상 가격은 보여주지 않는다. 대표 제안 가격과 실차 확인 후 최종 매입가는 구분해서 보인다.
 import { $, html, set, raw, toast, num } from '../core/util.js';
 import { leadForm, shrink } from '../core/leadform.js';
+import { pickSelects, openPick } from '../core/picksheet.js';
 import { configured } from '../core/firebase.js';
 import * as api from '../core/public-api.js';
 import { CONSENT, fullName } from '../core/model.js';
@@ -23,9 +24,9 @@ const I = {
   x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 14),
   close: svg('<path d="M6 6l12 12M18 6L6 18"/>', 20),
   // 판매 목적 아이콘
-  sell: svg('<path d="M3 12h13M12 7l5 5-5 5"/><path d="M20 5v14"/>', 24),
-  switch: svg('<path d="M4 8h14l-3-3M20 16H6l3 3"/>', 24),
-  price: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M14.6 9.6c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 1.9 0 2.6 5.3 1.3 5.3 4 0 1.1-1.2 1.9-2.7 1.9-1.2 0-2.2-.5-2.7-1.4"/>', 24),
+  sell: svg('<circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H21M17.5 12v3M20.5 12v2"/>', 24),
+  switch: svg('<path d="M19.5 9A8 8 0 0 0 5.2 7.5M4.5 15a8 8 0 0 0 14.3 1.5"/><path d="M5 3.5v4h4M19 20.5v-4h-4"/>', 24),
+  price: svg('<path d="M3.5 11.5v-8h8l9 9-8 8z"/><circle cx="8" cy="8" r="1.4"/>', 24),
   shield: svg('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>', 18),
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>', 18),
   talk: svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M20 20a3 3 0 0 1-3 2h-3"/>', 18),
@@ -276,6 +277,7 @@ export default async function (root, ctx) {
     // 같은 단계를 다시 그릴 때 본문 스크롤 위치를 지킨다
     const sy = $('.sf-body', root)?.scrollTop || 0;
     set(root, v === 's1' ? s1() : v === 's2' ? s2() : v === 'my' ? myView() : v === 'add' ? addView(id) : v === 'done' && last ? doneView(last) : entry());
+    pickSelects(root);
     document.body.dataset.sq = ['s1', 's2', 'my', 'add', 'done'].includes(v) ? v : 'entry';
     const sf = $('.sf', root);
     if (sf) { if (prev !== v && prev && ['s1', 's2'].includes(prev)) sf.classList.add(v === 's2' ? 'sf--fwd' : 'sf--back'); if (prev === v) $('.sf-body', root).scrollTop = sy; }
@@ -374,7 +376,10 @@ export default async function (root, ctx) {
     if (t.name === 'year' || t.name === 'trim') {
       st.car[t.name] = t.value;
       if (t.name === 'year' && st.car.trim && !trimsFor(st.car.model, st.car.year).includes(st.car.trim)) st.car.trim = '';
-      st.more = prune(st.more, st.car.model, st.car.year); save(); trackOnce('form', 'sell', { page: 'sell' }); return draw(false);
+      st.more = prune(st.more, st.car.model, st.car.year); save(); trackOnce('form', 'sell', { page: 'sell' }); draw(false);
+      // 연식을 고르면 트림 선택을 바로 이어서 연다(행동 순서대로)
+      if (t.name === 'year' && st.car.year && !st.car.trim) openPick($('select[name=trim]', root));
+      return;
     }
     if (t.name === 'consent') { st.consent = t.checked; save(); if (t.checked) err(''); }
     if (t.name === 'ad') { st.ad = t.checked; save(); }

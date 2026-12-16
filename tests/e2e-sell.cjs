@@ -8,6 +8,8 @@ const owner = { Authorization: 'Bearer owner', 'Content-Type': 'application/json
 const enc = v => v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: v } : { stringValue: v };
 const put = (path, o) => fetch(`${FS}/${path}`, { method: 'PATCH', headers: owner, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }) });
 const get = async path => (await fetch(`${FS}/${path}`, { headers: owner })).json();
+// 연식·트림: 값 버튼 → 바텀시트에서 고른다(기본 select 팝업 대신)
+const pick = async (p, n, v) => { if (!await p.$('.pks')) await p.click(`select[name=${n}] + .pk`); await p.click(`.pks [data-v="${v}"]`); await p.waitForSelector(`.pks [data-v="${v}"]`, { state: 'detached' }); };
 const code = async n => { const r = await (await fetch(`${AU}/emulator/v1/projects/${P}/verificationCodes`)).json(); return r.verificationCodes.filter(x => x.phoneNumber === n).at(-1)?.code; };
 
 (async () => {
@@ -42,10 +44,10 @@ const code = async n => { const r = await (await fetch(`${AU}/emulator/v1/projec
   await p.click('[data-k=model][data-v="Model Y"]');
   const years = await p.$$eval('[name=year] option', a => a.map(x => x.value).filter(Boolean));
   ck('연식: Model Y는 2021년부터', !years.includes('2020') && years.includes('2021'), years.join());
-  await p.selectOption('[name=year]', '2022');
+  await pick(p, 'year', '2022');
   const trims = await p.$$eval('[name=trim] option', a => a.map(x => x.value).filter(Boolean));
   ck('트림: 연식에 맞는 것만 + 잘 모르겠어요', trims.join() === 'Long Range AWD,Performance,모름', trims.join());
-  await p.selectOption('[name=trim]', 'Long Range AWD'); await p.click('[data-k=km][data-v="3~6만"]');
+  await pick(p, 'trim', 'Long Range AWD'); await p.click('[data-k=km][data-v="3~6만"]');
   ck('주행거리 6칸(잘 모르겠어요 포함)', (await p.$$('[data-k=km]')).length === 6);
   await p.screenshot({ path: OUT + '/s1-390.png' });
   await p.click('[data-sheet=more]'); await p.waitForSelector('.sf-sh[data-sh=more]');
@@ -98,7 +100,7 @@ const code = async n => { const r = await (await fetch(`${AU}/emulator/v1/projec
 
   // 같은 번호·같은 차량 다시 접수 → 차단
   await p.goto(`${SITE}/sell/#s1`, { waitUntil: 'networkidle' }); await p.waitForSelector('[data-step="1"]');
-  await p.click('[data-k=model][data-v="Model Y"]'); await p.selectOption('[name=year]', '2022'); await p.selectOption('[name=trim]', '모름'); await p.click('[data-k=km][data-v="모름"]');
+  await p.click('[data-k=model][data-v="Model Y"]'); await pick(p, 'year', '2022'); await pick(p, 'trim', '모름'); await p.click('[data-k=km][data-v="모름"]');
   await p.click('[data-go=s2]'); await p.waitForSelector('.sq-ver', { timeout: 10000 });
   ck('인증된 기기: 번호 입력 없이 바로 신청', /010-\*\*\*\*-5678/.test(await p.textContent('.sq-ver')) && !(await p.$('[name=phone]')));
   await p.check('[name=consent]'); await p.click('[data-submit]');
@@ -108,7 +110,7 @@ const code = async n => { const r = await (await fetch(`${AU}/emulator/v1/projec
   // 인증 성공 뒤 저장만 실패 → 문자 다시 보내지 않고 '다시 신청하기'로 저장만 재시도
   const r = await page(375, 667);
   await r.goto(`${SITE}/sell/#s1`, { waitUntil: 'networkidle' }); await r.waitForSelector('[data-step="1"]');
-  await r.click('[data-k=model][data-v="Model 3"]'); await r.selectOption('[name=year]', '2023'); await r.selectOption('[name=trim]', 'RWD'); await r.click('[data-k=km][data-v="3만 이하"]');
+  await r.click('[data-k=model][data-v="Model 3"]'); await pick(r, 'year', '2023'); await pick(r, 'trim', 'RWD'); await r.click('[data-k=km][data-v="3만 이하"]');
   await r.click('[data-go=s2]'); await r.waitForSelector('[data-step="2"]');
   ck('판매 목적 기본: 매입 견적 요청하기', /매입 견적 요청하기/.test(await r.textContent('[data-submit]')));
   await r.click('[data-k=purpose][data-v=price]'); ck('목적별 버튼: 가격 확인', /내 차 견적 알아보기/.test(await r.textContent('[data-submit]')));
@@ -178,7 +180,7 @@ const code = async n => { const r = await (await fetch(`${AU}/emulator/v1/projec
     ck(`${w}×${h}: 진입 가로 넘침 0·버튼 하단 메뉴 위·한 화면`, L.over <= 0 && L.cta && L.scroll <= 2, JSON.stringify(L)); await s.screenshot({ path: `${OUT}/entry-${w}.png` });
     await s.evaluate(() => localStorage.removeItem('sell.draft2'));
     await s.click('text=내 차 가격 알아보기'); await s.waitForSelector('[data-step="1"]');
-    await s.click('[data-k=model][data-v="Model S"]'); await s.selectOption('[name=year]', '2018'); await s.selectOption('[name=trim]', '100D'); await s.click('[data-k=km][data-v="6~10만"]');
+    await s.click('[data-k=model][data-v="Model S"]'); await pick(s, 'year', '2018'); await pick(s, 'trim', '100D'); await s.click('[data-k=km][data-v="6~10만"]');
     L = await fit(s); ck(`${w}×${h}: STEP 01 스크롤 없음·가로 넘침 0`, L.over <= 0 && L.scroll <= 1 && L.ft <= 0, JSON.stringify(L)); await s.screenshot({ path: `${OUT}/s1-${w}.png` });
     await s.click('[data-go=s2]'); await s.waitForSelector('[data-step="2"]'); await s.waitForTimeout(400); L = await fit(s);
     ck(`${w}×${h}: STEP 02 스크롤 없음·가로 넘침 0`, L.over <= 0 && L.scroll <= 1 && L.ft <= 0, JSON.stringify(L)); await s.screenshot({ path: `${OUT}/s2-${w}.png` });
