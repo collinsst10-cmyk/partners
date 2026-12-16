@@ -18,6 +18,7 @@ export async function mountVisit(s, opt) {
     const keyboard = viewport?.scale === 1 && viewport.height < window.innerHeight - 80;
     s.d.style.setProperty('--visit-height', keyboard ? `${viewport.height}px` : '100dvh');
     s.d.style.setProperty('--visit-top', keyboard ? `${viewport.offsetTop}px` : '0px');
+    s.d.classList.toggle('is-kb', keyboard);
   };
   viewport?.addEventListener('resize', fit);
   viewport?.addEventListener('scroll', fit);
