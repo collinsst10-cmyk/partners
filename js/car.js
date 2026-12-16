@@ -100,7 +100,7 @@ async function main() {
     carSeo(v, id, home?.brandName);
     const faqs = (faq || []).filter(x => String(x.title || '').trim() && String(x.body || '').trim()).slice(0, 5);
     renderDetail(root, { ...d, dealer, profile, home: home || {}, hot: hot[id], rate: loanTerms(cost), cost, report, docs: docs || [], art: art?.items, faq: faqs, value: value?.published ? value : null, hist: hist || [] }, {
-      onCompare: cmp, loadQa: () => S.getQa(id), loadListed: () => api.getListed(), askLive: (vid, q) => askCar(vid, q),
+      onCompare: cmp, loadQa: () => S.getQa(id), loadListed: () => api.getListed(), askLive: (vid, q, h) => askCar(vid, q, h),
       isWished: () => wish.has(id), onWish: () => { if (!wish.has(id)) { setWish(id, true, d.vehicle); trackWish(id, true, 'car'); $('#wish').setAttribute('aria-pressed', true); } } });
     enhance(root, { vehicle: v, dealer, home: home || {} }); toTop();
     startTracking(home, 'car', id); trackView(id);
