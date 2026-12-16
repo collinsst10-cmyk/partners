@@ -386,6 +386,8 @@ async function extView(box, alive) {
         <button type="button" class="ext-row" data-ed="${x.id}">${logoTile(x)}<span>${x.name}<small>${x.svc || '서비스명 없음'} · ${!okUrl(x.url) ? '주소 미확인' : x.on ? '고객에게 보임' : '숨김'}</small></span></button>
         <span class="ext-ord"><button type="button" data-up="${x.id}" aria-label="위로" ${i ? '' : raw('disabled')}>▲</button><button type="button" data-dn="${x.id}" aria-label="아래로" ${i < mine.length - 1 ? '' : raw('disabled')}>▼</button></span></li>`)}</ul>`
         : html`<p class="note">등록된 서비스가 없습니다. 오른쪽 위 +로 추가합니다.</p>`}
+      <a class="btn ext-pv" href="../car/?demo=1&id=demo0car00&ps=${tab}" target="_blank" rel="noopener">${ic('eye')} 고객 화면 미리보기</a>
+      <p class="muted small ops-foot">미리보기는 예시 차량으로 열립니다. 켜 둔 서비스가 없으면 등록된 서비스 전체를 '연결된 모습'으로 보여 주고, 실제 이동은 하지 않습니다.</p>
       <p class="muted small ops-foot">고객 화면에는 켜 둔 서비스만 보입니다. 공식 조회 페이지만 연결하고, 상품 추천·중개 표현은 쓰지 않습니다. 고객에게 보이는 안내: “${NOTICE.join(' ')}”</p>
       <p class="muted small ops-foot">연결 가능한 공식 도메인: ${Object.entries(DOMAINS).map(([d, n]) => `${n}(${d})`).join(', ')}</p></section>`);
   };

@@ -999,3 +999,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .upd-nav--next{justify-content:flex-end;text-align:right}
 .upd-nav .ic{width:17px;height:17px;color:var(--muted)}
 .upd-nav.is-off{visibility:hidden}
+.ext-pv{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;text-decoration:none}.ext-pv svg{width:18px;height:18px}
