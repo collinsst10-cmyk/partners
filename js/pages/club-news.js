@@ -1,6 +1,6 @@
 // 회원 NEWS: ① 오늘의 소식(큰 사진 + 제목) + 다음 소식 2개 → ② 내 차도 FSD 될까(한국 현황) → ③ FSD 발전 과정 → ④ 지난 소식
 // 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed). 누르면 원문(출처) 새 창. 기사 본문·사진은 쓰지 않고, 사진은 주제별 자체 이미지다(assets/news)
-import { html } from '../core/util.js';
+import { $, set, html } from '../core/util.js';
 import { to } from '../core/site.js';
 import * as F from '../core/fsd.js';
 
@@ -28,4 +28,16 @@ export default async function news({ top, stage, empty, I }) {
       <ol class="ntl">${tl.map(x => html`<li class="${x.kr ? 'is-kr' : ''}"><i>${x.kr ? 'KR' : x.v || ''}</i><b>${x.t}</b><time>${x.d}</time>${x.x ? html`<small>${x.x}</small>` : ''}</li>`)}</ol>`],
     past.length && ['past', html`<p class="mk">MORE</p><h2 class="mh">지난 소식</h2><ul class="nrows">${past.map(row)}</ul>`],
   ])}`;
+}
+
+// 일반 회원(v4.19): 회원 HOME의 소식 줄 → 같은 NEWS를 한 화면씩 넘겨 본다(뒤로 화살표 = 회원 HOME). 회원 전용 하단 메뉴는 없다
+export const latest = async () => { const f = await F.feed().catch(() => ({})); const x = (f.items || []).slice().sort((a, b) => b.at - a.at)[0]; return x ? { ...x, img: img(x.tag) } : null; };
+export async function solo(root, { I, back }) {
+  document.documentElement.classList.add('club-member');
+  const top = t => html`<header class="mtop"><button type="button" class="mtop__b" data-nback aria-label="뒤로">${I.back}</button><h1 class="mtop__t">${t}</h1></header>`;
+  const stage = pages => { const ps = pages.filter(Boolean); return html`<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" id="${id || 'top'}">${h}${i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
+  const box = document.createElement('div'); box.className = 'mview mview--solo';
+  set(root, ''); root.append(box); scrollTo(0, 0);
+  set(box, await news({ top, stage, empty: t => html`<p class="mempty">${t}</p>`, I }));
+  box.onclick = e => { if (e.target.closest('[data-nback]')) return back(); const d = e.target.closest('[data-down]'); if (d) d.closest('.mpg')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' }); };
 }
