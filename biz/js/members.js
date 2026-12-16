@@ -7,14 +7,13 @@ import * as api from '../../admin/js/api.js';
 import { list, save, remove, memberCar, today } from '../../admin/js/data.js';
 import * as M2 from '../../js/core/member.js';
 import { smsHref } from '../../js/core/chat.js';
+import { CARE, NEXT_M, lowTires, tireAge } from '../../js/core/caresched.js'; // 테슬라 공식 관리 주기(회원 CARE 화면과 같은 기준)
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
 // 다음 예정일 자동 계산(개월). 테슬라 일반 관리 주기 기준의 기본값이며 대표가 날짜를 넣으면 그 값을 쓴다
-const NEXT_M = { tire: { t: 'rotation', m: 6 }, rotation: { m: 6 }, battery: { m: 12 }, filter: { m: 24 }, wiper: { m: 12 }, brake: { m: 12 } };
 const addMonths = (d, m) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + m); return x.toISOString().slice(0, 10); };
-const CARE = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '기타 정비' };
 // 로그인 방식(v4.6): 회원 문서 via(간편 로그인 때 저장) → 없으면 발급 ID·휴대폰으로 판단
 const VIA = { 'oidc.kakao': '카카오', 'google.com': '구글', 'twitter.com': 'X', password: 'ID', phone: '휴대폰' };
 export const viaOf = m => VIA[m.via] || (m.loginId ? 'ID' : '휴대폰');
@@ -81,6 +80,10 @@ export default async function (box, ctx) {
   const cfg = () => CAT.find(c => c.id === 'config') || {};
   const benefitSub = () => { const c = cfg(); return [c.sellText ? '매입 우대 표시' : '매입 우대 없음', c.referOn ? '지인 소개 켜짐' : '지인 소개 꺼짐'].join(' · '); };
 
+  // 회원이 테슬라 화면을 찍어 올린 최신 값(서버가 AI로 읽고 회원이 확인한 값). 공기압이 낮은 바퀴·오래된 타이어는 먼저 보인다
+  const scanLine = s0 => { if (!s0?.at) return ''; const low = lowTires(s0), age = tireAge(s0.dot), W = { fl: '앞 왼쪽', fr: '앞 오른쪽', rl: '뒤 왼쪽', rr: '뒤 오른쪽' };
+    const bits = [s0.odo && `${num(s0.odo)}km`, s0.pct != null && s0.range && `배터리 ${s0.pct}% · ${num(s0.range)}km`, (s0.brand || s0.size) && [s0.brand, s0.size].filter(Boolean).join(' '), age && `타이어 ${age.label} 제조`, s0.sw && `SW ${s0.sw}`].filter(Boolean);
+    return html`<div class="card"><small class="muted">회원 촬영 · ${new Date(s0.at).toLocaleDateString('ko-KR')}</small><p class="small">${bits.join(' · ')}</p>${low.length ? html`<p class="small" style="color:var(--warn,#B7791F)">공기압 낮음: ${low.map(k => `${W[k]} ${s0[k]}${s0.unit || ''}`).join(', ')} → 연락해 보세요</p>` : ''}${age && age.years >= 5.5 ? html`<p class="small" style="color:var(--warn,#B7791F)">타이어 ${Math.floor(age.years)}년 차 → 교체 안내</p>` : ''}</div>`; };
   /* 회원 상세: 연락 → 차량별 다음 일정 → 케어 기록 1줄 입력 */
   async function detail(m) {
     if (!m) { set(box, html`${bar('회원', { back: '#/members' })}${empty('회원을 찾지 못했습니다')}`); return; }
@@ -90,11 +93,12 @@ export default async function (box, ctx) {
     set(box, html`${bar(m.name || '회원', { back: '#/members' })}<section class="pad">
       <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''} · ${viaOf(m)} 로그인${m.notify ? ' · 알림 동의' : ''}</small></span>
         ${tel ? html`<a class="btn btn--sm" href="${tel}">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}">${ic('msg')}</a>` : ''}</div></div>
-      ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>
+      ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>${scanLine(m.scan?.[c.id])}
         ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}
         <form class="card" data-care="${c.id}"><div class="grid2"><label class="f"><span>항목</span><select name="kind">${Object.entries(CARE).map(([k, t]) => html`<option value="${k}">${t}</option>`)}</select></label><label class="f"><span>날짜</span><input type="date" name="date" value="${today()}" required></label></div>
           <label class="f"><span>메모 <small>회원에게 보임</small></span><input name="note" maxlength="120" placeholder="예: 앞 타이어 2개 교체, 공기압 점검"></label>
-          <div class="grid2"><label class="f"><span>다음 예정일 <small>비우면 자동</small></span><input type="date" name="due"></label><label class="f"><span>배터리 SOH <small>진단 시 %</small></span><input name="soh" inputmode="numeric" maxlength="3"></label></div>
+          <div class="grid2"><label class="f"><span>주행거리 <small>km · 위치 교환 계산</small></span><input name="km" inputmode="numeric" maxlength="7" placeholder="${(m.odo?.[c.id]?.km && num(m.odo[c.id].km)) || ''}"></label><label class="f"><span>배터리 SOH <small>진단 시 %</small></span><input name="soh" inputmode="numeric" maxlength="3"></label></div>
+          <label class="f"><span>다음 예정일 <small>비우면 테슬라 주기로 자동</small></span><input type="date" name="due"></label>
           <button class="btn btn--main btn--block">케어 기록 저장</button></form>`)}
       <h2 class="ops-h">관리 기록</h2>
       ${recs.length ? html`<ul class="list">${recs.slice(0, 20).map(r => html`<li><div class="row"><span class="row__m"><b>${r.title || CARE[r.kind] || '관리'}</b><small class="muted">${r.date}${r.soh ? ` · SOH ${r.soh}%` : ''}${r.note ? ` · ${r.note}` : ''}</small></span></div></li>`)}</ul>` : html`<p class="muted small">기록이 없습니다.</p>`}
@@ -104,7 +108,8 @@ export default async function (box, ctx) {
       const cid = f.dataset.care, c = m.cars.find(x => x.id === cid), o = Object.fromEntries(new FormData(f)), soh = +o.soh || 0;
       if (!o.date) return toast('날짜를 넣어 주세요', 'bad');
       if (soh && (soh < 50 || soh > 100)) return toast('SOH를 확인해 주세요', 'bad');
-      const r = { carId: cid, kind: o.kind, date: o.date, ...(o.note ? { note: o.note.trim() } : {}), ...(soh ? { soh } : {}) };
+      const kmv = Math.round(+String(o.km || '').replace(/\D/g, '')) || 0;
+      const r = { carId: cid, kind: o.kind, date: o.date, ...(o.note ? { note: o.note.trim() } : {}), ...(soh ? { soh } : {}), ...(kmv ? { km: kmv } : {}) };
       const nm = NEXT_M[o.kind], t = CARE[nm?.t || o.kind], due = o.due || (nm ? addMonths(o.date, nm.m) : ''), patch = {};
       if (due) patch.next = [...(c.next || []).filter(n => n.t !== t), { t, due, from: o.date }];
       if (o.kind === 'battery' && soh) patch.battery = { soh, at: o.date, method: '' };

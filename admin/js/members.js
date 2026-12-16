@@ -12,7 +12,8 @@ import { phone } from './customers.js';
 const ST = { pending: '승인 대기', verified: '구매 인증', revoked: '해제' };
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
 const RS = { new: '접수', doing: '진행 중', booked: '예약 확정', done: '완료', cancel: '취소' };
-const CARE_KIND = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '기타 정비' };
+import { CARE as CARE_KIND, NEXT_M } from '../../js/core/caresched.js'; // 테슬라 공식 관리 주기(회원 CARE·업무앱과 같은 기준)
+const addMonths = (d, m) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCMonth(x.getUTCMonth() + m); return x.toISOString().slice(0, 10); };
 const CAT_KIND = { tire: '타이어 제품', service: '관리·제휴 서비스', benefit: '회원 혜택' };
 const SVC_CAT = { wash: '세차·디테일링', coat: '광택·코팅', goods: '차량용품', partner: '협력 정비·제휴' };
 const digits = s => String(s || '').replace(/\D/g, '');
@@ -196,7 +197,8 @@ export default async function (box, { label, alive, p = {} }) {
       if (!o) return;
       const r = { carId: cid, kind: o.kind, date: o.date, ...(o.title ? { title: o.title } : {}), ...(o.km ? { km: o.km } : {}), ...(o.soh ? { soh: o.soh } : {}), ...(o.method ? { method: o.method } : {}), ...(o.note ? { note: o.note } : {}) };
       const t = o.title || CARE_KIND[o.kind], patch = {};
-      if (o.due) patch.next = [...(c.next || []).filter(n => n.t !== t), { t, due: o.due, from: o.date }];
+      const nm = NEXT_M[o.kind], nt = o.title || CARE_KIND[nm?.t || o.kind], due = o.due || (nm ? addMonths(o.date, nm.m) : ''); // 비우면 테슬라 주기로 자동
+      if (due) patch.next = [...(c.next || []).filter(n => n.t !== nt), { t: nt, due, from: o.date }];
       if (o.kind === 'battery' && o.soh) patch.battery = { soh: o.soh, at: o.date, method: o.method || '' };
       if (await act(async () => { await save(`members/${m.id}/care`, null, r); if (Object.keys(patch).length) await save('members', m.id, { cars: patchCar(m, cid, patch) }); }, '기록했습니다')) reload();
       return;
