@@ -40,4 +40,18 @@ dialog:focus-visible{outline:0}
 .has-press .is-press.is-press-lg{scale:.99;opacity:.86}
 .has-press .is-rel{animation:press-rel .18s ease-out}
 @keyframes press-rel{from{scale:.97;opacity:.78}to{scale:1;opacity:1}}
+/* v4.17 고객 화면(.has-press2): 어두운 테마에서 흐려지면 '꺼진' 느낌이라, 눌리면 밝아진다(밝은 버튼은 살짝 어두워짐) */
+.has-press2 .is-press{scale:.96;opacity:1;filter:brightness(1.35)}
+.has-press2 .is-press.is-press-lg{scale:.985;filter:brightness(1.22)}
+.has-press2 .is-press.is-press-light{filter:brightness(.9)}
+.has-press2 .is-press.is-press-ghost{background-color:rgba(255,255,255,.1)}
+.has-press2 .is-press.is-press-ghost.is-press-lg{background-color:rgba(255,255,255,.06)}
+.has-press2 .is-rel{animation:press-rel2 .26s ease-out}
+.has-press2 .is-rel.is-press-lg{animation-name:press-rel2-lg}
+.has-press2 .is-rel.is-press-light{animation-name:press-rel2-light}
+.has-press2 .is-rel.is-press-ghost{animation-name:press-rel2-ghost}
+@keyframes press-rel2{from{scale:.96;filter:brightness(1.35)}to{scale:1;filter:none}}
+@keyframes press-rel2-lg{from{scale:.985;filter:brightness(1.22)}to{scale:1;filter:none}}
+@keyframes press-rel2-ghost{from{scale:.96;filter:brightness(1.35);background-color:rgba(255,255,255,.1)}to{scale:1;filter:none}}
+@keyframes press-rel2-light{from{scale:.96;filter:brightness(.9)}to{scale:1;filter:none}}
 @media (prefers-reduced-motion:reduce){.has-press .is-press,.has-press .is-press.is-press-lg{scale:none}.has-press .is-rel{animation:none}}
