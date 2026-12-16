@@ -88,8 +88,6 @@ async function watchLeads() {
     if (!list) return;
     const fresh = seen ? list.filter(l => !seen.has(l.id)) : [];
     seen = new Set(list.map(l => l.id)); newList = list; countNew();
-    // 방문 예약 자동 확정(대표 계정). 확정되면 목록을 다시 그린다
-    if (state.me?.owner) import('./auto.js').then(m => m.autoVisits(list)).then(n => { if (n) { toast(`방문 예약 ${n}건을 자동 확정했어요. 안내 문자만 보내 주세요`); clearCache(); dispatchEvent(new Event('biz:leads')); } }).catch(e => console.warn('자동 확정', e));
     if (!fresh.length) return;
     const l = fresh[0], d = l.detail || {}, when = [d.visitDate && d.visitDate.slice(5).replace('-', '/'), d.visitTime].filter(Boolean).join(' ');
     toast(`새 ${LEAD_TYPES[l.type] || '문의'}: ${l.name || '고객'}${when ? ` · ${when}` : ''}`); navigator.vibrate?.(200);
