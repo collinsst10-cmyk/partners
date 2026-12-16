@@ -83,7 +83,8 @@
 @media(prefers-reduced-motion:reduce){.cta.is-nudge,.cta.is-nudge .cta__sweep::before,.hero__models a.is-pop{animation:none}}
 /* 모델을 고민하는 고객: 맞춤 차량 추천. 테두리·배경·밑줄 없이 골드 별빛 아이콘 + 두 줄 */
 .cta2{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 4px;white-space:nowrap;text-align:left}
-.cta2__ic{width:26px;height:26px;flex:none;fill:none;stroke:#D8C49B;stroke-width:1.1;stroke-linejoin:round}
+.cta2__ic{width:26px;height:26px;flex:none;overflow:visible}
+.cta2__ic path{transform-box:fill-box;transform-origin:center}/* 별 모양·색·반짝임은 ASK 버튼과 같음(css/askbtn.css) */
 .cta2__t{display:grid;gap:2px}
 .cta2__t small{font-size:12px;font-weight:400;line-height:1.2;color:#9399A6}
 .cta2__t b{font-size:16px;font-weight:600;line-height:1.25;color:#E6D5B3}

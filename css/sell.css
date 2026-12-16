@@ -131,14 +131,40 @@
 .sq-cta{position:sticky;z-index:5;bottom:calc(var(--tab) + 8px);margin:4px -16px 0;padding:10px 16px 0;background:linear-gradient(transparent,var(--bg) 14px)}
 .sq-cta--2{display:grid;grid-template-columns:96px 1fr;gap:8px}
 
-/* 접수 완료: 방문예약 완료 A안 그대로(visit.css) */
-.sq-done{padding-top:8px;padding-bottom:16px}
-.sq-done h1{font-size:22px;margin:2px 0 0}
-.sq .sq-done__img{height:clamp(84px,calc(100dvh - 640px),140px);background:#0c0d0f}.sq-done__img img{object-fit:contain}
-.sq-acts{display:grid;gap:6px}
-.sq .vd-ask{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:1px solid #35373A;border-radius:12px;background:none;color:#F2F3F5;text-align:left}
-.sq .vd-ask svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sq .vd-ask b{font-size:14.5px}
+/* 접수 완료: 방문예약 완료 A안(visit.css)을 한 화면(하단 메뉴 위)에 맞춘다. 차 사진이 남는 높이를 받고, 할 일은 맨 아래 */
+.sq-done{display:flex;flex-direction:column;height:calc(100vh - 64px - var(--bar) - var(--tab) - 14px);height:calc(100svh - 64px - var(--bar) - var(--tab) - 14px);min-height:360px;padding-top:4px;padding-bottom:4px}
+.sq-done .visit-done{flex:1;min-height:0;gap:12px;padding:0}
+.sq-done__hd{display:flex;align-items:center;gap:12px;flex:none}
+.sq-done__hd>div{min-width:0}
+.sq-done .vd-check{flex:none;width:44px;height:44px;margin:0}
+.sq-done h1{font-size:21px;line-height:1.25;margin:3px 0 1px;outline:none}
+.sq-done .vd-sub{font-size:13px;line-height:1.4}
+.sq-done .vd-card{flex:1 1 auto;min-height:0}
+.sq .sq-done__img{flex:1 1 0;min-height:90px;height:auto;max-height:340px;background:#0c0d0f}.sq-done__img img{object-fit:contain}
+.sq-done .vd-info{flex:none;padding:12px 16px 0;gap:2px}
+.sq-done .vd-when{margin-top:6px}.sq-done .vd-when b{font-size:15px}
+.sq-done .vd-state{flex:none;margin:10px 16px 0;padding:9px 0 11px;border-top:1px solid #35373A}
+.sq-done .vd-steps{flex:none}.sq-done .vd-steps span{width:30px;height:30px}.sq-done .vd-steps li+li::before{top:15px}
+.sq-acts{display:grid;gap:8px;flex:none;margin-top:auto}
+.sq-done .sq-btn{min-height:46px;font-size:15px}
+.sq-tiles{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:8px}
+.sq-tile{display:grid;justify-items:center;align-content:center;gap:5px;min-height:62px;padding:8px 4px;border:1px solid #35373A;border-radius:12px;color:#F2F3F5;text-align:center}
+.sq-tile span{display:grid;color:var(--gold)}.sq-tile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sq-tile b{font-size:13px;font-weight:600;line-height:1.25;word-break:keep-all}
+/* 낮은 화면(일반 휴대폰 브라우저·iPhone SE·카카오톡): 차 카드를 가로로(사진 왼쪽, 정보 오른쪽) 바꾸고 판매 목적은 모델 옆에 */
+@media(max-height:700px){
+  .sq-done{min-height:0}
+  .sq-done .visit-done{gap:9px;justify-content:space-between}.sq-done .sq-acts{margin-top:0}
+  .sq-done .vd-check{width:38px;height:38px}.sq-done h1{font-size:19px;margin-top:2px}.sq-done .vd-eyebrow{font-size:10px}
+  .sq-done .vd-card{flex:none;display:grid;grid-template-columns:36% 1fr}
+  .sq .sq-done__img{height:auto;min-height:0;max-height:none;align-self:stretch}.sq-done__img img{object-fit:cover}
+  .sq-done .vd-info{grid-template-columns:1fr auto;align-items:baseline;align-content:center;column-gap:8px;padding:10px 12px}.sq-done .vd-model{font-size:16px}.sq-done .vd-info>small{grid-column:1/-1;font-size:12px}
+  .sq-done .vd-when{grid-row:1;grid-column:2;margin:0}.sq-done .vd-when small{display:none}.sq-done .vd-when b{font-size:13px;color:var(--gold)}
+  .sq-done .vd-state{grid-column:1/-1;margin:0 12px;padding:8px 0 9px;font-size:12.5px}.sq-done .vd-state small{font-size:11.5px}
+  .sq-done .vd-steps span{width:28px;height:28px}.sq-done .vd-steps li+li::before{top:14px}.sq-done .vd-steps li{gap:4px}
+  .sq-done .sq-btn{min-height:44px}.sq-acts{gap:6px}.sq-tiles{gap:6px}.sq-tile{min-height:56px;gap:4px;padding:6px 4px}
+}
+@media(max-height:600px){.sq-done .vd-eyebrow{display:none}.sq-done .vd-check{width:34px;height:34px}.sq-done .vd-sub{font-size:12.5px}}
 
 /* 내 견적 */
 /* 내 견적 조회(인증 전): 진입 화면처럼 한 화면. 차 사진이 남는 높이를 받고, 좁은 화면에서는 줄어든다 */
