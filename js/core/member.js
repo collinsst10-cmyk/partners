@@ -7,7 +7,8 @@ const P = () => import('./sellauth.js');
 const local = p => String(p || '').replace(/^\+82/, '0');
 
 const KEY = 'pc.member';
-// 예시 미리보기: 로그인 없이 예시 회원(구매 인증)으로 보인다. MY › 로그아웃하면 이 탭에서만 비회원 화면으로 바뀐다
+// 예시 미리보기: 'MEMBERS 회원 입장'(verified, 기본) / '일반 고객 입장'(guest)을 이 탭에 기억해 모든 고객 화면에 같이 적용한다.
+// 고르는 곳: 업무앱 고객 앱 미리보기 › 입장, 예시 띠·떠 있는 '예시' 메뉴(js/core/demo.js 가 같은 키를 쓴다), /club/ MY › 로그아웃
 const DM = 'demo-member', X = () => import('./demo-member.js');
 const dmState = () => { try { return sessionStorage.getItem(DM) || 'verified'; } catch { return 'verified'; } };
 export const demoMember = on => { try { sessionStorage.setItem(DM, on ? 'verified' : 'guest'); } catch { /* 저장 불가 */ } };

@@ -13,6 +13,9 @@ const SCREENS = {
   club: { label: 'MEMBERS', path: '../club/?demo=1' },
   care: { label: '사후관리', path: '../care/?demo=1' },
 };
+// 입장: 예시 회원(구매 인증)으로 볼지 일반 고객으로 볼지. 이 탭에 기억해 프레임·전체 화면의 모든 고객 화면에 같이 적용한다(js/core/member.js 와 같은 키)
+const ROLE = 'demo-member';
+const role = () => { try { return sessionStorage.getItem(ROLE) === 'guest' ? 'guest' : 'verified'; } catch { return 'verified'; } };
 let profileTask; // 운영관리 › 대표 프로필 공개 항목(이름·직함)을 미리보기에도 그대로 쓴다
 // 기기 화면 크기(CSS px). 브라우저로 보면 주소창·상태 표시줄만큼 높이가 줄어든다(iOS Safari 약 193, 안드로이드 Chrome 약 128).
 const DEVICES = [
@@ -29,6 +32,7 @@ export default function (box, { alive }) {
     <aside class="devpv__settings" aria-label="테스트 설정"><h1>개발 미리보기</h1><p>예시 자료 · 실제 접수 없음 · 고객에게는 보이지 않음</p>
       <button type="button" class="devpv__full" data-full>이 휴대폰에서 전체 화면으로 보기</button>
       <label>화면<select name="screen">${Object.entries(SCREENS).map(([key, x]) => html`<option value="${key}">${x.label}</option>`)}</select></label>
+      <label>입장<select name="role"><option value="verified" ${role() === 'verified' ? raw('selected') : ''}>MEMBERS 회원 입장</option><option value="guest" ${role() === 'guest' ? raw('selected') : ''}>일반 고객 입장</option></select></label>
       <label>보기<select name="bar"><option value="app">앱 화면</option><option value="web">브라우저 화면</option></select></label>
       <label class="devpv__dev">기기<select name="size">${DEVICES.map(([k, n, w, h]) => html`<option value="${k}" ${k === 'ip' ? raw('selected') : ''}>${n} · ${w}×${h}</option>`)}</select></label>
       <label data-car>테스트 차량<select name="vehicle"><option value="${SAMPLE_ID}">Model 3 Highland</option><option value="${SAMPLE_Y}">Model Y 구형 · 탑뷰 점검</option><option value="${SAMPLE_YJ}">Model Y 주니퍼 · 탑뷰 점검</option></select></label>
@@ -86,8 +90,9 @@ export default function (box, { alive }) {
     frame.src = SCREENS[key].path;
   };
   // 프레임 안에서 다른 화면으로 옮겨 가도 스크롤 막대가 너비를 차지하지 않게 한다
-  frame.addEventListener('load', () => { try { frame.contentDocument.documentElement.style.scrollbarWidth = 'none'; } catch {} });
+  frame.addEventListener('load', () => { try { frame.contentDocument.documentElement.style.scrollbarWidth = 'none'; } catch {} select('role').value = role(); });
   select('screen').onchange = open;
+  select('role').onchange = () => { try { sessionStorage.setItem(ROLE, select('role').value); } catch {} open(); };
   // 프레임 없이 이 기기에서 실제 고객처럼 쓴다. 떠 있는 작은 버튼으로 화면을 옮기거나 업무앱으로 돌아온다(js/core/demo.js)
   $('[data-full]', box).onclick = () => {
     const x = SCREENS[select('screen').value];
