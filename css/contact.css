@@ -89,6 +89,8 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 @media (prefers-reduced-motion:reduce){.cx__dim,.cx__panel{transition:none}}
 .cx__grip{display:block;width:40px;height:5px;margin:0 auto 14px;border-radius:3px;background:var(--cx-line)}
 .cx__st{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:18px;font-weight:600}
+.cx__x{margin:-10px -12px -10px auto;flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--muted)}
+.cx__x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .cx__cars{display:grid;gap:8px;margin-bottom:14px;list-style:none}
 .cx__cars button,.cx__sold,.cx__cars a{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px;border:1px solid var(--cx-line);border-radius:14px;background:var(--cx-bg);color:var(--cx-text);text-align:left}
 .cx__cars button[aria-checked="true"]{border-color:var(--cx-text)}

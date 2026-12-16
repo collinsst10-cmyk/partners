@@ -11,7 +11,7 @@ export const forModel = (s, model) => Object.hasOwn(PRICES, model) ? { ...s, mod
 export const DEFAULTS = Object.freeze({
   enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null, fxAuto: false,
   admin: { day: 30, monthWon: 10000, userDay: 30 },
-  customer: { enabled: false, model: '', day: 100, monthWon: 10000, sessionDay: 3, appCheck: false },
+  customer: { enabled: false, model: '', day: 300, monthWon: 20000, sessionDay: 10, appCheck: false },
 });
 const n = (v, d, max) => Number.isFinite(+v) && v !== null && v !== '' && +v >= 0 ? Math.min(+v, max) : d;
 const p = v => Number.isFinite(+v) && v !== null && v !== '' && +v > 0 ? +v : null;
@@ -24,7 +24,7 @@ export function normalize(raw = {}) {
     model: typeof r.model === 'string' ? r.model.trim().slice(0, 80) : '', effort: ['minimal', 'low', 'medium', 'high'].includes(r.effort) ? r.effort : '',
     priceIn: p(r.priceIn), priceOut: p(r.priceOut), usdKrw: p(r.usdKrw), fxAuto: r.fxAuto === true,
     admin: { day: n(a.day, 30, 10000), monthWon: n(a.monthWon, 10000, 1e7), userDay: n(a.userDay, 30, 10000) },
-    customer: { enabled: c.enabled === true, model: typeof c.model === 'string' ? c.model.trim().slice(0, 80) : '', day: n(c.day, 100, 100000), monthWon: n(c.monthWon, 10000, 1e7), sessionDay: n(c.sessionDay, 3, 50), appCheck: c.appCheck === true },
+    customer: { enabled: c.enabled === true, model: typeof c.model === 'string' ? c.model.trim().slice(0, 80) : '', day: n(c.day, 300, 100000), monthWon: n(c.monthWon, 20000, 1e7), sessionDay: n(c.sessionDay, 10, 50), appCheck: c.appCheck === true },
   };
 }
 export const priced = s => !!(s.priceIn && s.priceOut && s.usdKrw);

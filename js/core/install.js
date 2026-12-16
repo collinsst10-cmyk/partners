@@ -3,6 +3,7 @@
 // - Chrome(안드로이드·PC)은 브라우저가 허락하면 '설치' 버튼 한 번으로 설치한다
 // - 구글 앱·카카오톡·네이버 등 앱 안의 브라우저에서는 설치가 되지 않으므로 Chrome·Safari로 여는 방법을 안내한다
 import { $, html, raw, set } from './util.js';
+import { onBack } from './back.js';
 
 const KEY = 'partners-install';
 const ua = navigator.userAgent;
@@ -67,8 +68,11 @@ function body() {
     ${STEPS[tab]()}
     <p class="ins__note">구글 앱·카카오톡·네이버 앱 안에서 열면 설치되지 않습니다. ${tab === 'iphone' ? 'Safari 또는 Chrome' : 'Chrome'}에서 열어 주세요.</p>`;
 }
+let rel = null; // 펼친 안내는 휴대폰 뒤로 버튼으로 접힌다
 function draw() {
   if (!box) return;
+  if (open && !rel) rel = onBack(() => { rel = null; open = false; draw(); });
+  else if (!open && rel) { rel(); rel = null; }
   const one = prompt && !inApp && !ios;
   set(box, html`<div class="ins__bar"><img src="${new URL('../../assets/icons/icon-192.png?v=4', import.meta.url).href}" alt="" width="40" height="40">
       <p><b>PARTNERS 앱</b><span>${inApp ? `${appName}에서는 설치 불가` : '홈 화면에 설치하기'}</span></p>
@@ -77,7 +81,7 @@ function draw() {
     <div class="ins__body" id="insBody" ${open ? '' : html`hidden`}>${open ? body() : ''}</div>
     ${inApp ? '' : html`<div class="ins__foot"><button class="ins__off" type="button" data-ins="off">다시 보지 않기</button></div>`}`);
 }
-function close() { box?.remove(); box = null; document.body.classList.remove('has-ins'); }
+function close() { rel?.(); rel = null; box?.remove(); box = null; document.body.classList.remove('has-ins'); }
 
 // expand: 하단 '앱 설치 방법'에서 열 때는 바로 펼친다
 export function showInstall(expand = false) {

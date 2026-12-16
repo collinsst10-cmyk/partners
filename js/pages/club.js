@@ -5,7 +5,8 @@ import { $, set, html, raw, toast } from '../core/util.js';
 import * as M from '../core/member.js';
 import { sendCode, smsWait, authText } from '../core/sellauth.js';
 const errText = e => M.errText(e, authText);
-import { redrawMember, to } from '../core/site.js';
+import { redrawMember, to, setNavBack, navLeave } from '../core/site.js';
+import { onBack } from '../core/back.js';
 import { demo } from '../core/firebase.js';
 
 const svg = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`);
@@ -54,7 +55,17 @@ export default async function (root, ctx) {
     early = false; draw();
   };
 
+  // 로그인 단계는 주소(#login·#join·#id)에 남겨 휴대폰 뒤로 버튼·헤더 뒤로 화살표로 한 단계씩 돌아간다
+  let hops = 0;
+  const modeBack = () => { if (hops) return history.back(); history.replaceState(history.state, '', location.pathname + location.search); mode = ''; scrollTo(0, 0); draw(); };
+  const goMode = m => { if (!m) return modeBack(); if (location.hash !== '#' + m) location.hash = m; else { mode = m; draw(); } };
+  addEventListener('hashchange', () => {
+    hops++; if (location.hash.startsWith('#/') || st.state !== 'guest') return;
+    const m = ['#login', '#join', '#id'].includes(location.hash) ? location.hash.slice(1) : '';
+    if (m !== mode) { mode = m; scrollTo(0, 0); draw(); }
+  });
   function draw() {
+    setNavBack(st.state === 'guest' && mode ? modeBack : navLeave);
     if (st.state === 'verified') return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
       .catch(e => { console.error(e); show(html`<p class="club__wait" role="status">MY TESLA를 열지 못했습니다.</p><button type="button" class="club__ghost" data-retry>다시 시도</button>`); });
     if (st.state === 'guest') return mode === 'id' ? idLogin() : mode ? login() : intro();
@@ -79,8 +90,7 @@ export default async function (root, ctx) {
   function login() {
     const join = mode === 'join', invited = !!ss.get();
     let conf = null, tm = 0, busy = false;
-    show(html`<button type="button" class="club__back" data-mode="">${I.back}<span>MEMBERS</span></button>
-      <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${join ? '구매 고객 인증' : '회원 로그인'}</h1>
+    show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${join ? '구매 고객 인증' : '회원 로그인'}</h1>
       <p class="club__sub">${invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '문자 인증 한 번이면 됩니다. 비밀번호는 없습니다.'}</p>
       <form class="club__form club__form--auth" novalidate>
         <label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
@@ -103,7 +113,8 @@ export default async function (root, ctx) {
     };
     // 키보드가 올라와도 시트가 보이는 높이 안에 있게
     const vv = window.visualViewport, fit = () => { if (!vv) return; const r = document.documentElement.style; r.setProperty('--vvh', `${vv.height}px`); r.setProperty('--vvt', `${vv.offsetTop}px`); };
-    const close = () => { set(box, ''); conf = null; document.documentElement.classList.remove('club-sh-on'); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); tick(); f.phone.focus(); };
+    let shRel = null; // 휴대폰 뒤로 버튼으로 인증 시트만 닫는다
+    const close = () => { shRel?.(); shRel = null; set(box, ''); conf = null; document.documentElement.classList.remove('club-sh-on'); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); tick(); f.phone.focus(); };
     const paint = () => { const i = $('.club-otp input', box); if (!i) return; const v = i.value; box.querySelectorAll('.club-otp i').forEach((x, k) => { x.textContent = v[k] || ''; x.classList.toggle('is-cur', k === Math.min(v.length, 5) && document.activeElement === i); }); $('[data-verify]', box).disabled = busy || v.length !== 6; };
     function openCode(phone) {
       set(box, html`<div class="club-sh"><div class="club-sh__bg" data-shx></div><div class="club-sh__p" role="dialog" aria-modal="true" aria-label="인증번호 입력">
@@ -112,6 +123,7 @@ export default async function (root, ctx) {
           <label class="club-otp"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" aria-label="인증번호 6자리"><span aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(() => html`<i></i>`)}</span></label>
           <p class="club-sh__meta"><span data-timer></span><button type="button" class="club__lk" data-resend>다시 받기</button></p><p class="club__err" role="alert"></p></div>
         <footer class="club-sh__ft"><button type="button" class="club__go" data-verify disabled>${join ? '인증하고 시작하기' : '로그인'}</button></footer></div></div>`);
+      shRel ??= onBack(() => { shRel = null; close(); });
       document.documentElement.classList.add('club-sh-on'); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit();
       const i = $('.club-otp input', box);
       i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); err(''); paint(); if (i.value.length === 6) verify(); };
@@ -128,7 +140,7 @@ export default async function (root, ctx) {
     async function verify() {
       const i = $('.club-otp input', box); if (!conf || busy || !i || i.value.length !== 6) return;
       busy = true; paint(); const b = $('[data-verify]', box); b.textContent = '확인 중';
-      try { await conf.confirm(i.value); busy = false; close(); mode = ''; await load(); }
+      try { await conf.confirm(i.value); busy = false; close(); mode = ''; history.replaceState(null, '', location.pathname + location.search); await load(); }
       catch (x) { busy = false; b.textContent = join ? '인증하고 시작하기' : '로그인'; err(errText(x)); i.value = ''; paint(); i.focus(); }
     }
     f.onsubmit = e => { e.preventDefault(); sendSms(); };
@@ -139,8 +151,7 @@ export default async function (root, ctx) {
 
   /* 직원·개발자 ID 로그인: 업무앱(상담문의 › 회원)에서 만든 ID와 비밀번호. 고객은 위 휴대전화 로그인을 쓴다 */
   function idLogin() {
-    show(html`<button type="button" class="club__back" data-mode="login">${I.back}<span>휴대전화 로그인</span></button>
-      <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">ID 로그인</h1>
+    show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">ID 로그인</h1>
       <p class="club__sub">업무앱에서 발급받은 직원·개발자 ID로 들어갑니다.</p>
       <form class="club__form club__form--auth club__form--id" novalidate>
         <label class="club__in"><span>ID</span><input name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="영문 소문자·숫자" required></label>
@@ -156,7 +167,7 @@ export default async function (root, ctx) {
       if (!M.ID_RE.test(id)) { err.textContent = 'ID를 확인해 주세요.'; return f.id.focus(); }
       if (!f.pw.value) { err.textContent = '비밀번호를 입력해 주세요.'; return f.pw.focus(); }
       b.disabled = true; b.textContent = '확인 중';
-      try { await M.loginId(id, f.pw.value); mode = ''; await load(); }
+      try { await M.loginId(id, f.pw.value); mode = ''; history.replaceState(null, '', location.pathname + location.search); await load(); }
       catch (x) { console.error(x); err.textContent = errText(x); b.disabled = false; b.textContent = '로그인'; }
     };
     setTimeout(() => f.id.focus(), 60);
@@ -193,7 +204,7 @@ export default async function (root, ctx) {
     if (st.state === 'verified') return;
     if (e.target.closest('[data-retry]')) return location.reload();
     if (e.target.closest('[data-demo-member]')) { M.demoMember(true); scrollTo(0, 0); return load(); }
-    const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; scrollTo(0, 0); return draw(); }
+    const m = e.target.closest('[data-mode]'); if (m) { scrollTo(0, 0); return goMode(m.dataset.mode); }
     if (e.target.closest('[data-out]')) return signOut();
   });
   if (ss.get() && !demo) mode = 'join';

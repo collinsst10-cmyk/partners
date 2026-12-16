@@ -6,7 +6,7 @@ import * as S from '../core/suite-api.js';
 import { STATUS, HV, HW, AP, fullName } from '../core/model.js';
 import { askSheet } from '../core/asksheet.js';
 import { shareLink } from '../core/detail.js';
-import { wish, compare, to } from '../core/site.js';
+import { wish, compare, to, setNavBack } from '../core/site.js';
 import { track } from '../core/track.js';
 import { monthlyGuess, guessNote, loanTerms } from '../core/calc.js';
 
@@ -67,7 +67,7 @@ export default async function (root, { home, dealer }) {
     const row = r => html`<div class="cmpr ${r.diff ? 'is-diff' : 'is-same'}${LONG.has(r.l) ? ' is-long' : ''}">${n === 2 ? html`${cell(r, vs[0], 0)}<h3>${r.l}</h3>${cell(r, vs[1], 1)}` : html`<h3>${r.l}</h3>${vs.map((v, i) => cell(r, v, i))}`}</div>`;
     const ask = html`<div class="cmpx__act"><button type="button" class="cmpx__ask" data-ask>대표에게 묻기</button><button type="button" class="cmpx__share" data-share>비교 공유</button></div>`;
     set(root, html`<section class="pg pg--cmp cmpx" style="--n:${n}">
-      <div class="cmpx__bar"><button type="button" class="cmpx__x" data-close aria-label="비교 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h1>차량 비교</h1>
+      <div class="cmpx__bar"><h1>차량 비교</h1>
         <button type="button" class="cmpx__tg" role="switch" aria-checked="${onlyDiff}" id="od">다른 항목만<i aria-hidden="true"></i></button></div>
       <div class="cmpx__cars">${vs.map((v, i) => html`<a href="${to('car/?id=' + v.id)}"><span class="cmpx__img">${pic(v)}</span><span><b>${v.model}${v.trim ? html`<br>${v.trim}` : ''}</b><em class="${i === pwin ? 'is-win' : ''}">${v.status === 'sold' ? '판매 완료' : man(v.price).replace('만원', '만')}${i === pwin ? html`<span class="sr"> (더 낮은 가격)</span>` : ''}</em></span></a>`)}</div>
       <div class="cmpx__scr">${secs.length ? secs.map(([g, rs], k) => html`<div class="cmpx__sec" id="cs${k}"><div class="cmpx__sh"><h2>${g}</h2><span>${k + 1} / ${secs.length}${onlyDiff ? ` · 다른 항목 ${rs.length}개` : ''}</span></div>
@@ -77,9 +77,11 @@ export default async function (root, { home, dealer }) {
         : html`<div class="cmpx__sec"><p class="cmpx__none">두 차량의 항목이 모두 같습니다.</p>${ask}</div>`}</div></section>`);
   };
   draw(); if (!list) track('compare', { page: 'compare', n: cars.length });
+  // 헤더 뒤로: 온 곳으로, 바로 열었으면 관심차량으로
+  setNavBack(() => document.referrer.startsWith(location.origin) && history.length > 1 ? history.back() : location.assign(to('cars/?wish=1')));
   root.addEventListener('click', e => {
     if (e.target.closest('#od')) { onlyDiff = !onlyDiff; draw(); return $('#od').focus(); }
-    if (e.target.closest('[data-close]')) return document.referrer.startsWith(location.origin) && history.length > 1 ? history.back() : location.assign(to('cars/?wish=1'));
+
     const nx = e.target.closest('[data-next]'); if (nx) return $('#cs' + nx.dataset.next)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (e.target.closest('[data-share]')) return share();
     if (e.target.closest('[data-ask]')) return askSheet(cars, { dealer, home }, 'compare', show.map(i => cars[i].id));
