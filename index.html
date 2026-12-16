@@ -73,8 +73,8 @@
       <p class="hero__stock is-empty" id="heroStock" aria-live="polite"></p>
       <nav class="hero__models" id="heroModels" aria-label="모델별 판매 차량" lang="en"><a href="cars/?model=Model%20S" data-hm="Model S"><span class="hm__img"><img src="assets/lineup/model-s.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">S</b><span class="hm__n">MODEL S</span><small></small></a><a href="cars/?model=Model%203" data-hm="Model 3"><span class="hm__img"><img src="assets/lineup/model-3.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">3</b><span class="hm__n">MODEL 3</span><small></small></a><a href="cars/?model=Model%20X" data-hm="Model X"><span class="hm__img"><img src="assets/lineup/model-x.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">X</b><span class="hm__n">MODEL X</span><small></small></a><a href="cars/?model=Model%20Y" data-hm="Model Y"><span class="hm__img"><img src="assets/lineup/model-y.webp?v=2" alt="" width="480" height="360" decoding="async"></span><b class="hm__g" aria-hidden="true">Y</b><span class="hm__n">MODEL Y</span><small></small></a></nav>
       <div class="hero__cta">
-        <a class="cta" href="cars/" data-ev="cta">판매 중인 차량 보기<svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 1.500 8 8l-6 6.500"/></svg></a>
-        <a class="cta2" id="consultBtn" href="contact/" data-ev="consult">대표와 전화상담</a>
+        <a class="cta" href="cars/" data-ev="cta">판매 중인 차량 보기<span class="cta__sweep" aria-hidden="true"></span></a>
+        <a class="cta2" href="find/" data-ev="find"><svg class="cta2__ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.5c.7 4.6 2.1 6 6.7 6.7-4.6.7-6 2.1-6.7 6.7-.7-4.6-2.1-6-6.7-6.7 4.6-.7 6-2.1 6.7-6.7Z"/><path d="M18 14.5c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3Z"/><path d="M18.5 2.5c.2 1.2.6 1.6 1.8 1.8-1.2.2-1.6.6-1.8 1.8-.2-1.2-.6-1.6-1.8-1.8 1.2-.2 1.6-.6 1.8-1.8Z"/></svg><span class="cta2__t"><small>어떤 차가 좋을까?</small><b>맞춤 차량 추천</b></span></a>
       </div>
     </div>
   </section>
@@ -84,7 +84,6 @@
 </main>
 
 <footer class="foot foot--sheet" id="contact"></footer>
-<dialog class="consult" id="consult" aria-labelledby="consultT"></dialog>
 
 <nav class="tabbar" aria-label="빠른 메뉴"><a href="" class="tabbar__home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>홈</span></a><a href="cars/" class="tabbar__buy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13zM15.300 15.300L20 20"/></svg><span>매물조회</span></a><a href="contact/" class="tabbar__contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 4.6C8.200 2.300 15.800 2.300 21.400 4.600L20.900 5.600C15.500 3.600 8.500 3.600 3.100 5.600ZM3.300 6.500C5.600 5.700 8.200 5.300 10.400 5.300L12 8.100 13.600 5.300C15.800 5.300 18.400 5.700 20.700 6.500 19.600 6.900 18.600 7.700 18 8.700 16.800 8.100 15.400 7.900 14.200 8L12 21.600 9.800 8C8.600 7.900 7.200 8.100 6 8.700 5.400 7.700 4.400 6.900 3.300 6.500Z"/></svg><span>상담문의</span></a><a href="cars/?wish=1" class="tabbar__wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.5 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.2-8.5 11.2z"/></svg><span>관심차량</span><b data-wishcount hidden>0</b></a><a href="sell/" class="tabbar__sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span>내 차 판매</span></a></nav>
 <script type="module" src="js/main.js"></script>

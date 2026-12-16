@@ -3,7 +3,6 @@ import './core/page-loading.js';
 import { $, $$, set, html, num } from './core/util.js';
 import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
-import { contactLinks } from './core/detail.js';
 import { boot, to } from './core/site.js';
 import { watchRig } from './core/fit.js';
 
@@ -45,12 +44,19 @@ function renderPick() {
   const want = PICK && !cars.length && live.length;
   cta.href = to(go ? 'cars/?model=' + encodeURIComponent(PICK) : want ? 'contact/?type=want&model=' + encodeURIComponent(PICK) : 'cars/');
   cta.firstChild.textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
+  cta.classList.toggle('is-ready', !!(go || want));
+}
+// 모델을 고를 때마다 아래 버튼이 한 번 반응해 '다음은 이 버튼'임을 알린다(테두리를 따라 빛이 한 번 지나감. transform만 움직여 저가폰에서도 끊김 없게)
+function nudgeCta() {
+  const cta = $('.hero__cta .cta'); if (!cta.classList.contains('is-ready')) return;
+  cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
 }
 function pickModels() {
+  $('.hero__cta .cta').addEventListener('animationend', e => { if (e.animationName === 'ctaSweep') e.currentTarget.classList.remove('is-nudge'); });
   $('#heroModels').addEventListener('click', e => {
     const a = e.target.closest('a[data-hm]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (PICK === a.dataset.hm && !a.classList.contains('is-none')) return; // 고른 모델을 한 번 더 누르면 매물로 간다
-    e.preventDefault(); PICK = a.dataset.hm; renderPick();
+    e.preventDefault(); PICK = a.dataset.hm; renderPick(); nudgeCta();
   });
 }
 
@@ -83,18 +89,6 @@ function applyPhoto(h) {
   img.onload = () => { box.hidden = false; $('#top').classList.add('has-photo'); requestAnimationFrame(() => img.classList.add('is-on')); };
   box.append(s, img); img.src = m; return true;
 }
-/* 상담: 연락 수단이 하나면 바로 연결하고, 여럿이면 고르게 한다 */
-function applyConsult(d, h) {
-  const c = contactLinks(d, h), b = $('#consultBtn'), form = h.formsOpen === true, dlg = $('#consult');
-  const rows = [c.kakao && html`<a class="btn btn--light" href="${c.kakao}" target="_blank" rel="noopener">카카오톡으로 상담</a>`, c.tel && html`<a class="btn btn--light" href="${c.tel}">전화 걸기 ${c.phone}</a>`,
-    form && html`<a class="btn btn--light" href="${to('contact/?type=visit')}">방문 예약</a>`, form && html`<a class="btn btn--light" href="${to('contact/')}">상담 신청 남기기</a>`].filter(Boolean);
-  if (!rows.length || !dlg.showModal) return;
-  if (rows.length === 1) { b.href = c.kakao || c.tel || to('contact/'); if (c.kakao) { b.target = '_blank'; b.rel = 'noopener'; } return; }
-  set(dlg, html`<div class="consult__in"><div class="who">${d?.photoUrl ? html`<img src="${d.photoUrl}" alt="" loading="lazy">` : ''}<div><h2 id="consultT">${d?.name ? `${d.name} ${d.title || ''}` : '상담'}</h2><p>${d?.hours ? `상담 시간 ${d.hours}` : '편한 방법을 골라 주세요'}</p></div></div>${rows}<button class="btn" type="button" data-x>닫기</button></div>`);
-  b.setAttribute('role', 'button'); b.setAttribute('aria-haspopup', 'dialog');
-  b.onclick = e => { e.preventDefault(); dlg.showModal(); };
-  dlg.onclick = e => { if (e.target === dlg || e.target.closest('[data-x]')) dlg.close(); };
-}
 function applyBanners(list) {
   if (!list.length) return;
   const box = $('#heroBanner'), reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -119,9 +113,9 @@ watchRig();
   // 로딩 화면이 떠 있는 동안 매물조회에서 쓸 나머지 자료도 함께 받아 둔다(바로 눌러도 기다리지 않게)
   if (configured) for (const f of [api.getFeatured, api.getInterest, api.getCost]) f().catch(() => {});
   const [cars, banners] = !configured ? [[], []] : await Promise.all([safe(api.getListed(), []), safe(api.getBanners(), [])]);
-  const { home, dealer } = await start;
+  const { home } = await start;
   CARS = cars;
-  applyHome(home); pickModels(); applyConsult(dealer, home);
+  applyHome(home); pickModels();
   // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();

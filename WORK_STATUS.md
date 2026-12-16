@@ -1,5 +1,11 @@
 # PARTNERS 작업 상태
 
+## 2026-12-16 HOME 하단 버튼: 매물 조회 Light Sweep·맞춤 차량 추천 (v3.81, PR 168 미배포)
+
+- 파일: `index.html`(버튼 마크업, 상담 dialog 삭제), `css/home.css`(.cta is-ready·.cta__sweep·.cta2), `js/main.js`(is-ready·nudgeCta, applyConsult 삭제). DB·규칙 변경 없음.
+- 빛: 테두리 링만 남기는 mask 안에서 그라데이션이 transform으로 한 번 지나감(600ms). 이동 경로는 기존 그대로(cars/?model=, 매물 없음은 입고 알림, find/).
+- 검수(예시 모드): 320×568·320×640·360×640·375×667·390×844·414×896·430×932에서 'Model S 15대 보기'까지 글자 잘림·줄바꿈·가로 넘침 0, 56:44, 세로 중심 일치, 높이 54. 예시 바(44px)를 빼면 하단 가운데 버튼과 겹침 없음. 실기기 미검수.
+
 ## 2026-12-16 차량 상세 주요 옵션 화면 개편 (v3.82, 미배포)
 
 - 파일: `js/core/cardetail.js`(sOpts·optFig·fitOpts·전체 옵션 시트·옵션 이미지 미리 받기·다음 화면 이름), `js/core/options.js`(OPT_HL 점수·장점 한 줄, optScore, splitHighlights, OPT_ART_MISSING), `css/cardetail.css`(`.op*`), `biz/js/smartopt.js`·`biz/biz.css`(핵심 옵션 고르기), `js/core/demo-data.js`(예시 옵션 수). 규칙·서버 변경 없음, 새 읽기 없음.
