@@ -37,6 +37,7 @@
 .f1__g{flex:1 1 auto;width:100%;min-height:150px;max-height:calc(min(100vw,560px) * .9);position:relative}
 .f1__g .gal__view{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#0b0c0d}
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
+/* 박스가 사진보다 넓으면 위아래가 잘린다: AI가 정한 지킬 영역(ft·fb)에 맞춰 cardetail.js가 위치를 정한다. 없으면 가운데 */
 .f1__g .gal__item img{object-fit:cover}.f1__g .gal__item.is-tall img{object-fit:contain}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
 .f1__g .tag{top:auto;left:24px;bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(16,17,19,.72);color:#E4E6EA;font-weight:500}
@@ -569,3 +570,50 @@
 .sx--first.is-tight .f1__st.is-wait{display:none}.sx--first.is-tight .f1__wait{font-size:12px;line-height:1.35}
 .sx--price.is-tight .sx__b,.sx--hist.is-tight .sx__b,.sx--check.is-tight .sx__b.dx{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
 .wsh--cd .vd__l--all{grid-template-columns:1fr 1fr}
+
+/* 상담하기·바로구매 한 화면 양식(v3.86): 차량 한 줄 → 전화·카카오톡 한 줄 → 고르기 → 이름·번호 → 동의 → 보내기 */
+.cs__car{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px;color:var(--muted);min-width:0}
+.cs__car b{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs__car span{flex:none;font-size:12.5px}
+.wsh--cs .wsh__body{min-height:0}
+.ways--row{grid-template-columns:repeat(auto-fit,minmax(0,1fr));margin-bottom:12px}
+.ways--row a{flex-direction:row;gap:8px;min-height:46px;border-radius:12px;font-size:14.5px}
+.ways--row svg{width:19px}
+.lead--c{display:grid;gap:10px}
+.lc__pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:0;border:0;min-width:0}
+.lc__pick--4{grid-template-columns:repeat(2,1fr)}
+.lc__pick legend{float:left;width:100%;grid-column:1/-1;margin-bottom:2px;padding:0;font-size:13.5px;color:var(--muted)}
+.lc__pick label{position:relative;display:grid;cursor:pointer}
+.lc__pick input{position:absolute;opacity:0;pointer-events:none}
+.lc__pick span{display:grid;place-items:center;min-height:42px;padding:0 4px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;text-align:center;white-space:nowrap;color:#C9CDD3}
+.lc__pick input:checked+span{border-color:var(--text);background:var(--card);color:var(--text);font-weight:600}
+.lc__pick input:focus-visible+span{outline:2px solid var(--text);outline-offset:2px}
+.lc__row{display:grid;grid-template-columns:2fr 3fr;gap:6px}
+.lead--c :is(.lc__row input,textarea){width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
+.lead--c textarea{min-height:0;height:58px;resize:none;line-height:1.45}
+.lead--c [aria-invalid=true]{border-color:#ff8d92}
+.lc__ok{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lc__ok label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}
+.lc__ok input{flex:none;width:20px;height:20px;accent-color:var(--red)}
+.lc__ok i{font-style:normal;font-size:12px;color:var(--warn,#E0B066)}
+.lc__ok button{flex:none;min-height:44px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline}
+.lc__cv{margin-top:-6px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12.5px;line-height:1.5;color:var(--muted)}
+.lc__cv dl{display:grid;gap:4px;margin:0 0 6px}.lc__cv dl div{display:grid;grid-template-columns:4.5em 1fr;gap:6px}.lc__cv p{margin:0}
+.lead--c .lead__err{min-height:0;margin:0;font-size:13.5px}.lead--c .lead__err:empty{display:none}
+.lead--c .lead__go{min-height:52px;margin:0;border-radius:12px;font-size:16px}
+/* 바로구매 신청 화면: 안심 한 줄, 진행 순서는 펼쳐 보기 */
+.bf__how{margin-bottom:12px;border-radius:12px;background:rgba(52,199,120,.08)}
+.bf__how summary{display:flex;gap:8px;align-items:flex-start;padding:11px 12px;font-size:13.5px;line-height:1.5;cursor:pointer;list-style:none}
+.bf__how summary::-webkit-details-marker{display:none}
+.bf__how summary svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--good);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bf__how summary span{flex:1}.bf__how summary em{flex:none;font-style:normal;font-size:12.5px;color:var(--muted);text-decoration:underline;margin-top:1px}
+.bf__how[open] summary em{color:var(--text)}
+.bf__how .bf__flow{margin:0;padding:0 12px 10px}.bf__how .bf__tags{padding:0 12px;margin-bottom:8px}.bf__how .bf__k{padding:0 12px 12px;margin:0;font-size:13px}
+.lead--c .lead__go{background:#D71920;color:#fff;border:0}.lead--c .lead__go:active{background:#BF151B}
+.wsh--cs,.wsh:has(.bf--form){max-height:94dvh}
+@media(max-height:700px){
+  .bf--form .bf__car{margin-bottom:10px;padding:6px 8px}.bf--form .bf__car img{width:56px;height:42px}
+  .bf--form .bf__dots{margin-bottom:8px}.bf--form .bf__how{margin-bottom:8px}.bf--form .bf__how summary{padding:8px 10px}
+  .lead--c{gap:8px}.lc__pick span{min-height:38px}.lead--c :is(.lc__row input,textarea){min-height:44px}.lead--c textarea{height:44px}
+  .ways--row a{min-height:44px}
+}
+@media(max-height:600px){.bf--form .bf__car{display:none}}
