@@ -245,4 +245,4 @@
 .wa__cp{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline}
 .wa__cp svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
 @media(max-height:700px){.wsh--wa .wsh__img{display:none}.wsh--wa .wsh__cars button{min-height:44px;padding-left:12px}.wsh--wa .lc__pick legend{display:none}.wsh--wa .ways--row{margin-bottom:10px}}
-@media(max-height:600px){.wsh--wa .lead--c textarea{display:none}.wsh--wa .lead--c{gap:6px}.wsh--wa .wsh__cars button{min-height:42px}.wsh--wa .ways--row a{min-height:42px}}
+@media(max-height:600px){.wsh--wa .lead--c textarea:not(:required){display:none}.wsh--wa .lead--c{gap:6px}.wsh--wa .wsh__cars button{min-height:42px}.wsh--wa .ways--row a{min-height:42px}}

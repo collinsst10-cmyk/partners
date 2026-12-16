@@ -54,9 +54,11 @@ const carLine = v => [fullName(v), v.price != null && v.price !== '' && man(v.pr
 export const askText = list => !list.length ? '' : [list.length > 1 ? `관심 차량 ${list.length}대 상담 원해요.` : '관심 차량 상담 원해요.', ...list.map((v, i) => `${i + 1}. ${carLine(v)}`),
   ...list.filter(v => !v.stockNo).map(v => new URL(to('car/?id=' + v.id), location.href).href)].join('\n');
 const askName = list => `${fullName(list[0])}${list.length > 1 ? ` 외 ${list.length - 1}대` : ''}`.slice(0, 80);
+// 전화·카카오톡: 같은 크기의 둥근 사각 배지 + 채운 모양(카톡 = 노란 바탕 말풍선, 전화 = 흰 바탕 수화기)
+const badge = (k, d) => raw(`<span class="ways__b ways__b--${k}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span>`);
 const I2 = {
-  tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
-  chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
+  tel: badge('tel', 'M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'),
+  chat: badge('kakao', 'M12 3.6c-5 0-9.1 3.2-9.1 7.1 0 2.5 1.7 4.8 4.3 6l-1 3.7c-.1.4.3.7.6.5l4.4-2.9h.8c5 0 9.1-3.2 9.1-7.2S17 3.6 12 3.6z'),
 };
 // 전화·카카오톡 버튼(차량 상세와 같은 모양). row: 한 줄 균등
 export const ways = (c, row) => html`<div class="ways${row ? ' ways--row' : ''}">${c.tel ? html`<a href="${c.tel}">${I2.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I2.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
