@@ -650,7 +650,9 @@ function costPage(ctx, c, form, opt, calc, S, D, tab) {
   s.d.classList.add('wsh--full'); const x = $('[data-x]', s.d); x.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'; x.setAttribute('aria-label', '뒤로');
 }
 /* 구매 준비(PURCHASE SUPPORT): 금융사·보험사의 공식 조회 페이지로 보낸다. 제휴·중개·추천이 아니며 조회 결과를 받지 않는다 */
-const psLogo = s => { const u = okLogo(s.logo); return html`<i class="ps__lg" aria-hidden="true">${u ? html`<img src="${u}" alt="">` : s.name.replace(/\s/g, '').slice(0, 2)}</i>`; };
+// 예시 모드·개발 미리보기 전용 공식 로고(내부 확인용, 사용 허락 전이라 실제 고객 화면에는 쓰지 않는다)
+const PV_LOGO = { kakaobank: 'kakaobank.svg', shinhan: 'shinhancard.svg', kbcap: 'kbcapital.png', samsung: 'samsungfire.svg', hyundai: 'hyundaimarine.png' };
+const psLogo = (s, pv) => { const u = pv && PV_LOGO[s.id] ? `../assets/fin/${PV_LOGO[s.id]}` : okLogo(s.logo); return html`<i class="ps__lg" aria-hidden="true">${u ? html`<img src="${u}" alt="">` : s.name.replace(/\s/g, '').slice(0, 2)}</i>`; };
 function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
   const { v } = ctx, st = { tab: kind === 'ins' ? 'ins' : 'loan', go: null, doc: undefined };
   const T = page => { if (!opt.preview) track('cta', { page: page.slice(0, 40), v: v.id }); };
@@ -671,7 +673,7 @@ function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
     const note = html`<p class="ps__note">${NOTICE[0]}<br>${NOTICE[1]}</p>`;
     if (g) {
       const url = okUrl(g.url) || '#', k = inKakao() && url !== '#';
-      return set(b, html`<div class="ps ps--go"><div class="ps__gh">${psLogo(g)}<p><b>${g.name}</b><small>${g.svc}</small></p></div>
+      return set(b, html`<div class="ps ps--go"><div class="ps__gh">${psLogo(g, mockOk)}<p><b>${g.name}</b><small>${g.svc}</small></p></div>
         <p class="ps__gt">${g.name} 공식 페이지로 이동해요</p>
         <p class="ps__gs">${k ? '카카오톡 밖 브라우저에서 열려요.' : '새 창에서 열려요.'} 돌아오면 보던 조건 그대로예요.</p>
         <button type="button" class="ps__cp" data-copy>${I.copy}<span>${L ? '대출 조건 복사' : '차량 정보 복사'}<small>${L ? loanText() : carText()}</small></span></button>
@@ -687,7 +689,7 @@ function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
     set(b, html`<div class="ps"><p class="ps__eb">PURCHASE SUPPORT</p>
       <div class="ps__tabs" role="tablist" aria-label="조회 종류">${KINDS.map(([k, l]) => html`<button type="button" role="tab" data-pt="${k}" aria-selected="${st.tab === k}">${l}</button>`)}</div>
       <div role="tabpanel" class="ps__panel">${top}${list == null ? html`<p class="ps__gs" role="status">불러오는 중</p>`
-        : list.length ? html`<p class="ps__lt">${L ? '공식 한도 조회' : '공식 보험료 계산'}${pv ? html`<span class="ps__pvb">연결 전 미리보기</span>` : ''}</p><ul class="ps__l">${list.map(s => html`<li><button type="button" data-svc="${s.id}">${psLogo(s)}<span><b>${s.name}</b>${s.svc ? html`<small>${s.svc}</small>` : ''}${s.desc ? html`<em>${s.desc}</em>` : ''}</span>${I.ext}</button></li>`)}</ul>`
+        : list.length ? html`<p class="ps__lt">${L ? '공식 한도 조회' : '공식 보험료 계산'}${pv ? html`<span class="ps__pvb">연결 전 미리보기</span>` : ''}</p><ul class="ps__l">${list.map(s => html`<li><button type="button" data-svc="${s.id}">${psLogo(s, mockOk)}<span><b>${s.name}</b>${s.svc ? html`<small>${s.svc}</small>` : ''}${s.desc ? html`<em>${s.desc}</em>` : ''}</span>${I.ext}</button></li>`)}</ul>`
         : html`<p class="ps__gs">${L ? '공식 한도 조회 연결은 준비 중이에요. 이 조건으로 상담하면 대출 진행을 도와드려요.' : '공식 보험료 계산 연결은 준비 중이에요. 상담 때 함께 알려 드려요.'}</p>`}</div>
       ${note}${foot}</div>`);
   };
