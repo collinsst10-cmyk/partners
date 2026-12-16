@@ -191,7 +191,9 @@ const OI = {
 const OI_OF = { fsd: 'chip', eap: 'chip', basic: 'chip', hw3: 'chip', hw4: 'chip', hw25: 'chip', ryzen: 'chip', atom: 'chip', tegra: 'chip', mcu2: 'chip', pc: 'chip', rearscreen: 'chip',
   vent: 'seat', heat: 'seat', heatrear: 'seat', recline: 'seat', seat6: 'seat', seat7: 'seat', white: 'seat', cream: 'seat', wheel: 'wheel', heatwheel: 'wheel', yoke: 'wheel', adapt: 'wheel', air: 'wheel', tow: 'wheel',
   roof: 'sky', sunroof: 'sky', glass2: 'sky', ambient: 'sky', audio: 'sound', fusc: 'bolt', ccs: 'bolt', boost: 'bolt', heatpump: 'air', hepa: 'air', falcon: 'door', autodoor: 'door', ptg: 'door' };
-const optFig = (o, lazy, mixed) => html`<figure>${o.img ? html`<img ${raw(lazy ? `src="${o.img}" loading="lazy"` : `data-src="${o.img}"`)} alt="" decoding="async">` : html`<i class="op__ic">${svg(OI[OI_OF[o.key] || 'dot'])}</i>`}${mixed && o.own ? html`<em>이 차량</em>` : ''}</figure>`;
+// 이미지가 없는 소프트웨어·하드웨어 옵션은 빈 아이콘 대신 약자를 크게(EAP·FSD·HW4 등)
+const OPT_CODE = { fsd: 'FSD', eap: 'EAP', basic: 'AP', hw3: 'HW3', hw4: 'HW4', hw25: 'HW2.5', mcu2: 'MCU2', atom: 'ATOM', tegra: 'TEGRA' };
+const optFig = (o, lazy, mixed) => html`<figure>${o.img ? html`<img ${raw(lazy ? `src="${o.img}" loading="lazy"` : `data-src="${o.img}"`)} alt="" decoding="async">` : OPT_CODE[o.key] ? html`<i class="op__ic op__cd"><span>${svg(OI[OI_OF[o.key] || 'dot'])}</span><b>${OPT_CODE[o.key]}</b></i>` : html`<i class="op__ic">${svg(OI[OI_OF[o.key] || 'dot'])}</i>`}${mixed && o.own ? html`<em>이 차량</em>` : ''}</figure>`;
 const OPT_EQ = 6;
 function sOpts(c) {
   const { top, rest, perk } = c.hl, eq = rest.slice(0, OPT_EQ), mixed = c.opts.some(o => o.ref) && c.opts.some(o => o.own);
@@ -301,7 +303,7 @@ function histLine(c) {
   const per = y >= 10000 ? `${(Math.round(y / 1000) / 10).toLocaleString('ko-KR')}만` : num(Math.round(y / 100) * 100);
   if (v.km > 0) ev.push(['지금', html`${num(v.km)}km${y ? html`<small>연평균 약 ${per}km</small>` : ''}`, 'now']);
   if (ev.length < 2) return '';
-  return html`<ol class="hs__tl" style="--n:${ev.length}">${ev.sort((a, b) => a[2] ? 1 : b[2] ? -1 : String(a[1]).localeCompare(String(b[1]))).map(([k, t, now]) => html`<li class="${now ? 'is-now' : ''}"><span>${k}</span><b>${t}</b></li>`)}</ol>`;
+  return html`<ol class="hs__tl" style="--n:${ev.length}">${ev.sort((a, b) => a[2] ? 1 : b[2] ? -1 : String(a[1]).localeCompare(String(b[1]))).map(([k, t, now], i) => html`<li class="${now ? 'is-now' : ''}" style="--i:${i}"><span>${k}</span><b>${t}</b></li>`)}</ol>`;
 }
 
 /* 공식 증빙자료(과거이력 아래): 공개로 올린 문서·외부 열람 주소만. 문서 이름은 등록한 제목 그대로(종류를 만들어 붙이지 않음) */
