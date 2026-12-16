@@ -24,12 +24,65 @@ export async function loginId(id, pw) {
   const f = await rt(); await f.am.signInWithEmailAndPassword(f.au, idEmail(id), pw);
 }
 
-// 지금 상태: { user, doc, state: 'guest' | 'member' | 'pending' | 'verified' }
+// ID 로그인 실패를 원인별로. Firebase는 보안상(이메일 열거 보호) 'ID 없음'과 '비밀번호 틀림'을 구분해 주지 않아 둘은 한 문구로 묶는다
+export function idErrText(e) {
+  const c = e?.code || '';
+  if (['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(c)) return 'ID 로그인이 아직 켜지지 않았습니다. 관리자에게 알려 주세요.';
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/invalid-login-credentials'].includes(c)) return '맞는 ID·비밀번호가 없습니다. 업무앱 회원 › ID 발급 목록에 이 ID가 있는지, 비밀번호를 정확히 넣었는지 확인해 주세요.';
+  if (c === 'auth/too-many-requests') return '여러 번 틀려 잠시 막혔습니다. 몇 분 뒤 다시 시도해 주세요.';
+  if (c === 'auth/network-request-failed') return '인터넷 연결을 확인해 주세요.';
+  if (c === 'auth/user-disabled') return '사용이 중지된 ID입니다.';
+  return '';
+}
+
+/* 구글·카카오·X 간편 로그인(v4.5). 회원 확인은 휴대전화 번호로 하므로 처음 한 번만 문자 인증으로 번호를 이 계정에 붙인다(state 'link').
+   그 번호로 이미 가입한 회원이면(예전 문자 로그인) 방금 만든 빈 계정을 지우고 그 회원 계정에 간편 로그인을 붙인다.
+   카카오 = Firebase Identity Platform OIDC 공급자 'oidc.kakao'(콘솔 설정 필요). 구글은 카카오톡 등 앱 안 브라우저에서 막혀 club.js 가 숨긴다 */
+export const SOCIAL = { google: 'google.com', kakao: 'oidc.kakao', x: 'twitter.com' };
+let socialCred = null;
+const credOf = (am, r) => am.GoogleAuthProvider.credentialFromResult(r) || am.TwitterAuthProvider.credentialFromResult(r) || am.OAuthProvider.credentialFromResult(r);
+// fake: 에뮬레이터 테스트 전용(가짜 구글 토큰 JSON). 클라우드 테스트 환경은 로그인 창 스크립트를 받지 못해 팝업 대신 쓴다
+export async function socialLogin(k, fake) {
+  const f = await rt(), p = k === 'google' ? new f.am.GoogleAuthProvider() : k === 'x' ? new f.am.TwitterAuthProvider() : new f.am.OAuthProvider(SOCIAL.kakao);
+  if (emulator) fake ??= window.__fakeSso; // 테스트가 버튼을 그대로 누를 수 있게
+  if (emulator && fake) { const r = await f.am.signInWithCredential(f.au, f.am.GoogleAuthProvider.credential(fake)); socialCred = credOf(f.am, r) || f.am.GoogleAuthProvider.credential(fake); return; }
+  if (k === 'google') p.setCustomParameters({ prompt: 'select_account' }); else if (k === 'kakao') p.addScope('openid');
+  try { const r = await f.am.signInWithPopup(f.au, p); socialCred = credOf(f.am, r); }
+  catch (e) { if (e?.code !== 'auth/popup-blocked') throw e; try { sessionStorage.setItem('pc.redir', '1'); } catch { /* */ } return f.am.signInWithRedirect(f.au, p); } // 팝업이 막힌 브라우저는 페이지 이동 방식
+}
+// 처음 한 번 번호 확인: sellauth.sendCode(phone, true)의 confirm 결과를 받는다. 이미 그 번호의 회원이 있으면 합친다
+export async function linkConfirm(c, code) {
+  try { return await c.confirm(code); }
+  catch (e) {
+    if (!['auth/credential-already-in-use', 'auth/account-exists-with-different-credential'].includes(e?.code)) throw e;
+    const f = await rt(), pc = f.am.PhoneAuthProvider.credentialFromError(e); if (!pc) throw e;
+    await f.au.currentUser.delete().catch(() => {}); // 방금 만든 빈 간편 로그인 계정
+    const r = await f.am.signInWithCredential(f.au, pc);
+    // 간편 로그인 정보가 이 탭에 남아 있으면 붙인다(앱을 닫았다 다시 온 경우엔 없음: 다음 간편 로그인 때 다시 붙는다)
+    if (socialCred) await f.am.linkWithCredential(r.user, socialCred).catch(x => console.error(x));
+    socialCred = null; return r;
+  }
+}
+export function socialErr(e) {
+  const c = e?.code || '';
+  if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(c)) return '';
+  if (['auth/operation-not-allowed', 'auth/invalid-provider-id', 'auth/configuration-not-found', 'auth/unauthorized-domain', 'auth/admin-restricted-operation'].includes(c)) return '이 간편 로그인은 준비 중입니다. 휴대전화 번호로 로그인해 주세요.';
+  if (c === 'auth/account-exists-with-different-credential') return '다른 방법으로 가입된 계정입니다. 처음 쓰신 방법으로 로그인해 주세요.';
+  if (c === 'auth/network-request-failed') return '인터넷 연결을 확인해 주세요.';
+  return '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+}
+
+// 지금 상태: { user, doc, state: 'guest' | 'link'(간편 로그인, 번호 확인 전) | 'member' | 'pending' | 'verified' }
 export async function current() {
   if (demo) { if (dmState() !== 'verified') return { state: 'guest' }; const m = await X(); return { user: m.user, doc: m.doc(), state: 'verified' }; }
-  const f = await rt(); await f.au.authStateReady();
+  const f = await rt();
+  // 페이지 이동 방식 간편 로그인에서 돌아온 경우에만 결과(합칠 때 쓰는 로그인 정보)를 받는다
+  let rd = ''; try { rd = sessionStorage.getItem('pc.redir'); sessionStorage.removeItem('pc.redir'); } catch { /* */ }
+  if (rd) { const r = await f.am.getRedirectResult(f.au).catch(e => (console.error(e), null)); if (r) socialCred = credOf(f.am, r); }
+  await f.au.authStateReady();
   const u = f.au.currentUser;
   const id = idOf(u?.email);
+  if (u && !u.phoneNumber && !id && u.providerData.some(p => Object.values(SOCIAL).includes(p.providerId))) { remember(''); return { user: { uid: u.uid, phone: '', id: '', via: u.providerData[0]?.providerId }, state: 'link' }; }
   if (!u || !(u.phoneNumber || id)) { remember(''); return { state: 'guest' }; }
   const s = await f.getDoc(f.doc(f.db, 'members', u.uid));
   const doc = s.exists() ? s.data() : null;

@@ -32,7 +32,7 @@ const put = (path, o) => fetch(`${FS}/${path}`, { method: 'PATCH', headers: owne
   await p.screenshot({ path: OUT + '/id-390.png' });
   await p.fill('[name=id]', 'dev01'); await p.fill('[name=pw]', 'wrongpw1'); await p.click('.club__form--id .club__go');
   await p.waitForFunction(() => document.querySelector('.club__err')?.textContent, null, { timeout: 10000 });
-  ck('틀린 비밀번호 안내', /ID 또는 비밀번호/.test(await p.textContent('.club__err')), await p.textContent('.club__err'));
+  ck('틀린 비밀번호 안내', /ID·비밀번호/.test(await p.textContent('.club__err')), await p.textContent('.club__err'));
   await p.fill('[name=pw]', 'pass1234'); await p.click('.club__form--id .club__go');
   await p.waitForSelector('.mnav', { timeout: 15000 }).catch(() => {});
   ck('ID 로그인 → MY TESLA', !!(await p.$('.mnav')), await p.textContent('body').then(t => t.slice(0, 200)));
