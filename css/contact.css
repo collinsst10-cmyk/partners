@@ -21,36 +21,34 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
      오시는 길·사업자 정보는 한 줄 */
   .cx__s1.is-one{--cx-gap:clamp(8px,1.5svh,14px);min-height:0;height:calc(100svh - 64px - var(--bar));padding-top:clamp(4px,1.5svh,16px)}
   .cx__s1.is-one>.cx__me{flex:none}
-  .cx__s1.is-one .cx__mascot{height:clamp(112px,calc(100svh - 560px),220px)}
-  .cx__s1.is-one .cx__foot{display:flex;align-items:center;gap:6px;margin-top:auto}
+  .cx__s1.is-one .cx__mascot{height:var(--cx-m,220px)}
+  .cx__s1.is-one .cx__foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto}
   .cx__s1.is-one .cx__map{flex:1;min-width:0;min-height:48px}
   .cx__s1.is-one .infolink{flex:none;min-height:48px;padding:0 4px 0 8px}
-  /* 높이가 모자라면 ASK PARTNERS를 두 줄 카드로(제목·한 줄 안내 + 화살표) */
-  @media (max-height:800px){
-    .cx__s1.is-one .cx__ask{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:10px 10px 10px 14px}
-    .cx__s1.is-one .cx__askh{grid-column:1;margin:0 0 2px}
-    .cx__s1.is-one .cx__ask>b{grid-column:1;font-size:16px}
-    .cx__s1.is-one .cx__ask>small{display:none}
-    .cx__s1.is-one .cx__askin{grid-column:2;grid-row:1/3;min-height:0;margin:0;padding:0;border:0;background:none}
-    .cx__s1.is-one .cx__askin>span{display:none}
-    .cx__s1.is-one .cx__askin svg{width:18px;height:18px;padding:11px;border-radius:11px}
-  }
-  @media (max-height:700px){.cx__s1.is-one .cx__map,.cx__s1.is-one .infolink{min-height:44px}.cx__s1.is-one .cx__map{padding-block:4px}}
-  @media (max-height:600px){
-    .cx__s1.is-one{--cx-gap:6px;padding-top:2px}
-    .cx__s1.is-one .cx__en{display:none}
-    .cx__s1.is-one .cx__mascot{height:88px}
-    .cx__s1.is-one .cx__btn{min-height:46px}
-    /* 목적별 상담 두 칸도 한 줄(아이콘 + 이름) */
-    .cx__s1.is-one .cx__goal:not(.cx__goal--wide){flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:46px;padding:0 10px 0 12px}
-    .cx__s1.is-one .cx__goal:not(.cx__goal--wide)>svg:last-child{display:none}
-    .cx__s1.is-one .cx__goal b{font-size:14px;white-space:nowrap}
-    .cx__s1.is-one .cx__goal--wide{min-height:46px}
-    .cx__s1.is-one .cx__ask{padding-block:8px}
-    .cx__s1.is-one .cx__map,.cx__s1.is-one .infolink{min-height:44px}
-    .cx__s1.is-one .cx__map span{display:flex;align-items:baseline;gap:8px}.cx__s1.is-one .cx__map b{flex:none}
-  }
-  @media (max-height:540px){.cx__s1.is-one{--cx-gap:5px}.cx__s1.is-one .cx__mascot{height:80px}.cx__s1.is-one .cx__ask{padding-block:6px}.cx__s1.is-one .cx__me h1{font-size:20px}.cx__s1.is-one .cx__btn,.cx__s1.is-one .cx__goal:not(.cx__goal--wide),.cx__s1.is-one .cx__goal--wide{min-height:44px}}
+  /* 높이가 모자라면(높이는 상담문의 화면이 직접 재서 단계 c1~c3을 붙인다) ASK PARTNERS를 두 줄 카드로(제목·한 줄 안내 + 화살표) */
+  .is-c1 .cx__ask{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:10px 10px 10px 14px}
+  .is-c1 .cx__askh{grid-column:1;margin:0 0 2px}
+  .is-c1 .cx__ask>b{grid-column:1;font-size:16px}
+  .is-c1 .cx__ask>small{display:none}
+  .is-c1 .cx__askin{grid-column:2;grid-row:1/3;min-height:0;margin:0;padding:0;border:0;background:none}
+  .is-c1 .cx__askin>span{display:none}
+  .is-c1 .cx__askin svg{width:18px;height:18px;padding:11px;border-radius:11px}
+  .is-c1 .cx__map,.is-c1 .infolink{min-height:44px}.is-c1 .cx__map{padding-block:4px}
+  /* c2: 목적별 상담 두 칸도 한 줄(아이콘 + 이름), 간격·버튼 촘촘 */
+  .cx__s1.is-c2{--cx-gap:6px;padding-top:2px}
+  .is-c2 .cx__en{display:none}
+  .is-c2 .cx__btn{min-height:46px}
+  .is-c2 .cx__goal:not(.cx__goal--wide){flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:46px;padding:0 10px 0 12px}
+  .is-c2 .cx__goal:not(.cx__goal--wide)>svg:last-child{display:none}
+  .is-c2 .cx__goal b{font-size:14px;white-space:nowrap}
+  .is-c2 .cx__goal--wide{min-height:46px}
+  .is-c2 .cx__ask{padding-block:8px}
+  .is-c2 .cx__map span{display:flex;align-items:baseline;gap:8px}.is-c2 .cx__map b{flex:none}
+  /* c3: 가장 낮은 화면 */
+  .cx__s1.is-c3{--cx-gap:5px}
+  .is-c3 .cx__ask{padding-block:6px}
+  .is-c3 .cx__me h1{font-size:20px}
+  .is-c3 .cx__btn,.is-c3 .cx__goal:not(.cx__goal--wide),.is-c3 .cx__goal--wide{min-height:44px}
 }
 @media (min-width:981px){.cx__s1,.cx__s2{display:grid;gap:var(--cx-gap);min-width:0}}
 .pg--cx svg,.cx__sheet svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
