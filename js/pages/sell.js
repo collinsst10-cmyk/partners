@@ -214,18 +214,22 @@ export default async function (root, ctx) {
   /* ---------- 접수 완료(방문예약 완료 A안) ---------- */
   const STEPS = [['접수 완료', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'], ['대표 확인', '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'], ['견적 제안', '<path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.5"/>']];
   const icon = d => raw(`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
-  const row = (href, i, t, attr = '') => html`<a class="vd-ask" href="${href}" ${attr}><span>${i}</span><b>${t}</b>${I.next}</a>`;
-  const ask = () => c.kakao ? row(c.kakao, I.talk, '대표에게 문의', raw('target="_blank" rel="noopener"')) : c.tel ? row(c.tel, I.talk, '대표에게 문의') : '';
+  // 접수 후 할 일: 같은 너비 칸(아이콘 + 짧은 이름) 한 줄
+  const tile = (href, i, t, attr = '') => html`<a class="sq-tile" href="${href}" ${attr}><span>${i}</span><b>${t}</b></a>`;
+  const ask = () => c.kakao ? tile(c.kakao, I.talk, '대표에게 문의', raw('target="_blank" rel="noopener"')) : c.tel ? tile(c.tel, I.talk, '대표에게 문의') : '';
+  // 한 화면(하단 메뉴 위): 완료 표시 → 접수한 차 → 진행 단계 → 할 일. 차 사진이 남는 높이를 받고, 낮은 화면에서는 가로 카드가 된다
   function doneView(d) {
     const L = SELL_MODELS.find(x => x[0] === d.car.model)?.[1];
+    const tiles = [tile(`#add/${d.id}`, I.add, '사진·정보 추가'), tile('#my', I.search, '내 견적 조회'), ask()].filter(Boolean);
     return html`<section class="sq sq-done"><div class="visit-done" role="status">
-      <div class="vd-head"><svg class="vd-check" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="26.5"/><circle cx="28" cy="28" r="21"/><path d="M19 28.5l6 6 12-13"/></svg>
-        <p class="vd-eyebrow">REQUEST RECEIVED</p><h1 tabindex="-1">견적 신청 완료</h1><p class="vd-sub">대표가 차량 정보를 직접 확인한 후 연락드릴게요.</p></div>
-      <div class="vd-card">${L ? html`<div class="vd-photo sq-done__img"><img src="${IMG(L)}" alt=""></div>` : ''}<div class="vd-info"><b class="vd-model">${d.car.model}</b><small>${[d.car.trim !== UNKNOWN && d.car.trim, `${d.car.year}년식`, kmText(d.car.km)].filter(Boolean).join(' · ')}</small><hr>
-        <p class="vd-when"><small>판매 목적</small><b>${PLABEL[d.purpose] || PURPOSE[d.purpose]}</b></p><p class="vd-state"><i></i>${CUSTOMER_STATUS[d.status] || '접수 완료'} <small>· 실차 확인 전 가격은 확정되지 않아요</small></p></div></div>
+      <div class="sq-done__hd"><svg class="vd-check" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="26.5"/><circle cx="28" cy="28" r="21"/><path d="M19 28.5l6 6 12-13"/></svg>
+        <div><p class="vd-eyebrow">REQUEST RECEIVED</p><h1 tabindex="-1">견적 신청 완료</h1><p class="vd-sub">대표가 차량 정보를 직접 확인한 후 연락드릴게요.</p></div></div>
+      <div class="vd-card">${L ? html`<div class="vd-photo sq-done__img"><img src="${IMG(L)}" alt=""></div>` : ''}<div class="vd-info"><b class="vd-model">${d.car.model}</b><small>${[d.car.trim !== UNKNOWN && d.car.trim, `${d.car.year}년식`, kmText(d.car.km)].filter(Boolean).map(t => t.replace(/ /g, '\u00a0')).join(' · ')}</small>
+        <p class="vd-when"><small>판매 목적</small><b>${PLABEL[d.purpose] || PURPOSE[d.purpose]}</b></p></div>
+        <p class="vd-state"><i></i>${CUSTOMER_STATUS[d.status] || '접수 완료'} <small>· 실차 확인 전 가격은 확정되지 않아요</small></p></div>
       <ol class="vd-steps" aria-label="진행 단계">${STEPS.map(([t, p], i) => html`<li class="${i === 0 ? 'is-on' : ''}"><span>${icon(p)}</span><small>${t}</small></li>`)}</ol>
       ${d.failed ? html`<p class="sq-warn">사진 ${d.failed}장은 보내지 못했습니다. 아래에서 다시 올려 주세요.</p>` : ''}
-      <div class="sq-acts">${d.purpose === 'switch' ? html`<a class="sq-btn sq-btn--red" href="${to('cars/')}">매물 둘러보기</a>` : html`<div class="sq-acts2"><a class="sq-btn sq-btn--line" href="${to('')}">홈으로</a><a class="sq-btn sq-btn--line" href="${to('cars/')}">매물조회</a></div>`}${row(`#add/${d.id}`, I.add, '사진·증빙·상세 정보 추가')}${row('#my', I.search, '내 견적 조회')}${ask()}</div>
+      <div class="sq-acts">${d.purpose === 'switch' ? html`<a class="sq-btn sq-btn--red" href="${to('cars/')}">매물 둘러보기</a>` : html`<div class="sq-acts2"><a class="sq-btn sq-btn--line" href="${to('')}">홈으로</a><a class="sq-btn sq-btn--line" href="${to('cars/')}">매물조회</a></div>`}<div class="sq-tiles" style="--n:${tiles.length}">${tiles}</div></div>
     </div></section>`;
   }
 
@@ -286,7 +290,7 @@ export default async function (root, ctx) {
     const sf = $('.sf', root);
     if (sf) { if (prev !== v && prev && ['s1', 's2'].includes(prev)) sf.classList.add(v === 's2' ? 'sf--fwd' : 'sf--back'); if (prev === v) $('.sf-body', root).scrollTop = sy; }
     if (focus !== false && prev !== v) scrollTo(0, 0);
-    if (v === 'done') $('h1', root)?.focus();
+    if (v === 'done') $('h1', root)?.focus({ preventScroll: true });
     if (v === 'my' && !who) light();
     if (v === 'entry' || !['s1', 's2', 'my', 'add', 'done'].includes(v)) { light(); trackOnce('cta', 'sell_view', { page: 'sell_view' }); }
     if (v === 's1') trackOnce('cta', 'sell_s1', { page: 'sell_s1' });
