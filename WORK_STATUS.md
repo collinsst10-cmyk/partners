@@ -6,6 +6,14 @@
 - 빛: 테두리 링만 남기는 mask 안에서 그라데이션이 transform으로 한 번 지나감(600ms). 이동 경로는 기존 그대로(cars/?model=, 매물 없음은 입고 알림, find/).
 - 검수(예시 모드): 320×568·320×640·360×640·375×667·390×844·414×896·430×932에서 'Model S 15대 보기'까지 글자 잘림·줄바꿈·가로 넘침 0, 56:44, 세로 중심 일치, 높이 54. 예시 바(44px)를 빼면 하단 가운데 버튼과 겹침 없음. 실기기 미검수.
 
+## 2026-12-16 차량 상세 주요 옵션 화면 개편 (v3.82, 미배포)
+
+- 파일: `js/core/cardetail.js`(sOpts·optFig·fitOpts·전체 옵션 시트·옵션 이미지 미리 받기·다음 화면 이름), `js/core/options.js`(OPT_HL 점수·장점 한 줄, optScore, splitHighlights, OPT_ART_MISSING), `css/cardetail.css`(`.op*`), `biz/js/smartopt.js`·`biz/biz.css`(핵심 옵션 고르기), `js/core/demo-data.js`(예시 옵션 수). 규칙·서버 변경 없음, 새 읽기 없음.
+- 데이터: 핵심 옵션 지정은 `vehicles.condition.optTop`(공개, 옵션 키 배열). 고객 화면은 실제 확인된 옵션(`confirmedOptions`)에 있는 키만 쓴다. 없거나 비면 자동(기본 점수 − 그 모델·세대 기본 사양 30, 점수가 비슷하면 이미지 있는 것 먼저). 기본 사양표(`suggestOptions`)는 여전히 공식 매뉴얼 미대조 초안.
+- 이미지 매핑: 이 차 '주요 옵션' 사진 > `homepageSettings/optionArt` 모델·세대 사진 > `assets/opt/<키>.webp` 공용 25종 > 종류별 아이콘. 다른 옵션·모델 사진 대체 없음.
+- 이미지 보완 대상(14): fsd, eap, basic(기본 오토파일럿), hw3, hw4, hw25, atom, tegra, tow, adapt, pc, recline, heatrear, wheel. 같은 400×300 WebP·다크톤 스타일로 `assets/opt/<키>.webp`에 넣고 `OPT_ART`에 키를 추가하면 바로 연결.
+- 검수(예시 모드 Playwright): 390×844 기준 옵션 14개 차량 = 핵심 2 + 일반 6 + '+6', 4개 차량 = 더보기 없음, 1개 핵심 = 가로 배치. 320×568·360×640·375×667·393×852·430×932 넘침 0·하단 버튼 겹침 0·가로 넘침 0(작은 화면은 일반 옵션 줄 수만 줄어듦). 전체 옵션 시트, 업무앱 핵심 옵션 고르기(최대 2·한 자리 자동) 확인. 다른 섹션 e2e-cardetail 회귀 없음(시세·이력·점검의 작은 화면 내부 스크롤은 기존과 같음). iOS Safari·카카오톡 인앱·실기기 미검수.
+
 ## 2026-12-15 내 차 판매 신청 화면·휴대전화 인증 개편 (v3.64, 미배포)
 
 - 파일: `js/pages/sell.js`(신청 화면·시트·인증 흐름), `css/sell.css`, `js/core/sellauth.js`(authAt·최근 인증 판단), `firestore.rules`(sellQuotes·leads 접수 조건), `biz/js/stats.js`(시장분석 › 내 차 판매 단계), 테스트 `tests/rules.test.mjs`·`tests/e2e-sell.cjs`·`tests/device-matrix.cjs`(sell-s1 추가).

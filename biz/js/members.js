@@ -4,7 +4,8 @@
 import { html, set, $, toast, uid, toMs, telHref, num, copyText } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
-import { list, save, memberCar, today } from '../../admin/js/data.js';
+import { list, save, remove, memberCar, today } from '../../admin/js/data.js';
+import * as M2 from '../../js/core/member.js';
 import { smsHref } from '../../js/core/chat.js';
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
@@ -57,7 +58,7 @@ export default async function (box, ctx) {
       ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
         : empty('아직 회원이 없습니다', '판매 완료 후 초대 문자를 보내면 고객이 휴대전화 인증만으로 회원이 됩니다.')}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>내 번호로 MY TESLA 확인용 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
     if (kind === 'invite') { kind = ''; invite(id); }
   }
@@ -126,28 +127,49 @@ export default async function (box, ctx) {
     };
   }
 
-  /* 개발자·직원 ID: 판매 기록 없이 본인 번호로 MY TESLA를 확인하는 초대(DEV- 번호). 구매 고객 초대와 같은 규칙(받은 번호로 인증해야 사용) */
+  /* 개발자·직원 ID: 업무앱에서 ID·비밀번호를 만들면 MEMBERS 로그인 › 'ID로 로그인'에서 바로 쓴다(DEV- 번호, 회원 번호를 쓰지 않음).
+     계정은 이 탭의 별도 로그인 앱에서 만들고 곧바로 로그아웃한다(대표 로그인은 그대로). 비밀번호는 어디에도 저장하지 않는다 */
+  const pwGen = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join(''); };
+  async function makeAccount(id, pw) {
+    const { SDK, namedApp, emulator } = await import('../../js/core/firebase.js');
+    const am = await import(SDK + 'firebase-auth.js'), au = am.getAuth(await namedApp('staff-id'));
+    if (emulator && !au.emulatorConfig) am.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
+    const c = await am.createUserWithEmailAndPassword(au, M2.idEmail(id), pw), u = c.user.uid;
+    await am.signOut(au); return u;
+  }
+  const idErr = x => x?.code === 'auth/email-already-in-use' ? '이미 있는 ID입니다. 다른 ID를 넣어 주세요.'
+    : ['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(x?.code) ? 'Firebase 콘솔에서 이메일/비밀번호 로그인과 가입 허용을 켜야 합니다.'
+    : x?.code === 'auth/weak-password' ? '비밀번호는 8자 이상으로 넣어 주세요.' : api.errText(x);
   function staff() {
-    const all = V.filter(v => !v.isTest && !v.deletedAt);
-    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">링크를 이 번호로 인증하면 바로 MEMBERS가 열립니다. 14일 동안, 한 번만 쓸 수 있습니다. 화면 확인용 차량을 하나 고르세요.</p>
-      <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="40" value="${ctx.me?.owner ? '대표' : '개발자'}" required></label><label class="f"><span>휴대전화</span><input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required></label></div>
-        <label class="f"><span>확인용 차량</span><select name="vid" required>${all.map((v, i) => html`<option value="${v.id}" ${i === 0 ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select></label>
-        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">ID 만들기</button></div></form>`);
+    const all = V.filter(v => !v.isTest && !v.deletedAt), ids = M.filter(m => m.loginId);
+    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">만든 ID로 MEMBERS › 회원 로그인 › 'ID로 로그인'에서 바로 들어갑니다.</p>
+      <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="40" value="${ctx.me?.owner ? '대표' : '개발자'}" required></label><label class="f"><span>ID <small>영문 소문자·숫자 4~20자</small></span><input name="id" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: dev01" required></label></div>
+        <div class="grid2"><label class="f"><span>비밀번호 <small>8자 이상</small></span><input name="pw" maxlength="40" value="${pwGen()}" autocomplete="off" required></label><label class="f"><span>확인용 차량</span><select name="vid" required>${all.map((v, i) => html`<option value="${v.id}" ${i === 0 ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select></label></div>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">ID 만들기</button></div></form>
+      ${ids.length ? html`<h3 class="ops-h">발급한 ID ${ids.length}</h3><ul class="list">${ids.map(m => html`<li><div class="row"><span class="row__m"><b>${m.loginId}</b><small class="muted">${m.name} · ${m.memberNo || ''}</small></span><button class="btn btn--sm" type="button" data-stop="${m.id}">사용 중지</button></div></li>`)}</ul>` : ''}`);
     const f = $('form', s);
+    s.addEventListener('click', async ev => {
+      const b = ev.target.closest('[data-stop]'); if (!b) return;
+      const m = M.find(x => x.id === b.dataset.stop); if (!m || !confirm(`${m.loginId} ID를 사용 중지할까요? 이 ID로는 MY TESLA가 열리지 않습니다.`)) return;
+      try { await remove('members', m.id); s.close(); toast('사용을 중지했습니다'); redraw(); } catch (x) { toast(api.errText(x), 'bad'); }
+    });
     f.onsubmit = async e => {
-      e.preventDefault(); const name = f.name.value.trim(), ph = digits(f.phone.value);
+      e.preventDefault(); const name = f.name.value.trim(), id = f.id.value.trim().toLowerCase(), pw = f.pw.value;
       if (!name) return toast('이름을 넣어 주세요', 'bad');
-      if (!/^01\d{8,9}$/.test(ph)) return toast('휴대전화 번호를 확인해 주세요', 'bad');
+      if (!M2.ID_RE.test(id)) return toast('ID는 영문 소문자로 시작하는 4~20자(영문·숫자)로 넣어 주세요', 'bad');
+      if (pw.length < 8) return toast('비밀번호는 8자 이상으로 넣어 주세요', 'bad');
       if (!f.vid.value) return toast('차량을 골라 주세요', 'bad');
       await busy(f.querySelector('.btn--main'), '만드는 중', async () => {
         try {
-          const car = await snap(f.vid.value), t = uid(24), link = `${SITE}club/?invite=${t}`;
-          await save('memberInvites', t, { name, phone: ph, cars: [car], memberNo: `DEV-${uid(4).toUpperCase()}`, refCode: refCode(), used: false, exp: new Date(Date.now() + 14 * 864e5) });
+          const car = await snap(f.vid.value), u = await makeAccount(id, pw);
+          await save('members', u, { name, phone: '', note: '', loginId: id, email: M2.idEmail(id), status: 'verified', cars: [car], memberNo: `DEV-${uid(4).toUpperCase()}`, refCode: refCode(), verifiedAt: Date.now(), verifiedBy: api.currentUser()?.email || '' });
           s.close(); redraw();
-          const r = sheet(html`<h2>ID를 만들었습니다</h2><p class="muted">${telFmt(ph)} 번호의 휴대폰에서 이 링크를 열고 문자 인증하세요.</p><p class="small" style="word-break:break-all">${link}</p>
-            <div class="sheet__btns"><button class="btn" type="button" data-cp>링크 복사</button><a class="btn btn--main" href="${smsHref(ph, `[PARTNERS] MEMBERS 확인용 링크\n${link}`)}">문자로 보내기</a></div>`);
-          r.addEventListener('click', async ev => { if (ev.target.closest('[data-cp]')) { await copyText(link); toast('링크를 복사했습니다'); } });
-        } catch (x) { toast(api.errText(x), 'bad'); }
+          const text = `[PARTNERS] MEMBERS 직원·개발자 ID\nID: ${id}\n비밀번호: ${pw}\n${SITE}club/#id`;
+          const r = sheet(html`<h2>ID를 만들었습니다</h2><p class="muted">이 창을 닫으면 비밀번호를 다시 볼 수 없습니다. 지금 복사해 두세요.</p>
+            <ul class="list"><li><div class="row"><span class="row__m"><small class="muted">ID</small><b>${id}</b></span></div></li><li><div class="row"><span class="row__m"><small class="muted">비밀번호</small><b>${pw}</b></span></div></li></ul>
+            <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" data-cp>ID·비밀번호 복사</button></div>`);
+          r.addEventListener('click', async ev => { if (ev.target.closest('[data-cp]')) { await copyText(text); toast('복사했습니다'); } });
+        } catch (x) { console.error(x); toast(idErr(x), 'bad'); }
       });
     };
   }
