@@ -37,7 +37,7 @@ export default async function (box, { label, alive, p = {} }) {
   // 구매 차량 요약: 판매 기록(vehicleFinance)의 출고일·판매가, 차량의 연식·주행거리·배터리 진단을 그대로 옮긴다
   async function snap(vid) {
     const v = V.find(x => x.id === vid); if (!v) return null; const f = F.find(x => x.id === vid) || {};
-    let img = ''; try { img = v.cover ? await api.coverUrl(v) : ''; } catch { /* 사진 없이 */ }
+    let img = ''; try { img = await api.coverPhoto(v); } catch { /* 사진 없이 */ }
     return memberCar(v, f, img, fullName(v));
   }
   const carOpts = () => Object.fromEntries([...V].sort((a, b) => (b.status === 'sold') - (a.status === 'sold')).map(v => [v.id, `${fullName(v)} · ${v.stockNo || ''}${v.status === 'sold' ? ' (판매 완료)' : ''}`]));

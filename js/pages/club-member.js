@@ -9,7 +9,7 @@ import { I } from './club.js';
 
 const LINEUP = { 'Model S': 'model-s', 'Model 3': 'model-3', 'Model X': 'model-x', 'Model Y': 'model-y' };
 const RANK = { 'Model 3': 1, 'Model Y': 2, 'Model S': 3, 'Model X': 4 };
-const TABS = [['', 'MY TESLA', 'car'], ['care', 'CARE', 'wrench'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
+const TABS = [['', 'MY TESLA', 'tesla'], ['care', 'CARE', 'wrench'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '차량 교체 상담', service: '서비스', benefit: '혜택' };
 const STATUS = { new: '접수', doing: '진행 중', booked: '예약 확정', done: '완료', cancel: '취소' };
 const CARE_KIND = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', wiper: '와이퍼', brake: '브레이크 점검', etc: '정비' };
@@ -40,9 +40,10 @@ export default async function (root, { home, dealer, st, signOut }) {
   let nav = $('.mnav'); if (!nav) { nav = document.createElement('nav'); nav.className = 'mnav'; nav.setAttribute('aria-label', '회원 메뉴'); document.body.append(nav); }
   set(nav, html`${TABS.map(([k, t, ic]) => html`<a href="#/${k}" data-tab="${k}">${I[ic]}<span>${t}</span></a>`)}`);
 
-  const top = (title, back) => html`<header class="mtop">${back ? html`<a class="mtop__b" href="${back}" aria-label="뒤로">${I.back}</a><h1 class="mtop__t">${title}</h1>`
-    : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 홈으로">${I.back}<b>PARTNERS</b></a>`}
-    <span class="mtop__end"><button type="button" class="mtop__i" data-bell aria-label="알림">${I.bell}</button><a class="mtop__i" href="#/my/settings" aria-label="설정">${I.gear}</a></span></header>`;
+  // 탭 첫 화면 왼쪽 위 = 'PARTNERS' 앱 전환 버튼(메인 고객 앱으로). 하위 화면은 뒤로 화살표. 설정 화면에서는 톱니를 뺀다
+  const top = (title, back, gear = true) => html`<header class="mtop">${back ? html`<a class="mtop__b" href="${back}" aria-label="뒤로">${I.back}</a><h1 class="mtop__t">${title}</h1>`
+    : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 메인으로">${I.apps}<b>PARTNERS</b></a>`}
+    <span class="mtop__end"><button type="button" class="mtop__i" data-bell aria-label="알림">${I.bell}</button>${gear ? html`<a class="mtop__i" href="#/my/settings" aria-label="설정">${I.gear}</a>` : html`<i class="mtop__i" aria-hidden="true"></i>`}</span></header>`;
   // 차량 2대 이상: 같은 너비 칸(가로 스크롤 없음)
   const carChips = () => cars.length > 1 ? html`<div class="mchips" role="tablist" aria-label="내 차량" style="--n:${Math.min(cars.length, 3)}">${cars.map(c => html`<button type="button" role="tab" data-car="${c.id}" aria-selected="${c === car()}">${c.model || c.name}${c.year ? ` · ${String(c.year).slice(-2)}` : ''}</button>`)}</div>` : '';
   const btn = (k, t, extra = '') => html`<button type="button" class="mbtn" data-req="${k}" ${raw(extra)}>${t}</button>`;
@@ -61,6 +62,28 @@ export default async function (root, { home, dealer, st, signOut }) {
   };
   const recList = list => list.length ? html`<ul class="mrec">${list.map(r => html`<li><b>${r.title || CARE_KIND[r.kind] || '관리'}</b><span>${[cars.length > 1 && cars.find(c => c.id === r.carId)?.model, r.date && dstr(ymd(r.date)), r.km && `${num(r.km)}km`, r.soh && `SOH ${r.soh}%`].filter(Boolean).join(' · ')}</span>${r.note ? html`<small>${r.note}</small>` : ''}</li>`)}</ul>` : '';
 
+  /* 사진과 글이 어울리게: AI가 정한 차 위치(ft·fb)로 사진을 옮겨 차는 머리줄과 차 이름 글자 사이 빈 곳에 두고,
+     차 위·아래 배경만 어둡게 사라지게 한다(흐림 채우기 없음). 공간이 모자라면 사진을 줄인다. 화면 크기가 바뀌면 다시 맞춘다 */
+  function fitPhoto(box) {
+    const ph = $('.mph', box), im = ph && $('img', ph); if (!im) return;
+    const go = () => {
+      if (!ph.isConnected || !im.naturalWidth) return;
+      const W = ph.clientWidth, H = ph.clientHeight, ft = ph.dataset.ft / 100, fb = ph.dataset.fb / 100;
+      const hd = $('.mtop', ph).offsetHeight + 4, tx = $('.mph__tx', ph).offsetHeight + 8, band = H - hd - tx;
+      // 공간이 남으면 조금 키우고(좌우는 차 바깥 배경만 잘림), 모자라면 줄인다. 차 바닥은 글자 바로 위
+      const Hi = W * im.naturalHeight / im.naturalWidth, fill = Math.min(1.3, Math.max(1, (H - tx) / (fb * Hi)));
+      let k = Math.min(fill, band / ((fb - ft) * Hi));
+      if (!(k > 0)) k = 1;
+      const w = W * k, h = w * im.naturalHeight / im.naturalWidth, y = H - tx - fb * h;
+      Object.assign(im.style, { width: `${w}px`, height: `${h}px`, left: `${(W - w) / 2}px`, top: `${y}px` });
+      im.style.setProperty('--a', `${Math.max(0, ft * 100 - 22)}%`); im.style.setProperty('--b', `${Math.min(100, ft * 100 + 6)}%`);
+      im.style.setProperty('--c', `${fb * 100 - 4}%`); im.style.setProperty('--d', `${Math.min(100, fb * 100 + 10)}%`);
+      ph.classList.toggle('is-small', k < 1); ph.classList.add('is-fit');
+    };
+    if (im.complete) go(); else im.addEventListener('load', go, { once: true });
+    const ro = new ResizeObserver(go); ro.observe(ph);
+  }
+
   /* MY TESLA: 내 차(한 화면) → MY CAR VALUE → NEXT TESLA */
   async function myTesla(box) {
     const c = car();
@@ -72,16 +95,20 @@ export default async function (root, { home, dealer, st, signOut }) {
     ].filter(Boolean);
     const svc = [['#/care/tire', '타이어', 'tire'], ['#/care/battery', '배터리', 'battery'], ['#/care/maint', '차량 관리', 'wrench'], ['talk', '전용 상담', 'talk']];
     const n = nextOf(c).find(x => ymd(x.due) >= Date.now() - 30 * DAY);
-    set(box, html`${top()}${stage([
-      ['', html`<div class="mhero">${carChips()}
-        <p class="mhero__k">MY TESLA <em>${I.check}VERIFIED</em></p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim ? html`<p class="mhero__t">${c.trim}</p>` : ''}
-        ${carImg(c) ? html`<div class="mhero__img"><img src="${carImg(c)}" alt="${c.name}"></div>` : html`<div class="mhero__img"></div>`}
-        ${stats.length ? html`<dl class="mstats" style="--n:${stats.length}">${stats.map(([v, l]) => html`<div><dt>${l}</dt><dd>${v}</dd></div>`)}</dl>` : ''}
+    // 사진 속 차 위치(ft·fb, 사진 높이 %)는 업무앱이 사진을 올릴 때 AI가 정한 값. 없으면 보통 구도로 본다
+    const img = carImg(c), fr = c.ft >= 0 && c.fb <= 100 && c.fb > c.ft ? [c.ft, c.fb] : c.img ? [20, 88] : [30, 80];
+    set(box, html`${stage([
+      ['', html`<div class="mhero">
+        <div class="mph" data-ft="${fr[0]}" data-fb="${fr[1]}">${img ? html`<img src="${img}" alt="${c.name}" decoding="async">` : ''}${top()}
+          <div class="mph__tx"><p class="mhero__k">MY TESLA <em>${I.check}VERIFIED</em></p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim ? html`<p class="mhero__t">${c.trim}</p>` : ''}</div></div>
+        ${carChips()}
+        ${stats.length ? html`<dl class="mfig">${stats.map(([v, l]) => html`<div><dt>${l}</dt><dd>${v}</dd></div>`)}</dl>` : ''}
         <nav class="mgrid" aria-label="주요 서비스">${svc.map(([h, t, ic]) => h === 'talk' ? html`<button type="button" data-req="talk">${I[ic]}<span>${t}</span></button>` : html`<a href="${h}">${I[ic]}<span>${t}</span></a>`)}</nav>
         ${n ? nextCard(n) : ''}</div>`],
       ['value', valueBlock(c)],
       ['nexttesla', html`<p class="mk">NEXT TESLA</p><h2 class="mh">다음 테슬라</h2><div class="mnt" aria-busy="true"></div><div class="mfoot">${btn('switch', '대차·재구매 상담')}</div>`],
     ])}`);
+    fitPhoto(box);
     const L = await need('listed'), box2 = $('.mnt', box); if (!box2) return;
     // 지금 차보다 같은 급 이상 또는 더 새 차. 실제 판매 중인 차만
     const r = RANK[c.model] || 0, pool = L.filter(v => v.id !== c.id && ((RANK[v.model] || 0) > r || ((RANK[v.model] || 0) === r && +v.year > +c.year)))
@@ -188,13 +215,21 @@ export default async function (root, { home, dealer, st, signOut }) {
       : html`${empty('등록된 서류가 없습니다.')}<div class="mfoot">${btn('talk', '서류 요청하기')}</div>`;
     else if (sub === 'history') body = reqs.length ? html`<ul class="mrec">${reqs.map(r => html`<li><b>${KIND[r.kind] || '요청'}${r.itemName ? ` · ${r.itemName}` : ''}</b><span>${dstr(toMs(r.at))} · <em class="mst mst--${r.status}">${STATUS[r.status] || '접수'}</em></span>${r.reply ? html`<small>${r.reply}</small>` : ''}</li>`)}</ul>` : empty('아직 요청이 없습니다.');
     else if (sub === 'records') body = recs.length ? recList(recs) : empty('관리 기록이 생기면 여기에 쌓입니다.');
-    else if (sub === 'settings') body = html`<ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림 받기</b><small>점검 7일 전·하루 전에 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li>
-        <li><button type="button" data-out><span><b>로그아웃</b><small>${(st.user.phone || st.user.id || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}</small></span>${I.out}</button></li></ul>`;
+    else if (sub === 'settings') {
+      // 설정: 회원 카드 → 알림 → 계정 → PARTNERS(메인·사업자 정보·개인정보) → 로그아웃(작게, 맨 아래)
+      const ph = String(st.user.phone || '').replace(/^\+?82/, '0'), login = ph ? `휴대전화 ${ph.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}` : st.user.id ? `ID ${st.user.id}` : '';
+      const since = toMs(me.verifiedAt);
+      body = html`<div class="mpf">${I.tesla}<span><b>${me.name ? `${me.name} 님` : 'MEMBERS'}</b><small>${[me.memberNo, since && `${dstr(since)} 인증`].filter(Boolean).join(' · ')}</small></span><em>VERIFIED</em></div>
+        <p class="mgl">알림</p><ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림</b><small>점검 7일 전·하루 전에 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li></ul>
+        ${login ? html`<p class="mgl">계정</p><ul class="mlist"><li><div class="mkv"><b>로그인</b><em>${login}</em></div></li></ul>` : ''}
+        <p class="mgl">PARTNERS</p><ul class="mlist"><li><a href="${to('')}"><span><b>PARTNERS 메인으로</b></span>${I.next}</a></li><li><button type="button" data-info><span><b>사업자 정보</b></span>${I.next}</button></li><li><a href="${to('privacy/')}"><span><b>개인정보 처리방침</b></span>${I.next}</a></li></ul>
+        <button type="button" class="mout" data-out>로그아웃</button>`;
+    }
     else body = html`<div class="mme"><b>${me.name || ''}</b><span>${(st.user.phone || st.user.id || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}${me.memberNo ? html` · <em>${me.memberNo}</em>` : ''}</span></div>
       <p class="mk2">내 차량</p><ul class="mlist">${cars.map(c => html`<li><button type="button" data-car="${c.id}" aria-pressed="${c === car()}">${carImg(c) ? html`<img src="${carImg(c)}" alt="">` : ''}<span><b>${c.name}</b><small>${[c.purchasedAt && `구매 ${dstr(ymd(c.purchasedAt))}`, c.deliveredAt && `출고 ${dstr(ymd(c.deliveredAt))}`].filter(Boolean).join(' · ') || c.stockNo || ''}</small></span>${c === car() ? I.check : ''}</button></li>`)}</ul>
       <ul class="mlist">${row('#/my/docs', '내 차량 서류', docs.length ? `${docs.length}` : '')}${row('#/my/records', '정비·관리 기록', recs.length ? `${recs.length}` : '')}${row('#/my/history', uses.length ? '상담·예약·혜택 이력' : '상담·예약 이력', reqs.length ? `${reqs.length}` : '')}</ul>`;
     const T = { docs: '내 차량 서류', history: '상담·예약 이력', records: '정비·관리 기록', settings: '설정' };
-    set(box, html`${sub && T[sub] ? top(T[sub], '#/my') : top('MY')}${stage([['', body]])}`);
+    set(box, html`${sub && T[sub] ? top(T[sub], '#/my', sub !== 'settings') : top('MY')}${stage([['', body]])}`);
   }
 
   /* 요청 시트: 전용 상담·견적·예약. 전화·카카오톡이 있으면 함께 */

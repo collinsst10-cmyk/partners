@@ -9,6 +9,7 @@ import * as M2 from '../../js/core/member.js';
 import { smsHref } from '../../js/core/chat.js';
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
+let photosFixed = false; // 회원 차량 사진 맞춤은 앱을 열 때 한 번
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
 // 다음 예정일 자동 계산(개월). 테슬라 일반 관리 주기 기준의 기본값이며 대표가 날짜를 넣으면 그 값을 쓴다
@@ -30,12 +31,29 @@ export default async function (box, ctx) {
   let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [];
   const load = async () => { [M, R, INV, V, F, C, CAT] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog'))]); };
   await load();
+  fixPhotos().catch(e => console.warn(e));
+  // 이미 인증된 회원 차량에 큰 사진·AI 구도(ft·fb)가 없거나 대표 사진이 바뀌었으면 한 번 맞춘다(MY TESLA 첫 화면 배치용). 바뀐 차만 쓴다
+  async function fixPhotos() {
+    if (photosFixed) return; photosFixed = true;
+    for (const m of M.filter(x => x.status === 'verified' && x.cars?.length)) {
+      let ch = false; const cars = [];
+      for (const c of m.cars) {
+        const v = V.find(x => x.id === c.id);
+        if (!v?.cover || (c.imgMid === v.cover.mid && c.ft >= 0)) { cars.push(c); continue; }
+        const ph = await api.coverPhoto(v).catch(() => ({}));
+        if (!ph.img || (c.imgMid === ph.mid && !(ph.ft >= 0))) { cars.push(c); continue; }
+        const n = { ...c, img: ph.img, imgMid: ph.mid }; if (ph.ft >= 0) { n.ft = ph.ft; n.fb = ph.fb; } else { delete n.ft; delete n.fb; }
+        cars.push(n); ch = true;
+      }
+      if (ch) await save('members', m.id, { cars }).then(() => { m.cars = cars; }).catch(e => console.warn('회원 차량 사진 맞춤 실패', m.id, e));
+    }
+  }
   // 회원 번호는 구매 고객(OC-)만 센다. 개발자·직원 ID(DEV-)는 번호를 차지하지 않는다
   const isOC = x => /^OC-/.test(x.memberNo || '');
   const nextNo = () => `OC-${String(M.filter(isOC).length + INV.filter(i => !i.used && isOC(i)).length + 1).padStart(4, '0')}`;
   const refCode = () => uid(6).toUpperCase();
   const sold = () => V.filter(v => !v.isTest && !v.deletedAt && v.status === 'sold').sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
-  const snap = async vid => { const v = V.find(x => x.id === vid); if (!v) return null; let img = ''; try { img = v.cover ? await api.coverUrl(v) : ''; } catch { /* 사진 없이 */ } return memberCar(v, F.find(x => x.id === vid) || {}, img, fullName(v)); };
+  const snap = async vid => { const v = V.find(x => x.id === vid); if (!v) return null; let img = ''; try { img = await api.coverPhoto(v); } catch { /* 사진 없이 */ } return memberCar(v, F.find(x => x.id === vid) || {}, img, fullName(v)); };
   // 판매 기록에 연결된 고객(이름·연락처)을 초대 칸에 먼저 채운다
   const buyer = vid => C.find(c => c.id === F.find(f => f.id === vid)?.customerId) || {};
   const opt = (v, sel) => html`<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`;
