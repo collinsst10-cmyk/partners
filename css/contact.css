@@ -43,7 +43,7 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
 .cx__direct>:only-child,.cx__acts>:only-child{grid-column:1/-1}
 .cx__btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;font-size:16px;font-weight:700;transition:opacity .18s}
 .cx__btn svg{width:20px;height:20px;stroke-width:2}
-.cx__btn:active{opacity:.85}
+
 .cx__btn--sms{background:#fff;color:#111214}
 .cx__btn--tel{background:var(--red);color:#fff}
 
