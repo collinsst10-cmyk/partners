@@ -37,6 +37,8 @@ export const GROUPS = [
     ['대표 한마디', v => v.dealerNote || '-', v => v.dealerNote]]],
 ];
 // 숫자로 비교할 수 있는 항목만 더 유리한 차를 고른다(모두 값이 있고 하나만 최고일 때)
+// 모든 차에서 값이 비어 있는 항목은 보이지 않는다(빈 칸 나열 금지)
+const blank = x => x == null || x === '' || x === 'unknown' || Number.isNaN(x);
 const best = (vs, key, dir, num = x => x) => {
   if (!dir) return -1; const n = vs.map(v => { const x = num(key(v)); return okN(x) ? +x : null; });
   if (n.some(x => x == null)) return -1; const top = dir > 0 ? Math.max(...n) : Math.min(...n);
@@ -61,7 +63,7 @@ export default async function (root, { home, dealer }) {
       <div class="wl">${cars.map(v => html`<a class="mini" href="${to('car/?id=' + v.id)}">${pic(v)}<span><span class="st st--${v.status}">${STATUS[v.status]}</span><b>${fullName(v)}</b><small>${v.year}년, ${km(v.km)}</small><em>${v.status === 'sold' ? '판매 완료' : man(v.price)}</em></span></a>`)}</div>${gone > 0 ? html`<p class="muted">${gone}대는 판매 목록에서 내려갔습니다.</p>` : ''}
       <div class="fact">${cars.filter(v => v.status !== 'sold').length > 1 ? html`<a class="btn btn--line" href="${to('compare/?ids=' + cars.filter(v => v.status !== 'sold').slice(0, 3).map(c => c.id).join(','))}">앞의 ${Math.min(3, cars.length)}대 비교</a>` : ''}<button class="btn btn--light" type="button" data-share>목록 공유</button></div></section>`);
     const vs = show.map(i => cars[i]), n = vs.length;
-    const secs = GROUPS.map(([g, rs]) => [g, rs.map(([l, fn, key, dir, num]) => ({ l, fn, diff: new Set(vs.map(v => String(key(v) ?? ''))).size > 1, win: best(vs, key, dir, num) })).filter(r => !onlyDiff || r.diff)]).filter(([, rs]) => rs.length);
+    const secs = GROUPS.map(([g, rs]) => [g, rs.map(([l, fn, key, dir, num]) => ({ l, fn, diff: new Set(vs.map(v => String(key(v) ?? ''))).size > 1, win: best(vs, key, dir, num), empty: vs.every(v => blank(key(v))) })).filter(r => !r.empty && (!onlyDiff || r.diff))]).filter(([, rs]) => rs.length);
     const pwin = best(vs.filter(v => v.status !== 'sold').length === n ? vs : [], v => v.price, -1);
     const cell = (r, v, i) => html`<p class="${i === r.win ? 'is-win' : ''}">${r.fn(v)}${i === r.win ? html`<span class="sr"> (더 유리)</span>` : ''}</p>`;
     const row = r => html`<div class="cmpr ${r.diff ? 'is-diff' : 'is-same'}${LONG.has(r.l) ? ' is-long' : ''}">${n === 2 ? html`${cell(r, vs[0], 0)}<h3>${r.l}</h3>${cell(r, vs[1], 1)}` : html`<h3>${r.l}</h3>${vs.map((v, i) => cell(r, v, i))}`}</div>`;
@@ -70,11 +72,16 @@ export default async function (root, { home, dealer }) {
       <div class="cmpx__bar"><h1>차량 비교</h1>
         <button type="button" class="cmpx__tg" role="switch" aria-checked="${onlyDiff}" id="od">다른 항목만<i aria-hidden="true"></i></button></div>
       <div class="cmpx__cars">${vs.map((v, i) => html`<a href="${to('car/?id=' + v.id)}"><span class="cmpx__img">${pic(v)}</span><span><b>${v.model}${v.trim ? html`<br>${v.trim}` : ''}</b><em class="${i === pwin ? 'is-win' : ''}">${v.status === 'sold' ? '판매 완료' : man(v.price).replace('만원', '만')}${i === pwin ? html`<span class="sr"> (더 낮은 가격)</span>` : ''}</em></span></a>`)}</div>
-      <div class="cmpx__scr">${secs.length ? secs.map(([g, rs], k) => html`<div class="cmpx__sec" id="cs${k}"><div class="cmpx__sh"><h2>${g}</h2><span>${k + 1} / ${secs.length}${onlyDiff ? ` · 다른 항목 ${rs.length}개` : ''}</span></div>
+      ${secs.length > 1 ? html`<div class="cmpx__tabs" role="tablist" style="--t:${secs.length}">${secs.map(([g, rs], k) => html`<button type="button" role="tab" data-go="${k}" aria-selected="${String(k === 0)}">${g.replace(' · ', '·')}${onlyDiff ? html`<small>${rs.length}</small>` : ''}</button>`)}</div>` : ''}
+      <div class="cmpx__scr">${secs.length ? secs.map(([g, rs], k) => html`<div class="cmpx__sec" id="cs${k}" aria-label="${g}">
           ${rs.map(row)}
-          ${k === 0 ? html`<p class="cmpx__leg"><i></i>금색 = 더 유리한 쪽 · 회색 = 같은 값${gone > 0 ? ` · ${gone}대는 판매 목록에서 내려갔습니다` : ''}</p>` : ''}
-          ${k === secs.length - 1 ? ask : html`<button type="button" class="cmpx__next" data-next="${k + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${secs[k + 1][0]}</button>`}</div>`)
+          ${k === 0 && gone > 0 ? html`<p class="cmpx__leg">${gone}대는 판매 목록에서 내려갔습니다</p>` : ''}
+          ${k === secs.length - 1 ? ask : html`<button type="button" class="cmpx__next" data-go="${k + 1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${secs[k + 1][0]}</button>`}</div>`)
         : html`<div class="cmpx__sec"><p class="cmpx__none">두 차량의 항목이 모두 같습니다.</p>${ask}</div>`}</div></section>`);
+    // 지금 보는 섹션을 위 탭에 표시(스마트폰은 안쪽 스크롤, PC는 창 스크롤)
+    const sc = $('.cmpx__scr', root), tabs = [...root.querySelectorAll('.cmpx__tabs [data-go]')];
+    if (tabs.length) { const mark = () => { const top = (tabs[0].getBoundingClientRect().bottom) + 120; let k = 0; root.querySelectorAll('.cmpx__sec').forEach((s, i) => { if (s.getBoundingClientRect().top <= top) k = i; }); const inner = sc.scrollHeight > sc.clientHeight + 2; if (inner ? sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2 : scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2) k = tabs.length - 1; tabs.forEach((t, i) => t.setAttribute('aria-selected', i === k)); };
+      sc.addEventListener('scroll', mark, { passive: true }); onscroll = mark; }
   };
   draw(); if (!list) track('compare', { page: 'compare', n: cars.length });
   // 헤더 뒤로: 온 곳으로, 바로 열었으면 관심차량으로
@@ -82,7 +89,7 @@ export default async function (root, { home, dealer }) {
   root.addEventListener('click', e => {
     if (e.target.closest('#od')) { onlyDiff = !onlyDiff; draw(); return $('#od').focus(); }
 
-    const nx = e.target.closest('[data-next]'); if (nx) return $('#cs' + nx.dataset.next)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const nx = e.target.closest('[data-go]'); if (nx) return $('#cs' + nx.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (e.target.closest('[data-share]')) return share();
     if (e.target.closest('[data-ask]')) return askSheet(cars, { dealer, home }, 'compare', show.map(i => cars[i].id));
   });
