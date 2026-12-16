@@ -50,6 +50,7 @@ function renderPick() {
 // 모델을 고를 때마다 아래 버튼이 한 번 반응해 '다음은 이 버튼'임을 알린다(transform만 써서 저가폰에서도 끊김 없게)
 function nudgeCta() {
   const cta = $('.hero__cta .cta'); if (!cta.classList.contains('is-ready')) return;
+  if (!cta.querySelector('.cta__sweep')) cta.insertAdjacentHTML('beforeend', '<span class="cta__sweep" aria-hidden="true"></span>');
   cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
 }
 function pickModels() {

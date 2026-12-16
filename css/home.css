@@ -65,15 +65,17 @@
 .cta svg{width:9px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .cta:hover,.cta:active{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 30px rgba(170,195,255,.3),inset 0 0 18px rgba(150,175,235,.16)}
 .cta:hover svg{transform:translateX(3px)}
-/* 모델을 고르면 다음 행동이 이 버튼이라는 걸 바로 알게: 흰 버튼으로 바뀌고 한 번 살짝 커졌다 돌아오며 화살표가 앞으로 두 번 움직인다 */
-.cta.is-ready{border-color:#fff;background:#fff;color:#05070D;box-shadow:0 0 28px rgba(190,210,255,.35)}
-.cta.is-ready::before,.cta.is-ready::after{opacity:0}
-.cta.is-ready:hover,.cta.is-ready:active{background:#e9edf4;border-color:#e9edf4}
+/* 모델을 고르면 다음 행동이 이 버튼이라는 걸 바로 알게: 지금 버튼 모양 그대로 테두리·빛이 밝아지고, 한 번 살짝 커졌다 돌아오며 빛이 한 번 지나가고 화살표가 앞으로 두 번 움직인다 */
+.cta.is-ready{border-color:#fff;background:linear-gradient(rgba(60,80,122,.6),rgba(11,18,36,.8));box-shadow:0 0 30px rgba(170,195,255,.32),inset 0 0 18px rgba(150,175,235,.16)}
 .cta.is-nudge{animation:ctaPop .45s cubic-bezier(.3,1.4,.5,1)}
 .cta.is-nudge svg{animation:ctaArrow .5s ease-in-out .35s 2}
+.cta__sweep{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.cta__sweep::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.2) 50%,transparent 70%);transform:translateX(-110%)}
+.cta.is-nudge .cta__sweep::before{animation:ctaSweep .8s ease-out .1s}
 @keyframes ctaPop{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
 @keyframes ctaArrow{50%{transform:translateX(5px)}}
-@media(prefers-reduced-motion:reduce){.cta.is-nudge,.cta.is-nudge svg{animation:none}}
+@keyframes ctaSweep{to{transform:translateX(110%)}}
+@media(prefers-reduced-motion:reduce){.cta.is-nudge,.cta.is-nudge svg,.cta.is-nudge .cta__sweep::before{animation:none}}
 .cta2{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 10px;font-size:16px;white-space:nowrap;text-decoration:underline;text-decoration-color:rgba(196,202,212,.7);text-decoration-thickness:1px;text-underline-offset:8px}
 .cta2:hover{text-decoration-color:#fff}
 /* 실시간 재고: 판매 중인 대수와 시작 가격(실제 매물에서만 계산) */
