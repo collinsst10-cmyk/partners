@@ -1,5 +1,5 @@
 /* PARTNERS Business: 모바일 업무 앱(360~430px 기준). 밝은 화이트 테마(사용자 결정 2026-12-09), 강조는 네이비 */
-:root{--ink:#F3F2EE;--dark:#191919;--text:#171717;--muted:#66685F;--accent:#D8E9AD;--accent-ink:#4D6127;--good:#466333;--warn:#78541F;--bad:#A33538;--panel:#FFF;--glass:var(--panel);--line:#E0E0D6;--glass-line:var(--line);--card:#EEEDE6;--active:#E8E8DE;--page-gutter:16px;--card-radius:24px;--tab:70px;--safe-b:env(safe-area-inset-bottom,0px);--dock-space:calc(var(--tab) + var(--safe-b));color-scheme:light}
+:root{--en:var(--brand);--ink:#F3F2EE;--dark:#191919;--text:#171717;--muted:#66685F;--accent:#D8E9AD;--accent-ink:#4D6127;--good:#466333;--warn:#78541F;--bad:#A33538;--panel:#FFF;--glass:var(--panel);--line:#E0E0D6;--glass-line:var(--line);--card:#EEEDE6;--active:#E8E8DE;--page-gutter:16px;--card-radius:24px;--tab:70px;--safe-b:env(safe-area-inset-bottom,0px);--dock-space:calc(var(--tab) + var(--safe-b));color-scheme:light}
 body{overscroll-behavior-y:none;background:var(--ink);color:var(--text)}
 .app{max-width:560px;margin:0 auto;min-height:100dvh}
 .view{padding-bottom:calc(var(--dock-space) + 8px)}
