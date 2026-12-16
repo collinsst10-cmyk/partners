@@ -9,6 +9,12 @@
 .visit-sheet .wsh__top button{border:0}
 .wsh.visit-sheet{--visit-field:#242526;--visit-accent:#f4f4f2;--visit-cta:#D71920;--visit-gutter:max(16px, env(safe-area-inset-left), env(safe-area-inset-right));height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;background:#171819;color:#f4f4f2;color-scheme:dark}
 .wsh.visit-sheet{position:fixed;inset:var(--visit-top,0px) 0 auto;height:var(--visit-height,100dvh)}
+/* v4.20: 상담문의의 다른 창처럼 아래에서 올라오는 창. 내용만큼만 높이를 차지하고(빈 공간 없음), 키보드가 올라오면 보이는 높이 전체를 쓴다 */
+.wsh.visit-sheet:not(.is-kb){inset:auto 0 0;height:auto;max-height:calc(100dvh - 12px - env(safe-area-inset-top));border-radius:20px 20px 0 0}
+.visit-sheet:not(.is-kb) .wsh__top{padding-top:8px}
+/* 낮은 화면: 달력 줄 높이를 줄여 '다음' 버튼까지 한 화면에 */
+.visit-content.is-fill>.visit-calendar{flex:0 1 auto}
+.visit-sheet:not(.is-kb) .wsh__body{display:flex;flex-direction:column}.visit-sheet:not(.is-kb) .visit-flow{flex:1 1 auto;height:auto;min-height:0}
 .visit-sheet .wsh__top{flex:none;min-height:52px;padding:calc(env(safe-area-inset-top) + 4px) var(--visit-gutter) 0}
 .visit-sheet .wsh__top button{width:44px;height:44px;margin-right:-12px;border-radius:50%;background:none;color:#c0c2bc;font-size:20px;line-height:1}.visit-sheet .wsh__top button:active{background:var(--visit-field)}
 .visit-sheet .wsh__body{flex:1;min-height:0;overflow:hidden;padding:0 var(--visit-gutter)}
@@ -96,3 +102,8 @@
 @media(prefers-reduced-motion:reduce){.vd-check path{animation:none;stroke-dashoffset:0}}
 .visit-times button:disabled{text-decoration:line-through}
 @media(max-height:700px){.visit-done{gap:10px;padding-top:0}.vd-check{width:44px;height:44px;margin-bottom:2px}.visit-done h3{font-size:20px}.vd-info{padding:10px 14px}.vd-info hr{margin:6px 0 4px}.vd-steps span{width:30px;height:30px}.vd-steps li+li::before{top:15px}.visit-sheet .vd-ask{min-height:46px}.vd-photo{height:clamp(56px,calc(100dvh - 535px),28dvh)}.visit-done .vd-sub{font-size:13px}}
+/* v4.20 낮은 화면: 시간 영역을 조금 줄여 '다음' 버튼까지 한 화면에 */
+@media(max-height:600px){.visit-sub{margin-top:6px;min-height:40px}.visit-times button{min-height:36px}.visit-hint{margin-top:10px}.visit-flow{gap:8px}.is-fill .visit-calendar{min-height:150px}}
+@media(max-height:540px){.is-fill .visit-calendar{min-height:138px}.visit-sheet:not(.is-kb) .wsh__top{padding-top:4px;min-height:46px}}
+/* 낮은 화면에서는 차량 줄을 빼고(방금 본 차량) 달력·시간·버튼을 한 화면에 */
+@media(max-height:600px){.visit-sheet:not(.is-done) .visit-car{display:none}}

@@ -47,8 +47,10 @@ const FIT = [
   ['model', '모델', [['Model 3', 'Model 3'], ['Model Y', 'Model Y'], ['Model S', 'Model S'], ['Model X', 'Model X']]],
   ['purpose', '용도', [['commute', '출퇴근'], ['family', '가족용'], ['trip', '여행·주말'], ['etc', '기타']]]
 ];
-// 예산은 슬라이드바(만원, 500 단위). 맨 오른쪽 = 상관없음
-const BUD = { min: 2500, max: 12000, step: 500 };
+// 예산은 슬라이드바(만원). 많이 찾는 3천~6천만원은 500 단위로 넓게, 그 위(S·X)는 큰 간격으로 좁게. 맨 오른쪽 = 상관없음
+const BUD = { vals: [2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 7000, 8000, 10000, 12000] };
+BUD.max = BUD.vals.at(-1); BUD.last = BUD.vals.length - 1;
+const budAt = v => { const i = BUD.vals.findIndex(x => x >= +v); return i < 0 ? BUD.last : i; };
 const budText = b => b ? `${(+b).toLocaleString()}만원 이하` : '상관없음';
 const fitLabel = (k, v) => k === 'budget' ? budText(v) : FIT.find(f => f[0] === k)[2].find(x => x[0] === v)?.[1] || '';
 // 문자 앱이 내용을 못 채우는 곳(카카오톡 등 앱 안 브라우저, PC)에서만 '내용 복사'를 작게 둔다
@@ -127,18 +129,16 @@ export default async function (root, ctx) {
   </section>
   <div class="cx__sheet" id="cxs" hidden><div class="cx__dim" data-close></div><div class="cx__panel" role="dialog" aria-modal="true" aria-labelledby="cxst"><span class="cx__grip" aria-hidden="true"></span><div id="cxsb"></div></div></div>`);
 
-  /* ---------- 화면 단위 넘김 ----------
-     첫 화면(대표 소개·직접 상담·목적별 상담)은 하단 탭(가운데 솟은 버튼 포함) 위에서 끝나고, 다음 내용은 다음 화면부터 시작한다.
-     키가 큰 화면은 ASK PARTNERS·오시는 길도 첫 화면에 다 들어가면 첫 화면에 둔다(빈 화면을 만들지 않는다) */
+  /* ---------- 한 화면(모바일) ----------
+     대표 소개·직접 상담·목적별 상담·ASK PARTNERS·오시는 길·사업자 정보를 하단 탭(가운데 솟은 버튼 포함) 위 한 화면에 모두 둔다.
+     높이가 낮은 기기는 CSS가 간격·캐릭터·버튼 높이를 줄여 맞춘다. 상담 신청서를 화면에 바로 펼치는 경우만 아래로 이어진다 */
   const s1 = $('.cx__s1', root), s2 = $('.cx__s2', root), moving = [$('.cx__ask', root), $('.cx__foot', root)];
   const fixedForm = legacy || (form && !(c.tel || c.kakao));
   const place = () => {
     if (fixedForm || !s1.isConnected) return;
-    s2.prepend(...moving); s2.hidden = false;
-    if (!matchMedia('(max-width:980px)').matches) return;
-    const cs = getComputedStyle(s1), room = s1.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.rowGap) || 0;
-    s1.style.minHeight = '0'; let used = s1.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); s1.style.minHeight = '';
-    for (const el of moving) { if (used + gap + el.offsetHeight > room) break; s1.append(el); used += gap + el.offsetHeight; }
+    const one = matchMedia('(max-width:980px)').matches;
+    if (one) s1.append(...moving); else s2.prepend(...moving);
+    s1.classList.toggle('is-one', one);
     s2.hidden = !s2.querySelector('.cx__ask,.cx__foot,.cx__form') && !$('#lf', root)?.childElementCount;
   };
   place(); document.fonts?.ready.then(place);
@@ -163,20 +163,21 @@ export default async function (root, ctx) {
     const hi = loan ? '안녕하세요. 이 차량 할부 상담을 받고 싶습니다.' : '안녕하세요. 관심 차량 상담을 받고 싶습니다.';
     return v ? `${hi}\n${fullName(v)} · ${man(v.price)}${loan}\n${new URL(to(`car/?id=${v.id}`), location.href).href}` : hi;
   };
-  const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`;
+  // 작은 사진이 아직 없는 차량은 중간 크기 사진으로 바꿔 보여 준다
+const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44" loading="lazy" data-m="${v.imgM || ''}" onerror="this.onerror=null;if(this.dataset.m)this.src=this.dataset.m">` : html`<i></i>`;
   const drawSheet = () => {
     const [ic, label] = goal === 'wish' ? loanQ ? [I.wallet, '할부 상담'] : [I.heart, carQ ? '이 차량 상담' : '관심 차량 상담'] : GOALS[goal];
     const live = cars?.filter(v => v.status !== 'sold') || [], sold = cars?.filter(v => v.status === 'sold') || [];
     const v = goal === 'wish' ? pickId : goal, noCar = goal === 'wish' && cars && !live.length;
     const fr = goal === 'pick' ? fitCars() : [], anyFit = FIT.some(([k]) => fit[k] && fit[k] !== 'etc');
-    const bv = +fit.budget || BUD.max, bp = (bv - BUD.min) / (BUD.max - BUD.min) * 100;
+    const bi = fit.budget ? budAt(fit.budget) : BUD.last, bp = bi / BUD.last * 100;
     set(body, html`<h2 id="cxst" class="cx__st">${ic}${label}<button type="button" class="cx__x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
       ${goal === 'pick' ? html`${FIT.map(([k, l, opts]) => k === 'budget'
-          ? html`<div class="cx__fit cx__fit--rng"><p>${l}</p><label class="cx__rng"><output id="cxbo">${budText(fit.budget)}</output><input type="range" min="${BUD.min}" max="${BUD.max}" step="${BUD.step}" value="${bv}" data-budget style="--p:${bp}%" aria-label="예산(만원 이하)" aria-valuetext="${budText(fit.budget)}"></label></div>`
+          ? html`<div class="cx__fit cx__fit--rng"><p>${l}</p><label class="cx__rng"><output id="cxbo">${budText(fit.budget)}</output><input type="range" min="0" max="${BUD.last}" step="1" value="${bi}" data-budget style="--p:${bp}%" aria-label="예산(만원 이하)" aria-valuetext="${budText(fit.budget)}"></label></div>`
           : html`<div class="cx__fit" role="group" aria-label="${l}"><p>${l}</p><div style="--n:${opts.length}">${opts.map(([val, t]) => html`<button type="button" data-fit="${k}" data-val="${val}" aria-pressed="${fit[k] === val}">${t}</button>`)}</div></div>`)}
         ${fit.purpose === 'etc' ? html`<input class="cx__etc" id="cxetc" type="text" data-etc maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="예: 캠핑, 장거리 출장" aria-label="기타 용도" value="${fit.etc}">` : ''}
         <p class="cx__fitn" aria-live="polite">${!stock ? '판매 중인 차량을 불러오는 중' : !anyFit ? `지금 판매 중인 차량 ${stock.length}대` : fr.length ? `조건에 맞는 판매 차량 ${fr.length}대` : '조건에 맞는 판매 차량이 없어요. 대표가 찾아 드려요.'}</p>
-        ${fr.length && anyFit ? html`<ul class="cx__cars cx__cars--fit">${fr.map(x => html`<li><a href="${to(`car/?id=${x.id}`)}">${x.cover?.mid ? html`<img src="${api.urls(x.id, x.cover.mid).s}" alt="" width="64" height="44" loading="lazy">` : html`<i></i>`}<span><b>${fullName(x)}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`, man(x.price)].filter(Boolean).join(' · ')}</small></span></a></li>`)}</ul>` : ''}` : ''}
+        ${fr.length && anyFit ? html`<ul class="cx__cars cx__cars--fit">${fr.map(x => html`<li><a href="${to(`car/?id=${x.id}`)}">${thumb({ img: x.cover?.mid && api.urls(x.id, x.cover.mid).s, imgM: x.cover?.mid && api.urls(x.id, x.cover.mid).m })}<span><b>${fullName(x)}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`, man(x.price)].filter(Boolean).join(' · ')}</small></span></a></li>`)}</ul>` : ''}` : ''}
       ${goal === 'ask' && askQ ? html`<p class="cx__q">${askQ}</p><p class="cx__qn">대표가 직접 확인하고 답해 드려요.</p>` : ''}
       ${goal === 'wish' ? (cars ? html`<ul class="cx__cars" role="radiogroup" aria-label="문의할 차량">${live.map(x => html`<li><button type="button" role="radio" data-car="${x.id}" aria-checked="${x.id === pickId}">${thumb(x)}<span><b>${fullName(x)}</b><small>${man(x.price)}</small></span></button></li>`)}${sold.map(x => html`<li><span class="cx__sold">${thumb(x)}<span><b>${fullName(x)}</b><small>판매 완료</small></span></span></li>`)}</ul>` : html`<p class="cx__wait">불러오는 중</p>`) : ''}
       ${noCar ? '' : digits ? html`<div class="cx__acts">
@@ -191,7 +192,7 @@ export default async function (root, ctx) {
     document.documentElement.style.overflow = 'hidden'; rel ??= onBack(() => { rel = null; close(); });
     if (g === 'wish' && !cars) {
       const list = await Promise.all((carQ ? [carQ, ...wishIds.filter(x => x !== carQ)] : wishIds).map(id => configured ? api.getCarInfo(id).catch(() => null) : null));
-      cars = list.filter(Boolean).map(x => ({ ...x, img: x.status === 'sold' ? '' : api.coverOf(x) }));
+      cars = list.filter(Boolean).map(x => ({ ...x, img: x.status === 'sold' ? '' : api.coverOf(x), imgM: x.status !== 'sold' && x.cover?.mid ? api.urls(x.id, x.cover.mid).m : '' }));
       pickId = cars.find(x => x.status !== 'sold')?.id || '';
       if (goal === 'wish') drawSheet();
     }
@@ -219,7 +220,7 @@ export default async function (root, ctx) {
   const smsSync = () => { const a = $('.cx__btn--sms', body); if (a) a.href = C.smsHref(digits, msgFor()); };
   sheet.addEventListener('input', e => {
     const r = e.target.closest('[data-budget]');
-    if (r) { fit.budget = +r.value >= BUD.max ? '' : r.value; r.style.setProperty('--p', `${(r.value - BUD.min) / (BUD.max - BUD.min) * 100}%`); r.setAttribute('aria-valuetext', budText(fit.budget)); $('#cxbo', body).textContent = budText(fit.budget); return smsSync(); }
+    if (r) { fit.budget = +r.value >= BUD.last ? '' : String(BUD.vals[+r.value]); r.style.setProperty('--p', `${r.value / BUD.last * 100}%`); r.setAttribute('aria-valuetext', budText(fit.budget)); $('#cxbo', body).textContent = budText(fit.budget); return smsSync(); }
     if (e.target.matches('[data-etc]')) { fit.etc = e.target.value.slice(0, 40); smsSync(); }
   });
   sheet.addEventListener('change', e => { if (e.target.closest('[data-budget]')) drawSheet(); });
