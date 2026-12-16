@@ -43,7 +43,9 @@ export default async function (root, ctx) {
   const q = new URLSearchParams(location.search), inv = q.get('invite');
   if (inv && /^[a-z0-9]{20,40}$/.test(inv)) { ss.set(inv); history.replaceState(null, '', location.pathname + location.hash); }
   let st = { state: 'guest' }, mode = '', early = false;
-  const show = (h, k = '') => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club ${k} is-in">${h}<button type="button" class="infolink" data-info>사업자 정보 · 앱 설치 방법</button></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in')); };
+  const show = (h, k = '') => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club ${k} is-in">${h}<p class="club__info"><button type="button" class="infolink" data-info>사업자 정보</button><button type="button" class="infolink" data-ins hidden>앱 설치 방법</button></p></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in'));
+    // 앱 설치 방법은 휴대폰에서만(사업자 정보와 나란히 따로)
+    import('../core/install.js').then(m => { const b = $('[data-ins]', root); if (b && m.phone) { b.hidden = false; b.onclick = () => m.showInstall(true); } }).catch(() => {}); };
   const load = async () => {
     // 로그인 확인이 멈추면(통신·저장소 문제) 8초 뒤 비회원 소개로 넘어간다. '불러오는 중'에 갇히지 않게
     const late = new Promise((_, no) => setTimeout(() => no(new Error('member timeout')), 8000));
