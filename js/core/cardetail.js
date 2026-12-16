@@ -8,7 +8,7 @@ import { KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut,
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
-import { rankOptions, genOf, optArt, splitHighlights } from './options.js';
+import { rankOptions, genOf, optArt, splitHighlights, OI, OI_OF, OPT_CODE } from './options.js';
 import { configured, fileUrl } from './firebase.js';
 import { sheet, ways as waysRow } from './asksheet.js';
 import { askBtn } from './askbtn.js';
@@ -179,20 +179,6 @@ function optList(c) {
     return { ...o, img, ref: !mine && !!img, own: !!mine };
   });
 }
-// 이미지가 없을 때: 깨진 이미지·글자 상자 대신 종류별 미니멀 아이콘 하나
-const OI = {
-  chip: '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/>',
-  seat: '<path d="M8 3.5h5l-1 9H7.5z"/><path d="M7.5 12.5h8.5l1 4H7"/><path d="M9 16.5l-1 4M15.5 16.5l1 4"/>',
-  wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.4M13.8 10.5h6.4M12 14v6.5"/>',
-  sky: '<path d="M4 9.5l8-5 8 5v9H4z"/><path d="M8 13.5h8"/>', sound: '<path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
-  bolt: '<path d="M13 3L5.5 13.5H11L10 21l7.5-10.5H12z"/>', air: '<path d="M3 8.5h11a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 16.5h7"/>',
-  door: '<path d="M6 21V5.5L14 3v18M14 5h4v16M11 12.5v1"/>', dot: '<circle cx="12" cy="12" r="7.5"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>',
-};
-const OI_OF = { fsd: 'chip', eap: 'chip', basic: 'chip', hw3: 'chip', hw4: 'chip', hw25: 'chip', ryzen: 'chip', atom: 'chip', tegra: 'chip', mcu2: 'chip', pc: 'chip', rearscreen: 'chip',
-  vent: 'seat', heat: 'seat', heatrear: 'seat', recline: 'seat', seat6: 'seat', seat7: 'seat', white: 'seat', cream: 'seat', wheel: 'wheel', heatwheel: 'wheel', yoke: 'wheel', adapt: 'wheel', air: 'wheel', tow: 'wheel',
-  roof: 'sky', sunroof: 'sky', glass2: 'sky', ambient: 'sky', audio: 'sound', fusc: 'bolt', ccs: 'bolt', boost: 'bolt', heatpump: 'air', hepa: 'air', falcon: 'door', autodoor: 'door', ptg: 'door' };
-// 이미지가 없는 소프트웨어·하드웨어 옵션은 빈 아이콘 대신 약자를 크게(EAP·FSD·HW4 등)
-const OPT_CODE = { fsd: 'FSD', eap: 'EAP', basic: 'AP', hw3: 'HW3', hw4: 'HW4', hw25: 'HW2.5', mcu2: 'MCU2', atom: 'ATOM', tegra: 'TEGRA' };
 const optFig = (o, lazy, mixed) => html`<figure>${o.img ? html`<img ${raw(lazy ? `src="${o.img}" loading="lazy"` : `data-src="${o.img}"`)} alt="" decoding="async">` : OPT_CODE[o.key] ? html`<i class="op__ic op__cd"><span>${svg(OI[OI_OF[o.key] || 'dot'])}</span><b>${OPT_CODE[o.key]}</b></i>` : html`<i class="op__ic">${svg(OI[OI_OF[o.key] || 'dot'])}</i>`}${mixed && o.own ? html`<em>이 차량</em>` : ''}</figure>`;
 const OPT_EQ = 6;
 function sOpts(c) {
