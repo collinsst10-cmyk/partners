@@ -45,12 +45,19 @@ function renderPick() {
   const want = PICK && !cars.length && live.length;
   cta.href = to(go ? 'cars/?model=' + encodeURIComponent(PICK) : want ? 'contact/?type=want&model=' + encodeURIComponent(PICK) : 'cars/');
   cta.firstChild.textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
+  cta.classList.toggle('is-ready', !!(go || want));
+}
+// 모델을 고를 때마다 아래 버튼이 한 번 반응해 '다음은 이 버튼'임을 알린다(transform만 써서 저가폰에서도 끊김 없게)
+function nudgeCta() {
+  const cta = $('.hero__cta .cta'); if (!cta.classList.contains('is-ready')) return;
+  cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
 }
 function pickModels() {
+  $('.hero__cta .cta').addEventListener('animationend', e => { if (e.animationName === 'ctaArrow') e.currentTarget.classList.remove('is-nudge'); });
   $('#heroModels').addEventListener('click', e => {
     const a = e.target.closest('a[data-hm]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (PICK === a.dataset.hm && !a.classList.contains('is-none')) return; // 고른 모델을 한 번 더 누르면 매물로 간다
-    e.preventDefault(); PICK = a.dataset.hm; renderPick();
+    e.preventDefault(); PICK = a.dataset.hm; renderPick(); nudgeCta();
   });
 }
 
