@@ -181,6 +181,17 @@
 .mben b,.mlist b,.mtog b{font-size:15px;font-weight:500}
 .mben small,.mlist small,.mtog small{font-size:12px;color:var(--muted)}
 .mgo{font-size:13px;font-style:normal;font-weight:600;color:var(--gold)}
+/* v4.8 BENEFITS: 대표 혜택 한 줄(골드 글자) + 같은 크기 타일 2칸. 타일 전체가 버튼 */
+.mfeat{position:relative;display:grid;gap:3px;padding:14px 40px 14px 16px;border:1px solid #26282C;border-radius:14px;background:linear-gradient(120deg,#1C1D20,#141518 60%,#1F1C17);color:var(--text)}
+.mfeat__k{font:600 9.5px var(--brand);letter-spacing:.22em;color:var(--gold)}
+.mfeat b{font-size:17px;font-weight:600}.mfeat small{font-size:12.5px;color:var(--muted)}
+.mfeat>svg{position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--gold)}
+.mtiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mtiles a,.mtiles button,.mtiles div{position:relative;display:grid;align-content:start;gap:3px;width:100%;height:100%;min-height:92px;padding:13px 14px;border:1px solid #26282C;border-radius:14px;background:#15171A;color:var(--text);font:inherit;text-align:left;transition:transform .12s,background .12s}
+.mtiles a:active,.mtiles button:active{transform:scale(.97);background:#1E2024}
+.mtiles svg{width:21px;height:21px;margin-bottom:5px;color:var(--gold);stroke-width:1.5}
+.mtiles b{font-size:14.5px;font-weight:600}.mtiles small{font-size:11.5px;line-height:1.35;color:var(--muted)}
+.mtiles .mgo{position:absolute;top:13px;right:14px;font-size:12px}
 .mcnt{font:500 13px var(--en);font-style:normal;color:var(--muted)}
 .mlist img{width:56px;height:40px;object-fit:contain}
 .mlist [aria-pressed=true] svg{color:var(--gold)}
@@ -197,7 +208,7 @@
 .mask{display:grid;gap:10px}
 .mask textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:16px/1.5 var(--sans);resize:none}
 /* 낮은 화면(SE·카카오톡 등): 간격·글자를 줄여 첫 화면이 한 화면에 */
-@media (max-height:700px){.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
+@media (max-height:700px){.mtiles a,.mtiles button,.mtiles div{min-height:58px;padding:10px 12px}.mtiles svg{margin-bottom:2px}.mtiles small{display:none}.mcard{min-height:112px;gap:6px;padding:14px 16px}.mfeat{padding:10px 40px 10px 14px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
 @media (max-height:600px){.mcard{min-height:108px;gap:6px;padding:12px 14px}.mcard__l{font-size:14px}.mhero__t{display:none}.mme b{font-size:19px}.mlist img{height:32px}}
 @media (prefers-reduced-motion:reduce){.mview{transition:none}}
 /* 요청 시트(wish.css 의 시트 모양과 같다) */

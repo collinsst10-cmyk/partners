@@ -181,7 +181,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     set(box, html`${top('CARE')}${stage(pages, html`${carChips()}<nav class="mtabs" role="tablist" style="--n:${tabs.length}">${tabs.map(([k, t]) => html`<a href="#/care/${k}" role="tab" aria-selected="${k === sub}">${t}</a>`)}</nav>`)}`);
   }
 
-  /* BENEFITS: 멤버십 카드 + 관리자가 켠 혜택 → 지인 소개 */
+  /* BENEFITS: 멤버십 카드 → 대표 혜택(매입 우대) 한 줄 → 나머지 혜택은 같은 크기 타일 2칸 → 지인 소개 화면. 관리자가 켠 것만 */
   async function benefits(box, sub) {
     await need('cat');
     const y = new Date(toMs(me.verifiedAt) || Date.now()).getFullYear(), bs = items('benefit'), tires = items('tire').filter(t => Number(t.memberPrice) > 0), c = cfg();
@@ -190,12 +190,13 @@ export default async function (root, { home, dealer, st, signOut }) {
     set(box, html`${top('BENEFITS')}${stage([
       ['', html`<div class="mcard"><b class="mcard__l">PARTNERS</b><span class="mcard__c">OWNER'S CLUB</span><em class="mcard__v">${I.check}VERIFIED</em>
         <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div><div><dt>NAME</dt><dd class="is-n">${me.name || ''}</dd></div></dl></div>
-      <ul class="mlist mben">
-        ${c.sellText ? html`<li><a href="${to('sell/')}">${I.swap}<span><b>회원 매입 우대</b><small>${c.sellText}</small></span>${I.next}</a></li>` : ''}
-        ${tires.length ? html`<li><a href="#/care/tire">${I.tire}<span><b>회원전용 타이어 가격</b><small>${tires.length}개 제품</small></span>${I.next}</a></li>` : ''}
-        ${bs.map(b => b.req ? html`<li><button type="button" data-req="benefit" data-item="${b.id}">${I.gift}<span><b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</span>${go('신청')}${I.next}</button></li>`
-          : html`<li><div>${I.gift}<span><b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</span></div></li>`)}
-        <li><button type="button" data-req="talk">${I.talk}<span><b>대표 전용 상담</b><small>회원 요청을 먼저 확인합니다</small></span>${I.next}</button></li>
+      ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small>${I.next}</a>` : ''}
+      <ul class="mtiles">
+        ${tires.length ? html`<li><a href="#/care/tire">${I.tire}<b>회원 타이어 가격</b><small>규격에 맞는 ${tires.length}개 제품</small></a></li>` : ''}
+        ${bs.map(b => b.req ? html`<li><button type="button" data-req="benefit" data-item="${b.id}">${I.gift}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}${go('신청')}</button></li>`
+          : html`<li><div>${I.gift}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</div></li>`)}
+        ${c.referOn && link ? html`<li><a href="#/benefits/refer">${I.share}<b>지인 소개</b><small>소개가 계약되면 감사 혜택</small></a></li>` : ''}
+        <li><button type="button" data-req="talk">${I.talk}<b>대표 직통 상담</b><small>회원 요청을 먼저 확인합니다</small></button></li>
       </ul>`],
       c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
         <button type="button" class="mref__l" data-copy="${link}"><span>${link.replace(/^https?:\/\//, '')}</span><em>복사</em></button>
