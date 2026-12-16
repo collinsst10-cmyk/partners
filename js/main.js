@@ -7,6 +7,7 @@ import { boot, to } from './core/site.js';
 import { watchRig } from './core/fit.js';
 
 // HOME은 S·3·X·Y 순서(테슬라 판매 모델 4종)
+window.__pOK = 1; // 부품 연결 성공 표시(page-loading.js가 확인)
 const MODELS = ['Model S', 'Model 3', 'Model X', 'Model Y'];
 let CARS = [];
 

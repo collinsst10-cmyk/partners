@@ -13,6 +13,8 @@ import { enhance } from './core/buyflow.js';
 import { loanTerms } from './core/calc.js';
 import { carSeo } from './core/seo.js';
 
+window.__pOK = 1; // 부품 연결 성공 표시(page-loading.js가 확인)
+
 const root = $('#root'), q = new URLSearchParams(location.search), opened = Date.now();
 const toTop = startAtTop(); // 상세는 항상 맨 위(사진·가격 화면)에서 시작
 const preview = q.has('preview') && window.parent !== window;

@@ -5,10 +5,11 @@
 // 연결이 끊겼을 때는 저장해 둔 화면을, 그것도 없으면 오프라인 안내를 보인다.
 // 관리용(/admin/)·업무 앱(/biz/), 다른 사이트(Firebase·글꼴 등), GET 이 아닌 요청은 건드리지 않는다.
 // 화면 파일을 크게 바꾸면 VER 를 올린다. 이전 저장분은 새 워커가 켜질 때 지운다.
-const VER = 'partners-v9';
+const VER = 'partners-v10';
 const OFFLINE = new URL('offline.html', self.registration.scope).href;
 const PRE = ['offline.html', 'assets/icons/icon-192.png', 'manifest.webmanifest'].map(p => new URL(p, self.registration.scope).href);
 const STAMP = new URL('__deploy', self.registration.scope).href; // 마지막으로 본 배포 표시(화면 응답의 Last-Modified·ETag)
+const DROP = new URL('__drop', self.registration.scope).href; // 부품 확인 중 새 배포를 알아챔 → 다음 화면 이동 때 저장본을 모두 지운다
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(PRE)).then(() => self.skipWaiting()));
@@ -45,8 +46,14 @@ function revalidate(req, hit) {
   const k = req.url, t = checked.get(k) || Date.parse(hit?.headers.get('date') || '') || 0;
   if (t && Date.now() - t < RECHECK_MS) return;
   checked.set(k, Date.now());
-  return fresh(req).then(res => keep(req, res)).catch(() => checked.delete(k));
+  return fresh(req).then(async res => {
+    // 부품이 바뀌었으면(새 배포) 이 하나만 새것으로 바꾸지 않는다. 지금 화면은 이전 부품끼리 그대로 두고,
+    // 다음 화면 이동 때 저장본을 한꺼번에 비워 새 부품끼리 받는다. 옛 부품과 새 부품이 섞이면 모듈 연결이 실패해 빈 화면이 된다(v3.91).
+    if (res.ok && hit && partChanged(hit, res)) return caches.open(VER).then(c => c.put(DROP, new Response('1')));
+    return keep(req, res);
+  }).catch(() => checked.delete(k));
 }
+const partChanged = (a, b) => { const h = (r, n) => r.headers.get(n); const e1 = h(a, 'etag'), e2 = h(b, 'etag'), l1 = h(a, 'last-modified'), l2 = h(b, 'last-modified'); return e1 && e2 ? e1 !== e2 : !!(l1 && l2 && l1 !== l2); };
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -55,7 +62,7 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try {
         const res = await fresh(req);
-        if (res.ok && res.type === 'basic') { if (await deployChanged(req, res).catch(() => false)) await dropParts(); await keep(req, res); }
+        if (res.ok && res.type === 'basic') { if (await deployChanged(req, res).catch(() => false) || await caches.match(DROP)) await dropParts(); await keep(req, res); }
         return res;
       } catch (err) {
         const hit = await caches.match(req);

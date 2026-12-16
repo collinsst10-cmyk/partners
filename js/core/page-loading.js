@@ -48,3 +48,16 @@ export function withPageDeadline(pending) {
   });
   return Promise.race([pending, timeout]).finally(() => clearTimeout(timer));
 }
+
+// 새 배포 직후 휴대폰에 남은 옛 화면 부품과 새 부품이 섞이면 모듈 연결이 실패해 화면이 비어 버린다(v3.91).
+// 고객 화면 진입 스크립트가 시작 표시(window.__pOK)를 남기지 못했으면 저장본을 비우고 한 번만 다시 연다. 그래도 안 되면 '다시 시도' 안내.
+export async function heal() {
+  const k = 'pheal:' + location.pathname;
+  try { if (sessionStorage.getItem(k)) throw 0; sessionStorage.setItem(k, '1'); } catch { document.querySelectorAll('partners-loading').forEach(l => l.fail?.()); return false; }
+  try { if (self.caches) await Promise.all((await caches.keys()).filter(n => n.startsWith('partners-')).map(n => caches.delete(n))); } catch {}
+  location.reload(); return true;
+}
+if (!/\/(admin|biz)\//.test(location.pathname)) addEventListener('load', () => {
+  if (window.__pOK) { try { sessionStorage.removeItem('pheal:' + location.pathname); } catch {} return; }
+  if (document.querySelector('script[type=module][src$="/site.js"],script[type=module][src$="/car.js"],script[type=module][src$="js/main.js"]')) heal();
+});
