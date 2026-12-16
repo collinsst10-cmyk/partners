@@ -57,7 +57,7 @@ export default async function (root, ctx) {
   function draw() {
     if (st.state === 'verified') return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
       .catch(e => { console.error(e); show(html`<p class="club__wait" role="status">MY TESLA를 열지 못했습니다.</p><button type="button" class="club__ghost" data-retry>다시 시도</button>`); });
-    if (st.state === 'guest') return mode ? login() : intro();
+    if (st.state === 'guest') return mode === 'id' ? idLogin() : mode ? login() : intro();
     return verify();
   }
   async function signOut() { await M.signOut().catch(() => {}); st = { state: 'guest' }; mode = ''; redrawMember(); draw(); scrollTo(0, 0); }
@@ -88,6 +88,7 @@ export default async function (root, ctx) {
         <ol class="club__flow"><li class="is-now">${I.user}<span>번호 인증</span></li><li>${I.doc}<span>${invited ? '초대 확인' : '구매 확인'}</span></li><li>${I.car}<span>MY TESLA</span></li></ol>
         <button class="club__go" data-send>인증번호 받기</button>
         <p class="club__fine">처음이면 가입, 이미 회원이면 로그인됩니다. 문자 인증은 Google Firebase로 처리돼요.</p>
+        ${join ? '' : html`<button type="button" class="club__lk club__alt" data-mode="id">직원·개발자 ID로 로그인</button>`}
       </form><div class="club__shbox"></div>`);
     const f = $('.club__form', root), box = $('.club__shbox', root), send = $('[data-send]', f);
     const err = t => { const e = $('.club-sh .club__err', root) || $('.club__err', f); if (e) e.textContent = t; };
@@ -136,8 +137,37 @@ export default async function (root, ctx) {
     tick();
   }
 
+  /* 직원·개발자 ID 로그인: 업무앱(상담문의 › 회원)에서 만든 ID와 비밀번호. 고객은 위 휴대전화 로그인을 쓴다 */
+  function idLogin() {
+    show(html`<button type="button" class="club__back" data-mode="login">${I.back}<span>휴대전화 로그인</span></button>
+      <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">ID 로그인</h1>
+      <p class="club__sub">업무앱에서 발급받은 직원·개발자 ID로 들어갑니다.</p>
+      <form class="club__form club__form--auth club__form--id" novalidate>
+        <label class="club__in"><span>ID</span><input name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="영문 소문자·숫자" required></label>
+        <label class="club__in"><span>비밀번호</span><input name="pw" type="password" autocomplete="current-password" maxlength="40" required></label>
+        <p class="club__err" role="alert"></p>
+        <button class="club__go">로그인</button>
+        <p class="club__fine">구매 고객은 휴대전화 번호로 로그인해 주세요.</p>
+      </form>`);
+    const f = $('.club__form', root), err = $('.club__err', f), b = $('.club__go', f);
+    f.id.oninput = f.pw.oninput = () => { err.textContent = ''; };
+    f.onsubmit = async e => {
+      e.preventDefault(); const id = f.id.value.trim().toLowerCase();
+      if (!M.ID_RE.test(id)) { err.textContent = 'ID를 확인해 주세요.'; return f.id.focus(); }
+      if (!f.pw.value) { err.textContent = '비밀번호를 입력해 주세요.'; return f.pw.focus(); }
+      b.disabled = true; b.textContent = '확인 중';
+      try { await M.loginId(id, f.pw.value); mode = ''; await load(); }
+      catch (x) { console.error(x); err.textContent = errText(x); b.disabled = false; b.textContent = '로그인'; }
+    };
+    setTimeout(() => f.id.focus(), 60);
+  }
+
   /* 로그인했지만 인증 전: 구매 고객 인증 요청, 승인 대기 */
   function verify() {
+    // 업무앱에서 사용을 멈춘 직원·개발자 ID
+    if (st.user?.id) return show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">사용이 멈춘 ID입니다</h1>
+      <p class="club__sub">업무앱 상담문의 › 회원에서 새 ID를 발급받아 주세요.</p>
+      <button type="button" class="club__link club__out" data-out>${I.out}<span>로그아웃 · ${st.user.id}</span></button>`);
     const d = st.doc || {}, wait = st.state === 'pending';
     show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${wait ? '확인하고 있습니다' : '구매 고객 인증'}</h1>
       <p class="club__sub">${wait ? '판매 기록을 확인하면 MY TESLA가 열립니다.' : 'PARTNERS에서 구매하신 분만 이용할 수 있습니다. 대표가 판매 기록과 이 번호를 확인합니다.'}</p>
@@ -168,7 +198,7 @@ export default async function (root, ctx) {
   });
   if (ss.get() && !demo) mode = 'join';
   // club/#login: 바로 로그인 화면(헤더·안내 링크, 기기 점검용)
-  else if (location.hash === '#login' || location.hash === '#join') mode = location.hash.slice(1);
+  else if (['#login', '#join', '#id'].includes(location.hash)) mode = location.hash.slice(1);
   // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)
   if (!M.cached() && !mode) { early = true; intro(); } else show(html`<p class="club__wait" role="status">불러오는 중</p>`);
   await load();

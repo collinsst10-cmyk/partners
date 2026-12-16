@@ -1,7 +1,7 @@
 // PARTNERS CLUB 회원. 휴대전화 인증(Firebase 전화 로그인)으로 들어온다. /sell/과 같은 로그인(sellauth.js 의 'sell' 앱)을 같이 써서 한 번 인증하면 두 화면 모두 열린다.
 // 구매 고객 인증(status: verified)과 구매 차량(cars)은 관리자만 바꿀 수 있다. 권한은 firestore.rules 의 members 가 지킨다.
 // 헤더 버튼은 매 화면 로그인 SDK를 받지 않도록 이 기기에 남긴 상태(KEY)만 본다. 실제 접근은 서버 규칙이 막는다.
-import { SDK, emulator, demo } from './firebase.js';
+import { SDK, emulator, demo, projectId } from './firebase.js';
 // 전화 로그인 모듈은 회원 화면을 열 때만 받는다(헤더 버튼은 cached()만 쓴다). 인증번호 보내기·오류 문구는 club.js 가 sellauth.js 를 직접 쓴다
 const P = () => import('./sellauth.js');
 const local = p => String(p || '').replace(/^\+82/, '0');
@@ -15,17 +15,26 @@ export const cached = () => { if (demo) return dmState() === 'verified' ? 'verif
 const remember = s => { try { s ? localStorage.setItem(KEY, s) : localStorage.removeItem(KEY); } catch { /* 저장 불가 기기 */ } };
 const rt = async () => (await P()).rt();
 
+// 개발자·직원 ID: 업무앱이 만든 'ID + 비밀번호' 계정(Firebase 이메일 로그인). 이메일 칸에는 ID를 이 프로젝트 주소 아래 가짜 주소로 바꿔 넣는다(메일은 보내지 않음)
+export const ID_RE = /^[a-z][a-z0-9]{3,19}$/;
+export const idEmail = id => `${String(id).trim().toLowerCase()}@id.${projectId}.firebaseapp.com`;
+const idOf = email => { const m = String(email || '').match(/^([a-z0-9]+)@id\./); return m ? m[1] : ''; };
+export async function loginId(id, pw) {
+  const f = await rt(); await f.am.signInWithEmailAndPassword(f.au, idEmail(id), pw);
+}
+
 // 지금 상태: { user, doc, state: 'guest' | 'member' | 'pending' | 'verified' }
 export async function current() {
   if (demo) { if (dmState() !== 'verified') return { state: 'guest' }; const m = await X(); return { user: m.user, doc: m.doc(), state: 'verified' }; }
   const f = await rt(); await f.au.authStateReady();
   const u = f.au.currentUser;
-  if (!u || !u.phoneNumber) { remember(''); return { state: 'guest' }; }
+  const id = idOf(u?.email);
+  if (!u || !(u.phoneNumber || id)) { remember(''); return { state: 'guest' }; }
   const s = await f.getDoc(f.doc(f.db, 'members', u.uid));
   const doc = s.exists() ? s.data() : null;
   const state = doc?.status === 'verified' ? 'verified' : doc?.status === 'pending' ? 'pending' : 'member';
   remember(state === 'verified' ? 'verified' : 'member');
-  return { user: { uid: u.uid, phone: local(u.phoneNumber) }, doc, state };
+  return { user: { uid: u.uid, phone: local(u.phoneNumber) || doc?.phone || '', id }, doc, state };
 }
 export async function signOut() { if (demo) return demoMember(false); const f = await rt(); await f.am.signOut(f.au); remember(''); }
 
@@ -94,5 +103,7 @@ export function errText(e, fallback = x => '처리하지 못했습니다. 잠시
   if (c === 'invite/expired') return '기한이 지난 초대 링크입니다. 대표에게 새 링크를 받아 주세요.';
   if (c === 'invite/none') return '초대 링크를 확인해 주세요.';
   if (c === 'invite/phone') return '초대받은 휴대전화 번호로 인증해 주세요.';
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/invalid-login-credentials'].includes(c)) return 'ID 또는 비밀번호를 확인해 주세요.';
+  if (c === 'auth/user-disabled') return '사용이 중지된 ID입니다.';
   return fallback(e);
 }
