@@ -1,27 +1,31 @@
-// 회원 NEWS: 한국 FSD 현황 + 최신 소식 3개 → FSD 발전 과정(한 화면 타임라인) → 지난 소식. 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed)
-// 소식 줄을 누르면 원문(출처) 새 창. 기사 본문·사진은 보여 주지 않는다
+// 회원 NEWS: ① 오늘의 소식(큰 사진 + 제목) + 다음 소식 2개 → ② 내 차도 FSD 될까(한국 현황) → ③ FSD 발전 과정 → ④ 지난 소식
+// 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed). 누르면 원문(출처) 새 창. 기사 본문·사진은 쓰지 않고, 사진은 주제별 자체 이미지다
 import { html } from '../core/util.js';
+import { to } from '../core/site.js';
 import * as F from '../core/fsd.js';
 
+// 주제별 사진(자체 이미지). 주제 전용 사진이 준비되기 전에는 라인업 사진을 쓴다
+const IMG = { FSD: 'model-y', 업데이트: 'model-3', 한국: 'model-y', 신차: 'model-x', 충전: 'model-3', 회사: 'model-s' };
+const img = tag => to(`assets/lineup/${IMG[tag] || 'model-y'}.webp?v=2`);
 const mmdd = t => { const d = new Date(t); return `${d.getMonth() + 1}.${d.getDate()}`; };
-const row = x => { const body = html`<b class="nw__t">${x.t}</b><span class="nw__s">${x.s}</span><small class="nw__m"><em>${x.tag}</em>${x.src} · ${mmdd(x.at)}</small>`;
-  return html`<li>${x.url ? html`<a href="${x.url}" target="_blank" rel="noopener">${body}</a>` : html`<div>${body}</div>`}</li>`; };
+const wrap = (x, cls, body) => x.url ? html`<a class="${cls}" href="${x.url}" target="_blank" rel="noopener">${body}</a>` : html`<div class="${cls}">${body}</div>`;
+const meta = x => html`<small class="nw__m"><em>${x.tag}</em>${x.src} · ${mmdd(x.at)}</small>`;
+const lead = x => wrap(x, 'nlead', html`<span class="nlead__p"><img src="${img(x.tag)}" alt="" decoding="async"><em>${x.tag}</em></span>
+  <b class="nlead__t">${x.t}</b><span class="nlead__s">${x.s}</span><small class="nw__m">${x.src} · ${mmdd(x.at)}</small>`);
+const row = x => html`<li>${wrap(x, 'nrow', html`<img src="${img(x.tag)}" alt="" loading="lazy" decoding="async"><span><b>${x.t}</b>${meta(x)}</span>`)}</li>`;
 
-export default async function news({ top, stage, empty }) {
+export default async function news({ top, stage, empty, I }) {
   const feed = await F.feed().catch(e => (console.error(e), {})), items = (feed.items || []).slice().sort((a, b) => b.at - a.at);
-  const now = items.slice(0, 3), past = items.slice(3, 9), tl = F.timeline(feed), last = tl.length - 1;
-  const kr = F.korea(feed), wait = kr.find(k => !k.on);
+  const [first, ...rest] = items, next = rest.slice(0, 2), past = rest.slice(2, 8), tl = F.timeline(feed), kr = F.korea(feed), wait = kr.find(k => !k.on);
   return html`${top('NEWS')}${stage([
-    ['', html`<p class="mk">TESLA NOW</p><h2 class="mh">테슬라 소식</h2>
-      <div class="nfsd"><p class="nfsd__k">한국 FSD 지금</p>
-        <ul>${kr.map(k => html`<li><span>${k.t}</span><em class="${k.on ? '' : 'is-w'}">${k.on ? `사용 가능 · ${k.s}` : k.s}</em></li>`)}</ul>
-        <small>${wait ? '승인 소식이 나오면 이 화면에 바로 반영돼요. ' : ''}차대번호 첫 글자 5·7은 미국산, L은 중국산이에요.</small></div>
-      <p class="mk2">LATEST${past.length ? html`<a class="mk2__a" href="#/news/past">지난 소식</a>` : ''}</p>
-      ${now.length ? html`<ul class="nw">${now.map(row)}</ul>` : empty('새 소식을 모으고 있어요. 내일 아침에 다시 확인해 주세요.')}`],
+    ['', html`<p class="mk">TESLA NOW</p>
+      ${first ? html`${lead(first)}${next.length ? html`<ul class="nrows">${next.map(row)}</ul>` : ''}` : html`<h2 class="mh">테슬라 소식</h2>${empty('새 소식을 모으고 있어요. 내일 아침에 다시 확인해 주세요.')}`}`],
+    ['kr', html`<p class="mk">FSD IN KOREA</p><h2 class="mh">내 차도 FSD 될까</h2>
+      <ul class="nkr">${kr.map(k => html`<li class="${k.on ? 'is-on' : ''}"><i>${k.on ? I.check : ''}</i><b>${k.t}</b><em>${k.on ? '사용 가능' : k.s}</em><small>${k.on ? k.s : '국내 승인 검토 중'}</small></li>`)}</ul>
+      ${wait ? html`<ol class="nstep"><li class="is-on"><b>특례 신청</b><small>2026.10</small></li><li class="is-on"><b>보완 자료</b><small>2026.12</small></li><li><b>승인</b><small>미정</small></li></ol>` : ''}
+      <p class="mnote">내 차 확인: 차대번호 첫 글자가 5·7이면 미국산, L이면 중국산이에요.${wait ? ' 승인 소식이 나오면 이 화면에 바로 반영돼요.' : ''}</p>`],
     ['fsd', html`<p class="mk">FSD JOURNEY</p><h2 class="mh">FSD 발전 과정</h2>
-      <ol class="ntl">${tl.map((x, i) => html`<li class="${[x.kr && 'is-kr', i === last && !wait && 'is-now'].filter(Boolean).join(' ')}"><span class="ntl__d">${x.d}${x.kr ? html`<b>KOREA</b>` : ''}</span>
-        <b class="ntl__t">${x.v ? html`<i>${x.v}</i>` : ''}${x.t}</b>${x.x ? html`<small>${x.x}</small>` : ''}</li>`)}
-        ${wait ? html`<li class="is-kr is-wait"><span class="ntl__d">NOW<b>KOREA</b></span><b class="ntl__t">${wait.t} ${wait.s}</b></li>` : ''}</ol>`],
-    past.length && ['past', html`<p class="mk">MORE</p><h2 class="mh">지난 소식</h2><ul class="nw">${past.map(row)}</ul>`],
+      <ol class="ntl">${tl.map(x => html`<li class="${x.kr ? 'is-kr' : ''}"><i>${x.kr ? 'KR' : x.v || ''}</i><b>${x.t}</b><time>${x.d}</time>${x.x ? html`<small>${x.x}</small>` : ''}</li>`)}</ol>`],
+    past.length && ['past', html`<p class="mk">MORE</p><h2 class="mh">지난 소식</h2><ul class="nrows">${past.map(row)}</ul>`],
   ])}`;
 }

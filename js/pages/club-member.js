@@ -274,7 +274,7 @@ export default async function (root, { home, dealer, st, signOut }) {
 
   /* NEWS: 테슬라 소식·FSD 발전 과정(club-news.js). 하위 주소(fsd·past)는 그 화면으로 넘긴다 */
   async function news(box, sub) {
-    set(box, await (await import('./club-news.js')).default({ top, stage, empty }));
+    set(box, await (await import('./club-news.js')).default({ top, stage, empty, I }));
     if (sub) $(`#${sub}`, box)?.scrollIntoView();
   }
 
