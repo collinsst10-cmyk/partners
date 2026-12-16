@@ -7,6 +7,7 @@ import { sheet } from './ui.js';
 import { logout, state as app } from './app.js';
 import { audience, inventory, koreaDay, callDue } from './home-data.js';
 import { businessHome } from './youtube.js';
+import * as MT from './match.js';
 
 export const visitDay = l => l.detail?.slotDate || l.detail?.visitDate || '';
 const TITLES = ['Overview', 'Inventory', 'Audience', 'YouTube'];
@@ -82,17 +83,21 @@ const cell = (href, label, value, icon = '') => html`<a class="ov-cell" href="${
 const dayLabel = (d, date) => d === date ? '오늘' : `${+d.slice(5, 7)}/${+d.slice(8)}(${'일월화수목금토'[new Date(d + 'T00:00:00').getDay()]})`;
 
 // 오늘 할 일: 오늘 방문 예약 · 미답변 채팅 · 연락할 고객(다음 연락일 오늘·지남). 누르면 그 업무 목록으로
-function todoCard(leads, date, now) {
+// 맨 위 두 줄(있을 때만): 바로구매 '구매 신청'(신규) · 희망 매물 고객에게 안내할 새 매물
+function todoCard(leads, date, now, vehicles) {
   const open = leads?.filter(l => !l.isTest && l.type !== 'sell' && !['done', 'lost', 'contract'].includes(l.status));
   const visits = open?.filter(l => visitDay(l) === date).length;
   const chats = app.me?.owner && app.chats ? app.chats.filter(c => c.ownerNew && c.status !== 'closed').length : null;
   const calls = open?.filter(l => callDue(l, date)).length;
-  const total = (visits || 0) + (chats || 0) + (calls || 0);
+  const buys = (open || []).filter(l => l.type === 'buy' && l.detail?.kind === '구매 의사' && l.status === 'new').sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+  const pairs = leads && vehicles ? MT.pending(leads, vehicles) : [];
+  const total = (visits || 0) + (chats || 0) + (calls || 0) + buys.length + pairs.length;
   const hm = new Date(now + 9 * 36e5).toISOString().slice(11, 16);
   const next = open?.filter(l => visitDay(l) > date || visitDay(l) === date && (!timeOf(l) || timeOf(l) >= hm))
     .sort((a, b) => (visitDay(a) + timeOf(a)).localeCompare(visitDay(b) + timeOf(b)))[0];
   return html`<section class="bh-card bh-dark ov-todo" aria-label="오늘 할 일">
     <div class="ov-head"><h3>오늘 할 일</h3><span>${leads ? total ? html`처리할 업무 <b>${total}</b>건` : '' : '불러오는 중'}</span></div>
+    ${buys.length || pairs.length ? html`<div class="ov-hots">${buys.length ? html`<a class="ov-hot" href="#/talk/l/${buys[0].id}"><span>구매 신청</span><b>${buys.length}</b>${chev}</a>` : ''}${pairs.length ? html`<a class="ov-hot ov-hot--m" href="#/car/${pairs[0].v.id}"><span>희망 고객 안내</span><b>${pairs.length}</b>${chev}</a>` : ''}</div>` : ''}
     ${leads && !total ? html`<p class="ov-done"><svg class="ov-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>오늘 처리할 업무를 모두 마쳤어요</p>`
       : html`<div class="ov-3">${cell('#/talk/leads/visit', '방문 예약', visits, svg(IC.visit))}${cell('#/talk/c', '미답변 채팅', chats, svg(IC.chat))}${cell('#/talk/leads/call', '연락할 고객', calls, svg(IC.call))}</div>`}
     ${next ? html`<a class="ov-next" href="#/talk/l/${next.id}"><span>다음 방문</span><b>${dayLabel(visitDay(next), date)} ${timeOf(next)}</b><span class="ov-next__who">${next.name || '고객'}</span>${chev}</a>` : ''}
@@ -180,7 +185,7 @@ export default function (box, { me, alive }) {
     const ytState = yt.subscribers != null || yt.views != null ? (yt.publicStatus === 'error' || yt.privateStatus === 'error' ? '일부 조회 실패' : '연동됨') : ytStatus === NOT_LINKED ? '미연동' : ytStatus;
     $('.bh-upd', root).textContent = (updated ? `${stale ? '마지막 정상 ' : '갱신 '}${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(updated)}` : '');
     set(contents[0], html`
-      ${todoCard(leads, date, Date.now())}
+      ${todoCard(leads, date, Date.now(), vehicles)}
       <section class="bh-card ov-box" aria-label="영업 현황"><div class="ov-head"><h3>영업 현황</h3><button type="button" class="ov-link" data-page="1">전체 현황 ${chev}</button></div>
         <div class="ov-3">${cell('#/cars/live', '판매 중', stock ? stock.selling : null)}${cell('#/talk/leads/open', '상담 진행', leads ? leads.filter(l => l.type !== 'sell' && OPEN(l)).length : null)}${cell('#/cars/sold', '판매 완료', sold)}</div>
         ${!vehicles && state('vehicles').error || !leads && state('leads').error ? message('조회 실패 · 잠시 후 다시 열어 주세요') : ''}</section>

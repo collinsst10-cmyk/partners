@@ -73,7 +73,8 @@ export async function solapiSend(fetch, creds, messages) {
 const LEAD = { buy: '구매 상담', sell: '내 차 판매', visit: '방문 예약', want: '희망 매물' };
 // 잠금 화면에 보이므로 이름·연락처는 넣지 않는다
 export function pushFor(kind, d, id = '') {
-  if (kind === 'lead') return { title: `새 ${LEAD[d.type] || '문의'}`, body: [d.vehicleName || d.detail?.model, d.type === 'visit' && [d.detail?.visitDate, d.detail?.visitTime].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || '업무앱에서 확인해 주세요', path: id ? `#/talk/l/${id}` : '#/talk/leads' };
+  // 차량 상세 '바로구매'(detail.kind '구매 의사')는 '구매 신청'으로 구분한다
+  if (kind === 'lead') return { title: `새 ${d.type === 'buy' && d.detail?.kind === '구매 의사' ? '구매 신청' : LEAD[d.type] || '문의'}`, body: [d.vehicleName || d.detail?.model, d.type === 'visit' && [d.detail?.visitDate, d.detail?.visitTime].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || '업무앱에서 확인해 주세요', path: id ? `#/talk/l/${id}` : '#/talk/leads' };
   if (kind === 'consult') return { title: d.topic === 'wish' ? '새 관심차량 문의' : '새 대표 상담', body: d.vehicleName || '고객이 상담을 시작했습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
   if (kind === 'msg') return { title: '고객 새 메시지', body: d.vehicleName || '상담 대화에 새 글이 있습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
   return null;
