@@ -213,7 +213,7 @@ body.sub>#root{min-height:100svh}
 .fr__act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
 .fr__act .btn,.fr__foot .btn{min-width:0;padding:0 10px;font-size:15px;border-radius:8px}
 .fr__act .btn:only-child{grid-column:1/-1}
-.fr__want{display:block;margin-top:12px;padding:6px 0;color:var(--muted);font-size:14px;text-align:center}
+.fr__want{display:block;width:100%;margin-top:12px;padding:6px 0;border:0;background:none;color:var(--muted);font-size:14px;text-align:center}
 .fr__want u{color:var(--text);text-underline-offset:3px}
 .fr__more{display:none}
 .fr__car{margin-top:40px}
@@ -257,3 +257,14 @@ body.sub>#root{min-height:100svh}
   .fr .fit__w{font-size:13px}.fr__foot{padding-top:10px}.fr__more{display:none}
 }
 @media (prefers-reduced-motion:reduce){.fr__more{animation:none}}
+
+/* 조건 맡기기 창(v4.14): 고른 조건 → 입고 알림(황금) → 대표에게 맡기기(이름·번호) → 다시 찾기 */
+.fw__lead{color:var(--muted);font-size:14px}
+.fw .fr__c{margin-top:10px}
+.btn--gold{width:100%;margin-top:14px;background:#CBB58A;color:#151410;border-radius:10px;font-weight:700}
+.btn--gold:disabled{opacity:.7}
+.fw__or{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--muted);font-size:13px}
+.fw__or::before,.fw__or::after{content:"";flex:1;height:1px;background:var(--line)}
+.wsh--fw .lead--c .lead__go{width:100%;border-radius:10px}
+.wsh--fw .lead--c textarea{height:48px}
+.fw__again{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px}
