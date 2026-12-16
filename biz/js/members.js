@@ -137,10 +137,16 @@ export default async function (box, ctx) {
     const { SDK, namedApp, emulator } = await import('../../js/core/firebase.js');
     const am = await import(SDK + 'firebase-auth.js'), au = am.getAuth(await namedApp('staff-id'));
     if (emulator && !au.emulatorConfig) am.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
-    const c = await am.createUserWithEmailAndPassword(au, M2.idEmail(id), pw), u = c.user.uid;
-    await am.signOut(au); return u;
+    let c;
+    try { c = await am.createUserWithEmailAndPassword(au, M2.idEmail(id), pw); }
+    catch (x) {
+      // 계정만 만들어지고 회원 정보 저장이 실패했던 ID(목록에 없음): 같은 비밀번호면 그 계정을 그대로 이어 쓴다
+      if (x?.code !== 'auth/email-already-in-use' || M.some(m => m.loginId === id)) throw x;
+      try { c = await am.signInWithEmailAndPassword(au, M2.idEmail(id), pw); } catch { throw x; }
+    }
+    const u = c.user.uid; await am.signOut(au); return u;
   }
-  const idErr = x => x?.code === 'auth/email-already-in-use' ? '이미 있는 ID입니다. 다른 ID를 넣어 주세요.'
+  const idErr = x => x?.code === 'auth/email-already-in-use' ? '이미 있는 ID입니다. 다른 ID를 넣거나, 처음 만들 때 쓴 비밀번호를 넣어 주세요.'
     : ['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(x?.code) ? 'Firebase 콘솔에서 이메일/비밀번호 로그인과 가입 허용을 켜야 합니다.'
     : x?.code === 'auth/weak-password' ? '비밀번호는 8자 이상으로 넣어 주세요.' : api.errText(x);
   function staff() {

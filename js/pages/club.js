@@ -11,7 +11,6 @@ import { demo } from '../core/firebase.js';
 const svg = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`);
 export const I = {
   lock: svg('<rect x="4" y="10.500" width="16" height="10.500" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>'),
-  car: svg('<path d="M19 17h2v-4.200a2 2 0 0 0-.6-1.400L18 9l-1.700-3.400A1 1 0 0 0 15.400 5H8.600a1 1 0 0 0-.9.600L6 9l-2.400 2.400a2 2 0 0 0-.6 1.400V17h2"/><path d="M5 17v2M19 17v2M6 9h12M7 13h.01M17 13h.01M9 17h6"/>'),
   wrench: svg('<path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.800-3.800a6 6 0 0 1-7.900 7.900l-6.900 6.900a2.100 2.100 0 0 1-3-3l6.900-6.900a6 6 0 0 1 7.900-7.900z"/>'),
   gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.500 8a2.500 2.500 0 0 1 0-5C10 3 12 8 12 8s2-5 4.500-5a2.500 2.500 0 0 1 0 5"/>'),
   user: svg('<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>'),
@@ -29,6 +28,8 @@ export const I = {
   share: svg('<path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'),
   swap: svg('<path d="M4 8h15l-4-4M20 16H5l4 4"/>'),
 };
+// 비회원 첫 화면 사진. 고해상도 사진이 준비되면 이 경로만 바꾼다(브리프: project-files members/club-hero-brief.md)
+const HERO = 'assets/lineup/model-s.webp?v=2';
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6);
 const INV = 'pc.invite';
 const ss = { get: () => { try { return sessionStorage.getItem(INV) || ''; } catch { return ''; } }, set: v => { try { v ? sessionStorage.setItem(INV, v) : sessionStorage.removeItem(INV); } catch {} } };
@@ -39,7 +40,7 @@ export default async function (root, ctx) {
   const q = new URLSearchParams(location.search), inv = q.get('invite');
   if (inv && /^[a-z0-9]{20,40}$/.test(inv)) { ss.set(inv); history.replaceState(null, '', location.pathname + location.hash); }
   let st = { state: 'guest' }, mode = '', early = false;
-  const show = h => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club is-in">${h}<button type="button" class="infolink" data-info>사업자 정보 · 앱 설치 방법</button></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in')); };
+  const show = (h, k = '') => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club ${k} is-in">${h}<button type="button" class="infolink" data-info>사업자 정보 · 앱 설치 방법</button></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in')); };
   const load = async () => {
     // 로그인 확인이 멈추면(통신·저장소 문제) 8초 뒤 비회원 소개로 넘어간다. '불러오는 중'에 갇히지 않게
     const late = new Promise((_, no) => setTimeout(() => no(new Error('member timeout')), 8000));
@@ -62,33 +63,33 @@ export default async function (root, ctx) {
   }
   async function signOut() { await M.signOut().catch(() => {}); st = { state: 'guest' }; mode = ''; redrawMember(); draw(); scrollTo(0, 0); }
 
-  /* 비회원: 혜택 소개가 먼저. 로그인 창은 버튼을 누른 뒤에 */
+  /* 비회원: 혜택 소개가 먼저, 한 화면. 사진 위에 제목을 얹고, 버튼은 하나(휴대전화로 시작 → 처음이면 구매 인증, 회원이면 로그인).
+     직원·개발자 ID 로그인은 로그인 화면 아래 작은 링크로만 */
   function intro() {
     const perks = lines(home.clubBenefits), invited = !!ss.get();
-    show(html`<div class="club__hero"><img src="${to('assets/lineup/model-s.webp?v=2')}" alt="" width="480" height="360"></div>
-      <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">구매 이후에도, 함께.</h1>
-      <ul class="club__icons"><li>${I.wrench}<span>전용 케어</span></li><li>${I.gift}<span>오너 혜택</span></li><li>${I.talk}<span>전용 상담</span></li></ul>
+    show(html`<div class="club__hero"><img src="${to(HERO)}" alt="" width="480" height="360" fetchpriority="high"></div>
+      <div class="club__cap"><p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">구매 이후에도, 함께.</h1></div>
+      <ul class="club__icons"><li>${I.wrench}<b>전용 케어</b><small>점검일 알림·기록</small></li><li>${I.gift}<b>오너 혜택</b><small>회원 전용 우대</small></li><li>${I.talk}<b>전용 상담</b><small>대표와 바로 연결</small></li></ul>
       ${perks.length ? html`<ul class="club__perks">${perks.map(p => html`<li>${I.check}<span>${p}</span></li>`)}</ul>` : ''}
-      ${demo ? html`<div class="club__acts"><button type="button" class="club__go" data-demo-member>예시 회원 화면 보기</button></div><p class="club__note">예시 미리보기에서는 실제 로그인을 하지 않습니다.</p>` : html`<div class="club__acts">
-        <button type="button" class="club__go" data-mode="join">${invited ? '초대 받은 구매 고객 인증' : '구매 고객 인증'}</button>
-        <button type="button" class="club__ghost" data-mode="login">회원 로그인</button></div>`}`);
+      ${demo ? html`<div class="club__acts"><button type="button" class="club__go" data-demo-member>예시 회원 화면 보기</button><p class="club__fine">예시 미리보기에서는 실제 로그인을 하지 않습니다.</p></div>` : html`<div class="club__acts">
+        <button type="button" class="club__go" data-mode="login">${invited ? '초대받은 번호로 인증' : '휴대전화로 시작하기'}</button>
+        <p class="club__fine">처음이면 구매 인증, 회원이면 바로 로그인돼요</p></div>`}`, 'club--intro');
   }
 
   /* 로그인 = 휴대전화 인증(비밀번호 없음). 처음이면 가입, 이미 회원이면 로그인이 된다.
      /sell/ 인증과 같은 흐름: 번호 한 칸 → 아래 큰 버튼이 문자를 보내고 → 6자리 입력 시트(다 채우면 바로 확인) */
   function login() {
-    const join = mode === 'join', invited = !!ss.get();
+    const invited = !!ss.get();
     let conf = null, tm = 0, busy = false;
     show(html`<button type="button" class="club__back" data-mode="">${I.back}<span>MEMBERS</span></button>
-      <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${join ? '구매 고객 인증' : '회원 로그인'}</h1>
-      <p class="club__sub">${invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '문자 인증 한 번이면 됩니다. 비밀번호는 없습니다.'}</p>
+      <h1 class="club__h">${invited ? '구매 고객 인증' : '휴대전화로 시작'}</h1>
+      <p class="club__sub">${invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '처음이면 구매 인증으로, 회원이면 바로 MY TESLA로 이어집니다.'}</p>
       <form class="club__form club__form--auth" novalidate>
         <label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
         <p class="club__err" role="alert"></p>
-        <ol class="club__flow"><li class="is-now">${I.user}<span>번호 인증</span></li><li>${I.doc}<span>${invited ? '초대 확인' : '구매 확인'}</span></li><li>${I.car}<span>MY TESLA</span></li></ol>
         <button class="club__go" data-send>인증번호 받기</button>
-        <p class="club__fine">처음이면 가입, 이미 회원이면 로그인됩니다. 문자 인증은 Google Firebase로 처리돼요.</p>
-        ${join ? '' : html`<button type="button" class="club__lk club__alt" data-mode="id">직원·개발자 ID로 로그인</button>`}
+        <p class="club__fine">비밀번호 없이 문자 인증 한 번이면 됩니다.</p>
+        ${invited ? '' : html`<button type="button" class="club__lk club__alt" data-mode="id">직원·개발자 ID로 로그인</button>`}
       </form><div class="club__shbox"></div>`);
     const f = $('.club__form', root), box = $('.club__shbox', root), send = $('[data-send]', f);
     const err = t => { const e = $('.club-sh .club__err', root) || $('.club__err', f); if (e) e.textContent = t; };
@@ -111,7 +112,7 @@ export default async function (root, ctx) {
         <div class="club-sh__in"><p class="club-sh__sent"><b>${phone}</b>로 보낸 6자리를 입력해 주세요 <button type="button" class="club__lk" data-shx>번호 수정</button></p>
           <label class="club-otp"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" aria-label="인증번호 6자리"><span aria-hidden="true">${[0, 1, 2, 3, 4, 5].map(() => html`<i></i>`)}</span></label>
           <p class="club-sh__meta"><span data-timer></span><button type="button" class="club__lk" data-resend>다시 받기</button></p><p class="club__err" role="alert"></p></div>
-        <footer class="club-sh__ft"><button type="button" class="club__go" data-verify disabled>${join ? '인증하고 시작하기' : '로그인'}</button></footer></div></div>`);
+        <footer class="club-sh__ft"><button type="button" class="club__go" data-verify disabled>${invited ? '인증하고 시작하기' : '확인'}</button></footer></div></div>`);
       document.documentElement.classList.add('club-sh-on'); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit();
       const i = $('.club-otp input', box);
       i.oninput = () => { i.value = i.value.replace(/\D/g, '').slice(0, 6); err(''); paint(); if (i.value.length === 6) verify(); };
@@ -129,7 +130,7 @@ export default async function (root, ctx) {
       const i = $('.club-otp input', box); if (!conf || busy || !i || i.value.length !== 6) return;
       busy = true; paint(); const b = $('[data-verify]', box); b.textContent = '확인 중';
       try { await conf.confirm(i.value); busy = false; close(); mode = ''; await load(); }
-      catch (x) { busy = false; b.textContent = join ? '인증하고 시작하기' : '로그인'; err(errText(x)); i.value = ''; paint(); i.focus(); }
+      catch (x) { busy = false; b.textContent = invited ? '인증하고 시작하기' : '확인'; err(errText(x)); i.value = ''; paint(); i.focus(); }
     }
     f.onsubmit = e => { e.preventDefault(); sendSms(); };
     box.onclick = e => { if (e.target.closest('[data-shx]')) return close(); if (e.target.closest('[data-resend]')) return sendSms(); if (e.target.closest('[data-verify]')) return verify(); };
@@ -139,15 +140,15 @@ export default async function (root, ctx) {
 
   /* 직원·개발자 ID 로그인: 업무앱(상담문의 › 회원)에서 만든 ID와 비밀번호. 고객은 위 휴대전화 로그인을 쓴다 */
   function idLogin() {
-    show(html`<button type="button" class="club__back" data-mode="login">${I.back}<span>휴대전화 로그인</span></button>
-      <p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">ID 로그인</h1>
-      <p class="club__sub">업무앱에서 발급받은 직원·개발자 ID로 들어갑니다.</p>
+    show(html`<button type="button" class="club__back" data-mode="">${I.back}<span>MEMBERS</span></button>
+      <h1 class="club__h">ID 로그인</h1>
+      <p class="club__sub">업무앱에서 발급받은 직원·개발자 ID</p>
       <form class="club__form club__form--auth club__form--id" novalidate>
         <label class="club__in"><span>ID</span><input name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="영문 소문자·숫자" required></label>
         <label class="club__in"><span>비밀번호</span><input name="pw" type="password" autocomplete="current-password" maxlength="40" required></label>
         <p class="club__err" role="alert"></p>
         <button class="club__go">로그인</button>
-        <p class="club__fine">구매 고객은 휴대전화 번호로 로그인해 주세요.</p>
+        <p class="club__fine">구매 고객은 휴대전화 번호로 시작해 주세요.</p>
       </form>`);
     const f = $('.club__form', root), err = $('.club__err', f), b = $('.club__go', f);
     f.id.oninput = f.pw.oninput = () => { err.textContent = ''; };
@@ -157,7 +158,7 @@ export default async function (root, ctx) {
       if (!f.pw.value) { err.textContent = '비밀번호를 입력해 주세요.'; return f.pw.focus(); }
       b.disabled = true; b.textContent = '확인 중';
       try { await M.loginId(id, f.pw.value); mode = ''; await load(); }
-      catch (x) { console.error(x); err.textContent = errText(x); b.disabled = false; b.textContent = '로그인'; }
+      catch (x) { console.error(x); err.textContent = M.idErrText(x) || errText(x); b.disabled = false; b.textContent = '로그인'; }
     };
     setTimeout(() => f.id.focus(), 60);
   }
@@ -171,7 +172,6 @@ export default async function (root, ctx) {
     const d = st.doc || {}, wait = st.state === 'pending';
     show(html`<p class="club__en">PARTNERS OWNERS CLUB</p><h1 class="club__h">${wait ? '확인하고 있습니다' : '구매 고객 인증'}</h1>
       <p class="club__sub">${wait ? '판매 기록을 확인하면 MY TESLA가 열립니다.' : 'PARTNERS에서 구매하신 분만 이용할 수 있습니다. 대표가 판매 기록과 이 번호를 확인합니다.'}</p>
-      <ol class="club__flow"><li class="is-done">${I.check}<span>가입</span></li><li class="${wait ? 'is-now' : ''}">${I.doc}<span>${wait ? '확인 중' : '구매 확인'}</span></li><li>${I.car}<span>MY TESLA</span></li></ol>
       <form class="club__form" novalidate>
         <label class="club__in"><span>구매자 이름</span><input name="name" maxlength="40" autocomplete="name" value="${d.name || ''}" required></label>
         <label class="club__in"><span>차량 번호 <small>선택</small></span><input name="note" maxlength="40" value="${d.note || ''}" placeholder="예: 12가 3456"></label>
@@ -196,9 +196,9 @@ export default async function (root, ctx) {
     const m = e.target.closest('[data-mode]'); if (m) { mode = m.dataset.mode; scrollTo(0, 0); return draw(); }
     if (e.target.closest('[data-out]')) return signOut();
   });
-  if (ss.get() && !demo) mode = 'join';
+  if (ss.get() && !demo) mode = 'login';
   // club/#login: 바로 로그인 화면(헤더·안내 링크, 기기 점검용)
-  else if (['#login', '#join', '#id'].includes(location.hash)) mode = location.hash.slice(1);
+  else if (['#login', '#join', '#id'].includes(location.hash)) mode = location.hash === '#id' ? 'id' : 'login';
   // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)
   if (!M.cached() && !mode) { early = true; intro(); } else show(html`<p class="club__wait" role="status">불러오는 중</p>`);
   await load();

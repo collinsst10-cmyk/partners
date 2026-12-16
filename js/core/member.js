@@ -24,6 +24,17 @@ export async function loginId(id, pw) {
   const f = await rt(); await f.am.signInWithEmailAndPassword(f.au, idEmail(id), pw);
 }
 
+// ID 로그인 실패를 원인별로. Firebase는 보안상(이메일 열거 보호) 'ID 없음'과 '비밀번호 틀림'을 구분해 주지 않아 둘은 한 문구로 묶는다
+export function idErrText(e) {
+  const c = e?.code || '';
+  if (['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(c)) return 'ID 로그인이 아직 켜지지 않았습니다. 관리자에게 알려 주세요.';
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/invalid-login-credentials'].includes(c)) return '맞는 ID·비밀번호가 없습니다. 업무앱 회원 › ID 발급 목록에 이 ID가 있는지, 비밀번호를 정확히 넣었는지 확인해 주세요.';
+  if (c === 'auth/too-many-requests') return '여러 번 틀려 잠시 막혔습니다. 몇 분 뒤 다시 시도해 주세요.';
+  if (c === 'auth/network-request-failed') return '인터넷 연결을 확인해 주세요.';
+  if (c === 'auth/user-disabled') return '사용이 중지된 ID입니다.';
+  return '';
+}
+
 // 지금 상태: { user, doc, state: 'guest' | 'member' | 'pending' | 'verified' }
 export async function current() {
   if (demo) { if (dmState() !== 'verified') return { state: 'guest' }; const m = await X(); return { user: m.user, doc: m.doc(), state: 'verified' }; }

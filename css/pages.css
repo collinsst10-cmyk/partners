@@ -379,11 +379,6 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .club__perks{display:grid;gap:8px}
 .club__perks li{display:flex;gap:8px;align-items:flex-start;font-size:15px}
 .club__perks svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--gold)}
-.club__flow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.club__flow li{display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.club__flow svg{width:24px;height:24px;color:#8b8577}
-.club__flow .is-done svg,.club__flow .is-now svg{color:var(--gold)}
-.club__flow .is-now span{color:var(--text)}
 .club__form{display:grid;gap:12px}
 .club__seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border:1px solid var(--line);border-radius:22px}
 .club__seg button{height:38px;border:0;border-radius:19px;background:none;font-size:14px;color:var(--muted)}
@@ -394,7 +389,7 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .club__in input:focus{outline:0;border-color:var(--gold-line)}
 .club__err{font-size:13px;color:var(--bad)}
 .club__err:empty{display:none}
-.club__go{height:52px;border:1px solid var(--gold-line);border-radius:26px;background:var(--gold-bg);color:var(--gold);font-size:16px;font-weight:600}
+.club__go{height:52px;border:0;border-radius:12px;background:var(--gold);color:#16140F;font-size:16px;font-weight:600}
 .club__go:disabled{opacity:.5}
 .club__link{justify-self:center;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:0;background:none;font-size:13px;color:var(--muted)}
 .club__link svg{width:16px;height:16px}
