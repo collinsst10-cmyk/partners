@@ -29,6 +29,8 @@ export async function me() {
   const u = f.au.currentUser;
   if (!(u && u.phoneNumber && u.providerData.some(p => p.providerId === 'phone'))) return null;
   const t = await u.getIdTokenResult().catch(() => null);
+  // MEMBERS 간편 로그인(구글·카카오)으로 들어온 세션은 서버 규칙상 전화 로그인이 아니다: 내 차 판매는 문자 인증을 다시 받는다
+  if (t && t.claims?.firebase?.sign_in_provider !== 'phone') return null;
   return { uid: u.uid, phone: u.phoneNumber, authAt: +t?.claims?.auth_time || 0 };
 }
 // 접수는 최근에 문자 인증한 경우만 받는다(서버 규칙: 1시간). 여유를 두어 50분이 지나면 다시 인증한다
@@ -44,7 +46,8 @@ export function smsWait() {
   return Math.max(0, s.at(-1) + WAIT - Date.now());
 }
 let verifier = null;
-export async function sendCode(phone) {
+// link: 간편 로그인(구글·카카오)한 계정에 이 번호를 붙인다(처음 한 번). 아니면 전화 로그인
+export async function sendCode(phone, link = false) {
   if (demo) throw Object.assign(new Error('demo'), { code: 'sell/demo' });
   const n = e164(phone); if (!n) throw Object.assign(new Error('bad phone'), { code: 'auth/invalid-phone-number' });
   if (smsWait()) throw Object.assign(new Error('wait'), { code: 'sell/wait' });
@@ -54,7 +57,7 @@ export async function sendCode(phone) {
     verifier = new f.am.RecaptchaVerifier(f.au, el, { size: 'invisible' });
   }
   try {
-    const c = await f.am.signInWithPhoneNumber(f.au, n, verifier);
+    const c = link ? await f.am.linkWithPhoneNumber(f.au.currentUser, n, verifier) : await f.am.signInWithPhoneNumber(f.au, n, verifier);
     try { localStorage.setItem(SK, JSON.stringify([...sent(), Date.now()])); } catch { /* 저장 불가 기기 */ }
     let tries = 0;
     // 인증번호 입력은 5번까지
