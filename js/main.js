@@ -43,20 +43,27 @@ function renderPick() {
   // 매물이 없는 모델은 입고 알림(희망 매물 상담)으로 잇는다
   const want = PICK && !cars.length && live.length;
   cta.href = to(go ? 'cars/?model=' + encodeURIComponent(PICK) : want ? 'contact/?type=want&model=' + encodeURIComponent(PICK) : 'cars/');
-  cta.firstChild.textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
+  cta.querySelector('.cta__txt').textContent = go ? `${PICK} ${cars.length}대 보기` : want ? '입고 알림 받기' : CTA_TEXT;
   cta.classList.toggle('is-ready', !!(go || want));
 }
-// 모델을 고를 때마다 아래 버튼이 한 번 반응해 '다음은 이 버튼'임을 알린다(테두리를 따라 빛이 한 번 지나감. transform만 움직여 저가폰에서도 끊김 없게)
-function nudgeCta() {
-  const cta = $('.hero__cta .cta'); if (!cta.classList.contains('is-ready')) return;
+// 모델을 고르면 아래 버튼이 흐린(꺼진) 상태에서 밝게 켜진다: 카드가 한 번 빛나고 → 버튼 글자가 바뀌며 켜지고 테두리에 빛이 한 번 돈다.
+// 동작 줄이기 설정이면 상태만 바뀐다
+const REDUCE = matchMedia('(prefers-reduced-motion:reduce)');
+function linkPick(a) {
+  const cta = $('.hero__cta .cta'), txt = cta.querySelector('.cta__txt');
+  a.classList.remove('is-pop'); void a.offsetWidth; a.classList.add('is-pop');
+  if (!cta.classList.contains('is-ready')) return;
   cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
+  if (REDUCE.matches) return;
+  txt.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
 }
 function pickModels() {
-  $('.hero__cta .cta').addEventListener('animationend', e => { if (e.animationName === 'ctaSweep') e.currentTarget.classList.remove('is-nudge'); });
+  $('.hero__cta .cta').addEventListener('animationend', e => { if (e.animationName === 'ctaFlash') e.currentTarget.classList.remove('is-nudge'); });
+  $('#heroModels').addEventListener('animationend', e => { if (e.animationName === 'hmPick') e.target.classList.remove('is-pop'); });
   $('#heroModels').addEventListener('click', e => {
     const a = e.target.closest('a[data-hm]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (PICK === a.dataset.hm && !a.classList.contains('is-none')) return; // 고른 모델을 한 번 더 누르면 매물로 간다
-    e.preventDefault(); PICK = a.dataset.hm; renderPick(); nudgeCta();
+    e.preventDefault(); PICK = a.dataset.hm; renderPick(); linkPick(a);
   });
 }
 
