@@ -188,11 +188,12 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sq-two .sq-g{gap:0}
 .sq-sel{position:relative;display:block}
-.sq-sel select{width:100%;height:46px;padding:0 28px 0 12px;text-overflow:ellipsis;border:1px solid var(--ln);border-radius:10px;background:var(--ch);color:var(--text);font:inherit;font-size:15px;-webkit-appearance:none;appearance:none;color-scheme:dark;cursor:pointer}
-.sq-sel select:disabled{color:var(--ti);opacity:.6;cursor:default}
-.sq-sel select:focus-visible{outline:0;border-color:var(--text)}
+.sq-sel select,.sq-sel .pk{width:100%;height:46px;min-height:46px;padding:0 28px 0 12px;text-overflow:ellipsis;border:1px solid var(--ln);border-radius:10px;background:var(--ch);color:var(--text);font:inherit;font-size:15px;-webkit-appearance:none;appearance:none;color-scheme:dark;cursor:pointer}
+.sq-sel .pk.is-empty{color:var(--muted)}
+.sq-sel select:disabled,.sq-sel .pk:disabled{color:var(--ti);opacity:.6;cursor:default}
+.sq-sel select:focus-visible,.sq-sel .pk:focus-visible{outline:0;border-color:var(--text)}
 .sq-sel svg{position:absolute;right:8px;top:14px;fill:none;stroke:var(--muted);stroke-width:1.8;pointer-events:none}
-.sq-g.is-miss .sq-sel select{border-color:#6a2a2e}
+.sq-g.is-miss .sq-sel select,.sq-g.is-miss .sq-sel .pk{border-color:#6a2a2e}
 /* 상세 정보: 한 줄 진입 → 바텀시트 */
 .sq-row{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:6px 10px 6px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--ch);text-align:left;cursor:pointer}
 .sq-row>span{flex:1;min-width:0;display:grid;gap:2px}
@@ -240,3 +241,4 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 /* 낮은 화면: 진행률이 단계를 알려 주므로 STEP 표시를 빼고 간격을 줄인다(글자·터치 영역은 그대로) */
 @media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-trust{margin-top:4px}.sq-car2{padding:3px 4px 3px 5px}.sq-car2 img{width:54px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
 .sq-gp>summary>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;transition:transform .2s}
+@media(max-width:370px){.sq-sel .pk{font-size:14px;padding-right:26px;letter-spacing:-.2px}}
