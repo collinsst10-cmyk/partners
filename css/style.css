@@ -23,6 +23,13 @@ h2{font-size:clamp(26px,3.2vw,44px);line-height:1.25;font-weight:600;letter-spac
 .nav.is-solid{background:rgba(16,17,19,.96)}
 .nav__links{display:flex;gap:4px}
 .nav .wordmark{min-height:44px;justify-self:start}
+/* 하위 화면 헤더: 뒤로 화살표 + 로고(차량 상세 .top 버튼과 같은 선 굵기·크기) */
+.nav__start{display:flex;align-items:center;justify-self:start;min-width:0;margin-left:-12px}
+.nav__start:has(.nav__back[hidden]){margin-left:0}
+.nav__back{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--text);transition:transform .12s}
+.nav__back[hidden]{display:none}
+.nav__back:active{transform:scale(.9)}
+.nav__back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav__links a,.nav__wish,.nav__menu{padding:8px 16px;border-radius:4px;font-size:15px;font-weight:500;background:none;border:0;transition:background .2s}
 .nav__links a:hover,.nav__wish:hover,.nav__menu:hover{background:rgba(255,255,255,.14)}
 .nav__end{display:flex;justify-content:flex-end;gap:4px;margin-right:-16px}

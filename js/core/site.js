@@ -1,4 +1,5 @@
 // 고객용 공통 틀: 상단 메뉴, 모바일 하단 바, 하단 정보, 관리자 전환 바
+import { onBack } from './back.js';
 import { $, $$, set, html, raw } from './util.js';
 import { configured, demo, demoStore } from './firebase.js';
 import * as api from './public-api.js';
@@ -68,16 +69,32 @@ const MI = {
 const memberBtn = page => { const v = cached() === 'verified'; return html`<a class="nav__member ${v ? 'is-verified' : ''}" href="${to('club/')}" ${page === 'club' ? raw('aria-current="page"') : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${raw(MI[v ? 'user' : 'lock'])}</svg><span>${v ? 'MY TESLA' : 'MEMBERS'}</span></a>`; };
 export const redrawMember = () => { const a = $('.nav__member'); if (a) a.outerHTML = String(memberBtn(document.body.dataset.page)); };
 
+/* 헤더 왼쪽 뒤로 화살표(차량 상세와 같은 모양). 하단 탭 첫 화면(홈·매물조회·관심차량·상담문의·내 차 판매)에는 없다.
+   화면 안에서 단계가 바뀌는 곳은 setNavBack(할 일)로 바꾸고, null이면 숨긴다 */
+const TAB_ROOTS = ['home', 'buy', 'contact', 'sell'];
+// 사이트 안에서 왔으면 온 곳으로, 바로 들어왔으면 홈으로(앱 밖으로 나가지 않게)
+export const navLeave = () => {
+  let inner = false; try { const r = new URL(document.referrer); inner = r.origin === location.origin && r.pathname.startsWith(new URL(ROOT).pathname) && r.href !== location.href; } catch {}
+  if (inner && history.length > 1) history.back(); else location.href = ROOT;
+};
+let navBackFn;
+export function setNavBack(fn) { navBackFn = fn || null; const b = $('.nav__back'); if (b) b.hidden = !navBackFn; }
+const backIcon = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>`;
+
 let navScroll = null;
 function drawNav(page, h) {
   const nav = $('#nav'); if (!nav) return;
   // 사후관리는 회원(구매 고객) 전용이라 목록 대신 오른쪽 위 MEMBERS 버튼으로 연다
   const items = SITE_MENU.filter(m => menuOn(h, m.id) && m.id !== 'care');
-  set(nav, html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>
+  if (navBackFn === undefined) navBackFn = TAB_ROOTS.includes(page) ? null : navLeave;
+  const mark = html`<a class="wordmark" href="${ROOT}" data-brand>${brand(h)}</a>`;
+  set(nav, html`${page === 'home' ? mark : html`<div class="nav__start"><button type="button" class="nav__back" aria-label="뒤로 가기" ${navBackFn ? '' : raw('hidden')}>${backIcon}</button>${mark}</div>`}
     <nav class="nav__links" id="navLinks" aria-label="주요 메뉴">${items.map(m => html`<a href="${to(m.path)}" ${m.id === page ? html`aria-current="page"` : ''}>${menuLabel(m, h)}</a>`)}<button type="button" class="nav__info nav__ins" data-ins-open hidden>앱 설치 방법</button><button type="button" class="nav__info" data-info>사업자 정보</button></nav>
     <div class="nav__end">${memberBtn(page)}<a class="nav__wish" href="${to('cars/?wish=1')}">관심 <b data-wishcount hidden>0</b></a><button class="nav__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="메뉴 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="mb1" d="M4 8.500h16"/><path class="mb2" d="M10 15.500h10"/></svg><span>메뉴</span></button></div>`);
+  const bb = $('.nav__back', nav); if (bb) bb.onclick = () => navBackFn?.();
   const btn = $('#menuBtn');
-  const open = o => { nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.setAttribute('aria-label', o ? '메뉴 닫기' : '메뉴 열기'); $('span', btn).textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
+  let menuRel = null; // 열린 메뉴는 휴대폰 뒤로 버튼으로 닫힌다
+  const open = o => { if (o && !menuRel) menuRel = onBack(() => { menuRel = null; open(false); }); else if (!o && menuRel) { menuRel(); menuRel = null; } nav.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o); btn.setAttribute('aria-label', o ? '메뉴 닫기' : '메뉴 열기'); $('span', btn).textContent = o ? '닫기' : '메뉴'; document.body.style.overflow = o ? 'hidden' : ''; };
   btn.onclick = () => open(!nav.classList.contains('is-open'));
   $('#navLinks').onclick = e => { if (e.target.closest('a,[data-info],[data-ins-open]')) open(false); };
   nav.onkeydown = e => { if (e.key === 'Escape' && nav.classList.contains('is-open')) { open(false); btn.focus(); } };
@@ -128,7 +145,8 @@ function homeFoot(el) {
   el.classList.add('foot--sheet'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '사업자 정보');
   if (!$('.foot__x', el)) { const x = document.createElement('button'); x.type = 'button'; x.className = 'foot__x'; x.textContent = '닫기'; el.prepend(x); }
   if (!$('.foot__pc')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'foot__pc'; b.dataset.info = ''; b.textContent = '사업자 정보'; document.body.append(b); }
-  const show = o => { el.classList.toggle('is-open', o); if (o) $('.foot__x', el).focus({ preventScroll: true }); };
+  let rel = null; // 휴대폰 뒤로 버튼으로 닫힌다
+  const show = o => { if (o && !rel) rel = onBack(() => { rel = null; show(false); }); else if (!o && rel) { rel(); rel = null; } el.classList.toggle('is-open', o); if (o) $('.foot__x', el).focus({ preventScroll: true }); };
   document.addEventListener('click', e => {
     if (e.target.closest('[data-info]')) { e.preventDefault(); show(true); }
     else if (e.target.closest('.foot__x') || (el.classList.contains('is-open') && !e.target.closest('#contact'))) show(false);

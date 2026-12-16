@@ -36,9 +36,7 @@ export async function mountVisit(s, opt) {
 export async function openVisit(opt) {
   await css();
   const s = sheet('방문예약', b => set(b, html`<p role="status">예약 화면을 불러오는 중입니다.</p>`));
-  history.pushState({ visitSheet: 1 }, '');
-  const pop = () => s.close(); addEventListener('popstate', pop, { once: true });
-  s.d.addEventListener('close', () => { removeEventListener('popstate', pop); if (history.state?.visitSheet) history.back(); opt.onClose?.(); }, { once: true });
+  s.d.addEventListener('close', () => opt.onClose?.(), { once: true });
   await mountVisit(s, opt);
   return s;
 }

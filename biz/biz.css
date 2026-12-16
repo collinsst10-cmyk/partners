@@ -256,6 +256,9 @@ a.row:active{background:var(--card)}
 @keyframes up{from{transform:translateY(40px);opacity:.5}}
 .sheet__in{padding:20px 16px calc(16px + var(--safe-b))}
 .sheet h2{font-size:18px;margin-bottom:4px}
+.sheet__x{position:sticky;top:6px;z-index:2;float:right;width:44px;height:44px;margin:6px 6px -50px 0;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--muted)}
+.sheet__x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.sheet:has(.sheet__x) h2{padding-right:40px}
 .sheet__btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
 .sheet__list{margin-top:8px}
 .sheet__grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}

@@ -73,7 +73,11 @@ export const carHome = id => `#/${base}/${id}`;
 
 // 아래에서 올라오는 시트. 닫히면 지운다
 export function sheet(content) {
-  const d = document.createElement('dialog'); d.className = 'sheet'; set(d, html`<div class="sheet__in">${content}</div>`); document.body.append(d);
+  const d = document.createElement('dialog'); d.className = 'sheet'; set(d, html`<div class="sheet__in">${content}</div>`);
+  // 닫기 버튼이 없는 시트는 오른쪽 위에 닫기(X)를 둔다. 휴대폰 뒤로 버튼으로도 닫힌다(js/core/back.js)
+  if (!d.querySelector('[data-close]')) d.prepend(Object.assign(document.createElement('button'), { type: 'button', className: 'sheet__x', ariaLabel: '닫기', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' }));
+  d.querySelector('.sheet__x')?.setAttribute('data-close', '');
+  document.body.append(d);
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
   d.addEventListener('close', () => setTimeout(() => d.remove(), 50));
   d.showModal(); return d;

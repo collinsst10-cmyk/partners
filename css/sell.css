@@ -141,6 +141,14 @@
 .sq .vd-ask b{font-size:14.5px}
 
 /* 내 견적 */
+/* 내 견적 조회(인증 전): 진입 화면처럼 한 화면. 차 사진이 남는 높이를 받고, 좁은 화면에서는 줄어든다 */
+.sq-my--in{display:flex;flex-direction:column;height:calc(100vh - 64px - var(--bar) - var(--tab) - 14px);height:calc(100svh - 64px - var(--bar) - var(--tab) - 14px);min-height:330px;padding-top:4px;padding-bottom:4px}
+.sq-my--in .sq-hero{min-height:0;margin-top:4px;align-items:center}
+.sq-my--in .sq-car img{opacity:.9}
+.sq-my--in .sq-points{margin:10px 0 16px}
+.sq-my--in .sq-err:empty{display:none}
+.sq-my--in .sq-text{margin-top:6px}
+@media(max-height:560px){.sq-my--in .sq-hd small{display:none}.sq-my--in .sq-hd h1{margin-top:0}.sq-my--in .sq-points{margin:6px 0 10px}}
 .sq-who{display:flex;align-items:center;gap:10px;margin:4px 0 0;font-size:14px;color:var(--muted)}
 .sq-list{display:grid;gap:10px}
 .sq-qt{display:grid;gap:10px;padding:14px;border:1px solid var(--ln);border-radius:14px;background:var(--ch)}

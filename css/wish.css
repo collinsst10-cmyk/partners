@@ -196,10 +196,9 @@
 @media(max-width:350px){.wv__hb.is-on svg{display:none}}
 /* 차량 비교(v3.72): 위에 닫기·스위치·차량 줄 고정, 아래는 주제별 한 화면씩 넘김. 하단 탭(솟은 원 포함) 위에서 끝난다 */
 .cmpx{--gold:#D8AD70;--goldt:#E9CF98;display:flex;flex-direction:column;max-width:720px;margin:0 auto;padding:0}
-.cmpx__bar{display:flex;align-items:center;gap:6px;padding:2px 12px 4px 4px}
+.cmpx__bar{display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 12px 4px 16px}
 .cmpx__bar h1{flex:1;font-size:17px;font-weight:650;letter-spacing:-.01em}
-.cmpx__x{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--text)}
-.cmpx__x svg,.cmpx__next svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.cmpx__next svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .cmpx__tg{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--muted);font-size:13px}
 .cmpx__tg i{position:relative;width:40px;height:24px;border-radius:12px;background:var(--line);transition:background .2s}
 .cmpx__tg i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#6d7480;transition:transform .2s,background .2s}

@@ -550,12 +550,9 @@ function bindGallery(root, media, v) {
   if (media.length < 2) $('.gal__count', root).hidden = true;
 }
 
-/* ---------- 아래 창: 휴대폰 뒤로 가기로 닫힌다 ---------- */
+/* ---------- 아래 창: 휴대폰 뒤로 가기로 닫힌다(back.js 공통) ---------- */
 function open(title, paint, onClick) {
   const s = sheet(title, paint, onClick); s.d.classList.add('wsh--cd');
-  history.pushState({ cdSheet: 1 }, '');
-  const pop = () => s.close(); addEventListener('popstate', pop, { once: true });
-  s.d.addEventListener('close', () => { removeEventListener('popstate', pop); if (history.state?.cdSheet) history.back(); }, { once: true });
   return s;
 }
 let onSheet = null;

@@ -3,7 +3,7 @@ import { html, set, $ } from './util.js';
 
 export function openViewer(items, start = 0, onMove, groups = []) {
   const dlg = document.createElement('dialog');
-  dlg.className = 'viewer'; dlg.setAttribute('aria-label', '사진 크게 보기');
+  dlg.className = 'viewer'; dlg.dataset.nohist = ''; // 뒤로 가기는 아래에서 직접 다룬다 dlg.setAttribute('aria-label', '사진 크게 보기');
   set(dlg, html`<div class="viewer__stage"><img alt="" draggable="false"></div>
     <div class="viewer__top"><p><b></b><span></span></p><button type="button" data-x aria-label="닫기">✕</button></div>
     <button type="button" class="viewer__nav viewer__nav--p" aria-label="이전 사진">‹</button><button type="button" class="viewer__nav viewer__nav--n" aria-label="다음 사진">›</button>

@@ -352,7 +352,6 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .topic.is-key small{color:#4a505c}
 .topic.is-key .topic__ic{background:#0b0d12;color:#fff;box-shadow:none}
 .topic.is-key .topic__go{right:10px;bottom:10px;width:30px;height:30px;padding:6px;border-radius:10px;background:#0b0d12;stroke:#fff;opacity:1}
-.topic-d__back{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-weight:600}
 .topic-d__head{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
 .topic-d__head h1{font-size:26px}
 .topic-d__head p{color:var(--muted)}
