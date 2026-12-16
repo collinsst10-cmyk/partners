@@ -1,9 +1,7 @@
-// 관심차량·비교에서 쓰는 아래 선택창: 차량 고르기, 대표에게 한 번에 묻기(업무앱 상담으로 바로 전달). 보내기 전 문구를 고객이 직접 확인한다
-import { $, set, html, raw, man, km, copyText, toast } from './util.js';
+// 관심차량·비교에서 쓰는 아래 선택창: 차량 고르기, 대표에게 한 번에 묻기(차량 상세 상담하기와 같은 양식으로 업무앱 상담문의에 접수)
+import { $, set, html, raw, man, copyText, toast } from './util.js';
 import { fullName } from './model.js';
 import { contactLinks } from './detail.js';
-import { CONSENT } from './model.js';
-import { sid } from './track.js';
 import { to } from './site.js';
 import { track } from './track.js';
 import * as api from './public-api.js';
@@ -32,7 +30,8 @@ export function sheet(title, paint, onClick) {
   return { d, redraw, close };
 }
 
-const thumb = v => html`<span class="wsh__img"><img src="${api.urls(v.id, v.cover.mid).s}" alt="" width="64" height="48" loading="lazy"></span>`;
+// 창 안의 사진은 지연 로딩을 쓰지 않는다(iOS Safari에서 dialog 안 lazy 이미지가 안 불러와져 검은 칸으로 보였다). 작은 사진이 없으면 중간 크기로
+const thumb = v => { const u = v.cover?.mid && api.urls(v.id, v.cover.mid); return html`<span class="wsh__img">${u ? html`<img src="${u.s}" alt="" width="64" height="48" decoding="async" data-m="${u.m}" onerror="this.onerror=null;this.src=this.dataset.m">` : ''}</span>`; };
 // 고를 수 있는 차량 목록(체크). sel은 Set
 export const pickList = (cars, sel, label) => html`<ul class="wsh__cars" role="group" aria-label="${label}">${cars.map(v => html`<li><button type="button" role="checkbox" data-pk="${v.id}" aria-checked="${sel.has(v.id)}">${thumb(v)}<span><b>${fullName(v)}</b><small>${man(v.price)}</small></span><i class="wsh__ck">${IC.check}</i></button></li>`)}</ul>`;
 
@@ -47,69 +46,49 @@ export function pickSheet({ title, cars, sel, min = 1, max = 30, act, go }) {
     });
 }
 
-/* 대표에게 한 번에 묻기: 고른 차량을 대표가 한눈에 구분하도록(같은 이름 차량도) 연식·주행거리·색상·가격·관리번호를 차량마다 적고, 매물 주소는 맨 아래 하나만 둔다.
-   고객이 문구를 확인하고 '대표에게 보내기'를 누르면 대표 상담(consults)으로 바로 들어가 업무앱 상담문의에 보이고 대표 휴대폰에 알림이 간다.
-   이 기기에 진행 중인 상담이 있으면 그 대화에 이어서 보내고, 처음이면 이름(필수)·연락처(선택)·동의만 받는다. 온라인 접수가 꺼져 있으면 전화·문구 복사만 */
-const carLines = (v, i) => [`${i + 1}. ${fullName(v)}`,
-  [v.year && `${v.year}년`, v.km != null && v.km >= 0 && km(v.km), v.extColor].filter(Boolean).join(' · '),
-  [v.price != null && v.price !== '' && man(v.price), v.stockNo && `관리번호 ${v.stockNo}`].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
-export const askLink = list => new URL(to(list.length > 1 ? 'compare/?view=list&ids=' + list.map(v => v.id).join(',') : 'car/?id=' + list[0].id), location.href).href;
-export const askText = list => !list.length ? '' : [`안녕하세요. 관심 차량 ${list.length > 1 ? list.length + '대 중 어떤 차가 좋을지' : '상담을'} 여쭤보고 싶어요.`,
-  ...list.map(carLines), `차량 보기\n${askLink(list)}`].join('\n\n');
+/* 대표에게 한 번에 묻기(v3.97): 차량 상세 '상담하기'와 같은 한 화면 상담 양식을 쓰고, 고른 관심차량을 문의 차량으로 붙여 업무앱 상담문의(leads)로 접수한다.
+   차량 고르기 → 전화·카카오톡 한 줄 → 궁금한 점 → 이름·휴대폰 → 동의 → 상담 신청. 긴 문구 편집창은 없다.
+   대표가 보는 신청 내용은 차량마다 이름·가격·관리번호 한 줄. 온라인 접수가 꺼져 있으면 전화·카카오톡과 짧은 문구 복사만 */
+const carLine = v => [fullName(v), v.price != null && v.price !== '' && man(v.price), v.stockNo].filter(Boolean).join(' · ');
+// 문자·카카오톡에 붙여 넣는 짧은 문구. 관리번호가 없는 차가 있을 때만 매물 주소를 붙인다
+export const askText = list => !list.length ? '' : [list.length > 1 ? `관심 차량 ${list.length}대 상담 원해요.` : '관심 차량 상담 원해요.', ...list.map((v, i) => `${i + 1}. ${carLine(v)}`),
+  ...list.filter(v => !v.stockNo).map(v => new URL(to('car/?id=' + v.id), location.href).href)].join('\n');
 const askName = list => `${fullName(list[0])}${list.length > 1 ? ` 외 ${list.length - 1}대` : ''}`.slice(0, 80);
-export function askSheet(cars, { dealer, home } = {}, page = 'wish', pre) {
+const I2 = {
+  tel: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
+  chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.7A8 8 0 1 1 21 12z"/>'),
+};
+// 전화·카카오톡 버튼(차량 상세와 같은 모양). row: 한 줄 균등
+export const ways = (c, row) => html`<div class="ways${row ? ' ways--row' : ''}">${c.tel ? html`<a href="${c.tel}">${I2.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I2.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
+const css = href => document.querySelector(`link[href$="${href}"]`) ? null : new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/' + href; l.onload = l.onerror = r; document.head.append(l); });
+export async function askSheet(cars, { dealer, home } = {}, page = 'wish', pre) {
   const live = cars.filter(v => v.status !== 'sold'), c = contactLinks(dealer, home), open = home?.formsOpen === true;
   if (!live.length) return toast('상담할 수 있는 차량이 없습니다');
   const sel = new Set((pre?.length ? pre : live.map(v => v.id)).filter(id => live.some(v => v.id === id)).slice(0, 5));
   track('cta', { page, v: 'ask' });
   const chosen = () => live.filter(v => sel.has(v.id));
-  // 이 기기의 진행 중인 상담(있으면 이름을 다시 묻지 않는다). 새로 로그인하지 않고 확인만 한다
-  const st = { room: undefined, agree: false, busy: false, done: false, err: '', name: '', phone: '' };
-  const chat = import('./chat.js');
-  if (open) chat.then(async C => { const me = await C.peek(); const r = me ? await C.myConsult(me) : null; st.room = r?.status === 'open' ? r : null; }).catch(() => { st.room = null; }).finally(() => s.redraw());
+  await Promise.all([css('consult.css'), open && css('pages.css')]);
+  let done = false;
   const s = sheet('대표에게 물어보기', body => {
-    if (st.done) return set(body, html`<div class="wsh__done" role="status"><i>${IC.check}</i><b>대표에게 보냈어요</b><p>답장이 오면 상담 화면에서 바로 볼 수 있어요.</p>
-      <div class="wsh__foot wsh__foot--col"><a class="btn btn--light" href="${to('chat/')}">상담 화면 열기</a><button class="btn btn--line btn--quiet" type="button" data-x>닫기</button></div></div>`);
-    const msg = askText(chosen()), off = !sel.size, first = open && st.room === null;
-    set(body, html`${pickList(live, sel, '상담할 차량')}
-      <p class="wsh__lbl">보낼 문구 <small>보내기 전 확인해 주세요</small></p><pre class="wsh__msg">${off ? '차량을 골라 주세요' : msg}</pre>
-      ${first ? html`<div class="wsh__who"><label><span>이름</span><input name="nm" maxlength="40" autocomplete="name" value="${st.name}" placeholder="필수"></label>
-        <label><span>연락처</span><input name="ph" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" value="${st.phone}" placeholder="선택"></label></div>
-        <button type="button" class="wsh__agree" role="checkbox" aria-checked="${st.agree}" data-agree><i>${IC.check}</i>개인정보 수집·이용에 동의합니다</button>
-        <p class="wsh__fine">이름·연락처(선택)·상담 내용 · ${CONSENT.purpose} · ${CONSENT.keep} 보관</p>` : ''}
-      ${st.err ? html`<p class="wsh__err" role="alert">${st.err}</p>` : ''}
-      <div class="wsh__foot wsh__foot--col">${open ? html`<button class="btn btn--light" type="button" data-send ${off || st.busy || st.room === undefined ? raw('disabled') : ''}>${IC.send}${st.busy ? '보내는 중' : '대표에게 보내기'}</button>`
-        : html`${c.tel ? html`<a class="btn btn--light" href="${c.tel}">전화 상담</a>` : ''}
-        <button class="btn btn--line" type="button" data-cp ${off ? raw('disabled') : ''}>${IC.copy}문구 복사${c.kakao ? ' 후 카카오톡' : ''}</button>`}</div>`);
-  }, async (e, { redraw }) => {
+    // 양식은 한 번만 만들고(입력값 유지) 차량 목록만 다시 그린다
+    if (!$('.wa__cars', body)) set(body, html`<div class="wa__cars"></div>${ways(c, 'row')}<div class="lf"></div>${!open ? html`<button class="wa__cp" type="button" data-cp>${IC.copy}문구 복사${c.kakao ? ' 후 카카오톡' : ''}</button>` : ''}`);
+    set($('.wa__cars', body), done ? '' : pickList(live, sel, '상담할 차량'));
+  }, async e => {
     const p = e.target.closest('[data-pk]');
-    if (p) { const id = p.dataset.pk; if (sel.has(id)) sel.delete(id); else if (sel.size >= 5) return toast('한 번에 5대까지 물어볼 수 있습니다'); else sel.add(id); return redraw(); }
-    if (e.target.closest('[data-agree]')) { st.agree = !st.agree; return redraw(); }
+    if (p) { const id = p.dataset.pk; if (sel.has(id)) { if (sel.size === 1) return toast('한 대 이상 골라 주세요'); sel.delete(id); } else if (sel.size >= 5) return toast('한 번에 5대까지 물어볼 수 있습니다'); else sel.add(id); return s.redraw(); }
     if (e.target.closest('[data-cp]')) {
       const ok = await copyText(askText(chosen())); track('consult', { page, v: `${page}-copy`, n: sel.size });
       if (!ok) return toast('복사하지 못했습니다');
       toast(c.kakao ? '문구를 복사했습니다. 카카오톡에 붙여 넣어 주세요' : '문구를 복사했습니다');
       if (c.kakao) setTimeout(() => window.open(c.kakao, '_blank', 'noopener'), 400);
-      return;
     }
-    if (!e.target.closest('[data-send]') || st.busy) return;
-    const list = chosen(), text = askText(list), d = s.d;
-    if (st.room === null) {
-      st.name = $('[name=nm]', d).value.trim(); st.phone = $('[name=ph]', d).value;
-      const ph = st.phone.replace(/\D/g, '');
-      st.err = !st.name ? '이름을 입력해 주세요' : ph && !/^0\d{8,11}$/.test(ph) ? '연락처를 확인해 주세요' : !st.agree ? '개인정보 수집·이용 동의가 필요합니다' : '';
-      if (st.err) return redraw();
-    }
-    st.busy = true; st.err = ''; redraw();
-    try {
-      const C = await chat;
-      if (st.room) await C.send('guest', st.room.id, text);
-      else await C.start(await C.guest(), { name: st.name, phone: st.phone.replace(/\D/g, ''), topic: 'wish', vehicleId: list[0].id, vehicleName: askName(list), sid }, text);
-      track('consult', { page, v: `${page}-app`, n: list.length });
-      st.done = true;
-    } catch (x) { console.error(x); st.err = '보내지 못했습니다. 잠시 후 다시 시도하거나 전화로 연락해 주세요'; }
-    st.busy = false; redraw();
   });
-  // 다시 그려도 입력한 이름·연락처가 남게
-  s.d.addEventListener('input', e => { if (e.target.name === 'nm') st.name = e.target.value; else if (e.target.name === 'ph') st.phone = e.target.value; });
+  s.d.classList.add('wsh--cs', 'wsh--wa');
+  if (!open) return;
+  const { leadForm } = await import('./leadform.js'), box = $('.lf', s.d);
+  const list = () => chosen();
+  leadForm(box, 'buy', { home, dealer, compact: true,
+    vehicle: () => { const l = list(); return { id: l[0].id, name: askName(l) }; },
+    extra: () => { const l = list(); return { summary: `관심차량 ${l.length}대: ${l.map(carLine).join(' / ')}` }; },
+    onDone: () => { done = true; track('consult', { page, v: `${page}-app`, n: sel.size }); s.redraw(); $('.ways', s.d)?.remove(); } });
 }

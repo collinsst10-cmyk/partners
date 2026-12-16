@@ -10,7 +10,7 @@ import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
 import { rankOptions, genOf, optArt, splitHighlights } from './options.js';
 import { configured, fileUrl } from './firebase.js';
-import { sheet } from './asksheet.js';
+import { sheet, ways as waysRow } from './asksheet.js';
 import { askBtn } from './askbtn.js';
 import { inspectMap } from './inspect-map.js';
 import { VIEWS, MARKS } from './report-view.js';
@@ -711,9 +711,7 @@ function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
   s.d.classList.add('wsh--ps');
   getExtSvc().catch(() => null).then(d => { st.doc = d; if (s.d.isConnected) s.redraw(); });
 }
-function ways(c, v, row) {
-  return html`<div class="ways${row ? ' ways--row' : ''}">${c.tel ? html`<a href="${c.tel}">${I.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
-}
+const ways = (c, v, row) => waysRow(c, row);
 
 /* 상담하기: 전화·카카오톡·상담 신청. 이 차량 정보가 함께 간다 */
 async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
