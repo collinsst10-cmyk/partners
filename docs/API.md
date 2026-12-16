@@ -64,5 +64,10 @@
 ## 미연동 (허가·계약 필요)
 헤이딜러, 기타 외부 시세, 카카오톡 링크 미리보기(서버 필요), 외부 캘린더, 알림 발송. 상태는 `TASKS.md`.
 
+## 회원 NEWS `teslaNews` 예약 함수 (v4.13)
+- 매일 08:00(한국) 공개 RSS(구글 뉴스 한국어·영어 검색, Electrek 테슬라) 제목·요약문·링크만 읽는다. 4일 넘은 기사·이미 본 기사는 뺀다. 새 기사가 없으면 AI를 부르지 않는다.
+- AI 작업 `tnews`(관리자 예산): 최대 6개 소식(22자 제목, 70자 요약, 태그), FSD 새 이정표·중국산 3·Y 국내 승인은 다른 매체 2곳 이상일 때만(서버 검사). 결과는 `teslaNews/feed`. 서비스 계정 ai-func. 피드 하나가 막혀도 계속.
+- 기본 타임라인(확인한 날짜)은 `js/core/fsd.js` BASE. 출처: Electrek·Teslaoracle(v15 2026-11-21), TeslaNorth FSD release history(v8~v14), Seoul Economic Daily·EVXL(한국 미국산 3·Y 2026-07-10), 뉴스와 2026-12-16(중국산 특례 신청 10-22·보완 12-07).
+
 ## 회원 화면 촬영 `memberScan` (v4.9)
 - 인증 회원(`members/{uid}.status == verified`)만. `read`: 사진 1~4장(장당 1.5MB 이하)을 AI 작업 `mscan`(관리자 예산)으로 읽고 결과를 `memberScan/{uid}.last`에 30분 보관, 회원별 하루 3·한 달 20회(넘으면 숫자 없이 '잠시 후'). `save`: 보관한 값만 `members/{uid}.scan.{차량}`·`odo.{차량}`에 쓴다. 사진은 저장하지 않는다.

@@ -53,16 +53,16 @@ export default async function (root, { home }) {
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = w + '%'; }));
     if (i) $('h1', root).focus({ preventScroll: true });
   };
-  const result = () => {
+  const result = (fx = false) => {
     const all = fit(), R = all.slice(0, 3); if (!failed) recDone(a, R.length, 'find');
     const chips = Q.filter(q => q[0] !== 'timing' && a[q[0]]).map(q => chip(q[0], a[q[0]]));
     const head = failed ? '차량 정보를 불러오지 못했어요' : R.length ? (all.length > R.length ? `가장 잘 맞는 ${R.length}대` : `조건에 맞는 차량 ${R.length}대`) : '지금은 맞는 차량이 없어요';
     const sub = failed ? '잠시 후 다시 시도해 주세요.' : R.length ? (all.length > R.length ? `맞는 차량 ${all.length}대 중 조건에 가까운 순서예요.` : '고르신 조건과 실제 재고를 비교했어요.') : '다른 차를 억지로 권하지 않아요. 조건을 남겨주시면 맞는 차가 들어올 때 연락드려요.';
     document.documentElement.classList.toggle('find-res', R.length > 0);
-    set(root, html`<section class="pg pg--find fr">
-      <div class="fr__s fr__sum"><div class="fr__head"><h1 tabindex="-1">${head}</h1><p class="muted">${sub}</p></div>
-        ${chips.length ? html`<ul class="fr__c" aria-label="고른 조건">${chips.map(c => html`<li>${c}</li>`)}</ul>` : ''}
-        ${R.length ? html`<ol class="fr__list">${R.map((r, n) => html`<li><a href="#fr-${n + 1}" data-go="${n + 1}"><span class="fr__th">${pic(r.v, '96px', true)}</span><span class="fr__nm"><b>${fullName(r.v)}</b><small><em>${man(r.v.price)}</em>${r.v.year}년 · ${km(r.v.km)}</small></span>${IC.next}</a></li>`)}</ol>` : ''}
+    set(root, html`<section class="pg pg--find fr${fx ? ' fr--in' : ''}">
+      <div class="fr__s fr__sum" style="--c:${chips.length}"><div class="fr__head"><h1 tabindex="-1">${head}</h1><p class="muted">${sub}</p></div>
+        ${chips.length ? html`<ul class="fr__c" aria-label="고른 조건">${chips.map((c, n) => html`<li style="--d:${n}">${c}</li>`)}</ul>` : ''}
+        ${R.length ? html`<ol class="fr__list">${R.map((r, n) => html`<li style="--d:${n}"><a href="#fr-${n + 1}" data-go="${n + 1}"><span class="fr__th">${pic(r.v, '96px', true)}</span><span class="fr__nm"><b>${fullName(r.v)}</b><small><em>${man(r.v.price)}</em>${r.v.year}년 · ${km(r.v.km)}</small></span>${IC.next}</a></li>`)}</ol>` : ''}
         <div class="fr__act"><button class="btn btn--line" type="button" data-again>다시 고르기</button>${R.length > 1 ? html`<a class="btn btn--line" data-rn="compare" href="${to('compare/?ids=' + R.map(r => r.v.id).join(','))}">${R.length}대 비교하기</a>` : html`<button class="btn btn--light" type="button" data-want>원하는 조건 남기기</button>`}</div>
         ${R.length > 1 ? html`<button class="fr__want" type="button" data-want>원하는 차가 없나요? <u>조건 남기기</u></button>` : ''}
         ${R.length ? html`<button class="fr__more" type="button" data-go="1" aria-label="첫 번째 차량 보기">${IC.down}</button>` : ''}</div>
@@ -108,7 +108,16 @@ export default async function (root, { home }) {
       extra: { summary: `맞춤 차량 찾기 조건: ${all || '고른 조건 없음'}` },
       onDone: () => { track('cta', { page: 'find', v: 'want_lead' }); $('.fw__push', s.d)?.remove(); $('.fw__c', s.d)?.remove(); $('.fw__lead', s.d)?.remove(); $('.fw__or', s.d)?.remove(); } });
   };
-  const next = () => { i + 1 < Q.length ? (i++, step()) : result(); };
+  // 결과 등장(v4.16): 약 1초 '고르는 중'(황금 고리) → 조건이 하나씩 황금색으로 체크 → 차가 차례로. 화면을 누르면 바로 건너뜀
+  const reveal = () => {
+    const n = Object.keys(a).filter(k => k !== 'timing').length;
+    if (calm || failed || !n || !fit().length) return result();
+    document.documentElement.classList.remove('find-res'); scrollTo(0, 0);
+    set(root, html`<section class="pg pg--find fx" role="status" aria-live="polite"><div class="fx__ring" aria-hidden="true"><i></i></div><p class="fx__t">조건 ${n}개로 고르는 중</p><p class="fx__s">판매 중인 ${cars.length}대를 하나씩 비교하고 있어요</p></section>`);
+    let t = 0; const go = () => { if (t === -1) return; clearTimeout(t); t = -1; root.removeEventListener('pointerdown', go); result(true); };
+    t = setTimeout(go, 1100); root.addEventListener('pointerdown', go);
+  };
+  const next = () => { i + 1 < Q.length ? (i++, step()) : reveal(); };
   root.addEventListener('click', e => {
     const ln = e.target.closest('a[data-rn]'); if (ln) return recNext(ln.dataset.rn, 'find');
     const go = e.target.closest('[data-go]'); if (go) { e.preventDefault(); document.getElementById('fr-' + go.dataset.go)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -116,7 +125,7 @@ export default async function (root, { home }) {
     if ('want' in d) return wantSheet();
     if (d.v || 'skip' in d || 'now' in d) recStart('find');
     if (busy) return;
-    if (d.v) { a[Q[i][0]] = d.v; dir = 1; busy = true; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); b.classList.add('is-pick'); setTimeout(next, calm ? 0 : 280); } else if ('skip' in d) { delete a[Q[i][0]]; dir = 1; next(); } else if ('back' in d) { i--; dir = -1; step(); } else if ('now' in d) result(); else if ('again' in d) { i = 0; pw = 0; dir = 1; scrollTo(0, 0); step(); }
+    if (d.v) { a[Q[i][0]] = d.v; dir = 1; busy = true; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); b.classList.add('is-pick'); setTimeout(next, calm ? 0 : 280); } else if ('skip' in d) { delete a[Q[i][0]]; dir = 1; next(); } else if ('back' in d) { i--; dir = -1; step(); } else if ('now' in d) reveal(); else if ('again' in d) { i = 0; pw = 0; dir = 1; scrollTo(0, 0); step(); }
     else if (d.wish) { const on = !wish.has(d.wish); setWish(d.wish, on, cars.find(c => c.id === d.wish)); b.setAttribute('aria-pressed', on); drawWishCount(); trackWish(d.wish, on, 'find'); }
     else if (d.calc) location.href = to('cost/?id=' + d.calc);
   });
