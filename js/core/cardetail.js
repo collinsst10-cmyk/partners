@@ -325,13 +325,14 @@ function specRows(v, all) {
   return [...base, ['연료', v.fuel], ['진단 방법', ev.soh != null && ev.sohMethod], ['충전 특이사항', ev.charging], ['소프트웨어 적용', ['eap', 'fsd'].includes(t.ap) && !unk(t.applied) && YN[t.applied]], ['소프트웨어 이전', ['eap', 'fsd'].includes(t.ap) && !unk(t.transfer) && YN[t.transfer]], ['하드웨어 참고', t.hwNote], ['테슬라 참고', t.note],
     ['관리번호', v.stockNo], ['차량번호', l.showPlate && l.plate], ['압류·저당', !unk(l.lien) && LIEN[l.lien] + (l.lienNote ? ` (${l.lienNote})` : '')], ['제시신고번호', l.presentationNo], ['성능점검기록부 번호', l.inspectionNo], ['매매 유형', l.saleType && SALETYPE[l.saleType] + (l.saleTypeNote ? ` (${l.saleTypeNote})` : '')], ['정보 수정일', dateText(v.updatedAt)]];
 }
-// 남는 세로 공간은 이 차량의 실제 측면·후면 사진으로 채운다(예시 이미지는 쓰지 않음). 공간이 좁으면 숨긴다
-const SIDE = ['left', 'right', 'r45', 'rear'];
-function specPhoto({ v, media }) {
-  const real = media.filter(m => m.actual), m = SIDE.map(k => real.find(x => x.shot === k)).find(Boolean) || real.find(x => /측면|후면/.test(x.category)) || real[1] || real[0];
-  if (!m) return '';
-  const y = m.ft >= 0 && m.fb <= 100 ? Math.round((m.ft + m.fb) / 2) : 50;
-  return html`<figure class="sp__ph"><img src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" loading="lazy" decoding="async" style="object-position:50% ${y}%"></figure>`;
+// 남는 세로 공간은 고객이 가장 많이 묻는 배터리 건강도·완충 주행거리를 크게 보여 준다(확인된 값만). 공간이 좁으면 숨기고 아래 목록 줄로 보여 준다
+function specBat({ v }) {
+  const ev = v.fuel === '전기' ? v.ev || {} : {}, soh = Number.isFinite(ev.soh) ? ev.soh : null, rg = ev.range > 0 ? ev.range : 0;
+  if (soh == null && !rg) return '';
+  const rgRow = html`<div class="sp__br"><span>완충 주행거리</span><b>약 ${num(rg)}<small>km</small></b></div>`;
+  return html`<section class="sp__bt" aria-label="배터리">
+    ${soh != null ? html`<div class="sp__bs"><span>배터리 건강도</span><b>${soh}<small>%</small></b></div><div class="sp__bb" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, soh))}%"></i></div>` : ''}
+    ${rg ? rgRow : ''}${ev.sohDate && soh != null ? html`<p class="sp__bd">${ev.sohDate} 진단 기준</p>` : ''}</section>`;
 }
 const chip = (list, code, name) => { const c = list.find(x => x.code === code); return name ? html`<span class="sp__c">${c ? html`<i style="background:${c.hex[1] ? `linear-gradient(90deg,${c.hex[0]} 50%,${c.hex[1]} 50%)` : c.hex[0]}"></i>` : ''}${name}</span>` : ''; };
 function sSpec(c) {
@@ -340,9 +341,9 @@ function sSpec(c) {
   const rows = [...specRows(v).filter(([k]) => !hide.has(k)).slice(0, 1), ['외장 색상', chip(EXT_COLORS, v.extColorCode, v.extColor)], ['내장 색상', chip(INT_COLORS, v.intColorCode, v.intColor)], ...specRows(v).filter(([k]) => !hide.has(k)).slice(1)];
   return html`${head('spec', c.n, c.total)}<div class="sx__b sp">
     <p class="sp__m"><b>${v.model}</b>${v.trim ? html`<span>${v.trim}</span>` : ''}</p>
-    ${specPhoto(c)}
+    ${specBat(c)}
     ${key.length ? html`<dl class="sp__k" style="--n:${key.length}">${key.map(([x, k]) => html`<div><dd>${x}</dd><dt>${k}</dt></div>`)}</dl>` : ''}
-    <dl class="sp__l" data-fit>${rows.map(([k, x]) => row(k, x))}</dl>
+    <dl class="sp__l" data-fit>${rows.map(([k, x]) => /^(배터리 건강도|완충 주행거리)$/.test(k) && x ? html`<div data-bat><dt>${k}</dt><dd>${x}</dd></div>` : row(k, x))}</dl>
     <div class="sx__two"><button type="button" class="sx__more" data-sh="spec">전체 제원·법정 고지</button><button type="button" class="sx__more" data-cmp aria-pressed="false">비교 담기</button></div></div>`;
 }
 
@@ -494,7 +495,7 @@ export function renderSnap(root, data, opt = {}) {
       return;
     }
     if (s.dataset.k === 'opts') return fitOpts(s, b);
-    const ph = $('.sp__ph', s); if (ph) { ph.hidden = false; ph.hidden = ph.clientHeight < 96; }
+    const bt = $('.sp__bt', s); if (bt) { bt.hidden = false; bt.hidden = bt.clientHeight < 112; }
     // 과거이력 타임라인: 좁으면 가운데 기록(점검 날짜)부터 접고, 그래도 넘치면 통째로 숨긴다(운행 기간은 위에 있음)
     const tl = $$('.hs__tl li', s), tlBox = $('.hs__tl', s); if (tlBox) tlBox.hidden = false; tl.forEach(x => { x.hidden = false; });
     for (let i = tl.length - 2; i > 0 && b.scrollHeight > b.clientHeight + 1; i--) tl[i].hidden = true;
