@@ -92,11 +92,14 @@ export async function current() {
 }
 export async function signOut() { if (demo) return demoMember(false); const f = await rt(); await f.am.signOut(f.au); remember(''); }
 
+// 로그인 방식(업무앱 회원 목록 표시): 'oidc.kakao' | 'google.com' | 'twitter.com' | 'phone' | 'password'. 규칙이 지금 토큰의 공급자와 같은지 확인한다
+const via = async u => (await u.getIdTokenResult()).claims?.firebase?.sign_in_provider || '';
+
 // 구매 고객 인증 요청. 관리자가 판매 기록을 확인하고 승인한다
 // 연락처는 인증한 휴대전화 번호 그대로(규칙도 같은 번호만 받는다)
 export async function requestVerify({ name, note }) {
   const f = await rt(), u = f.au.currentUser, ref = f.doc(f.db, 'members', u.uid);
-  const s = await f.getDoc(ref), d = { name, phone: local(u.phoneNumber), note, status: 'pending', requestedAt: f.serverTimestamp() };
+  const s = await f.getDoc(ref), d = { name, phone: local(u.phoneNumber), note, status: 'pending', requestedAt: f.serverTimestamp(), via: await via(u) };
   if (s.exists()) await f.updateDoc(ref, d);
   else await f.setDoc(ref, { ...d, email: '', createdAt: f.serverTimestamp() });
 }
@@ -110,7 +113,7 @@ export async function claimInvite(t) {
   if ((inv.exp?.toMillis?.() || 0) < Date.now()) throw Object.assign(new Error('지난 초대'), { code: 'invite/expired' });
   const ref = f.doc(f.db, 'members', u.uid), old = await f.getDoc(ref), b = f.writeBatch(f.db), now = f.serverTimestamp();
   if (inv.phone !== local(u.phoneNumber)) throw Object.assign(new Error('다른 번호'), { code: 'invite/phone' });
-  const d = { name: inv.name, phone: inv.phone, status: 'verified', email: '', cars: inv.cars, memberNo: inv.memberNo, refCode: inv.refCode, invite: t, verifiedAt: now };
+  const d = { name: inv.name, phone: inv.phone, status: 'verified', email: '', cars: inv.cars, memberNo: inv.memberNo, refCode: inv.refCode, invite: t, verifiedAt: now, via: await via(u) };
   if (inv.customerId) d.customerId = inv.customerId;
   if (old.exists()) b.update(ref, d); else b.set(ref, { ...d, note: '', createdAt: now });
   b.update(f.doc(f.db, 'memberInvites', t), { used: true, usedBy: u.uid, usedAt: now });

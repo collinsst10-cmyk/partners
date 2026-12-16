@@ -376,6 +376,8 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('간편 로그인: 구글 + 다른 번호 차단', no(setDoc(doc(K1, 'members/k1'), ask('K', '01044445555'))));
   await t('간편 로그인: 카카오 + 연결 번호로 인증 요청', ok(setDoc(doc(K1, 'members/k1'), ask('K', '01066667777'))));
   await t('간편 로그인: X + 연결 번호로 인증 요청', ok(setDoc(doc(soc('t9', 'twitter.com', '+821088889999').firestore(), 'members/t9'), ask('T', '01088889999'))));
+  await t('로그인 방식: 지금 공급자로 저장', ok(setDoc(doc(soc('v1', 'oidc.kakao', '+821012120000').firestore(), 'members/v1'), { ...ask('V', '01012120000'), via: 'oidc.kakao' })));
+  await t('로그인 방식: 다른 공급자로 꾸미기 차단', no(setDoc(doc(soc('v2', 'google.com', '+821012120001').firestore(), 'members/v2'), { ...ask('V', '01012120001'), via: 'oidc.kakao' })));
   await t('간편 로그인: 다른 제공자 차단', no(setDoc(doc(X1, 'members/x1'), ask('X', '01011112222'))));
   await t('간편 로그인: 본인 문서 조회, 남의 문서 차단', Promise.all([ok(getDoc(doc(G1, 'members/g1'))), no(getDoc(doc(G1, 'members/k1')))]));
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'memberInvites/invaaaaaaaaaaaaaaaaaaaaa5'), { name: 'G', phone: '01044445555', cars: car, memberNo: 'OC-0005', refCode: 'ABC125', used: false, exp: new Date(Date.now() + 864e5) }));
