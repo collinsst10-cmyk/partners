@@ -15,6 +15,8 @@ import { state as app, markLeadRead } from './app.js';
 // 같은 번호의 문의·매입 접수·채팅을 한 고객으로 묶는다(번호 숫자만 비교)
 const digits = p => String(p || '').replace(/\D/g, '');
 const samePhone = (all, l) => { const k = digits(l.phone); return k.length >= 9 ? all.filter(x => x.id !== l.id && digits(x.phone) === k) : []; };
+// 차량 상세 '바로구매'로 온 문의는 구매 상담과 구분해 '구매 신청'으로 보인다(저장 type은 buy, detail.kind '구매 의사')
+const kindOf = l => l.type === 'buy' && l.detail?.kind === '구매 의사' ? '구매 신청' : LEAD_TYPES[l.type] || '문의';
 const telFmt = p => { const d = String(p || '').replace(/\D/g, ''); return /^01\d{8,9}$/.test(d) ? d.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : p; };
 
 export default async function (box, ctx) {
@@ -180,7 +182,7 @@ async function leads(box, { me, parts = [] }) {
     if (st.f === 'call') show = [...show].sort((a, b) => (a.nextAt || '9').localeCompare(b.nextAt || '9'));
     set(box, html`${bar('상담문의')}<section class="pad">${seg('leads', me.owner)}
       <div class="filters filters--grid">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['call', '후속 연락'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(PASS[k]).length}</small></button>`)}</div>
-      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${LEAD_TYPES[l.type] || '문의'}</span><span class="row__m"><b class="lname"><span>${l.name || '이름 없음'}</span>${(n => n ? html`<span class="tag tag--line" title="같은 번호 문의 ${n + 1}건">${n + 1}건</span>` : '')(samePhone(ALL, l).length)} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
+      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${kindOf(l)}</span><span class="row__m"><b class="lname"><span>${l.name || '이름 없음'}</span>${(n => n ? html`<span class="tag tag--line" title="같은 번호 문의 ${n + 1}건">${n + 1}건</span>` : '')(samePhone(ALL, l).length)} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
     </section>`);
   };
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; keepF(`#/talk/leads/${st.f}`); draw(); } });
@@ -231,7 +233,7 @@ const addDays = (n) => { const x = new Date(Date.now() + 9 * 36e5 + n * 864e5); 
 function phoneLog(l, all) {
   const k = digits(l.phone), ls = samePhone(all, l), cs = k.length >= 9 ? (app.chats || []).filter(c => digits(c.phone) === k) : [];
   if (!ls.length && !cs.length) return '';
-  const at = x => toMs(x.createdAt || x.lastAt), rows = [...ls.map(x => ({ x, t: at(x), h: x.type === 'sell' ? `#/talk/b/${x.id}` : `#/talk/l/${x.id}`, k: LEAD_TYPES[x.type] || '문의', s: (LEAD_STATUS[x.type] || LEAD_STATUS.buy)[x.status] || '', m: x.vehicleName || x.detail?.model || x.detail?.topic || x.message || '' })),
+  const at = x => toMs(x.createdAt || x.lastAt), rows = [...ls.map(x => ({ x, t: at(x), h: x.type === 'sell' ? `#/talk/b/${x.id}` : `#/talk/l/${x.id}`, k: kindOf(x), s: (LEAD_STATUS[x.type] || LEAD_STATUS.buy)[x.status] || '', m: x.vehicleName || x.detail?.model || x.detail?.topic || x.message || '' })),
     ...cs.map(c => ({ x: c, t: toMs(c.lastAt), h: `#/talk/c/${c.id}`, k: '채팅', s: c.status === 'closed' ? '종료' : '진행 중', m: c.vehicleName || c.lastText || '' }))].sort((a, b) => b.t - a.t);
   return html`<details class="samep"><summary>같은 번호 기록 <b>${rows.length}건</b> <small class="muted">${[ls.length && `문의 ${ls.length}`, cs.length && `채팅 ${cs.length}`].filter(Boolean).join(' · ')}</small></summary>
     <ul>${rows.map(r => html`<li><a href="${r.h}"><span class="tag tag--gray">${r.k}</span><span class="samep__m">${r.m}</span><small class="muted">${r.s} · ${ago(r.x.createdAt || r.x.lastAt)}</small></a></li>`)}</ul></details>`;
@@ -246,14 +248,17 @@ async function lead(box, { alive }, id) {
   const S = l?.type === 'visit' ? await import('../../admin/js/suite.js') : null, B = S ? await S.getBooking().catch(() => null) : null;
   const slots = B ? bookingTimes(B) : [];
   const addr = S ? (await api.getDealer().catch(() => null))?.address || '' : '';
+  // 회원 '지인 소개' 링크(?ref=코드)로 들어온 문의: 소개한 회원을 찾아 보여 준다(보상 약속 확인용)
+  const rc = l?.src?.source === 'referral' && l.src.content || '', rm = rc ? await import('./members.js').then(m => m.memberByRef(rc)).catch(() => null) : null;
+  const refBy = rc ? (rm ? `${rm.name || '회원'}님 소개${rm.memberNo ? ` (${rm.memberNo})` : ''}` : `회원 소개 코드 ${rc}`) : '';
   const draw = () => {
     if (!l) return set(box, html`${bar('문의', { back: '#/talk/leads' })}<section class="pad">${empty('삭제된 문의입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone);
-    const vis = !!S, info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', !vis && visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
+    const vis = !!S, info = [[l.type === 'sell' ? '차량' : '희망 모델', [d.model, d.trim].filter(Boolean).join(' ')], ['연식', d.year], ['예산', d.budget], ['방문', !vis && visitDay(l) && `${visitDay(l)} ${d.visitTime || ''}`], ['문의 내용', d.topic || l.message], ['주행거리', d.km && (/^\d+$/.test(d.km) ? `${num(d.km)}km` : d.km)], ['구분', l.type === 'sell' && d.kind], ['옵션', d.options], ['선호 색상', d.color], ['구매 시기', d.timing], ['소개', refBy], ['사고', d.accident], ['희망가', d.price && `${num(d.price)}만원`], ['조건', d.purpose], ['신청 내용', splitAsk(d.summary).rest]].filter(x => x[1]);
     const asks = splitAsk(d.summary).asks, canNote = asks.length > 0 || /^\[질문\]/.test(l.message || ''), N = l.aiNote;
     const pics = +(d.photos || 0);
     const opts = Object.entries(LEAD_STATUS[l.type] || LEAD_STATUS.buy).filter(([k]) => k !== 'new' && !(l.type === 'visit' && k === 'confirm'));
-    set(box, html`${bar(LEAD_TYPES[l.type] || '문의', { back: '#/talk/leads' })}<section class="pad">
+    set(box, html`${bar(kindOf(l), { back: '#/talk/leads' })}<section class="pad">
       <div class="card lhd"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${l.name || '이름 없음'}</b><small class="muted">${telFmt(l.phone) || '연락처 없음'} · ${ago(l.createdAt)} 접수</small></span>
           ${tel ? html`<a class="rbtn rbtn--main" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}</div>
         ${l.vehicleId ? html`<a class="carlink" href="#/car/${l.vehicleId}">${ic('cars')} ${l.vehicleName || '문의 차량'}</a>` : ''}

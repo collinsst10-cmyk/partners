@@ -259,7 +259,7 @@ export default async function (root, ctx) {
   let vehicle = null; const vid = q.get('v') || '';
   if (configured && /^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getCarInfo(vid); if (x && x.status !== 'sold') vehicle = { id: vid, name: `${fullName(x)} (${x.stockNo})` }; } catch (e) { console.error(e); }
   const booking = await S.getBooking().catch(() => null);
-  const prefill = { model: q.get('model') || '', trim: q.get('trim') || '', purpose: (q.get('purpose') || '').slice(0, 60) };
+  const prefill = { model: q.get('model') || '', trim: q.get('trim') || '', purpose: (q.get('purpose') || '').slice(0, 60), budget: (q.get('budget') || '').slice(0, 6) };
   draw = () => { $$('[data-t]', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.t === type)); if (type === 'visit') { set($('#lf'), html`<button type="button" class="btn btn--red" data-visit-open>방문 날짜·시간 고르기</button>`); return openV(); } leadForm($('#lf'), type, { ...ctx, booking, prefill, topic: q.get('topic'), vehicle: type === 'want' ? null : vehicle }); };
   draw();
   if (legacy) $('.cx__form', root)?.scrollIntoView({ block: 'start' });

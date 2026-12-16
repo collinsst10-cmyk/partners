@@ -80,6 +80,9 @@ export function leadForm(root, type, { home, dealer, vehicle: vehicleIn, booking
   f.addEventListener('focusin', () => trackOnce('form', type, { page: type, v: (typeof vehicle === 'function' ? vehicle() : vehicle)?.id }), { once: true });
   f.model?.addEventListener('change', () => set(f.trim, opt(TESLA[f.model.value] || [], '선택')));
   if (prefill.model && f.model) { f.model.value = prefill.model; set(f.trim, opt(TESLA[f.model.value] || [], '선택')); if (prefill.trim) f.trim.value = prefill.trim; }
+  // 맞춤 차량 찾기에서 고른 예산(만원)을 희망 매물 양식에 그대로 넣는다(목록에 없는 금액은 칸을 더한다)
+  const bud = +String(prefill.budget || '').replace(/\D/g, '');
+  if (f.budget && bud >= 500 && bud <= 50000) { const t = `${bud.toLocaleString('ko-KR')}만원 이하`; if (![...f.budget.options].some(o => o.value === t)) f.budget.add(new Option(t), [...f.budget.options].find(o => { const n = +o.value.replace(/\D/g, ''); return n && (o.value.includes('억') ? n * 1e4 : n) > bud; }) || null); f.budget.value = t; }
   if (type === 'visit' && booking?.on) bookPicker(f, root, booking);
   const drawPics = () => set($('#pics', root), html`${photos.map((p, i) => html`<button type="button" data-rm="${i}" aria-label="사진 ${i + 1} 지우기"><img src="${p.url}" alt=""><span>✕</span></button>`)}`);
   if (f.photos) {

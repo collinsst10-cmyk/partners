@@ -36,6 +36,9 @@ export async function market(alive) {
   // 관심차량 화면의 반응(익명 집계). '상담 클릭'은 버튼을 누른 것, '문구 보내기'는 문자 앱 열기·문구 복사이며 실제 문의는 위 '문의' 수다
   const W = ['wish', 'compare'], wf = [['관심 해제', e => e.t === 'unwish'], ['비교', e => e.t === 'compare'], ['공유', e => e.t === 'share' && W.includes(e.page)],
     ['상담 클릭', e => e.t === 'cta' && e.page === 'wish' && ['ask', 'wish-car'].includes(e.v) || e.t === 'cta' && e.page === 'compare' && e.v === 'ask'], ['문구 보내기', e => e.t === 'consult' && W.includes(e.page)], ['알림 신청', e => e.t === 'cta' && e.v === 'alert']].map(([l, f]) => [l, ev.filter(f).length]);
+  // 차량 상세 구매 준비(대출한도·보험료 공식 조회) 반응. 조회 결과는 받지 않으며 창 열기·공식 서비스 이동만 센다
+  const pg = p => e => e.t === 'cta' && String(e.page || '').startsWith(p);
+  const ps = [['대출한도 창', pg('loan_service_open')], ['보험료 창', pg('insurance_service_open')], ['공식 서비스 이동', pg('external_service_click')]].map(([l, f]) => [l, ev.filter(f).length]);
 
   // 내 차 판매 단계(익명 이벤트, 번호 없음) + 최근 30일 신청 분포(leads type sell)
   const sv = k => ev.filter(e => e.t === 'cta' && e.page === 'sell_' + k).length;
@@ -57,6 +60,8 @@ export async function market(alive) {
       <div class="kpi"><b>${L30.length}</b><span>문의 <small>(7일 ${L7.length})</small></span></div><div class="kpi"><b>${sold30.length}</b><span>판매 완료</span></div></div>
       <h3 class="h">관심차량 반응 <small class="muted">상담 클릭과 실제 문의는 따로 셉니다</small></h3>
       <div class="kpis">${wf.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>`],
+    ['구매 준비 조회', html`<p class="muted small">최근 30일 · 차량 상세에서 창을 연 수와 공식 서비스로 이동한 수</p>
+      <div class="kpis">${ps.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>`],
     ['내 차 판매 단계', html`<p class="muted small">최근 30일 · 이용 통계가 켜져 있을 때 모은 익명 기록(번호·인증번호 없음). 비율은 진입 대비${visits ? ` · 방문 대비 진입 ${Math.round(base / visits * 100)}%` : ''}</p>
       <ul class="bars">${funnel.map(([l, n]) => html`<li><span>${l}</span><i style="width:${base ? Math.round(n / base * 100) : 0}%"></i><b>${num(n)}${base ? ` · ${Math.round(n / base * 100)}%` : ''}</b></li>`)}</ul>
       <h3 class="h">신청 분포 <small class="muted">최근 30일 ${sellL.length}건</small></h3>

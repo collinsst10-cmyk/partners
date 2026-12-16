@@ -91,7 +91,7 @@ async function watchLeads() {
     seen = new Set(list.map(l => l.id)); newList = list; countNew();
     if (!fresh.length) return;
     const l = fresh[0], d = l.detail || {}, when = [d.visitDate && d.visitDate.slice(5).replace('-', '/'), d.visitTime].filter(Boolean).join(' ');
-    toast(`새 ${LEAD_TYPES[l.type] || '문의'}: ${l.name || '고객'}${when ? ` · ${when}` : ''}`); navigator.vibrate?.(200);
+    toast(`새 ${l.type === 'buy' && l.detail?.kind === '구매 의사' ? '구매 신청' : LEAD_TYPES[l.type] || '문의'}: ${l.name || '고객'}${when ? ` · ${when}` : ''}`); navigator.vibrate?.(200);
     clearCache(); dispatchEvent(new Event('biz:leads'));
     if (/^#?\/?(today|talk)?(\/(leads|buy).*)?$/.test(location.hash) || location.hash === '') route();
   }).catch(() => null);

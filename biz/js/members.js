@@ -23,6 +23,8 @@ const inviteSms = (name, t) => `[PARTNERS] ${name}님, 구매해 주셔서 감�
 
 // 업무앱 다른 화면(채팅 목록)에서 쓰는 인증 회원 번호 묶음
 export async function memberPhones() { return new Set((await safe(list('members'))).filter(m => m.status === 'verified').map(m => digits(m.phone)).filter(Boolean)); }
+// 지인 소개 코드(?ref=)로 들어온 문의의 소개 회원
+export async function memberByRef(code) { return code ? (await safe(list('members'))).find(m => m.refCode === code) || null : null; }
 export async function newRequests() { return (await safe(list('memberRequests'))).filter(r => r.status === 'new').length; }
 
 export default async function (box, ctx) {

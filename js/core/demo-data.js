@@ -111,8 +111,11 @@ function people(D) {
   L(5, 'sell', 'new', '예시고객마', .6, { detail: { model: 'Model 3', trim: 'Long Range AWD', year: '2021', km: '58000', price: '3000', accident: '무사고' }, message: '판매 견적을 받고 싶어요.' });
   L(6, 'sell', 'inspect', '예시고객바', 5, { detail: { model: 'Model Y', trim: 'Long Range AWD', year: '2022', km: '47000', price: '4000' } });
   L(7, 'want', 'talk', '예시고객사', 6, { detail: { model: 'Model Y', budget: '5,000만원 이하', purpose: '가족용' } });
-  L(8, 'want', 'new', '예시고객아', 1, { detail: { model: 'Model 3', budget: '4,000만원 이하' } });
+  L(8, 'want', 'new', '예시고객아', 1, { detail: { model: 'Model 3', budget: '4,000만원 이하', color: '화이트', timing: '1개월 이내' } });
   L(9, 'buy', 'done', '예시고객자', 12, { ...car(8), detail: { topic: '실제 차량을 보고 싶어요.' } });
+  // 바로구매(구매 신청) + 회원 지인 소개 링크로 들어온 문의
+  L(10, 'buy', 'new', '예시고객차', .2, { ...car(1), detail: { kind: '구매 의사', topic: '구매 희망' }, src: { source: 'referral', medium: 'member', content: 'DEMOREF1' } });
+  D['members/demo0member01'] = { name: '예시회원가', phone: tel(20), status: 'verified', memberNo: 'OC-0001', refCode: 'DEMOREF1', cars: [], verifiedAt: ago(40) };
   D[`bookingSlots/${day(0)}`] = { taken: ['14:00'] }; D[`bookingOwners/${day(0)}`] = { '14:00': 'demo0lead0000000003' };
   D[`bookingSlots/${vd}`] = { taken: ['10:00', '15:00'] };
   const C = (n, who, stage, x) => { D[`customers/demo0cust${p2(n)}`] = { name: who, phone: tel(n === 7 ? 9 : n), stage, stageAt: Date.now() - n * 3 * DAY, source: ['유튜브', '카카오톡', '홈페이지', '소개'][n % 4], vehicleIds: [], leadIds: [], owner: '예시 딜러', nextAt: '', memo: '', createdAt: ago(n * 3 + 5), updatedAt: ago(n), log: [{ at: Date.now() - n * 3 * DAY, by, text: '상담을 시작했습니다(예시)', kind: 'talk', method: '전화' }], ...x }; };
@@ -152,6 +155,7 @@ function biz(D) {
     const d = n * 7 % 88 + .3, c = [0, 1, 4, 5, 0, 2, 6][n % 7], v = id(c); E('visit', n, d, { page: 'home' }); E('home', n, d, { page: 'home' });
     if (n % 4) E('view', n, d, { page: 'car', v }); if (n % 3 === 0) E('model', n, d, { page: 'home', q: { model: CARS[c][0] } });
     if (n % 5 === 0) E('wish', n, d, { page: 'car', v }); if (n % 6 === 0) E('kakao', n, d, { page: 'car', v }); if (n % 9 === 0) E('tel', n, d, { page: 'car', v });
+    if (n % 6 === 2) E('cta', n, n % 28 + .5, { page: n % 12 === 2 ? 'insurance_service_open' : 'loan_service_open', v }); if (n % 12 === 8) E('cta', n, n % 28 + .5, { page: 'external_service_click:kbcap', v });
     if (n % 8 === 0) E('compare', n, d, { page: 'compare', n: 2 }); if (n % 10 === 0) E('share', n, d, { page: 'car', v }); if (n % 7 === 0) E('video', n, d, { page: 'home', v: 'demo0000001' });
     if (n % 6 === 1) E('search', n, d, { page: 'buy', n: 2, q: { model: CARS[c][0], price: '0-5000' } }); if (n % 20 === 0) E('empty', n, d, { page: 'buy', n: 0, q: { model: 'Model X', price: '0-5000' } });
     if (n % 4 === 2) { const M = ['Model Y', 'Model 3', 'Model Y', 'Model X', 'any'][n % 5], B = ['4500', '6000', '3500', '9000'][n % 4 === 2 ? (n >> 2) % 4 : 0]; E('rs', n, d, { page: 'find' }); if (n % 8 !== 6) E('find', n, d, { page: 'find', vid: `demovid${n % 13}`, n: M === 'Model X' ? 0 : 1 + n % 3, c: { model: M, budget: B, purpose: ['commute', 'family', 'trip'][n % 3], timing: ['now', 'soon', 'later'][n % 3], prio: ['price', 'km', 'year'][n % 3] } }); }
