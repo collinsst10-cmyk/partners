@@ -30,7 +30,8 @@ export const delta = (a, b) => a == null || b == null || !b ? null : Math.round(
 const who = e => e.vid || e.sid;
 // 구매 행동 버튼(상담·방문예약·바로 구매·전화·카카오톡·채팅·신청서 열기). 클릭은 관심의 표시일 뿐 신청·계약이 아니다
 export const isCta = e => ['tel', 'kakao', 'consult', 'chat', 'form'].includes(e.t)
-  || e.t === 'cta' && /^(car:(consult|visit|buy|deposit)|purchase_)/.test(e.page || '');
+  // 외부 조회에서 돌아와 구매 계획 창이 다시 열린 것(purchase_plan_resume)은 고객이 누른 버튼이 아니라 세지 않는다
+  || e.t === 'cta' && /^(car:(consult|visit|buy|deposit)|purchase_(?!plan_resume))/.test(e.page || '');
 export const ctaKind = e => e.t === 'tel' ? 'tel' : e.t === 'kakao' ? 'kakao' : /visit/.test(e.page || '') ? 'visit' : /buy|deposit|slider/.test(e.page || '') ? 'direct' : 'consult';
 export const leadKind = l => l.type === 'visit' ? 'visit' : l.type === 'want' ? 'want' : l.type === 'sell' ? 'sell' : l.detail?.kind === '구매 의사' ? 'direct' : 'consult';
 const realLead = l => !l.isTest && l.type !== 'sell';
