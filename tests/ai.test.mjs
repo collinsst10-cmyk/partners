@@ -261,4 +261,10 @@ await t('회원 화면 촬영(mscan): 범위 밖 숫자·잘못된 규격·미�
   assert.deepEqual(z, { shots: [] });
   assert.throws(() => T.images(['a', 'b', 'c', 'd', 'e'])); assert.equal(T.images(['a']).length, 1);
 });
+await t('회원 화면 촬영: memberScan과 같은 호출 형식(run, 관리자 예산, 회원 who)으로 사진을 읽는다', async () => {
+  const json = JSON.stringify({ shots: ['soft'], odo: '41280', sw: '', fl: '', fr: '', rl: '', rr: '', unit: '', pct: '', range: '', brand: '', tname: '', size: '', dot: '' });
+  const m = await make({ handler: () => res(200, body(json)) });
+  const r = await m.run('run', { task: 'mscan', data: { model: 'Model 3' }, images: [IMG] }, { role: 'admin', email: 'member', who: 'm:u1' });
+  assert.equal(r.text.odo, 41280); assert.equal(m.calls.length, 1);
+});
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);
