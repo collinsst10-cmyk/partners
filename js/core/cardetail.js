@@ -711,17 +711,18 @@ function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
   s.d.classList.add('wsh--ps');
   getExtSvc().catch(() => null).then(d => { st.doc = d; if (s.d.isConnected) s.redraw(); });
 }
-function ways(c, v) {
-  return html`<div class="ways">${c.tel ? html`<a href="${c.tel}">${I.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
+function ways(c, v, row) {
+  return html`<div class="ways${row ? ' ways--row' : ''}">${c.tel ? html`<a href="${c.tel}">${I.tel}<b>전화 상담</b></a>` : ''}${c.kakao ? html`<a href="${c.kakao}" target="_blank" rel="noopener">${I.chat}<b>카카오톡 상담</b></a>` : ''}</div>`;
 }
 
 /* 상담하기: 전화·카카오톡·상담 신청. 이 차량 정보가 함께 간다 */
 async function consultSheet(ctx, c, form, opt, calcX, S, ask = '') {
   const { v } = ctx; if (!opt.preview) track('cta', { page: 'car:consult', v: v.id });
   const msg = ask ? `[질문] ${ask}` : calcX ? (calcX.cash ? `현금 구매, 총 예상 ${num(calcX.total)}만원 기준으로 상담 원해요.` : `선수금 ${S.down}%, ${S.months}개월(연 ${calcX.rate}%) 조건으로 상담 원해요.`) : '';
-  const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="wsh__hint">${fullName(v)}${v.stockNo ? ` · 관리번호 ${v.stockNo}` : ''} 정보가 함께 전달돼요.</p>${ways(c, v)}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
-  s.d.classList.add('wsh--cta');
-  if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg });
+  // 문의 차량은 한 줄로만(신청하면 함께 전달된다). 전화·카카오톡은 한 줄 버튼, 그 아래 한 화면 신청 양식
+  const s = open(ctx.wait ? '대기 문의' : '상담하기', b => set(b, html`<p class="cs__car"><b>${fullName(v)}</b>${v.stockNo ? html`<span>${v.stockNo}</span>` : ''}</p>${ways(c, v, 'row')}${form ? html`<div class="lf" id="cdlf"></div>` : ''}`));
+  s.d.classList.add('wsh--cta', 'wsh--cs');
+  if (form) await leadIn($('#cdlf', s.d), 'buy', ctx, { topic: calcX ? 'loan' : null, message: msg, compact: true });
 }
 async function visitSheet(ctx, c, form, opt) {
   if (!opt.preview) track('cta', { page: 'car:visit', v: ctx.v.id });
@@ -751,7 +752,7 @@ async function leadIn(box, type, ctx, x = {}) {
   if (!document.querySelector('link[data-lead-css]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/pages.css'; l.dataset.leadCss = ''; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
   const [{ leadForm }, S] = await Promise.all([import('./leadform.js'), import('./suite-api.js')]);
   const booking = type === 'visit' ? await S.getBooking().catch(() => null) : null;
-  leadForm(box, type, { home: ctx.home, dealer: ctx.dealer, booking, topic: x.topic ? S.TOPICS.find(t => t[0] === x.topic)?.[1] : null, vehicle: { id: ctx.v.id, name: fullName(ctx.v) }, extra: x.extra, onDone: x.onDone, fixture: ctx.fixture });
+  leadForm(box, type, { home: ctx.home, dealer: ctx.dealer, booking, topic: x.topic ? S.TOPICS.find(t => t[0] === x.topic)?.[1] : null, vehicle: { id: ctx.v.id, name: fullName(ctx.v) }, extra: x.extra, onDone: x.onDone, fixture: ctx.fixture, compact: x.compact });
   if (x.message && box.querySelector('[name=message]')) box.querySelector('[name=message]').value = x.message;
 }
 
@@ -793,12 +794,14 @@ function buySheet(ctx, c, form, opt, calc, S, start) {
     if (st.step === 1) return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">인수 방식</p><div class="bf__opt" role="radiogroup">${[['visit', '방문 인수', '매장에서 직접 받아 가요'], ['ship', '탁송', '원하는 곳으로 보내 드려요. 탁송비는 상담 때 확정']].map(([k, l, t]) => html`<button type="button" role="radio" data-g="${k}" aria-checked="${st.get === k}"><b>${l}</b><small>${t}</small></button>`)}</div>
       <p class="bf__k">언제쯤 받고 싶으세요?</p><div class="bf__when" role="radiogroup">${WHEN.map(([k, l]) => html`<button type="button" role="radio" data-w="${k}" aria-checked="${st.when === k}">${l}</button>`)}</div>
       <button type="button" class="bf__go" data-n ${st.get ? '' : raw('disabled')}>다음</button></div>`);
-    return set(b, html`<div class="bf">${head}${dots}<p class="bf__t">신청하면 이렇게 진행돼요</p>
-      <p class="bf__safe">${I.ok}<span><b>지금은 결제되지 않아요.</b> ${pi ? '신청한 뒤 원하시면 계약금을 온라인으로 낼 수 있어요.' : '구매 신청은 계약 확정이 아니에요.'}</span></p>
-      <ol class="bf__flow">${flow.map((t, i) => html`<li><i>${i + 1}</i><span>${t}</span></li>`)}</ol>
-      ${tr.filter(t => t.k !== 'steps').length ? html`<p class="bf__tags">${tr.filter(t => t.k !== 'steps').slice(0, 3).map(t => html`<span>${I.ok}${t.label}</span>`)}</p>` : ''}
-      ${d?.name ? html`<div class="bf__dl">${d.photoUrl ? html`<img src="${d.photoUrl}" alt="">` : ''}<p><b>${d.name}</b><small>${d.title || '대표'} · 직접 확인하고 연락드려요</small></p></div>` : ''}
-      <p class="bf__t bf__t--s">연락처</p>${form ? html`<div class="lf" id="cdlf"></div>` : ways(c, v)}</div>`);
+    // 신청 화면: 안심 한 줄(결제 없음 + 대표 확인) → 진행 순서는 필요할 때만 펼침 → 한 화면 신청 양식
+    const tags = tr.filter(t => t.k !== 'steps').slice(0, 3);
+    return set(b, html`<div class="bf bf--form">${head}${dots}
+      <details class="bf__how"><summary>${I.ok}<span><b>지금은 결제되지 않아요.</b> ${d?.name ? `${d.name} ${d.title || '대표'}가 직접 전화드려요.` : '대표가 직접 전화드려요.'}</span><em>진행 순서</em></summary>
+        <ol class="bf__flow">${flow.map((t, i) => html`<li><i>${i + 1}</i><span>${t}</span></li>`)}</ol>
+        ${tags.length ? html`<p class="bf__tags">${tags.map(t => html`<span>${I.ok}${t.label}</span>`)}</p>` : ''}
+        <p class="bf__k">${pi ? '신청한 뒤 원하시면 계약금을 온라인으로 낼 수 있어요.' : '구매 신청은 계약 확정이 아니에요.'}</p></details>
+      ${form ? html`<div class="lf" id="cdlf"></div>` : ways(c, v, 'row')}</div>`);
   };
   const s = open('바로구매', paint, (e, { redraw: r }) => {
     const t = e.target;
@@ -811,7 +814,7 @@ function buySheet(ctx, c, form, opt, calc, S, start) {
     const w = t.closest('[data-w]'); if (w) { st.when = w.dataset.w; return r(); }
     if (t.closest('[data-n]')) { st.step++; r(); if (st.step === 2 && form) {
       const x = calc(), when = WHEN.find(([k]) => k === st.when)?.[1], summary = `결제: ${PAY[st.pay]}${st.pay !== 'cash' ? ` (선수금 ${S.down}%, ${S.months}개월 계산 기준)` : ''} · 인수: ${st.get === 'ship' ? '탁송' : '방문 인수'}${when ? ` · 희망 시기: ${when}` : ''} · 총 예상 ${num(x.total)}만원`;
-      leadIn($('#cdlf', s.d), 'intent', ctx, { extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: leadId => {
+      leadIn($('#cdlf', s.d), 'intent', ctx, { compact: true, extra: { purpose: `${PAY[st.pay]} · ${st.get === 'ship' ? '탁송' : '방문 인수'}`, summary }, onDone: leadId => {
         try { const m = JSON.parse(localStorage.getItem(BUYKEY) || '{}'); m[v.id] = Date.now(); localStorage.setItem(BUYKEY, JSON.stringify(m)); } catch {}
         opt.onWish?.(true);
         const f = $('#cdlf', s.d), name = f?.querySelector('[name=name]')?.value.trim(), phone = f?.querySelector('[name=phone]')?.value.replace(/\D/g, '');
