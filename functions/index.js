@@ -20,6 +20,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { createNotify, NotifyError } from './lib/notify-service.js';
 import { freshMsg } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
+import { collect as collectNews } from './lib/tesla-news.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -212,4 +213,14 @@ export const notifyAdmin = onCall({ ...nOpt, maxInstances: 1, cors: emulator ? t
     logger.error('notifyAdmin 처리 실패', { action: String(action).slice(0, 20), name: e?.name });
     throw new HttpsError('internal', '서버에서 처리하지 못했습니다.');
   }
+});
+
+// 회원 NEWS(테슬라 소식): 매일 오전 8시(한국) 공개 RSS 제목·요약만 모아 AI가 짧은 한국어 소식으로(관리자 AI 예산). 새 기사가 없으면 AI를 부르지 않는다
+export const teslaNews = onSchedule({ region: 'asia-northeast3', memory: '256MiB', timeoutSeconds: 120, maxInstances: 1, schedule: '0 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0,
+  ...(emulator ? {} : { serviceAccount: 'ai-func@partners-8333e.iam.gserviceaccount.com' }) }, async () => {
+  try {
+    const r = await collectNews({ db, fetch: globalThis.fetch, log: (m, d) => logger.warn(`teslaNews ${m}`, d),
+      ai: async data => (await aiService.run('run', { task: 'tnews', data }, { role: 'admin', email: 'system', who: 'tnews' })).text });
+    logger.info('teslaNews', r);
+  } catch (e) { logger.error('teslaNews 실패', { name: e?.name, code: e?.code, msg: String(e?.message || '').slice(0, 120) }); }
 });

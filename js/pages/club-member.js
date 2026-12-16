@@ -1,4 +1,4 @@
-// MY TESLA: 구매 인증 회원 전용 앱. 독립 4칸 하단 메뉴(MY TESLA·CARE·BENEFITS·MY), 일반 고객용 메뉴는 숨긴다.
+// MY TESLA: 구매 인증 회원 전용 앱. 독립 5칸 하단 메뉴(MY TESLA·CARE·NEWS·BENEFITS·MY), 일반 고객용 메뉴는 숨긴다.
 // 보여주는 값은 관리자가 확인해 넣은 것(members/{uid}.cars, care 기록, memberCatalog)뿐이다. 없는 값은 칸째 숨기고, 시세·교체 주기를 지어내지 않는다.
 import { $, $$, set, html, raw, num, toast, toMs, copyText } from '../core/util.js';
 import * as M from '../core/member.js';
@@ -9,7 +9,9 @@ import { I } from './club.js';
 
 const LINEUP = { 'Model S': 'model-s', 'Model 3': 'model-3', 'Model X': 'model-x', 'Model Y': 'model-y' };
 const RANK = { 'Model 3': 1, 'Model Y': 2, 'Model S': 3, 'Model X': 4 };
-const TABS = [['', 'MY TESLA', 'car'], ['care', 'CARE', 'wrench'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
+const TABS = [['', 'MY TESLA', 'car'], ['care', 'CARE', 'wrench'], ['news', 'NEWS', 'news'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
+// NEWS 탭 아이콘(신문). club.js 아이콘 묶음과 따로 둔다
+I.news ??= raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11v15H6.5A1.500 1.500 0 0 1 5 18zM16 8.500h3v9.500a1.500 1.500 0 0 1-3 0M8 8h5M8 11.500h5M8 15h3"/></svg>');
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '차량 교체 상담', service: '서비스', benefit: '혜택' };
 const STATUS = { new: '접수', doing: '진행 중', booked: '예약 확정', done: '완료', cancel: '취소' };
 const CARE_KIND = { tire: '타이어 교체', rotation: '타이어 위치 교환', battery: '배터리 진단', filter: '에어컨 필터', hepa: 'HEPA 필터', wiper: '와이퍼', caliper: '브레이크 캘리퍼 청소', brakefluid: '브레이크액 점검', brake: '브레이크 점검', etc: '정비' };
@@ -270,6 +272,12 @@ export default async function (root, { home, dealer, st, signOut }) {
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
   }
 
+  /* NEWS: 테슬라 소식·FSD 발전 과정(club-news.js). 하위 주소(fsd·past)는 그 화면으로 넘긴다 */
+  async function news(box, sub) {
+    set(box, await (await import('./club-news.js')).default({ top, stage, empty }));
+    if (sub) $(`#${sub}`, box)?.scrollIntoView();
+  }
+
   /* MY: 회원 정보·차량·서류·기록·요청 이력. 설정(알림·로그아웃)은 톱니 버튼 */
   async function my(box, sub) {
     const [recs, reqs] = await Promise.all([need('care'), need('req')]);
@@ -320,7 +328,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     $$('a', nav).forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     const box = document.createElement('div'); box.className = 'mview is-in';
     set(root, ''); root.append(box); scrollTo(0, 0);
-    try { await ({ '': myTesla, care, benefits, my })[tab](box, sub); }
+    try { await ({ '': myTesla, care, news, benefits, my })[tab](box, sub); }
     catch (e) { console.error(e); set(box, html`${top()}${empty('불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')}`); }
     requestAnimationFrame(() => box.classList.remove('is-in'));
   }

@@ -387,3 +387,32 @@ TASKS.mscan = {
     return r;
   },
 };
+
+// 회원 NEWS(테슬라 소식): 매일 아침 서버(teslaNews 예약 함수)가 모은 기사 제목·요약문(data.items)을 회원용 짧은 한국어 소식으로 바꾼다.
+// 기사 본문·사진은 받지도 쓰지도 않는다(저작권). FSD 타임라인 새 항목·중국산 FSD 국내 승인은 서로 다른 출처 2곳 이상이 같은 사실을 말할 때만 받는다
+export const NEWS_TAGS = ['FSD', '업데이트', '한국', '신차', '충전', '회사'];
+const nIdx = (v, n) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < n))];
+TASKS.tnews = {
+  budget: 'admin', maxIn: 14000, maxOut: 1800, cacheSec: 0,
+  build: d => ({ instructions: `data.items는 최근 테슬라 관련 기사 목록이다(i 번호, t 제목, d 요약문, s 매체, at 날짜). 한국 테슬라 오너가 읽을 소식을 고른다.
+- items: 오너에게 쓸모 있는 것(FSD, 소프트웨어 업데이트, 한국 출시·규제·충전, 신차·신기능, 회사 큰 소식)만 최대 6개, 중요한 것 먼저. 같은 사건을 다룬 기사는 하나로 묶고 i에 대표 기사 번호 하나. 주가·투자·루머·광고·중고차 시세·사고 사건 기사는 뺀다.
+  t: 무슨 일인지 한 줄(22자 이내, 마침표 없이). s: 오너에게 무엇이 달라지는지 쉬운 문장 1~2개(70자 이내). 제목·요약문에 있는 사실만 쓴다. 기사 문장을 그대로 옮기지 않고 새로 쓴다. 날짜·버전·숫자는 자료 그대로. tag: ${NEWS_TAGS.join(', ')} 중 하나.
+- tl: FSD 발전 과정에 넣을 새 이정표. 새 FSD 주 버전(예: v16)이 고객에게 처음 배포됐거나, 한국에서 FSD를 쓸 수 있는 차가 새로 생긴 경우만. data.known에 이미 있는 것은 넣지 않는다. 계획·전망·예정은 넣지 않는다. d: 'YYYY.MM', v: 버전(없으면 빈 문자열), t: 한 줄(20자 이내), kr: 한국 일이면 true, i: 같은 사실을 말한 기사 번호들. 없으면 빈 배열.
+- krcn: 중국산 모델 3·Y의 FSD를 한국에서 쓸 수 있게 됐다(승인·출시)고 기사가 확정해 말하면 그 기사 번호들. 신청·검토·전망이면 빈 배열.
+짧은 한국어, 느낌표·과장 없이, '추천'이라는 단어를 쓰지 않는다. ${GUARD}`,
+    data: { items: (Array.isArray(d?.items) ? d.items.slice(0, 40) : []).map((x, i) => ({ i, t: str(x?.t, 160), d: str(x?.d, 220), s: str(x?.s, 40), at: str(x?.at, 10) })), known: list(d?.known, 30, 40) } }),
+  json: { name: 'tnews', schema: { type: 'object', additionalProperties: false, required: ['items', 'tl', 'krcn'], properties: {
+    items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 't', 's', 'tag'], properties: { i: { type: 'integer' }, t: { type: 'string' }, s: { type: 'string' }, tag: { type: 'string', enum: NEWS_TAGS } } } },
+    tl: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['d', 'v', 't', 'kr', 'i'], properties: { d: { type: 'string' }, v: { type: 'string' }, t: { type: 'string' }, kr: { type: 'boolean' }, i: { type: 'array', items: { type: 'integer' } } } } },
+    krcn: { type: 'array', items: { type: 'integer' } } } } },
+  check(o, d) {
+    const src = (Array.isArray(d?.items) ? d.items.slice(0, 40) : []).map(x => str(x?.s, 40).trim()), n = src.length;
+    // 서로 다른 매체 2곳 이상이 같은 사실을 말한 기사 번호만 인정한다(한 매체의 여러 기사는 한 곳)
+    const two = v => { const ix = nIdx(v, n); return new Set(ix.map(i => src[i] || i)).size >= 2 ? ix : null; };
+    const seen = new Set(), items = (Array.isArray(o?.items) ? o.items : []).slice(0, 6).map(x => ({ i: Number(x?.i), t: clean(x?.t, 40).replace(/\n/g, ' ').replace(/\.$/, ''), s: clean(x?.s, 140).replace(/\n/g, ' '), tag: NEWS_TAGS.includes(x?.tag) ? x.tag : '회사' }))
+      .filter(x => Number.isInteger(x.i) && x.i >= 0 && x.i < n && x.t && x.s && !seen.has(x.i) && seen.add(x.i));
+    const tl = (Array.isArray(o?.tl) ? o.tl : []).slice(0, 3).map(x => ({ d: str(x?.d, 7).trim(), v: str(x?.v, 8).trim(), t: clean(x?.t, 30).replace(/\n/g, ' '), kr: x?.kr === true, i: two(x?.i) }))
+      .filter(x => /^20\d\d\.(0[1-9]|1[0-2])$/.test(x.d) && (!x.v || /^v\d{1,2}(\.\d{1,2})?( Lite)?$/.test(x.v)) && x.t && x.i);
+    return { items, tl, krcn: two(o?.krcn) || [] };
+  },
+};
