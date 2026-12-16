@@ -466,10 +466,18 @@
 .wsh--ask .wsh__body{flex:1;min-height:0;padding:0 20px}
 /* v3.90 대화형: 내용은 위에서부터, 입력창은 늘 아래(엄지 닿는 곳)에 고정 */
 .wsh--ask .aa{display:flex;flex-direction:column;min-height:100%;padding-top:8px}
-.wsh--ask .ak__car{display:grid;gap:2px;margin:10px 0 0}
-.wsh--ask .ak__car b{font-size:17px;font-weight:650;letter-spacing:-.01em}
-.wsh--ask .ak__car span{font-size:13px;color:var(--muted)}
-.wsh--ask .ak__sub{margin:6px 0 14px;color:var(--muted);font-size:14px}
+/* 도우미 말풍선: 왼쪽 골드 별 아바타 + 패널 말풍선(답), 고객 질문은 오른쪽 */
+.wsh--ask .ab{display:flex;align-items:flex-start;gap:10px;margin-top:12px}
+.wsh--ask .ab__av{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:50%;background:#1A1917}
+.wsh--ask .ab__av .aiic{width:16px;height:16px}
+.wsh--ask .ab__b{flex:1;min-width:0;padding:12px 14px;border-radius:4px 16px 16px 16px;background:var(--panel);font-size:15px;line-height:1.55}
+.wsh--ask .ab__b b{font-weight:650}
+.wsh--ask .ab__s{margin-top:6px;font-size:13.5px;color:var(--muted)}
+.wsh--ask .ak__h{margin:20px 0 8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.wsh--ask .ak__use{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.wsh--ask .ak__use button{min-height:42px;padding:0 4px;border:1px solid var(--line);border-radius:10px;background:none;font-size:13.5px;color:var(--text)}
+.wsh--ask .ak__use button:active{border-color:var(--gold);color:var(--gold)}
+.wsh--ask .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .wsh--ask .ak__l button{gap:8px;padding:0 10px 0 16px}
 .wsh--ask .ak__l em{flex:none;font-style:normal;font-size:13px;font-weight:600;color:var(--gold);white-space:nowrap}
 .wsh--ask .ak__dock{position:sticky;bottom:0;z-index:1;margin:auto -20px 0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 14px)}
@@ -477,22 +485,29 @@
 .wsh--ask .ak__by{margin-top:8px;font-size:12px;line-height:1.5;color:var(--muted)}
 .wsh--ask .aa__t{display:flex;flex-direction:column;margin-top:14px}
 .wsh--ask .aa__q{align-self:flex-end;max-width:86%;margin:0;padding:9px 14px;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:16px 16px 4px 16px;background:#1A1917;color:var(--text);font-size:14.5px;line-height:1.45}
-.wsh--ask .aa__pc{margin-top:8px;padding-bottom:14px;border-bottom:1px solid #26292D;font-size:14.5px;line-height:1.5;color:#C9CACC}
-.wsh--ask .aa__a{margin-top:12px}
-.wsh--ask .aa__tag{display:inline-block;margin-bottom:8px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;font-size:11.5px;font-weight:600;color:var(--muted)}
-.wsh--ask .aa__tag.is-ai{border-color:color-mix(in srgb,var(--gold) 55%,transparent);color:var(--gold)}
-.wsh--ask .aa__acts{display:grid;gap:8px;margin-top:12px}.wsh--ask .aa__acts.is-2{grid-template-columns:1fr 1fr}
-.wsh--ask .aa__acts .aa__go{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:0 8px;font-size:14.5px}
+.wsh--ask .aa__pc{font-size:14.5px;color:#C9CACC}
+.wsh--ask .aa__a .aa__c{font-size:16.5px;margin-bottom:8px}
+.wsh--ask .aa__a .aa__r li{font-size:14.5px}
+.wsh--ask .aa__a .aa__w{background:#1A1B1E}
+.wsh--ask .aa__a .aa__cars a{background:#1A1B1E}
+.wsh--ask .aa__tag{margin-top:8px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.wsh--ask .aa__tag.is-ai{color:var(--gold)}
+/* 새 답은 줄마다 차례로 나타난다(대화하는 느낌). 움직임 줄이기면 끔 */
+.wsh--ask .aa__now .aa__a>*{animation:abin .32s ease-out both}
+.wsh--ask .aa__now .aa__a>:nth-child(2){animation-delay:.12s}.wsh--ask .aa__now .aa__a>:nth-child(3){animation-delay:.24s}.wsh--ask .aa__now .aa__a>:nth-child(n+4){animation-delay:.36s}
+@keyframes abin{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.wsh--ask .aa__now .aa__a>*{animation:none}}
+.wsh--ask .aa__acts{display:grid;gap:8px;margin-top:10px}.wsh--ask .aa__acts.is-2{grid-template-columns:1fr 1fr}
+.wsh--ask .aa__acts .aa__go{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin:0;padding:0 8px;border-color:rgba(255,255,255,.16);font-size:13.5px;font-weight:600}
 .wsh--ask .aa__acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 .wsh--ask .aa__more{margin:22px 0 8px}
 .wsh--ask .aa__more+.ak__l button{min-height:46px;font-size:14.5px}
-.wsh--ask .aa__ld{display:flex;align-items:center;gap:5px;margin-top:12px;padding:6px 0}
+.wsh--ask .aa__ld{flex:none;display:flex;align-items:center;gap:5px;padding:14px 16px}
 .wsh--ask .aa__ld i{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:akdot 1.2s ease-in-out infinite}
 .wsh--ask .aa__ld i:nth-child(2){animation-delay:.15s}.wsh--ask .aa__ld i:nth-child(3){animation-delay:.3s}
-.wsh--ask .aa__ld span{margin-left:6px;font-size:14px}
 @keyframes akdot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.wsh--ask .aa__ld i{animation:none;opacity:.6}}
-@media(max-width:360px){.wsh--ask .ak__l button{font-size:14px;padding:0 8px 0 14px}.wsh--ask .ak__l em{font-size:12px}.wsh--ask .aa__acts .aa__go{font-size:13.5px;padding:0 4px}.wsh--ask .aa__acts svg{display:none}}
+@media(max-width:360px){.wsh--ask .ak__use{grid-template-columns:1fr 1fr}.wsh--ask .ab__b{font-size:14.5px}.wsh--ask .ak__l button{font-size:14px;padding:0 8px 0 14px}.wsh--ask .ak__l em{font-size:12px}.wsh--ask .aa__acts .aa__go{font-size:13.5px;padding:0 4px}.wsh--ask .aa__acts svg{display:none}}
 .aa__home{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:6px 0 4px;padding:0 12px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:18px;background:none;color:var(--gold);font-size:13px;font-weight:600}
 .aa__home .aiic{width:13px;height:13px}
 .wsh--ask .aa__home{align-self:flex-start}
