@@ -123,21 +123,23 @@ export async function photos(box, { alive }, vid) {
   const thumb = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .7)); }; im.onerror = no; im.src = src; });
   // 분류가 끝나기 전에 저장하면 구도가 비어 저장돼 다음 단계 AI 자동 읽기가 사진을 못 찾는다. 저장은 분류를 기다린다
   let sortP = Promise.resolve();
-  const classify = items => (sortP = sortP.then(() => classify0(items)));
-  async function classify0(items) {
-    if (!items.length) return;
+  const classify = (items, only) => (sortP = sortP.then(() => classify0(items, only)));
+  // only: 구도(촬영 위치)를 이미 고른 사진. 고객 화면에서 잘리지 않을 영역(ft·fb)만 받는다
+  async function classify0(items, only) {
+    if (!items.length || only && !aiOk) return;
     if (!aiOk) { if (capOn) { const { c } = await kit(); for (const m of items) { const cap = c.autoCaption({ shot: '', category: m.category }, r.vehicle, S.media[0] === m); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } } } return; }
     const { call } = await import('../../admin/js/ai-service.js'); let n = 0, done = 0;
     for (let k = 0; k < items.length; k += 8) {
-      const part = items.slice(k, k + 8); S.sorting = `AI가 사진 구도를 분류하는 중 ${k}/${items.length}`; if (alive()) draw();
+      const part = items.slice(k, k + 8); S.sorting = `AI가 사진 구도를 ${only ? '맞추는' : '분류하는'} 중 ${k}/${items.length}`; if (alive()) draw();
       try {
         const images = await Promise.all(part.map(m => thumb(m.local?.s || m.local?.m)));
         const r = await call('run', { task: 'photos', data: { count: part.length }, images });
-        for (const x of r.text?.items || []) { const m = part[x.i]; if (m && x.shot !== 'misc' && SHOTS[x.shot] && !m.shot) { m.shot = x.shot; m.category = SHOTS[x.shot].cat; n++; } }
+        for (const x of r.text?.items || []) { const m = part[x.i]; if (m && x.t != null) { m.ft = x.t; m.fb = x.b; } if (!only && m && x.shot !== 'misc' && SHOTS[x.shot] && !m.shot) { m.shot = x.shot; m.category = SHOTS[x.shot].cat; n++; } }
         done += part.length;
-      } catch (e) { console.error(e); toast(`AI 분류를 하지 못했습니다: ${api.errText(e)}`, 'bad'); break; }
+      } catch (e) { console.error(e); if (!only) toast(`AI 분류를 하지 못했습니다: ${api.errText(e)}`, 'bad'); break; }
     }
     S.sorting = '';
+    if (only) { if (alive()) draw(); return; }
     // 분류가 끝난 뒤 문구: 구도에 맞는 자동 문구를 넣고, 실내·기능 사진은 AI 문구로 바꾼다(촬영할 때와 같은 규칙)
     if (capOn) { const { c } = await kit(); for (const m of items) { if (!S.media.includes(m)) continue; const cap = c.autoCaption({ shot: m.shot, category: m.category }, r.vehicle, S.media[0] === m); if (cap) { await c.capFonts(cap); c.setCaption(mk.edit(m), cap, true); mk.queue(m); } aiQ = aiQ.then(() => aiCap(m)); } }
     if (n) { const cover = S.media.find(m => m.shot === 'f45'); if (cover && S.media[0] !== cover && items.includes(S.media[0])) { S.media.splice(S.media.indexOf(cover), 1); S.media.unshift(cover); } S.media = recommended(S.media); toast(`AI가 ${n}장을 분류하고 순서를 맞췄습니다. 사진을 눌러 고칠 수 있습니다`); }
@@ -244,7 +246,7 @@ export async function photos(box, { alive }, vid) {
     S.saving = false; if (alive()) draw();
   }
 
-  box.addEventListener('change', async e => { if (e.target.id === 'capon') { capOn = e.target.checked; localStorage.setItem(CAPK, capOn ? '1' : '0'); return; } const f = e.target.closest('input[type=file]'); if (!f?.files?.length) return; const files = [...f.files], bulk = !!f.dataset.bulk; f.value = ''; const added = await add(files, f.dataset.shot || '', bulk); if (bulk) classify(added); });
+  box.addEventListener('change', async e => { if (e.target.id === 'capon') { capOn = e.target.checked; localStorage.setItem(CAPK, capOn ? '1' : '0'); return; } const f = e.target.closest('input[type=file]'); if (!f?.files?.length) return; const files = [...f.files], bulk = !!f.dataset.bulk; f.value = ''; const added = await add(files, f.dataset.shot || '', bulk); classify(added, !bulk); });
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { e.preventDefault(); S.tab = t.dataset.tab; draw(); return scrollTo(0, 0); }
     if (e.target.closest('[data-video]')) { return videoSheet(vid, r.vehicle, () => alive() && draw()); }
