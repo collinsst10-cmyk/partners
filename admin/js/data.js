@@ -79,5 +79,6 @@ export function memberCar(v, f = {}, img = '', name = '') {
   if (f.saleDate) c.purchasedAt = f.saleDate; if (f.salePrice) c.price = +f.salePrice; if (v.km != null) c.km = +v.km;
   if (v.ev?.soh) c.battery = { soh: +v.ev.soh, at: v.ev.sohDate || '', method: v.ev.sohMethod || '' };
   if (v.ev?.warranty) c.warranty = v.ev.warranty;
+  if (v.firstReg) c.firstReg = v.firstReg; // 보증 남은 기간 계산(CARE)
   return c;
 }

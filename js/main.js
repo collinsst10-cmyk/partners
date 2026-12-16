@@ -55,7 +55,8 @@ function linkPick(a) {
   if (!cta.classList.contains('is-ready')) return;
   cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
   if (REDUCE.matches) return;
-  txt.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  // 글자는 제자리에서 어두웠다가 밝아진다(위로 올라오는 움직임 없음, 사용자 결정 v4.11)
+  txt.animate([{ opacity: .2, textShadow: '0 0 0 rgba(255,255,255,0)' }, { opacity: 1, textShadow: '0 0 14px rgba(255,255,255,.75)', offset: .6 }, { opacity: 1, textShadow: '0 0 0 rgba(255,255,255,0)' }], { duration: 550, delay: 80, easing: 'ease-out', fill: 'backwards' });
 }
 function pickModels() {
   $('.hero__cta .cta').addEventListener('animationend', e => { if (e.animationName === 'ctaFlash') e.currentTarget.classList.remove('is-nudge'); });
