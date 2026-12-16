@@ -12,7 +12,7 @@ const tel = p => String(p || '').replace(/^(01\d)(\d{3,4})(\d{4})$/, '$1-$2-$3')
 const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 
 export default async function general(root, { st, show, verify }) {
-  const wait = st.state === 'pending';
+  const wait = st.state === 'pending'; let news;
   const paint = (cars, failed) => {
     wish.reload(); // 로그인 때 계정 목록을 이 기기에 합쳤을 수 있다
     const ids = wish.list().slice().reverse(), meta = wishMeta.all(), by = new Map((cars || []).map(v => [v.id, v]));
@@ -35,6 +35,7 @@ export default async function general(root, { st, show, verify }) {
         <a href="${to('cars/')}"><small>입고 알림</small><b>${want.length ? want.join(' · ') : '신청 없음'}</b></a>
         <a href="${to('cars/?wish=1')}"><small>가격 알림</small><b>${al.on ? '받는 중' : '꺼짐'}</b></a>
       </div>
+      <a class="cg__news" href="#/news" hidden><img alt="" width="64" height="48"><span><small>TESLA NOW</small><b></b></span>${I.next}</a>
       <section class="cg__oc" style="--oc:url('${to(OWNER_IMG)}')">
         <p class="cg__k">OWNERS CLUB</p><h2>구매 이후에도, 함께.</h2>
         <ul class="cg__bn"><li>${I.wrench}전용 케어</li><li>${I.gift}오너 혜택</li><li>${I.talk}전용 상담</li></ul>
@@ -44,6 +45,8 @@ export default async function general(root, { st, show, verify }) {
       <button type="button" class="club__lk cg__out" data-out>로그아웃 · ${tel(st.user?.phone)}</button>
     </div>`, 'club--general');
     $('[data-verify]', root).onclick = verify;
+    // 테슬라 소식 한 줄(v4.19): 가장 새 소식 제목. 누르면 NEWS(소식·한국 FSD·발전 과정)
+    (news ??= import('./club-news.js').then(m => m.latest()).catch(() => null)).then(x => { const a = $('.cg__news', root); if (!a || !x) return; $('img', a).src = x.img; $('b', a).textContent = x.t; a.hidden = false; });
   };
   // 사진·가격 없이 먼저 그리고, 매물 정보가 오면 다시 그린다(한 화면이라 다시 그려도 가볍다)
   paint(null);
