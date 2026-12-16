@@ -187,14 +187,17 @@ export default async function (root, { home, dealer, st, signOut }) {
     const y = new Date(toMs(me.verifiedAt) || Date.now()).getFullYear(), bs = items('benefit'), tires = items('tire').filter(t => Number(t.memberPrice) > 0), c = cfg();
     const link = me.refCode ? `${to('')}?ref=${me.refCode}` : '';
     const go = t => html`<em class="mgo">${t}</em>`;
+    // 혜택 이름으로 아이콘을 고른다(모두 선물 상자면 구분이 안 됨)
+    const bIcon = b => I[/배터리/.test(b.name) ? 'battery' : /대차|교체|매입/.test(b.name) ? 'swap' : /타이어/.test(b.name) ? 'tire' : /정비|점검|클리닝|세차|코팅/.test(b.name) ? 'wrench' : 'gift'];
     set(box, html`${top('BENEFITS')}${stage([
-      ['', html`<div class="mcard"><b class="mcard__l">PARTNERS</b><span class="mcard__c">OWNER'S CLUB</span><em class="mcard__v">${I.check}VERIFIED</em>
-        <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div><div><dt>NAME</dt><dd class="is-n">${me.name || ''}</dd></div></dl></div>
+      ['', html`<div class="mcard">${I.tesla}<span class="mcard__c">OWNERS CLUB</span><em class="mcard__v">${I.check}VERIFIED</em>
+        <b class="mcard__n">${me.name || 'MEMBER'}</b>
+        <dl><div><dt>MEMBER NO.</dt><dd>${me.memberNo || '-'}</dd></div><div><dt>SINCE</dt><dd>${y}</dd></div></dl></div>
       ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small>${I.next}</a>` : ''}
       <ul class="mtiles">
         ${tires.length ? html`<li><a href="#/care/tire">${I.tire}<b>회원 타이어 가격</b><small>규격에 맞는 ${tires.length}개 제품</small></a></li>` : ''}
-        ${bs.map(b => b.req ? html`<li><button type="button" data-req="benefit" data-item="${b.id}">${I.gift}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}${go('신청')}</button></li>`
-          : html`<li><div>${I.gift}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</div></li>`)}
+        ${bs.map(b => b.req ? html`<li><button type="button" data-req="benefit" data-item="${b.id}">${bIcon(b)}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}${go('신청')}</button></li>`
+          : html`<li><div>${bIcon(b)}<b>${b.name}</b>${b.desc ? html`<small>${b.desc}</small>` : ''}</div></li>`)}
         ${c.referOn && link ? html`<li><a href="#/benefits/refer">${I.share}<b>지인 소개</b><small>소개가 계약되면 감사 혜택</small></a></li>` : ''}
         <li><button type="button" data-req="talk">${I.talk}<b>대표 직통 상담</b><small>회원 요청을 먼저 확인합니다</small></button></li>
       </ul>`],

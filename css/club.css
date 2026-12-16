@@ -163,15 +163,16 @@
 .modo input{min-width:0;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:500 16px var(--en)}
 .modo .mbtn{flex:none}
 /* 멤버십 카드: 테두리 없이 은은한 그라데이션, 높이를 줄여 혜택 목록과 한 화면 */
-.mcard{position:relative;flex:none;display:grid;align-content:space-between;gap:10px;min-height:150px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#1F2023,#0F1012 55%,#26231D);overflow:hidden}
-.mcard__l{font:600 16px var(--brand);letter-spacing:.32em;color:var(--text)}
-.mcard__c{margin-top:-8px;font:500 10px var(--brand);letter-spacing:.3em;color:var(--gold)}
-.mcard__v{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:4px;font:600 9px var(--brand);font-style:normal;letter-spacing:.14em;color:var(--gold)}
-.mcard__v svg{width:12px;height:12px;stroke-width:2.4}
-.mcard dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:22px}
-.mcard dt{font:500 9px var(--brand);letter-spacing:.2em;color:var(--muted)}
-.mcard dd{font:600 15px var(--en);letter-spacing:.08em}
-.mcard dd.is-n{font:500 14px var(--sans);letter-spacing:0}
+.mcard{position:relative;flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:16px 18px;border:1px solid #2A2A2B;border-radius:16px;background:linear-gradient(135deg,#202226,#111214 55%,#25221C);overflow:hidden}
+.mcard>svg{width:22px;height:22px;color:var(--gold)}
+.mcard__c{font:600 11px var(--brand);letter-spacing:.28em;color:var(--gold)}
+.mcard__v{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:4px;font:600 9px var(--brand);font-style:normal;letter-spacing:.14em;color:var(--muted)}
+.mcard__v svg{width:12px;height:12px;stroke-width:2.4;color:var(--gold)}
+.mcard__n{grid-column:1/-1;margin-top:10px;font-size:22px;font-weight:600}
+.mcard dl{grid-column:1/-1;display:flex;gap:22px;margin-top:2px}
+.mcard dl div{display:flex;align-items:baseline;gap:7px}
+.mcard dt{font:500 9px var(--brand);letter-spacing:.18em;color:var(--muted)}
+.mcard dd{font:600 13px var(--en);letter-spacing:.06em;color:#C9CBCF}
 .mben,.mlist{display:grid;border-radius:12px;background:var(--card);overflow:hidden}
 .mben li+li,.mlist li+li{border-top:1px solid var(--line)}
 .mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:0;background:none;color:var(--text);font:inherit;text-align:left}
@@ -208,8 +209,8 @@
 .mask{display:grid;gap:10px}
 .mask textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:16px/1.5 var(--sans);resize:none}
 /* 낮은 화면(SE·카카오톡 등): 간격·글자를 줄여 첫 화면이 한 화면에 */
-@media (max-height:700px){.mtiles a,.mtiles button,.mtiles div{min-height:58px;padding:10px 12px}.mtiles svg{margin-bottom:2px}.mtiles small{display:none}.mcard{min-height:112px;gap:6px;padding:14px 16px}.mfeat{padding:10px 40px 10px 14px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
-@media (max-height:600px){.mcard{min-height:108px;gap:6px;padding:12px 14px}.mcard__l{font-size:14px}.mhero__t{display:none}.mme b{font-size:19px}.mlist img{height:32px}}
+@media (max-height:700px){.mtiles a,.mtiles button,.mtiles div{min-height:58px;padding:10px 12px}.mtiles svg{margin-bottom:2px}.mtiles small{display:none}.mcard{padding:12px 16px}.mcard__n{margin-top:4px;font-size:19px}.mfeat{padding:10px 40px 10px 14px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
+@media (max-height:600px){.mhero__t{display:none}.mme b{font-size:19px}.mlist img{height:32px}}
 @media (prefers-reduced-motion:reduce){.mview{transition:none}}
 /* 요청 시트(wish.css 의 시트 모양과 같다) */
 .wsh{width:100%;max-width:560px;max-height:86dvh;margin:auto auto 0;padding:0;border:0;border-radius:20px 20px 0 0;background:var(--panel);color:var(--text);overflow:hidden}
