@@ -235,6 +235,15 @@ body[data-sq=s1] #nav,body[data-sq=s2] #nav,body[data-sq=s1] .tabbar,body[data-s
 .sq-acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(prefers-reduced-motion:reduce){.sf--fwd .sf-body,.sf--back .sf-body,.sf-sh__p{animation:none}}
 /* 낮은 화면: 진행률이 단계를 알려 주므로 STEP 표시를 빼고 간격을 줄인다(글자·터치 영역은 그대로) */
-@media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-sub{margin-top:4px}.sq-car2{padding-top:8px;padding-bottom:8px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
+@media(max-height:700px){.sf .sq-hd small{display:none}.sf .sq-hd h1{margin-top:0}.sf-body{gap:9px;padding-top:12px;padding-bottom:4px}.sf-ft{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.sq-sub{margin-top:4px}.sf .sq-c--icon{min-height:52px;gap:2px}.sf .sq-g legend,.sf .sq-lg{margin-bottom:6px}.sf-hd{height:48px}}
 .sq-gp>summary>svg{flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;transition:transform .2s}
 @media(max-width:370px){.sq-sel .pk{font-size:14px;padding-right:26px;letter-spacing:-.2px}}
+
+/* STEP 02 다듬기(v3.99): 카드 대신 얇은 구분선, 둥근 체크, 아이콘 이전 버튼 */
+.sq-car2{padding:2px 0 14px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none}
+.sq-car2 b{font:600 20px/1.2 var(--en);letter-spacing:-.01em}
+.sq-edit{flex:none;min-height:34px;padding:0 14px;border:1px solid var(--ln);border-radius:9px;background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
+.sq-agree input{-webkit-appearance:none;appearance:none;margin:0;border:1.5px solid #4a4d53;border-radius:6px;background:transparent;cursor:pointer;transition:background-color .15s,border-color .15s}
+.sq-agree input:checked{border-color:#E8E9EB;background:#E8E9EB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23101113' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-8.5'/%3E%3C/svg%3E") center/14px no-repeat}
+.sq-agree input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.sq-cta--ic{grid-template-columns:52px 1fr}.sq-cta--ic .sq-btn--line{padding:0}
