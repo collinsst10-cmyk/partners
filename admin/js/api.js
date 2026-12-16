@@ -21,6 +21,13 @@ export const currentUser = () => me;
 export const isBoss = () => me?.owner === true;
 // fast(업무 앱): 이 기기에서 지난번 확인된 계정(이름·대표 여부만)으로 화면을 먼저 열고, 로그인 복원과 권한 확인은 뒤에서 한다.
 // 자료 읽기는 Firestore가 로그인 복원을 기다렸다가 보내므로 그대로 보안 규칙이 지킨다. 다른 계정·로그아웃·권한 없음이면 바로 로그인 화면으로 바꾼다.
+// 고객 화면에서 잘리면 안 되는 영역(위 ft·아래 fb, 사진 높이 %). AI가 사진을 올릴 때 정하고, 나중에 넣은 문구 줄도 넓혀 포함한다
+const frameOf = m => {
+  if (!(m.ft >= 0 && m.fb <= 100)) return {};
+  let t = m.ft, b = m.fb;
+  for (const L of m.ed?.tx || []) if (L.kind === 'text' && !L.hide && L.y >= 0 && L.y <= 1) { t = Math.min(t, Math.max(0, Math.round(L.y * 100 - 4))); b = Math.max(b, Math.min(100, Math.round(L.y * 100 + 4))); }
+  return { ft: t, fb: b };
+};
 const ME_KEY = 'partners-biz-me';
 const lastMe = () => { try { const c = JSON.parse(localStorage.getItem(ME_KEY) || 'null'); return c?.uid ? c : null; } catch { return null; } };
 const keepMe = v => { try { v ? localStorage.setItem(ME_KEY, JSON.stringify(v)) : localStorage.removeItem(ME_KEY); } catch {} };
@@ -181,7 +188,7 @@ async function commit0({ id, isNew, change, privChange, media, look, featuredWis
     if (isNew) v.published = false;
     tx.set(D('vehicles', id), strip(v));
     if (privChange || !ps.exists()) tx.set(D('vehicles', id, 'private', 'data'), priv);
-    if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', shot: m.shot || '', note: (m.note || '').slice(0, 200), hash: m.hash || '', orig: m.orig || '', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0 }));
+    if (media) media.forEach((m, i) => tx.set(D('vehicles', id, 'vehicleMedia', m.id), { order: i, category: m.category || '기타', shot: m.shot || '', note: (m.note || '').slice(0, 200), hash: m.hash || '', orig: m.orig || '', actual: m.actual === true, checked: m.checked === true, w: m.w || 0, h: m.h || 0, ...frameOf(m) }));
     // 사진별 보정 기록과 이 차량의 스타일은 고객이 읽을 수 없는 private 아래에 둔다
     if (media && look) tx.set(D('vehicles', id, 'private', 'photos'), { style: look.style || '', tpl: look.tpl || '', ed: clone(Object.fromEntries(media.filter(m => m.ed).map(m => [m.id, m.ed]))) });
     // 사진별 보정 기록과 이 차량의 스타일은 고객이 읽을 수 없는 private 아래에 둔다

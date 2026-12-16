@@ -103,7 +103,7 @@ function sFirst(c) {
       <h1 class="f1__m">${v.model}</h1><p class="f1__t"><span>${v.trim}</span>${v.extColor ? html`<span class="f1__c"><i style="background:${col ? (col.hex[1] ? `linear-gradient(90deg,${col.hex[0]} 50%,${col.hex[1]} 50%)` : col.hex[0]) : '#777'}"></i>${v.extColor}</span>` : ''}</p>
       ${c.tag ? html`<p class="f1__st ${c.wait ? 'is-wait' : ''}">${c.tag}</p>` : ''}</header>
     <div class="sx__b f1">
-      <section class="gal f1__g" aria-label="차량 사진">${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" draggable="false">${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
+      <section class="gal f1__g" aria-label="차량 사진">${media.length ? html`<div class="gal__view"><div class="gal__track" tabindex="0" role="group" aria-label="사진 ${media.length}장">${media.map((m, i) => html`<button type="button" class="gal__item ${m.h > m.w || m.w > m.h * 1.55 ? 'is-tall' : ''}" data-i="${i}" aria-label="사진 ${i + 1} 크게 보기${photoLabel(m) ? `, ${photoLabel(m)}` : ''}"><img ${i ? raw('loading="lazy" decoding="async"') : raw('fetchpriority="high"')} ${m.ft >= 0 && m.fb <= 100 && m.w && m.h ? raw(`data-ft="${m.ft}" data-fb="${m.fb}" data-r="${m.h / m.w}"`) : ''} src="${m.m}" srcset="${m.s} 480w, ${m.m} 1080w" sizes="(min-width:900px) 560px, 100vw" alt="${fullName(v)} ${photoLabel(m)}" draggable="false">${m.actual ? '' : html`<span class="tag">예시 이미지</span>`}</button>`)}</div>
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}${I.zoom}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
       <div class="f1__p"><div class="f1__pl"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${acc ? html`<p class="f1__tags"><span class="f1__acc is-${acc[1]}">${acc[1] === 'ok' ? I.ok : ''}${acc[0]}</span></p>` : ''}</div>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan"><small>예상 월 납입금</small><span>월 약 <b>${num(mo)}</b>만원${I.next}</span><span class="sr">, 계산 조건 보기</span></button>` : ''}</div>
       ${specs.length ? html`<dl class="f1__s">${specs.map(([x, l, t]) => html`<div class="${t ? `is-${t}` : ''}"><dt>${l}</dt><dd>${x}</dd></div>`)}</dl>` : ''}
@@ -528,8 +528,19 @@ function fitTags(root) {
   w.classList.add('is-wrap');
 }
 
+// 사진이 박스보다 높아 위아래가 잘릴 때, AI가 정한 지킬 영역(ft~fb)이 가운데 오도록 잘라낼 위치를 정한다
+function frameFit(root) {
+  const box = $('.f1__g .gal__view', root); if (!box?.clientWidth) return;
+  const k = box.clientHeight / box.clientWidth;
+  for (const im of root.querySelectorAll('.f1__g img[data-ft]')) {
+    const c = 1 - k / +im.dataset.r; if (c <= 0) { im.style.objectPosition = ''; continue; }
+    const o = Math.min(c, Math.max(0, (+im.dataset.ft + +im.dataset.fb) / 200 - (1 - c) / 2));
+    im.style.objectPosition = `50% ${Math.round(o / c * 100)}%`;
+  }
+}
 function bindGallery(root, media, v) {
   const tr = $('.gal__track', root); if (!tr) return;
+  frameFit(root); addEventListener('resize', () => frameFit(root), { passive: true });
   const count = $('.gal__count b', root), groups = photoGroups(media), idx = () => Math.max(0, Math.min(media.length - 1, Math.round(tr.scrollLeft / tr.clientWidth)));
   let cur = 0;
   tr.addEventListener('scroll', () => { const i = idx(); if (i === cur) return; cur = i; count.textContent = i + 1; const n = tr.children[i + 1]?.querySelector('img'); if (n) n.loading = 'eager'; }, { passive: true });

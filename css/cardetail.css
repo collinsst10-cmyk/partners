@@ -37,6 +37,7 @@
 .f1__g{flex:1 1 auto;width:100%;min-height:150px;max-height:calc(min(100vw,560px) * .9);position:relative}
 .f1__g .gal__view{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#0b0c0d}
 .f1__g .gal__track{height:100%;aspect-ratio:auto;touch-action:pan-x}
+/* 박스가 사진보다 넓으면 위아래가 잘린다: AI가 정한 지킬 영역(ft·fb)에 맞춰 cardetail.js가 위치를 정한다. 없으면 가운데 */
 .f1__g .gal__item img{object-fit:cover}.f1__g .gal__item.is-tall img{object-fit:contain}
 .f1__g .gal__empty{height:100%;aspect-ratio:auto}
 .f1__g .tag{top:auto;left:24px;bottom:12px;padding:4px 10px;border-radius:99px;background:rgba(16,17,19,.72);color:#E4E6EA;font-weight:500}
