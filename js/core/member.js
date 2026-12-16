@@ -161,3 +161,19 @@ export function errText(e, fallback = x => '처리하지 못했습니다. 잠시
   if (c === 'auth/user-disabled') return '사용이 중지된 ID입니다.';
   return fallback(e);
 }
+
+// 회원 화면 촬영: 서버(memberScan)가 사진을 AI로 읽고, 회원이 확인하면 서버가 보관한 값만 저장한다. 횟수 제한도 서버에서
+let scanFn;
+const scanCall = () => scanFn ??= (async () => {
+  const f = await rt(), m = await import(SDK + 'firebase-functions.js'), fns = m.getFunctions(f.a, 'asia-northeast3');
+  if (emulator) m.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+  return m.httpsCallable(fns, 'memberScan', { timeout: 60000 });
+})().catch(e => { scanFn = null; throw e; });
+export async function scanRead(carId, images) {
+  if (demo) return (await X()).scan(images.length);
+  return (await (await scanCall())({ action: 'read', carId, images })).data.vals;
+}
+export async function scanSave(carId) {
+  if (demo) return { ok: true, at: Date.now() };
+  return (await (await scanCall())({ action: 'save', carId })).data;
+}
