@@ -24,7 +24,7 @@ const idp = async (pg, email) => {
   /* 1) 새 회원: 구글 → 휴대전화 확인 → 인증 요청 화면 */
   let p = await page();
   await p.goto(`${SITE}/club/#login`, { waitUntil: 'networkidle' }); await p.waitForSelector('[data-sso=google]', { timeout: 15000 });
-  ck('회원 로그인: 카카오·구글·X·휴대전화 순서', (await p.$$eval('.club__sns button', b => b.map(x => x.dataset.sso || x.dataset.mode).join())) === 'kakao,google,x,phone');
+  ck('회원 로그인: 카카오·구글·휴대전화 순서(X는 설정 전 숨김)', (await p.$$eval('.club__sns button', b => b.map(x => x.dataset.sso || x.dataset.mode).join())) === 'kakao,google,phone');
   await idp(p, 'new@g.com');
   await p.waitForSelector('[name=phone]', { timeout: 15000 }).catch(() => {});
   ck('구글 로그인 후: 처음 한 번 휴대전화 확인', /휴대전화 확인/.test(await h(p)), await body(p));

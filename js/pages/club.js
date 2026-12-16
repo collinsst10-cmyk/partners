@@ -36,6 +36,8 @@ const HERO = 'assets/lineup/model-s.webp?v=2';
 // 간편 로그인 표식(각 회사 표기 지침의 기본 모양)
 const KAKAO = raw('<svg class="club__ssoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3.5C6.750 3.500 2.500 6.850 2.500 11c0 2.650 1.750 4.980 4.400 6.320l-.9 3.300c-.08.300.25.540.51.370l3.920-2.600c.5.050 1.020.080 1.570.080 5.250 0 9.500-3.350 9.500-7.500S17.250 3.500 12 3.500z"/></svg>');
 const GOOGLE = raw('<svg class="club__ssoi" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>');
+// X 로그인: 콘솔(X 개발자 앱·Firebase Twitter) 설정 전이라 숨겨 둔다(사용자 2026-12-16 'X는 다음에'). 설정 후 true
+const X_ON = false;
 const XLOGO = raw('<svg class="club__ssoi" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M18.240 2.250h3.310l-7.230 8.260 8.500 11.240h-6.660l-5.210-6.820-5.970 6.820H1.680l7.730-8.840L1.250 2.250h6.830l4.710 6.230zm-1.160 17.520h1.830L7.080 4.130H5.120z"/></svg>');
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6);
 const INV = 'pc.invite';
@@ -106,7 +108,7 @@ export default async function (root, ctx) {
       <div class="club__sns">
         <button type="button" class="club__sso club__sso--kakao" data-sso="kakao">${KAKAO}<span>카카오로 계속하기</span></button>
         ${inApp ? '' : html`<button type="button" class="club__sso club__sso--google" data-sso="google">${GOOGLE}<span>Google로 계속하기</span></button>`}
-        <button type="button" class="club__sso club__sso--x" data-sso="x">${XLOGO}<span>X로 계속하기</span></button>
+        ${X_ON ? html`<button type="button" class="club__sso club__sso--x" data-sso="x">${XLOGO}<span>X로 계속하기</span></button>` : ''}
         <p class="club__err" role="alert"></p>
         <button type="button" class="club__ghost" data-mode="phone">휴대전화 번호로 ${join ? '인증' : '로그인'}</button>
       </div>
