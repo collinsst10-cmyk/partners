@@ -250,7 +250,7 @@
 .lead__go.is-wait{opacity:.55}
 @media(max-width:400px){.ls{padding:18px 14px 20px}.lsbar li{font-size:12.5px}}
 .adminbar--demo{background:#7a4a00}
-@media(max-width:520px){.adminbar__x{display:none}}
+@media(max-width:520px){.adminbar__x{display:none}.adminbar--demo>.switch:not(.adminbar__role,:last-child){display:none}.adminbar--demo{gap:8px}.adminbar--demo .switch a{padding:4px 10px;white-space:nowrap}.adminbar--demo>span{white-space:nowrap}}
 /* 대표와 상담하기 */
 .chatcta{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;margin-bottom:12px;padding:16px 20px;border:1px solid var(--good);border-radius:8px;background:var(--card)}
 .chatcta b{font-size:18px;font-weight:600}
@@ -408,3 +408,27 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .club__menu a svg:first-child{width:22px;height:22px;color:var(--gold)}
 .club__menu a span{flex:1}
 .club__menu a svg:last-child{width:18px;height:18px;color:var(--muted)}
+/* 선택 버튼 + 다크 바텀시트(js/core/picksheet.js): 기본 select 팝업 대신 */
+.pk-sel{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0;pointer-events:none;clip-path:inset(50%)}
+.pk{position:relative;display:flex;align-items:center;width:100%;min-height:50px;padding:0 40px 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:16px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pk span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pk.is-empty{color:var(--muted)}
+.pk:disabled{opacity:.5;cursor:default}
+.pk:focus-visible{outline:0;border-color:var(--text)}
+.pk>svg{position:absolute;right:12px;top:50%;margin-top:-9px;fill:none;stroke:var(--muted);stroke-width:1.8;pointer-events:none}
+.pks{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end}
+.pks__bg{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:pk-fade .18s ease-out}
+.pks__p{position:relative;width:100%;max-width:560px;max-height:min(78vh,560px);margin:0 auto;display:flex;flex-direction:column;border-radius:16px 16px 0 0;background:#141517;padding:0 16px calc(16px + env(safe-area-inset-bottom));outline:0;animation:pk-up .22s ease-out}
+.pks__hd{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:56px;margin-right:-10px}
+.pks__hd b{font-size:16px;font-weight:700;color:var(--text)}
+.pks__x{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--muted);cursor:pointer}
+.pks__x svg{fill:none;stroke:currentColor;stroke-width:1.8}
+.pks__g{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;overflow-y:auto;overscroll-behavior:contain;padding-bottom:2px}
+.pks__o{min-height:48px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font:inherit;font-size:15px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+.pks__o[aria-selected=true]{border-color:var(--text);color:var(--text);background:var(--active);font-weight:600}
+.pks__o:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+@media(hover:hover){.pks__o:hover{color:var(--text)}}
+@keyframes pk-up{from{transform:translateY(24px);opacity:0}}
+@keyframes pk-fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pks__p,.pks__bg{animation:none}}
+.fld .pk{border-radius:6px}

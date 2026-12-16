@@ -102,4 +102,6 @@ else api.watchUser(u => {
   if (u.error) return set(app, html`<main class="login"><h1>연결하지 못했습니다</h1><p class="muted">인터넷 연결을 확인해 주세요.</p><button class="btn btn--main" onclick="location.reload()">다시 시도</button></main>`);
   if (u.denied) { set(app, html`<main class="login"><p class="wordmark">PARTNERS</p><h1>관리자 권한이 없습니다</h1><p class="muted">${u.email} 계정은 관리자로 등록되어 있지 않습니다.</p><p class="muted">사용자 UID: ${u.uid}</p><p class="muted">대표에게 이 UID를 알려 주면 계정 및 권한 화면에서 추가할 수 있습니다.</p><button class="btn btn--main" id="o">다른 계정으로 로그인</button></main>`); $('#o').onclick = () => api.logout(); return; }
   shell(u); route();
+  // PC에서 올린 사진도 업무앱과 같이 AI가 고객 화면 구도(잘림 방지 영역)를 뒤에서 맞춘다
+  setTimeout(() => import('./autoframe.js').then(m => m.autoFrame()).catch(e => console.warn('사진 구도 자동 맞춤 실패', e)), 5000);
 }).catch(e => { console.error(e); set(app, html`<main class="login"><h1>연결하지 못했습니다</h1><p class="muted">${api.errText(e)}</p><button class="btn btn--main" onclick="location.reload()">다시 시도</button></main>`); });

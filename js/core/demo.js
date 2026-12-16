@@ -107,6 +107,16 @@ addEventListener('load', thumb, true); addEventListener('error', thumb, true);
 
 // 고객 화면 위에 항상 보이는 안내 띠
 const FULL = 'partners-demo-full';
+// 'MEMBERS 회원 입장' / '일반 고객 입장': js/core/member.js 와 같은 키. 바꾸면 이 화면을 다시 열어 헤더·MEMBERS·내 차 판매에 같이 적용한다
+const ROLE = 'demo-member', ROLES = [['verified', 'MEMBERS 회원', '회원'], ['guest', '일반 고객', '일반']];
+const role = () => { try { return sessionStorage.getItem(ROLE) === 'guest' ? 'guest' : 'verified'; } catch { return 'verified'; } };
+function bindRole(el) {
+  el.querySelectorAll('[data-role]').forEach(b => { b.onclick = e => {
+    e.preventDefault(); if (b.dataset.role === role()) return;
+    try { sessionStorage.setItem(ROLE, b.dataset.role); } catch {}
+    location.reload();
+  }; });
+}
 const PAGES = [['HOME', ''], ['매물조회', 'cars/'], ['매물 상세조회', 'car/?id=demo0car00'], ['상담문의', 'contact/'], ['관심차량', 'cars/?wish=1'], ['내 차 판매', 'sell/'], ['MEMBERS', 'club/'], ['사후관리', 'care/']];
 // 업무앱 › 고객 앱 미리보기의 '전체 화면으로 보기': 위 막대 없이 실제 고객 화면 그대로 쓰고, 작은 떠 있는 버튼만 둔다
 function floating() {
@@ -116,10 +126,14 @@ function floating() {
 .demofab nav{position:absolute;right:28px;top:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:min(280px,calc(100vw - 24px));padding:10px;border-radius:14px;background:#fff;color:#171717;box-shadow:0 8px 30px rgba(0,0,0,.35)}
 .demofab nav[hidden]{display:none}.demofab nav p{grid-column:1/-1;margin:0 0 2px;color:#66685f;font-size:12px;font-weight:500}
 .demofab nav a{display:grid;place-items:center;min-height:42px;border:1px solid #e0e0d6;border-radius:8px;color:inherit;text-decoration:none}
-.demofab nav a[data-x]{grid-column:1/-1;border:0;background:#191919;color:#fff}</style>
-<nav hidden aria-label="예시 미리보기 메뉴"><p>예시 미리보기 · 실제 판매 차량이 아닙니다</p>${PAGES.map(([t, h]) => `<a href="${ROOT}${h}${h.includes('?') ? '&' : '?'}demo=1">${t}</a>`).join('')}<a data-x href="${back}">업무앱으로 돌아가기</a></nav><button type="button" aria-label="예시 미리보기 메뉴" aria-expanded="false">예시</button>`;
-  const nav = el.querySelector('nav'), btn = el.querySelector('button');
+.demofab nav a[data-x]{grid-column:1/-1;border:0;background:#191919;color:#fff}
+.demofab__role{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:4px;padding:3px;border-radius:9px;background:#f0f0ea}
+.demofab__role button{min-height:40px;padding:0 4px;white-space:nowrap;border:0;border-radius:7px;background:none;color:#66685f;font:inherit;font-size:13px;cursor:pointer}
+.demofab__role [aria-pressed=true]{background:#fff;color:#171717;box-shadow:0 1px 3px rgba(0,0,0,.16)}</style>
+<nav hidden aria-label="예시 미리보기 메뉴"><p>예시 미리보기 · 실제 판매 차량이 아닙니다</p><div class="demofab__role" role="group" aria-label="입장">${ROLES.map(([k, t]) => `<button type="button" data-role="${k}" aria-pressed="${k === role()}">${t}</button>`).join('')}</div>${PAGES.map(([t, h]) => `<a href="${ROOT}${h}${h.includes('?') ? '&' : '?'}demo=1">${t}</a>`).join('')}<a data-x href="${back}">업무앱으로 돌아가기</a></nav><button type="button" aria-label="예시 미리보기 메뉴" aria-expanded="false">예시</button>`;
+  const nav = el.querySelector('nav'), btn = el.querySelector(':scope>button');
   btn.onclick = () => { nav.hidden = !nav.hidden; btn.setAttribute('aria-expanded', !nav.hidden); };
+  bindRole(el);
   el.querySelector('[data-x]').onclick = async e => { e.preventDefault(); sessionStorage.removeItem(FULL); await clear(); window.name = ''; location.href = back; };
   document.body.append(el);
 }
@@ -127,8 +141,8 @@ export function bar(device) {
   if (window.parent !== window) return;
   try { if (sessionStorage.getItem(FULL)) return floating(); } catch {}
   const el = document.createElement('div'); el.className = 'adminbar adminbar--demo'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span><b>예시 미리보기</b><span class="adminbar__x"> 실제 판매 차량이 아닙니다</span></span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${ROOT}admin/">관리용</a></div><div class="switch"><a href="${ROOT}?view=customer&demo=0" data-demo-end>끝내기</a></div>`;
-  document.body.prepend(el); document.body.classList.add('has-adminbar'); device.deviceSwitch(el); bindEnd(el);
+  el.innerHTML = `<span><b>예시 미리보기</b><span class="adminbar__x"> 실제 판매 차량이 아닙니다</span></span><div class="switch" role="group" aria-label="화면 전환"><a href="${ROOT}?view=customer" aria-current="true">고객용</a><a href="${ROOT}admin/">관리용</a></div><div class="switch adminbar__role" role="group" aria-label="입장">${ROLES.map(([k, , t]) => `<a href="#" data-role="${k}" ${k === role() ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</div><div class="switch"><a href="${ROOT}?view=customer&demo=0" data-demo-end>끝내기</a></div>`;
+  document.body.prepend(el); document.body.classList.add('has-adminbar'); device.deviceSwitch(el); bindEnd(el); bindRole(el);
 }
 export function bindEnd(el) {
   const x = el.querySelector('[data-demo-end]'); if (x) x.onclick = async e => { e.preventDefault(); const u = x.href; await clear(); location.href = u; };

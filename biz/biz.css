@@ -204,6 +204,7 @@ a.row:active{background:var(--card)}
 .qr button:active{background:var(--active)}
 .qr .is-key{grid-column:1/-1;border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 .qr .is-key small{margin-left:6px;font-size:12px;font-weight:500;opacity:.8}
+.qr .is-key.is-half{grid-column:auto}.qr .is-half small{display:none}
 /* 키보드가 열리면: 하단 메뉴 숨기고 입력창을 키보드 바로 위로 */
 .kb-open .view--talk .composer{bottom:var(--kb,0px);padding-bottom:6px}
 .kb-open .tab-dock{display:none}
@@ -532,6 +533,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 /* AI 인식 버튼: 그라데이션 테두리 + 반짝임 아이콘 + AI 표시, 빛이 한 번씩 지나간다 */
 .btn--ai{position:relative;overflow:hidden;min-height:48px;margin-top:0;margin-bottom:6px;gap:8px;font-size:15px;font-weight:700;color:var(--dark);border:1px solid var(--line);background:var(--panel);}
 .btn--ai:active{background:var(--active)}
+.snap2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.snap2 .btn--ai{padding-inline:6px;gap:6px;font-size:14px;white-space:nowrap}.snap2 .ai__ic{display:none}
 .ai__ic{width:22px;height:22px;flex:none}
 .ai__tag{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1;padding:4px 7px;border-radius:999px;color:#fff;background:var(--accent-ink)}
 @media (prefers-reduced-motion:reduce){.btn--ai::after{animation:none}}
@@ -947,6 +949,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 /* 문의 상세: 진행 상태 한 번에 저장, 다음 연락일 빠른 선택, 방문 안내 문자 */
 .stq .h{margin:0 0 10px;font-size:16px}
 .f>.f__row{display:flex;align-items:center}
+.f>.f__row:has(.btn--aiw){gap:6px;white-space:nowrap}.f__row:has(.btn--aiw) small{overflow:hidden;text-overflow:ellipsis}.btn--aiw{min-height:34px;margin:0 0 0 auto;padding:0 12px;gap:6px;font-size:13px;flex:none}
 .nx{display:grid;grid-template-columns:repeat(3,58px);gap:4px;margin-left:auto}
 .nx button{height:30px;border:1px solid var(--line);border-radius:8px;background:none;font-size:12px;font-weight:600;color:var(--text)}
 .nx button:active{background:var(--active)}
@@ -969,3 +972,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .dlist ul li em{font-style:normal;font-size:12px;font-weight:700}.dlist ul li em.ok{color:var(--good,#2e7d32)}
 .dlist p{margin:4px 0 0}
 #upf .chk{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px}
+.ext-pv{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;text-decoration:none}.ext-pv svg{width:18px;height:18px}

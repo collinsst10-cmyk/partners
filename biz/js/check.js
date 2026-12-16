@@ -2,6 +2,7 @@
 // 점검: vehicles/{id}/report/main (고객 상세 '대표 직접 점검'의 8칸·한 줄 의견·공개)
 // 증빙: vehicles/{id}/documents (pub=true만 고객에게 보임. 공개 범위는 올린 뒤 바꿀 수 없음)
 import { html, set, $, $$, toast } from '../../js/core/util.js';
+import { demo } from '../../js/core/firebase.js';
 import { fullName } from '../../js/core/model.js';
 import { newReport, fillReport } from '../../js/core/report-view.js';
 import * as api from '../../admin/js/api.js';
@@ -23,7 +24,9 @@ export default async function (box, { alive }, id) {
   if (!v) return set(box, html`${bar('점검·증빙자료', { back: carHome(id) })}<p class="pad muted">차량을 찾을 수 없습니다.</p>`);
   delete R.updatedAt;
   if (!R.checkedAt) R.checkedAt = dayKey(Date.now());
-  let cur = 0, dirty = false;
+  let cur = 0, dirty = false, aiOk = false, sumTried = false;
+  if (!demo) import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); if (aiOk && alive()) { read?.(); draw(); } }).catch(() => {});
+  let read = null;
   const draw = () => {
     const done = ITEMS.filter(([k]) => R.items[k]?.s && R.items[k].s !== 'unknown').length;
     set(box, html`${bar('점검·증빙자료', { back: carHome(id), right: html`<span class="bar__n">${cur + 1} / ${PAGES.length}</span>` })}
@@ -37,7 +40,7 @@ export default async function (box, { alive }, id) {
             ${['note', 'check'].includes(it.s) ? html`<input name="n_${k}" value="${it.note || ''}" maxlength="60" placeholder="${n} 특이사항 (고객에게 보여요)" class="mt8">` : ''}`; })}
         </section>
         <section class="page" data-p="pub">
-          <label class="f"><span>종합 의견 <small class="muted">고객 화면에 한 줄로 보여요</small></span><textarea name="summary" rows="3" maxlength="200" placeholder="예: 배터리·하부 모두 깨끗하고, 타이어는 올해 새로 바꿨어요">${R.summary}</textarea></label>
+          <div class="f"><span class="f__row"><span>종합 의견</span><small class="muted">고객 화면에 보여요</small>${aiOk ? html`<button class="btn btn--sm btn--aiw" type="button" id="aiSum"><i class="ai__tag">AI</i>초안</button>` : ''}</span><textarea name="summary" aria-label="종합 의견" rows="3" maxlength="200" placeholder="예: 배터리·하부 모두 깨끗하고, 타이어는 올해 새로 바꿨어요">${R.summary}</textarea></div>
           <label class="f"><span>점검한 사람</span><input name="checker" maxlength="30" value="${R.checker}" placeholder="${dealer?.name || '비우면 대표 이름'}"></label>
           <label class="sw"><input type="checkbox" name="published" ${R.published ? 'checked' : ''}><span><b>고객 화면에 공개</b><small class="muted">끄면 상세 화면에 '대표 직접 점검'이 나오지 않아요</small></span></label>
           ${done ? '' : html`<p class="note note--bad small">확인한 항목이 없어요. 공개하면 8칸 모두 미확인으로 보여요.</p>`}
@@ -53,16 +56,22 @@ export default async function (box, { alive }, id) {
     const f = $('#cf', box), pg = () => f.clientWidth || 1;
     f.scrollLeft = cur * pg();
     const val = n => f.elements[n]?.value ?? '';
-    const read = () => {
+    read = () => {
       R.checkedAt = val('checkedAt'); R.summary = val('summary').trim(); R.checker = val('checker').trim(); R.published = f.published.checked;
       for (const [k] of ITEMS) { const s = f.querySelector(`[name="i_${k}"]:checked`)?.value; const it = R.items[k] ||= { s: 'unknown', note: '' }; if (s) it.s = it.s === 'check' && s === 'note' ? 'check' : s; if (f.elements[`n_${k}`]) it.note = val(`n_${k}`).trim(); else if (!['note', 'check'].includes(it.s)) it.note = ''; }
     };
+    // 의견 화면에 오면 의견이 비어 있고 확인한 항목이 있을 때 AI가 바로 초안을 써 둔다(한 번만)
+    const autoSum = () => { const b = $('#aiSum', box); if (cur !== 1 || !b || sumTried || f.summary.value.trim()) return; read(); if (!ITEMS.some(([k]) => R.items[k]?.s && R.items[k].s !== 'unknown')) return; sumTried = true; b.click(); };
     const mark = () => { $$('[data-go]', box).forEach((a, i) => a.setAttribute('aria-current', i === cur)); $('#pgi', box).textContent = $('.bar__n', box).textContent = `${cur + 1} / ${PAGES.length}`; $('#prev', box).disabled = !cur; $('#next', box).textContent = cur === 0 ? '다음' : cur === 1 ? '저장' : '완료'; };
-    const go = i => { cur = Math.max(0, Math.min(PAGES.length - 1, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); };
-    let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); } }, 80); }, { passive: true });
+    const go = i => { cur = Math.max(0, Math.min(PAGES.length - 1, i)); document.activeElement?.blur?.(); f.scrollTo({ left: cur * pg(), behavior: 'smooth' }); mark(); autoSum(); };
+    let st; f.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(f.scrollLeft / pg()); if (i !== cur) { cur = i; mark(); autoSum(); } }, 80); }, { passive: true });
     $$('[data-go]', box).forEach(a => a.onclick = ev => { ev.preventDefault(); go(+a.dataset.go); });
     $('#prev', box).onclick = () => go(cur - 1);
     f.addEventListener('input', () => { dirty = true; });
+    // AI 초안: 확인한 항목·메모만 보내 종합 의견 문장을 받아 칸에 넣는다(저장·공개는 대표가)
+    $('#aiSum', box)?.addEventListener('click', e => { read(); const items = ITEMS.filter(([k]) => R.items[k]?.s && R.items[k].s !== 'unknown').map(([k, n]) => ({ n, s: (ST.find(x => x[0] === R.items[k].s) || ST[2])[1], note: R.items[k].note || '' }));
+      if (!items.length) return toast('점검 화면에서 확인한 항목을 먼저 눌러 주세요', 'bad');
+      busy(e.currentTarget, '작성 중', async () => { try { const m = await import('../../admin/js/ai-service.js'); const t = await m.ask({ task: 'checksum', data: { car: fullName(v), items: items.map(x => ({ ...x, note: m.scrub(x.note) })) } }); f.summary.value = t.replace(/!/g, '.').replace(/추천/g, '').trim().slice(0, 200); dirty = true; } catch (err) { toast(err.message || 'AI 초안을 만들지 못했습니다', 'bad'); } }); });
     f.addEventListener('change', ev => { const x = ev.target; if (x.type === 'file') return; dirty = true; read(); if (x.type === 'radio') draw(); });
     const save = async () => {
       read();
