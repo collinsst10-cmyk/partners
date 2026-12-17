@@ -6,6 +6,7 @@ import { to } from '../core/site.js';
 import { contactLinks } from '../core/detail.js';
 import { sheet } from '../core/asksheet.js';
 import { I } from './club.js';
+const SHARE_TXT = '테슬라 중고차, PARTNERS에서 만나 보세요.'; // 지인 소개 링크와 함께 보내는 글(혜택 약속 없이)
 
 const LINEUP = { 'Model S': 'model-s', 'Model 3': 'model-3', 'Model X': 'model-x', 'Model Y': 'model-y' };
 const TABS = [['', 'MY TESLA', 'tesla'], ['care', 'CARE', 'wrench'], ['news', 'NEWS', 'news'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
@@ -256,7 +257,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     const cells = [
       ...bs.map(b => [b.req ? { req: 'benefit', item: b.id } : {}, b.name, b.desc, b.req ? '신청' : '']),
       tires.length && [{ href: '#/care/tire' }, '회원 타이어 가격', `규격에 맞는 ${tires.length}개 제품`, ''],
-      c.referOn && link && [{ href: '#/benefits/refer' }, '지인 소개', '계약되면 감사 혜택', ''],
+      c.referOn && link && [{ href: '#/benefits/refer' }, '지인 소개', '내 소개 링크 보내기', ''],
       [{ req: 'talk' }, '대표 직통 상담', '회원 요청을 먼저 확인', ''],
     ].filter(Boolean), cols = cells.length % 3 === 0 ? 3 : cells.length <= 4 ? 2 : 3;
     const nm = String(me.name || 'MEMBER'), latin = /^[\x20-\x7e]+$/.test(nm);
@@ -267,16 +268,17 @@ export default async function (root, { home, dealer, st, signOut }) {
       ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small></a>` : ''}
       <ul class="mtiles" style="--n:${cols}">${cells.map(cell)}</ul>`],
       c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
-        <button type="button" class="mref__l" data-copy="${link}"><span>${link.replace(/^https?:\/\//, '')}</span><em>복사</em></button>
-        <p class="mnote">소개받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p>
-        <div class="mfoot"><button type="button" class="mbtn" data-share="${link}">${I.share}소개 링크 보내기</button></div>`],
+        <button type="button" class="mref__l" data-copy="${link}" aria-label="내 소개 링크 복사"><span>내 소개 링크 <b>${me.refCode}</b></span><em>링크 복사</em></button>
+        <ol class="msteps"><li><b>링크 보내기</b><small>카카오톡·문자로 지인에게</small></li><li><b>지인이 링크로 상담</b><small>회원님 소개로 기록돼요</small></li><li><b>대표가 직접 확인</b><small>상담·계약까지 챙겨요</small></li></ol>
+        <div class="mfoot"><a class="mbtn mbtn--ghost" href="sms:?&body=${encodeURIComponent(`${SHARE_TXT}\n${link}`)}">문자 보내기</a><button type="button" class="mbtn" data-share="${link}">${I.share}카카오톡 공유</button></div>`],
     ], '', false)}`);
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
   }
 
   /* NEWS: 테슬라 소식·FSD 발전 과정(club-news.js). 하위 주소(fsd·past)는 그 화면으로 넘긴다 */
   async function news(box, sub) {
-    set(box, await (await import('./club-news.js')).default({ top, stage, empty, I }));
+    const N = await import('./club-news.js');
+    set(box, await N.default({ top, stage, empty, I, car: car()?.model || '', notify: !!me.notify })); N.wire(box);
     if (sub) $(`#${sub}`, box)?.scrollIntoView();
   }
 
@@ -365,7 +367,7 @@ export default async function (root, { home, dealer, st, signOut }) {
       try { const u = await M.docUrl(me.docs[+d.dataset.doc].path); if (w) w.location.href = u; else location.href = u; } catch (x) { console.error(x); w?.close(); toast('서류를 열지 못했습니다', 'bad'); }
       return;
     }
-    const sh = t.closest('[data-share]'); if (sh) { const u = sh.dataset.share; if (navigator.share) navigator.share({ title: 'PARTNERS', text: '테슬라 중고차, PARTNERS에서 만나 보세요.', url: u }).catch(() => {}); else { await copyText(u); toast('링크를 복사했습니다'); } return; }
+    const sh = t.closest('[data-share]'); if (sh) { const u = sh.dataset.share; if (navigator.share) navigator.share({ title: 'PARTNERS', text: SHARE_TXT, url: u }).catch(() => {}); else { await copyText(u); toast('링크를 복사했습니다'); } return; }
     const cp = t.closest('[data-copy]'); if (cp) { await copyText(cp.dataset.copy); toast('링크를 복사했습니다'); }
   };
   root.onchange = async e => {
@@ -374,7 +376,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     // 켜면 이 기기 알림 토큰도 함께 저장(무료 푸시). 받을 수 없는 기기면 동의만 저장하고 이유를 알린다
     let tok = '', why = '';
     if (on) { if (P.pushState() === 'install') why = '홈 화면에 앱을 설치하면 휴대폰 알림을 받을 수 있어요'; else try { tok = await P.deviceToken(); } catch (x) { why = x.message; } }
-    try { await M.setMine({ notify: on, ...(tok ? { pushToken: tok } : {}) }); me.notify = on; if (tok) me.pushToken = tok; toast(!on ? '알림을 끕니다' : why || '점검 7일 전·하루 전에 알려 드립니다', why ? 'bad' : undefined); } catch (x) { console.error(x); e.target.checked = !on; toast('바꾸지 못했습니다', 'bad'); }
+    try { await M.setMine({ notify: on, ...(tok ? { pushToken: tok } : {}) }); me.notify = on; if (tok) me.pushToken = tok; toast(!on ? '알림을 끕니다' : why || (e.target.closest('.fq__al') ? '승인되면 바로 알려 드릴게요' : '점검 7일 전·하루 전에 알려 드립니다'), why ? 'bad' : undefined); } catch (x) { console.error(x); e.target.checked = !on; toast('바꾸지 못했습니다', 'bad'); }
   };
   root.onsubmit = async e => {
     if (!e.target.matches('[data-odo]')) return; e.preventDefault();

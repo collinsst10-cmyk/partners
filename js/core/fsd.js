@@ -19,6 +19,23 @@ export const korea = feed => [
   { t: '미국산 모델 3·Y', on: true, s: '2026.07~' },
   { t: '중국산 모델 3·Y', on: !!feed?.krcn, s: feed?.krcn ? '사용 가능' : '승인 대기' },
 ];
+// 중국산 3·Y 승인 절차: 확인한 기본 단계 + 서버가 더한 단계(feed.kr.steps, 출처 2곳 이상). 현황 문장도 서버가 바꾼다(feed.kr.note)
+export const KR_STEPS = [{ t: '특례 신청', d: '2026.10' }, { t: '보완 자료', d: '2026.12' }];
+export const krSteps = feed => [...KR_STEPS, ...(feed?.kr?.steps || []).filter(x => !KR_STEPS.some(b => b.t === x.t))].sort((a, b) => a.d.localeCompare(b.d));
+// 내 차 바로 확인(v4.33): 생산지(us·cn)와 모델(S·3·X·Y) → 결과. 중국산은 3·Y뿐이다
+export function fit(org, mdl, feed) {
+  if (!org || !mdl) return { st: 'ask' };
+  const name = `${org === 'us' ? '미국산' : '중국산'} Model ${mdl}`;
+  if (org === 'us') return 'SX'.includes(mdl) ? { st: 'on', name, since: '2025년 11월부터', note: 'HW4 차량부터 FSD(감독형)를 쓸 수 있어요.' }
+    : { st: 'on', name, since: '2026년 7월부터', note: 'HW3 차량은 v14 Lite로 쓸 수 있어요.' };
+  if (feed?.krcn) return { st: 'on', name, since: '국내 승인 완료', note: '업데이트 일정은 테슬라 앱 안내를 확인해 주세요.' };
+  const steps = krSteps(feed);
+  return { st: 'wait', name, steps, note: feed?.kr?.note || '국토부가 안전성 자료를 검토하고 있어요. 승인 시점은 아직 정해지지 않았어요.' };
+}
+// 발전 과정의 세 시기: 시작(~2022) · AI 전환(2024~2025.10) · 한국(2025.11~)
+export const ERAS = [['시작', '2023'], ['AI가 운전을 배우다', '2025.11'], ['한국 상륙', '9999']];
+export const eras = list => ERAS.map(([t, end], i) => { const from = i ? ERAS[i - 1][1] : '0', rows = list.filter(x => x.d >= from && x.d < end); return { t, kr: i === 2, rows, y: rows.length ? `${rows[0].d.slice(0, 4)}–${i === 2 ? '' : rows.at(-1).d.slice(0, 4)}` : '' }; }).filter(e => e.rows.length);
+
 // 이정표 합치기: 서버가 더한 것 중 버전·날짜가 겹치지 않는 것만, 날짜순
 export const timeline = feed => [...BASE, ...(feed?.tl || []).filter(x => !BASE.some(b => (x.v && b.v === x.v) || (b.d === x.d && b.t === x.t)))].sort((a, b) => a.d.localeCompare(b.d));
 

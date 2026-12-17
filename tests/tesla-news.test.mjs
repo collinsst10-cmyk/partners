@@ -50,6 +50,17 @@ await t('모으기: 예전 판(핵심 정리 없음)이면 본 기사 목록을 
   await collect({ db, fetch: fetchOk, ai: async d => { n = d.items.length; return { items: [{ i: 0, t: 'x', s: 'y', pts: ['p'], own: '', tag: 'FSD' }], tl: [], krcn: [] }; }, now: NOW });
   assert.equal(n, 3); assert.equal(db.st.v.items.length, 1); assert.equal(db.st.v.tl.length, 1); assert.ok(db.st.v.krcn); assert.equal(db.st.v.v, 2);
 });
+await t('한국 승인 절차: 새 단계·현황 문장은 다른 매체 2곳 이상일 때만, 이미 있는 단계는 다시 안 넣음', async () => {
+  const one = TASKS.tnews.check({ items: [], tl: [], krcn: [], kr: { steps: [{ t: '추가 보완', d: '2027.01' }], note: '국토부가 추가 자료를 요청했어요!', i: [2, 3] } }, D);
+  assert.equal(one.kr, null);
+  const two = TASKS.tnews.check({ items: [], tl: [], krcn: [], kr: { steps: [{ t: '추가 보완', d: '2027.01' }, { t: '날짜 틀림', d: '2027' }], note: '국토부가 추가 자료를 요청했어요!', i: [0, 1] } }, D);
+  assert.deepEqual(two.kr.steps, [{ t: '추가 보완', d: '2027.01' }]); assert.equal(two.kr.note, '국토부가 추가 자료를 요청했어요.');
+  const db = fakeDb({ v: { v: 2 } }); let sent;
+  const ai = async d => { sent = d; return { items: [], tl: [], krcn: [], kr: { steps: [{ t: '보완 자료', d: '2026.12' }, { t: '추가 보완', d: '2027.01' }], note: '추가 자료를 검토하고 있어요', i: [0, 1] } }; };
+  const r = await collect({ db, fetch: fetchOk, ai, now: NOW });
+  assert.deepEqual(sent.krSteps, ['특례 신청 2026.10', '보완 자료 2026.12']); assert.equal(r.kr, true);
+  assert.deepEqual(db.st.v.kr.steps, [{ t: '추가 보완', d: '2027.01' }]); assert.equal(db.st.v.kr.note, '추가 자료를 검토하고 있어요'); assert.equal(db.st.v.kr.src.length, 2);
+});
 // 화면 쪽 합치기(브라우저 모듈이지만 firebase.js 는 demo 값만 쓰므로 가짜 location 으로 읽는다)
 globalThis.location = { hostname: 'example.com', search: '' }; globalThis.sessionStorage = { getItem: () => null }; globalThis.localStorage = { getItem: () => null };
 await t('타임라인: 서버 이정표 중 기존 버전은 빼고 날짜순, 중국산 승인 반영', async () => {
