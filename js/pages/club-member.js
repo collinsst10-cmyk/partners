@@ -8,7 +8,6 @@ import { sheet } from '../core/asksheet.js';
 import { I } from './club.js';
 
 const LINEUP = { 'Model S': 'model-s', 'Model 3': 'model-3', 'Model X': 'model-x', 'Model Y': 'model-y' };
-const RANK = { 'Model 3': 1, 'Model Y': 2, 'Model S': 3, 'Model X': 4 };
 const TABS = [['', 'MY TESLA', 'tesla'], ['care', 'CARE', 'wrench'], ['news', 'NEWS', 'news'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
 // NEWS 탭 아이콘(신문). club.js 아이콘 묶음과 따로 둔다
 I.news ??= raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11v15H6.5A1.500 1.500 0 0 1 5 18zM16 8.500h3v9.500a1.500 1.500 0 0 1-3 0M8 8h5M8 11.500h5M8 15h3"/></svg>');
@@ -56,7 +55,7 @@ export default async function (root, { home, dealer, st, signOut }) {
 
   // 탭 첫 화면 왼쪽 위 = 'PARTNERS' 앱 전환 버튼(메인 고객 앱으로). 하위 화면은 뒤로 화살표. 설정 화면에서는 톱니를 뺀다
   const top = (title, back, gear = true) => html`<header class="mtop">${back ? html`<a class="mtop__b" href="${back}" aria-label="뒤로">${I.back}</a><h1 class="mtop__t">${title}</h1>`
-    : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 메인으로">${I.apps}<b>PARTNERS</b></a>`}
+    : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 홈으로">${I.house}<b>PARTNERS</b><span>홈</span></a>`}
     <span class="mtop__end"><button type="button" class="mtop__i" data-bell aria-label="알림">${I.bell}</button>${gear ? html`<a class="mtop__i" href="#/my/settings" aria-label="설정">${I.gear}</a>` : html`<i class="mtop__i" aria-hidden="true"></i>`}</span></header>`;
   // 차량 2대 이상: 같은 너비 칸(가로 스크롤 없음)
   const carChips = () => cars.length > 1 ? html`<div class="mchips" role="tablist" aria-label="내 차량" style="--n:${Math.min(cars.length, 3)}">${cars.map(c => html`<button type="button" role="tab" data-car="${c.id}" aria-selected="${c === car()}">${c.model || c.name}${c.year ? ` · ${String(c.year).slice(-2)}` : ''}</button>`)}</div>` : '';
@@ -64,7 +63,7 @@ export default async function (root, { home, dealer, st, signOut }) {
   const empty = t => html`<p class="mempty">${t}</p>`;
   /* 한 화면 = 한 주제. 화면 안에 들어가면 스크롤 없이, 넘치면 화면 단위로 넘긴다(.mstage 세로 스냅).
      화면은 회원 하단 메뉴 위에서 끝난다(가려지는 내용 없음). 다음 화면이 있으면 맨 아래 작은 화살표 */
-  const stage = (pages, sub = '', arrow = true) => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}${arrow && i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
+  const stage = (pages, sub = '', arrow = true) => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}</section>`)}</div>`; };
 
   // 다음 관리 일정: 관리자가 정한 항목(t), 예정일(due), 기준일(from)만 쓴다
   const nextOf = c => (c?.next || []).filter(n => n.t && ymd(n.due)).sort((a, b) => ymd(a.due) - ymd(b.due));
@@ -98,7 +97,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     const ro = new ResizeObserver(go); ro.observe(ph);
   }
 
-  /* MY TESLA: 내 차(한 화면) → MY CAR VALUE → NEXT TESLA */
+  /* MY TESLA: 내 차 한 화면(내 차 가치·다음 테슬라 화면은 v4.32에 뺐다, 사용자 결정) */
   async function myTesla(box) {
     const c = car();
     if (!c) return set(box, html`${top()}${stage([['', html`${empty('구매 차량을 연결하고 있습니다. 곧 열립니다.')}<div class="mfoot">${btn('talk', '전용 상담')}</div>`]])}`);
@@ -119,38 +118,8 @@ export default async function (root, { home, dealer, st, signOut }) {
         ${stats.length ? html`<dl class="mfig">${stats.map(([v, l]) => html`<div><dt>${l}</dt><dd>${v}</dd></div>`)}</dl>` : ''}
         <nav class="mgrid" aria-label="주요 서비스">${svc.map(([h, t, ic]) => h === 'talk' ? html`<button type="button" data-req="talk">${I[ic]}<span>${t}</span></button>` : html`<a href="${h}">${I[ic]}<span>${t}</span></a>`)}</nav>
         ${n ? nextCard(n) : ''}</div>`],
-      ['value', valueBlock(c)],
-      ['nexttesla', html`<p class="mk">NEXT TESLA</p><h2 class="mh">다음 테슬라</h2><div class="mnt" aria-busy="true"></div><div class="mfoot">${btn('switch', '대차·재구매 상담')}</div>`],
     ])}`);
     fitPhoto(box);
-    const L = await need('listed'), box2 = $('.mnt', box); if (!box2) return;
-    // 지금 차보다 같은 급 이상 또는 더 새 차. 실제 판매 중인 차만
-    const r = RANK[c.model] || 0, pool = L.filter(v => v.id !== c.id && ((RANK[v.model] || 0) > r || ((RANK[v.model] || 0) === r && +v.year > +c.year)))
-      .sort((a, b) => (RANK[a.model] || 0) - (RANK[b.model] || 0) || b.year - a.year).slice(0, 4);
-    const api = await import('../core/public-api.js'), est = Number(c.tradeEst) > 0 ? +c.tradeEst : 0;
-    box2.removeAttribute('aria-busy');
-    set(box2, pool.length ? html`<ul class="mcars" style="--r:${Math.ceil(pool.length / 2)}">${pool.map(v => html`<li><a href="${to('car/?id=' + v.id)}">
-        ${v.cover ? html`<img src="${api.urls(v.id, v.cover.mid).s}" alt="" loading="lazy">` : html`<i></i>`}<b>${v.model} ${v.trim || ''}</b>
-        <span>${v.year ? `${v.year} · ` : ''}${won(v.price)}</span>${est && v.price > est ? html`<em>예상 추가 ${won(v.price - est)}</em>` : ''}</a></li>`)}</ul>
-        ${est ? html`<p class="mnote">추가 비용은 내 차 예상 매입가 ${won(est)} 기준이며 실차 확인 후 확정됩니다.</p>` : ''}` : html`<p class="mlead">지금 차보다 한 단계 위 차량이 들어오면 여기에서 먼저 보여 드립니다.</p>`);
-  }
-  // 시세 자료(관리자 연동 값 value)가 있을 때만 시세·차트. 없으면 상담만
-  function valueBlock(c) {
-    const v = c.value, ok = v && Number(v.price) > 0 && v.at && v.source;
-    const chg = ok && Number(c.price) > 0 ? Math.round((v.price - c.price) / c.price * 1000) / 10 : null;
-    const hist = ok ? (v.hist || []).filter(h => ymd(h[0]) && +h[1] > 0) : [];
-    let chart = '';
-    if (hist.length > 1) {
-      const xs = hist.map(h => ymd(h[0])), ys = hist.map(h => +h[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      const pt = hist.map((h, i) => `${(xs[i] - x0) / (x1 - x0 || 1) * 300},${90 - (ys[i] - y0) / (y1 - y0 || 1) * 80}`).join(' ');
-      chart = html`<svg class="mchart" viewBox="0 -5 300 100" preserveAspectRatio="none" role="img" aria-label="기간별 시세"><polyline points="${pt}"/></svg>`;
-    }
-    return html`<p class="mk">MY CAR VALUE</p><h2 class="mh">내 차 가치</h2>
-      ${ok ? html`<dl class="mstats" style="--n:${chg != null ? 3 : 1}"><div><dt>현재 참고 시세</dt><dd>${won(v.price)}</dd></div>
-        ${chg != null ? html`<div><dt>구매 당시</dt><dd>${won(c.price)}</dd></div><div><dt>변동</dt><dd class="${chg < 0 ? 'is-down' : ''}">${chg > 0 ? '+' : ''}${chg}%</dd></div>` : ''}</dl>
-        ${chart}<p class="mnote">${dstr(ymd(v.at) || toMs(v.at))} 기준 · ${v.source}${v.cond ? ` · ${v.cond}` : ''}</p>`
-        : html`<p class="mlead">내 차, 지금 얼마일까요?<br>대표가 직접 확인해 알려 드립니다.</p>`}
-      <div class="mfoot">${btn('value', '차량 가치 상담')}<a class="mbtn mbtn--ghost" href="${to('sell/')}">${I.swap}내 차 판매</a></div>`;
   }
 
   // 상품·서비스: 줄 전체를 누르면 견적·요청(따로 큰 버튼 없음). 회원가가 있으면 정가에 줄
