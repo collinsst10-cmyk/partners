@@ -68,6 +68,7 @@
 ## 회원 NEWS `teslaNews` 예약 함수 (v4.13)
 - 매일 08:00(한국) 공개 RSS(구글 뉴스 한국어·영어 검색, Electrek 테슬라) 제목·요약문·링크만 읽는다. 4일 넘은 기사·이미 본 기사는 뺀다. 새 기사가 없으면 AI를 부르지 않는다.
 - AI 작업 `tnews`(관리자 예산): 최대 6개 소식(22자 제목, 70자 요약, 태그, v4.25 앱 안에서 읽는 핵심 정리 pts 2~3줄·오너 한 줄 own), FSD 새 이정표·중국산 3·Y 국내 승인은 다른 매체 2곳 이상일 때만(서버 검사). 결과는 `teslaNews/feed`. 서비스 계정 ai-func. 피드 하나가 막혀도 계속.
+- v4.33: `tnews`가 한국 승인 절차의 새 단계(kr.steps)·현황 문장(kr.note)도 돌려준다(다른 매체 2곳 이상일 때만 저장, 기본 단계는 `tesla-news.js` KR_STEPS). `notifyFsd`(문서 변경 트리거): `teslaNews/feed.krcn`이 처음 생기면 알림을 켠 회원에게 푸시 1회, `notifyLogs` kind fsd.
 - 기본 타임라인(확인한 날짜)은 `js/core/fsd.js` BASE. 출처: Electrek·Teslaoracle(v15 2026-11-21), TeslaNorth FSD release history(v8~v14), Seoul Economic Daily·EVXL(한국 미국산 3·Y 2026-07-10), 뉴스와 2026-12-16(중국산 특례 신청 10-22·보완 12-07).
 
 ## 회원 화면 촬영 `memberScan` (v4.9)
