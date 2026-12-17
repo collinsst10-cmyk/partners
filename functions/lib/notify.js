@@ -86,6 +86,10 @@ export const PUSH_KINDS = ['consult', 'buy', 'visit', 'sell'];
 export const pushKind = (kind, d) => kind === 'consult' || kind === 'msg' ? 'consult' : d.type === 'want' ? 'buy' : d.type;
 // 고객이 대표가 읽은(또는 답한) 뒤 처음 보낸 글만 알린다(연달아 보낸 글마다 울리지 않게)
 export const freshMsg = (b, a) => !!a && !!b && a.status === 'open' && a.lastFrom === 'c' && a.ownerNew === true && b.ownerNew !== true;
+// 고객 답장 알림(v4.46): 고객이 알림을 켠 대화에서, 고객이 읽은 뒤 대표가 처음 보낸 답장만(연달아 보낸 답장마다 울리지 않게)
+export const freshReply = (b, a) => !!a && !!b && a.status === 'open' && a.lastFrom === 'o' && a.custNew === true && b.custNew !== true
+  && typeof a.pushToken === 'string' && a.pushToken.length >= 20;
+export const replyMsg = (d, brand, link) => ({ title: `${brand} 대표 답장`, body: String(d.lastText || '새 답장이 도착했어요').replace(/\s+/g, ' ').slice(0, 80), link });
 
 /* ---------- 회원 관리 일정 알림(무료 푸시): 알림에 동의한 인증 회원의 차량별 다음 예정일(cars[].next.due) 7일 전·하루 전 ---------- */
 export const CARE_DAYS = [7, 1];

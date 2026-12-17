@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 고객↔대표 채팅 살리기(v4.46) | 브랜치 `claude/project-thread-fnk1n3` | 상담문의 '채팅 상담' 입구, 답장 알림(무료 푸시), 회원 계정 연결. 규칙 571건·알림 계산·기기 점검(contact·chat 10기기) 통과. 배포는 사용자 '배포' 후: 규칙 → 함수(notifyConsultMsg) → 사이트. 실제 휴대폰 알림 수신은 배포 후 확인 |
 | AI 자동화 PHASE 1 매물 등록 (v4.39~v4.44) | 브랜치 `claude/project-thread-qzmvyb` | 계획 문서는 PR 226 반영. 6개 항목 구현, 배포 승인 대기(서버 함수 ai → 사이트, 규칙 변경 없음). 상태: `docs/AI_AUTOMATION.md` A-5 |
 | 개인정보 동의·처리방침 점검(v4.38) | 브랜치 `claude/project-thread-x29e2t` | 가입 안내 한 줄·회원 탈퇴·제휴 매장 제공 동의·처리방침 수정. 규칙 테스트 565건 통과. 배포 순서: 보안 규칙 → 사이트(사용자 승인 후). 법률 검토 항목은 `docs/PRIVACY_DRAFT.md` |
 | 오너 교체·재구매 연락 시점(v4.37) | 브랜치 `claude/project-thread-p5yu6u` | 업무앱 회원 탭 목록 + HOME '교체 연락'. 예시 모드 320~430 검수, `tests/switch.test.mjs`. 규칙·서버 변경 없음, 배포는 사용자 승인 후(사이트만) |

@@ -407,7 +407,10 @@ service cloud.firestore {
             && request.resource.data.lastAt == request.time && request.resource.data.lastFrom == 'c'
             && request.resource.data.ownerNew == true && request.resource.data.custNew == false
             && request.resource.data.lastText is string && request.resource.data.lastText.size() <= 200)
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['custNew']) && request.resource.data.custNew == false)));
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['custNew']) && request.resource.data.custNew == false)
+          // 답장 알림(v4.46): 고객이 켠 이 기기의 알림 토큰만(빈 값 = 끔)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushToken'])
+            && request.resource.data.pushToken is string && request.resource.data.pushToken.size() <= 4096)));
       allow delete: if isOwner();
 
       match /messages/{mid} {

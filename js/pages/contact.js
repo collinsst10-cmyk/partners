@@ -93,6 +93,8 @@ export default async function (root, ctx) {
   };
   const goalBtn = k => html`<button type="button" class="cx__goal" data-goal="${k}">${GOALS[k][0]}<b>${GOALS[k][1]}</b>${I.up}</button>`;
   const live = home.askLive === true;
+  // 채팅 상담(v4.46): 상담문의의 첫 버튼. 문자는 채팅 화면 안 작은 링크로 남긴다. 채팅 메뉴가 꺼져 있으면 기존 문자 상담
+  const chatOn = configured && form && menuOn(home, 'chat');
 
   set(root, html`<section class="pg pg--cx">
     <div class="cx__s1">
@@ -105,9 +107,9 @@ export default async function (root, ctx) {
       </div>
       <img class="cx__mascot" src="${mascot}" alt="${name ? `${name} ${role} 캐릭터` : `${role} 캐릭터`}" width="300" height="375" decoding="async" fetchpriority="high">
     </div>
-    <a class="cx__resume" id="cxr" hidden></a>
     <div class="cx__direct">
-      ${digits ? html`<a class="cx__btn cx__btn--sms" href="${C.smsHref(digits)}" data-ev="cta" data-v="sms">${I.sms}<b>문자 상담</b></a><a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel">${I.tel}<b>전화 상담</b></a>`
+      ${chatOn ? html`<a class="cx__btn cx__btn--sms cx__btn--chat" id="cxchat" href="${to('chat/')}" data-ev="cta" data-v="chat">${I.sms}<b>채팅 상담</b></a>`
+        : digits ? html`<a class="cx__btn cx__btn--sms" href="${C.smsHref(digits)}" data-ev="cta" data-v="sms">${I.sms}<b>문자 상담</b></a>` : ''}${digits ? html`<a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel">${I.tel}<b>전화 상담</b></a>`
         : c.kakao ? html`<a class="cx__btn cx__btn--tel" href="${c.kakao}" target="_blank" rel="noopener" data-ev="kakao"><b>카카오톡 상담</b></a>` : ''}
     </div>
     <div class="cx__goals" role="group" aria-label="목적별 상담">${goalBtn('pick')}${goalBtn('visit')}
@@ -141,7 +143,7 @@ export default async function (root, ctx) {
     if (fixedForm || !s1.isConnected) return;
     const one = matchMedia('(max-width:980px)').matches;
     if (one) s1.append(...moving); else s2.prepend(...moving);
-    s1.classList.remove('is-one', ...LV); s1.style.removeProperty('--cx-m'); s1.style.removeProperty('row-gap');
+    s1.classList.remove('is-one', ...LV); s1.style.removeProperty('--cx-m'); s1.style.removeProperty('row-gap'); s1.style.removeProperty('padding-top');
     s2.hidden = !s2.querySelector('.cx__ask,.cx__foot,.cx__form') && !$('#lf', root)?.childElementCount;
     if (!one) return;
     s1.classList.add('is-one');
@@ -153,8 +155,13 @@ export default async function (root, ctx) {
       s1.classList.add(LV[i]); s1.style.removeProperty('--cx-m');
     }
     // 남는 높이는 아래에 몰지 않고 항목 사이 간격으로 고르게 나눈다(줄 간격만, 최대 32px). 아래에는 20px만 남긴다
-    const spare = -over(), n = [...s1.children].filter(e => e.offsetParent).length - 1;
-    if (spare > 0 && n > 0) { const g = parseFloat(getComputedStyle(s1).rowGap) || 0; s1.style.rowGap = `${Math.min(32, g + Math.floor(spare / n))}px`; }
+    const n = [...s1.children].filter(e => e.offsetParent).length - 1;
+    // v4.48: 남는 높이는 먼저 캐릭터를 키우고(최대 210px, 위쪽으로 자람), 다음 머리글 아래 여백(최대 +12px), 나머지는 줄 간격(최대 32px)
+    let spare = -over();
+    const m = $('.cx__mascot', s1), mh = m?.offsetHeight || 0;
+    if (spare > 0 && m && mh < 210) { s1.style.setProperty('--cx-m', `${Math.min(210, mh + Math.floor(spare * 0.6))}px`); spare = -over(); }
+    if (spare > 0) { const top = Math.min(12, Math.floor(spare / 3)), pt = parseFloat(getComputedStyle(s1).paddingTop) || 0; s1.style.paddingTop = `${pt + top}px`;
+      if (n > 0) { const g = parseFloat(getComputedStyle(s1).rowGap) || 0; s1.style.rowGap = `${Math.min(32, g + Math.floor((spare - top) / n))}px`; } }
   };
   place(); document.fonts?.ready.then(place);
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(place, 120); });
@@ -260,12 +267,13 @@ const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44
 
   /* ---------- 진행 중인 채팅, 대표 상담 가능 표시 ---------- */
   let stop = null;
-  if (configured && menuOn(home, 'chat')) {
+  if (chatOn) {
     if (form) C.watchLive(x => { const on = C.liveOn(x); $('#cxme', root)?.classList.toggle('is-live', on); const b = $('.cx__on', root); if (b && b.hidden === on) { b.hidden = !on; place(); } }).then(s => { stop = s; }).catch(() => {});
     C.peek().then(async me => {
       const m = me && await C.myConsult(me); if (!m || m.status === 'closed') return;
-      const r = $('#cxr', root); r.href = to('chat/'); r.hidden = false; r.classList.toggle('is-new', !!m.custNew);
-      set(r, html`${I.sms}<b>${m.custNew ? '대표 답장 도착' : '진행 중인 상담'}</b>${I.next}`); place();
+      // 진행 중인 채팅은 줄을 늘리지 않고 채팅 버튼 이름으로 알린다
+      const b = $('#cxchat', root); if (!b) return; b.classList.toggle('is-new', !!m.custNew);
+      set(b, html`${I.sms}<b>${m.custNew ? '대표 답장 도착' : '채팅 이어가기'}</b>`);
     }).catch(() => {});
   }
   addEventListener('pagehide', () => stop?.(), { once: true });
