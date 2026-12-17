@@ -169,12 +169,12 @@
 .modo input{min-width:0;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:500 16px var(--en)}
 .modo .mbtn{flex:none}
 /* 멤버십 카드: 테두리 없이 은은한 그라데이션, 높이를 줄여 혜택 목록과 한 화면 */
-/* v4.34 회원 카드: 실제 카드 비율 검은 메탈. 테슬라 로고 없이 OWNERS CLUB·PARTNERS + P 각인, 칩은 실제 카드 자리(왼쪽 가운데), 골드 머리카락 테두리. 이름 옆 회원 차 모델 */
+/* v4.34 회원 카드: 실제 카드 비율 검은 메탈. 테슬라 로고 없이 OWNERS CLUB·PARTNERS + P 각인(ChatGPT 엠블럼 이미지), 칩은 실제 카드 자리(왼쪽 가운데), 골드 머리카락 테두리. 이름 옆 회원 차 모델 */
 .mcard{position:relative;flex:none;aspect-ratio:1.586;max-height:34cqh;width:100%;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(90deg,#ffffff06 0 1px,#0000 1px 3px),radial-gradient(120% 90% at 85% 0%,#3A3730,#0000 55%),linear-gradient(150deg,#2A2B2F,#141518 45%,#0A0B0D 70%,#1E1C18);box-shadow:inset 0 0 0 1px #CBB58A40,inset 0 1px 0 #ffffff1a}
 .mcard::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#0000 32%,#E8D7B01c 46%,#0000 60%);pointer-events:none}
 .mcard__c{position:absolute;left:20px;top:18px;font:600 11px var(--brand);letter-spacing:.34em;color:var(--gold)}
 .mcard__c small{display:block;margin-top:6px;font:500 8.5px var(--brand);letter-spacing:.3em;color:#8A8F98}
-.mcard__p{position:absolute;right:18px;top:16px;display:grid;place-items:center;width:30px;height:30px;border:1px solid #CBB58A88;border-radius:50%;font:600 13px var(--brand);font-style:normal;color:var(--gold)}
+.mcard__p{position:absolute;right:16px;top:14px;width:38px;height:38px;filter:drop-shadow(0 1px 1px #000a)}
 .mcard__chip{position:absolute;left:20px;bottom:84px;width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#E2D0A6,#9E8A62 55%,#D3BE93);box-shadow:inset 0 0 0 1px #00000030}
 .mcard__chip::before{content:'';position:absolute;inset:7px 0;border-top:1px solid #00000038;border-bottom:1px solid #00000038}
 .mcard__n{position:absolute;left:20px;right:96px;bottom:44px;font-size:20px;font-weight:600;letter-spacing:.05em;color:#E9E9EA;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -242,7 +242,7 @@
 .mask{display:grid;gap:10px}
 .mask textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:16px/1.5 var(--sans);resize:none}
 /* 낮은 화면(SE·카카오톡 등): 간격·글자를 줄여 첫 화면이 한 화면에 */
-@media (max-height:700px){.mbl a,.mbl button,.mbl div,.mfeat.is-many+.mbl a,.mfeat.is-many+.mbl button,.mfeat.is-many+.mbl div{min-height:38px;padding:3px 2px}.mcard__c small{display:none}.mcard__chip{bottom:70px;width:32px;height:24px}.mfeat__k{display:none}.mfeat{padding:10px 8px;gap:4px}.mfeat b{font-size:19px}.mfeat p{font-size:12px}.mfeat .mbtn{min-height:40px}.mtri a{padding:9px 2px 4px}.mtri b{font-size:19px}.mmycar{min-height:120px}.mcard{max-height:28cqh}.mcard__n{bottom:38px;font-size:17px}.mcard__m{bottom:41px}.mcard__f{bottom:14px}.mcard__c{top:14px}.mcard__p{top:12px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
+@media (max-height:700px){.mbl a,.mbl button,.mbl div,.mfeat.is-many+.mbl a,.mfeat.is-many+.mbl button,.mfeat.is-many+.mbl div{min-height:38px;padding:3px 2px}.mcard__c small{display:none}.mcard__chip{bottom:70px;width:32px;height:24px}.mfeat__k{display:none}.mfeat{padding:10px 8px;gap:4px}.mfeat b{font-size:19px}.mfeat p{font-size:12px}.mfeat .mbtn{min-height:40px}.mtri a{padding:9px 2px 4px}.mtri b{font-size:19px}.mmycar{min-height:120px}.mcard{max-height:28cqh}.mcard__n{bottom:38px;font-size:17px}.mcard__m{bottom:41px}.mcard__f{bottom:14px}.mcard__c{top:14px}.mcard__p{top:10px;width:32px;height:32px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
 @media (max-height:600px){.mhero__t{display:none}.mme b{font-size:20px}.mlist img{height:32px}}
 @media (prefers-reduced-motion:reduce){.mview{transition:none}}
 /* 요청 시트(wish.css 의 시트 모양과 같다) */
