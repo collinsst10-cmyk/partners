@@ -19,8 +19,9 @@ await t('RSS: 제목 끝 매체 떼기·HTML 벗기기·링크 없는 항목 빼
 });
 const D = { items: [{ t: 'a', s: '전자신문' }, { t: 'b', s: 'Reuters' }, { t: 'c', s: 'Tesla' }, { t: 'd', s: 'Tesla' }] };
 await t('tnews 검사: 없는 번호·중복 빼고 6개까지, 추천·느낌표 다듬기', () => {
-  const o = TASKS.tnews.check({ items: [{ i: 0, t: 'FSD v15 배포 시작.', s: '추천 기능이 좋아요!', tag: 'FSD' }, { i: 0, t: '중복', s: 'x', tag: 'FSD' }, { i: 9, t: '없음', s: 'x', tag: 'FSD' }, { i: 2, t: 'x', s: 'y', tag: '이상한' }], tl: [], krcn: [] }, D);
+  const o = TASKS.tnews.check({ items: [{ i: 0, t: 'FSD v15 배포 시작.', s: '추천 기능이 좋아요!', pts: ['미국 HW4부터!', '', 'b', 'c', 'd'], own: '한국은 아직', tag: 'FSD' }, { i: 0, t: '중복', s: 'x', tag: 'FSD' }, { i: 9, t: '없음', s: 'x', tag: 'FSD' }, { i: 2, t: 'x', s: 'y', tag: '이상한' }], tl: [], krcn: [] }, D);
   assert.equal(o.items.length, 2); assert.equal(o.items[0].t, 'FSD v15 배포 시작'); assert.ok(!/추천|!/.test(o.items[0].s)); assert.equal(o.items[1].tag, '회사');
+  assert.deepEqual(o.items[0].pts, ['미국 HW4부터.', 'b']); assert.equal(o.items[0].own, '한국은 아직'); assert.deepEqual(o.items[1].pts, []);
 });
 await t('tnews 검사: 이정표·중국산 승인은 서로 다른 매체 2곳 이상일 때만', () => {
   const o = TASKS.tnews.check({ items: [], tl: [{ d: '2027.03', v: 'v16', t: '새 버전', kr: false, i: [2, 3] }, { d: '2027.03', v: 'v16', t: '새 버전', kr: false, i: [0, 2] }, { d: '2027-3', v: '', t: '날짜 틀림', kr: true, i: [0, 1] }], krcn: [2, 3] }, D);
@@ -31,18 +32,23 @@ await t('tnews 검사: 이정표·중국산 승인은 서로 다른 매체 2곳 
 const fakeDb = init => { const st = { ...init }; return { st, doc: () => ({ get: async () => ({ data: () => st.v }), set: async (p, o) => { st.v = o?.merge ? { ...st.v, ...p } : p; } }) }; };
 const fetchOk = async u => ({ ok: true, text: async () => (u.includes('electrek') ? E : u === FEEDS[0].url ? G : '<rss></rss>') });
 await t('모으기: 4일 넘은 기사 빼고 AI에 넘김 → 소식·이정표·승인 저장, 같은 기사는 다음에 다시 안 부름', async () => {
-  const db = fakeDb({ v: { items: [{ id: 'old', t: '예전', at: NOW - 30 * 24 * H }] } }); let sent = null, calls = 0;
-  const ai = async d => { calls++; sent = d; return { items: [{ i: 0, t: 'FSD v15 배포', s: '미국 HW4부터', tag: 'FSD' }], tl: [{ d: '2027.01', v: 'v16', t: '새 버전', kr: false, i: [0, 1] }], krcn: [0, 1] }; };
+  const db = fakeDb({ v: { v: 2, items: [{ id: 'old', t: '예전', at: NOW - 30 * 24 * H }] } }); let sent = null, calls = 0;
+  const ai = async d => { calls++; sent = d; return { items: [{ i: 0, t: 'FSD v15 배포', s: '미국 HW4부터', pts: ['핵심 하나', '핵심 둘'], own: '오너 한 줄', tag: 'FSD' }], tl: [{ d: '2027.01', v: 'v16', t: '새 버전', kr: false, i: [0, 1] }], krcn: [0, 1] }; };
   const r = await collect({ db, fetch: fetchOk, ai, now: NOW });
   assert.equal(sent.items.length, 3); assert.ok(!sent.items.some(x => x.t === '옛날 기사')); assert.ok(sent.known.length >= 9);
   assert.equal(r.added, 1); const v = db.st.v; assert.equal(v.items[0].t, 'FSD v15 배포'); assert.ok(v.items[0].url.startsWith('https://'));
-  assert.equal(v.items.length, 2); assert.equal(v.tl[0].v, 'v16'); assert.equal(v.tl[0].src.length, 2); assert.ok(v.krcn);
+  assert.equal(v.items.length, 2); assert.deepEqual(v.items[0].pts, ['핵심 하나', '핵심 둘']); assert.equal(v.items[0].own, '오너 한 줄'); assert.equal(v.v, 2); assert.equal(v.tl[0].v, 'v16'); assert.equal(v.tl[0].src.length, 2); assert.ok(v.krcn);
   await collect({ db, fetch: fetchOk, ai, now: NOW + H }); assert.equal(calls, 1); assert.equal(db.st.v.checkedAt, NOW + H);
 });
 await t('모으기: 피드가 막혀도 나머지로 계속', async () => {
   const db = fakeDb({}), logs = [];
   await collect({ db, fetch: async u => { if (u.includes('google')) throw new Error('blocked'); return fetchOk(u); }, ai: async d => ({ items: [{ i: 0, t: 'x', s: 'y', tag: 'FSD' }], tl: [], krcn: [] }), now: NOW, log: (m, d) => logs.push(d.host) });
   assert.deepEqual(logs, ['news.google.com', 'news.google.com']); assert.equal(db.st.v.items[0].src, 'Electrek');
+});
+await t('모으기: 예전 판(핵심 정리 없음)이면 본 기사 목록을 버리고 다시 만들되 이정표·승인은 유지', async () => {
+  const db = fakeDb({ v: { items: [{ id: 'old', t: '정리 없는 예전 소식', at: NOW - H }], seen: ['테슬라fsdv15배포시작'], tl: [{ d: '2027.01', v: 'v16', t: '새 버전' }], krcn: { at: 1 } } }); let n = 0;
+  await collect({ db, fetch: fetchOk, ai: async d => { n = d.items.length; return { items: [{ i: 0, t: 'x', s: 'y', pts: ['p'], own: '', tag: 'FSD' }], tl: [], krcn: [] }; }, now: NOW });
+  assert.equal(n, 3); assert.equal(db.st.v.items.length, 1); assert.equal(db.st.v.tl.length, 1); assert.ok(db.st.v.krcn); assert.equal(db.st.v.v, 2);
 });
 // 화면 쪽 합치기(브라우저 모듈이지만 firebase.js 는 demo 값만 쓰므로 가짜 location 으로 읽는다)
 globalThis.location = { hostname: 'example.com', search: '' }; globalThis.sessionStorage = { getItem: () => null }; globalThis.localStorage = { getItem: () => null };
