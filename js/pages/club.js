@@ -101,21 +101,34 @@ export default async function (root, ctx) {
   });
   function draw() {
     setNavBack(mode && ['guest', 'member', 'pending'].includes(st.state) ? modeBack : navLeave);
-    if (st.state === 'verified') return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
+    devBar();
+    if (st.state === 'verified' && !asGeneral()) return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
       .catch(e => { console.error(e); show(html`<p class="club__wait" role="status">MY TESLA를 열지 못했습니다.</p><button type="button" class="club__ghost" data-retry>다시 시도</button>`); });
     if (st.state === 'link') return login(true);
     if (st.state === 'guest') return mode === 'id' ? idLogin() : mode === 'phone' ? login() : mode ? social() : intro();
     // 일반 회원(구매 인증 전·확인 중): 회원 HOME, 오너 인증 요청은 #verify
     if (toVerify && st.state === 'member') { toVerify = false; mode = 'verify'; history.replaceState(history.state, '', location.pathname + location.search + '#verify'); }
-    if (mode === 'verify' || st.user?.id) return verify();
+    if (mode === 'verify' || (st.user?.id && !asGeneral())) return verify();
     newsOn = location.hash === '#/news';
     if (newsOn) { setNavBack(() => history.back()); return import('./club-news.js').then(m => m.solo(root, { I, back: () => hops ? history.back() : (location.hash = '') })).catch(e => { console.error(e); location.hash = ''; }); }
-    return import('./club-general.js').then(m => m.default(root, { st, show, verify: () => goMode('verify') }))
+    return import('./club-general.js').then(m => m.default(root, { st: asGeneral() ? { ...st, state: 'member' } : st, show, verify: () => goMode('verify') }))
       .catch(e => { console.error(e); verify(); });
+  }
+  /* 개발자·직원 ID(v4.38): 같은 계정으로 일반 회원 화면과 오너(MY TESLA) 화면을 바꿔 본다. 이 탭에만 기억, 서버에는 아무것도 쓰지 않는다 */
+  function asGeneral() { if (!(st.user?.id && st.state === 'verified')) return false; try { return sessionStorage.getItem('pc.as') === 'general'; } catch { return false; } }
+  function devBar() {
+    let b = document.querySelector('.club-dev');
+    if (!(st.user?.id && st.state === 'verified')) return b?.remove();
+    if (!b) { b = document.createElement('div'); b.className = 'club-dev'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '개발자 화면 보기'); document.body.append(b);
+      b.onclick = e => { const v = e.target.closest('[data-as]')?.dataset.as; if (!v || v === (asGeneral() ? 'general' : 'owner')) return;
+        try { v === 'general' ? sessionStorage.setItem('pc.as', 'general') : sessionStorage.removeItem('pc.as'); } catch { /* */ }
+        location.hash = ''; location.reload(); }; }
+    const g = asGeneral();
+    set(b, html`<small>보기</small><button type="button" data-as="general" aria-pressed="${g}">일반</button><button type="button" data-as="owner" aria-pressed="${!g}">오너</button>`);
   }
   async function signOut() { await M.signOut().catch(() => {}); st = { state: 'guest' }; mode = ''; redrawMember(); draw(); scrollTo(0, 0); }
 
-  /* 비회원: 혜택 소개가 먼저, 한 화면. 주 버튼은 '회원 로그인'(단골 회원이 먼저, 사용자 결정 2026-12-16), 처음이면 아래 '구매 고객 인증' 링크.
+  /* 비회원: 혜택 소개가 먼저, 한 화면. 주 버튼은 '회원 로그인'(단골 회원이 먼저, 사용자 결정 2026-12-16). 오너 인증은 로그인한 뒤 MY에서만(사용자 2026-12-17), 초대 주소는 예외.
      직원·개발자 ID 로그인은 고객 화면에 보이지 않는다. 업무앱이 ID를 발급할 때 보내는 전용 주소(club/#id)로만 연다(v4.38) */
   function intro() {
     const perks = lines(home.clubBenefits), invited = !!ss.get();
@@ -124,8 +137,7 @@ export default async function (root, ctx) {
       <ul class="club__icons"><li>${I.wrench}<b>전용 케어</b><small>점검일 알림·기록</small></li><li>${I.gift}<b>오너 혜택</b><small>회원 전용 우대</small></li><li>${I.talk}<b>전용 상담</b><small>대표와 바로 연결</small></li></ul>
       ${perks.length ? html`<ul class="club__perks">${perks.map(p => html`<li>${I.check}<span>${p}</span></li>`)}</ul>` : ''}
       ${demo ? html`<div class="club__acts"><button type="button" class="club__go" data-demo-member>예시 회원 화면 보기</button><p class="club__fine">예시 미리보기에서는 실제 로그인을 하지 않습니다.</p></div>` : html`<div class="club__acts">
-        ${invited ? html`<button type="button" class="club__go" data-mode="join">초대받은 번호로 인증</button>` : html`<button type="button" class="club__go" data-mode="login">회원 로그인 · 가입</button>
-        <p class="club__fine">PARTNERS에서 구매하셨나요? <button type="button" class="club__lk" data-mode="join">오너 인증</button></p>`}</div>`}`, 'club--intro');
+        ${invited ? html`<button type="button" class="club__go" data-mode="join">초대받은 번호로 인증</button>` : html`<button type="button" class="club__go" data-mode="login">회원 로그인 · 가입</button>`}</div>`}`, 'club--intro');
   }
 
   /* 회원 로그인(v4.5, 사용자 결정 카카오·구글·X): 간편 로그인이 먼저, 휴대전화 번호는 아래 보조.
@@ -133,8 +145,8 @@ export default async function (root, ctx) {
      구글은 카카오톡·네이버 등 앱 안 브라우저에서 구글이 막으므로 그때는 숨긴다 */
   function social() {
     const invited = !!ss.get(), join = invited || mode === 'join', inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/.test(navigator.userAgent);
-    show(html`<h1 class="club__h">${invited ? '구매 고객 인증' : join ? '오너 인증' : '회원 로그인 · 가입'}</h1>
-      <p class="club__sub">${invited ? '초대받은 번호로 확인하면 바로 MY TESLA가 열립니다.' : join ? '먼저 로그인해 주세요. 처음이면 자동으로 가입됩니다.' : '처음이면 자동으로 가입됩니다. 휴대전화는 처음 한 번만 확인해요.'}</p>
+    show(html`<h1 class="club__h club__h--c">${invited ? '구매 고객 인증' : join ? '오너 인증' : '회원 로그인 · 가입'}</h1>
+      <p class="club__sub club__sub--c">${invited ? '초대받은 번호로 확인하면 바로 MY TESLA가 열립니다.' : join ? '먼저 로그인해 주세요. 처음이면 자동으로 가입됩니다.' : '처음이면 자동으로 가입됩니다. 휴대전화는 처음 한 번만 확인해요.'}</p>
       <div class="club__sns">
         <button type="button" class="club__sso club__sso--kakao" data-sso="kakao">${KAKAO}<span>카카오로 계속하기</span></button>
         ${inApp ? '' : html`<button type="button" class="club__sso club__sso--google" data-sso="google">${GOOGLE}<span>Google로 계속하기</span></button>`}
@@ -158,8 +170,8 @@ export default async function (root, ctx) {
     const invited = !!ss.get(), join = invited;
     let conf = null, tm = 0, busy = false;
     const via = st.user?.via === M.SOCIAL.kakao ? '카카오' : '구글';
-    show(html`<h1 class="club__h">${link ? '휴대전화 확인' : '휴대전화로 로그인'}</h1>
-      <p class="club__sub">${link ? `처음 한 번만 확인해요. 다음부터는 ${via}로 바로 들어옵니다.` : invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '가입한 휴대전화 번호로 들어갑니다.'}</p>
+    show(html`<h1 class="club__h club__h--c">${link ? '휴대전화 확인' : '휴대전화로 로그인'}</h1>
+      <p class="club__sub club__sub--c">${link ? `처음 한 번만 확인해요. 다음부터는 ${via}로 바로 들어옵니다.` : invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '가입한 휴대전화 번호로 들어갑니다.'}</p>
       <form class="club__form club__form--auth" novalidate>
         <label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
         <p class="club__err" role="alert"></p>
@@ -268,7 +280,7 @@ export default async function (root, ctx) {
   }
 
   root.addEventListener('click', async e => {
-    if (st.state === 'verified') return;
+    if (st.state === 'verified' && !asGeneral()) return;
     if (e.target.closest('[data-retry]')) return location.reload();
     if (e.target.closest('[data-demo-member]')) { M.demoMember(true); scrollTo(0, 0); return load(); }
     const m = e.target.closest('[data-mode]'); if (m) { scrollTo(0, 0); if (m.dataset.mode === 'join') toVerify = true; return goMode(m.dataset.mode); }
