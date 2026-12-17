@@ -9,6 +9,8 @@ import { redrawMember, to, setNavBack, navLeave } from '../core/site.js';
 import { onBack } from '../core/back.js';
 import { demo } from '../core/firebase.js';
 
+// 두 문장 설명은 문장마다 줄을 바꾼다(사용자 2026-12-17)
+const two = t => { const [a, ...r] = String(t).split(/(?<=\.)\s/); return r.length ? html`${a}<br>${r.join(' ')}` : t; };
 // 가입 안내(v4.38): 회원 서비스에 꼭 필요한 정보만 쓴다는 한 줄과 처리방침. 체크 칸을 더하지 않아 가입은 그대로 가볍다
 export const joinNote = () => html`<p class="club__fine club__pv">가입하면 휴대전화 번호·로그인 정보·관심차량을 회원 서비스에만 써요. 만 14세 이상 가입할 수 있어요. <a href="${to('privacy/')}">개인정보 처리방침</a></p>`;
 /* 회원 탈퇴 확인 창(v4.38). 오너 회원은 지워지는 것과 남는 것을 함께 알린다. done: 탈퇴 뒤 화면 정리 */
@@ -146,7 +148,7 @@ export default async function (root, ctx) {
   function social() {
     const invited = !!ss.get(), join = invited || mode === 'join', inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/.test(navigator.userAgent);
     show(html`<h1 class="club__h club__h--c">${invited ? '구매 고객 인증' : join ? '오너 인증' : '회원 로그인 · 가입'}</h1>
-      <p class="club__sub club__sub--c">${invited ? '초대받은 번호로 확인하면 바로 MY TESLA가 열립니다.' : join ? '먼저 로그인해 주세요. 처음이면 자동으로 가입됩니다.' : '처음이면 자동으로 가입됩니다. 휴대전화는 처음 한 번만 확인해요.'}</p>
+      <p class="club__sub club__sub--c">${two(invited ? '초대받은 번호로 확인하면 바로 MY TESLA가 열립니다.' : join ? '먼저 로그인해 주세요. 처음이면 자동으로 가입됩니다.' : '처음이면 자동으로 가입됩니다. 휴대전화는 처음 한 번만 확인해요.')}</p>
       <div class="club__sns">
         <button type="button" class="club__sso club__sso--kakao" data-sso="kakao">${KAKAO}<span>카카오로 계속하기</span></button>
         ${inApp ? '' : html`<button type="button" class="club__sso club__sso--google" data-sso="google">${GOOGLE}<span>Google로 계속하기</span></button>`}
@@ -171,7 +173,7 @@ export default async function (root, ctx) {
     let conf = null, tm = 0, busy = false;
     const via = st.user?.via === M.SOCIAL.kakao ? '카카오' : '구글';
     show(html`<h1 class="club__h club__h--c">${link ? '휴대전화 확인' : '휴대전화로 로그인'}</h1>
-      <p class="club__sub club__sub--c">${link ? `처음 한 번만 확인해요. 다음부터는 ${via}로 바로 들어옵니다.` : invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '가입한 휴대전화 번호로 들어갑니다.'}</p>
+      <p class="club__sub club__sub--c">${two(link ? `처음 한 번만 확인해요. 다음부터는 ${via}로 바로 들어옵니다.` : invited ? '초대받은 번호로 인증하면 바로 MY TESLA가 열립니다.' : '가입한 휴대전화 번호로 들어갑니다.')}</p>
       <form class="club__form club__form--auth" novalidate>
         <label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
         <p class="club__err" role="alert"></p>
