@@ -25,6 +25,12 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
   .cx__s1.is-one .cx__foot{display:flex;align-items:center;justify-content:center;gap:6px}
   .cx__s1.is-one .cx__map{flex:1;min-width:0;min-height:48px}
   .cx__s1.is-one .infolink{flex:none;min-height:48px;padding:0 4px 0 8px}
+  /* v4.23 사용자 결정: ASK 안내 한 줄 빼고, 버튼 높이를 낮춘다(남는 높이는 줄 간격으로) */
+  .is-one .cx__ask>small{display:none}
+  .is-one .cx__btn{min-height:48px}
+  .is-one .cx__goal:not(.cx__goal--wide){min-height:72px;gap:8px;padding:12px 14px}
+  .is-one .cx__goal:not(.cx__goal--wide)>svg:last-child{top:12px}
+  .is-one .cx__goal--wide{min-height:50px}
   /* 높이가 모자라면(높이는 상담문의 화면이 직접 재서 단계 c1~c3을 붙인다) ASK PARTNERS를 두 줄 카드로(제목·한 줄 안내 + 화살표) */
   .is-c1 .cx__ask{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:10px 10px 10px 14px}
   .is-c1 .cx__askh{grid-column:1;margin:0 0 2px}
