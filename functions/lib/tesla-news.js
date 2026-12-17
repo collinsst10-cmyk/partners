@@ -4,12 +4,16 @@ const q = s => encodeURIComponent(s);
 export const FEEDS = [
   { url: `https://news.google.com/rss/search?q=${q('테슬라 (FSD OR 업데이트 OR 신차 OR 슈퍼차저) when:3d')}&hl=ko&gl=KR&ceid=KR:ko` },
   { url: `https://news.google.com/rss/search?q=${q('Tesla (FSD OR "software update" OR "Model Y" OR "Model 3") when:3d')}&hl=en-US&gl=US&ceid=US:en` },
+  { url: `https://news.google.com/rss/search?q=${q('테슬라 ("소프트웨어 업데이트" OR "릴리즈 노트" OR "FSD Lite") when:4d')}&hl=ko&gl=KR&ceid=KR:ko` },
+  { url: `https://news.google.com/rss/search?q=${q('Tesla ("release notes" OR "software update" OR "FSD Lite") when:4d')}&hl=en-US&gl=US&ceid=US:en` },
   { url: 'https://electrek.co/guides/tesla/feed/', name: 'Electrek' },
 ];
 // 기존 회원 화면 타임라인(js/core/fsd.js BASE)에 있는 이정표. AI가 같은 것을 다시 넣지 않게 알려 준다
 export const KNOWN = ['v8 2020.10', 'v9 2021.07', 'v11 2022.11', 'v12 2024.01', 'v13 2024.11', 'v14 2025.10', '한국 미국산 S·X 2025.11', '한국 미국산 3·Y v14 Lite 2026.07', 'v15 2026.11'];
 // 중국산 3·Y 한국 승인 절차의 기본 단계(확인한 날짜, js/core/fsd.js KR_STEPS와 같다). 새 단계·현황 문장은 feed.kr 에 쌓인다
 export const KR_STEPS = [{ t: '특례 신청', d: '2026.10' }, { t: '보완 자료', d: '2026.12' }];
+// 회원 화면에 이미 있는 소프트웨어 업데이트(js/core/fsd.js SW_BASE와 같다). 새 업데이트는 feed.sw 에 쌓인다(최근 6개)
+export const SW_KNOWN = ['2026.44.25', 'FSD v14.2 Lite'];
 const MAX_ITEMS = 24, MAX_SEEN = 300, DAYS = 4, DAY = 864e5;
 // 저장 형식 판: 2 = 소식마다 앱 안 핵심 정리(pts·own). 판이 오르면 예전 소식·본 기사 목록을 버리고 최근 기사로 다시 만든다(이정표·승인 표시는 유지)
 const VER = 2;
@@ -44,7 +48,7 @@ export async function collect({ db, fetch, ai, now = Date.now(), log = () => {} 
   if (!list.length) { await ref.set({ checkedAt: now }, { merge: true }); return { added: 0 }; }
   const known = [...KNOWN, ...(cur.tl || []).map(x => `${x.v || x.t} ${x.d}`)].slice(-30);
   const krNow = [...KR_STEPS, ...(cur.kr?.steps || [])];
-  const o = await ai({ items: list.map(x => ({ t: x.t, d: x.d, s: x.s, at: x.at ? ym(x.at) : '' })), known, krSteps: krNow.map(x => `${x.t} ${x.d}`), krNote: cur.kr?.note || '' });
+  const o = await ai({ items: list.map(x => ({ t: x.t, d: x.d, s: x.s, at: x.at ? ym(x.at) : '' })), known, krSteps: krNow.map(x => `${x.t} ${x.d}`), krNote: cur.kr?.note || '', sw: [...SW_KNOWN, ...(cur.sw || []).map(x => x.v)] });
   const add = (o.items || []).map(x => { const a = list[x.i]; return { id: key(a).slice(0, 20) + (a.at || now).toString(36), t: x.t, s: x.s, pts: x.pts || [], own: x.own || '', tag: x.tag, src: a.s, url: a.url, at: a.at || now }; });
   const items = [...add, ...(cur.items || [])].sort((a, b) => b.at - a.at).slice(0, MAX_ITEMS);
   const tl = [...(cur.tl || [])];
@@ -54,7 +58,9 @@ export async function collect({ db, fetch, ai, now = Date.now(), log = () => {} 
     const add = o.kr.steps.filter(x => !krNow.some(y => y.t === x.t || y.d === x.d && y.t.replace(/\s/g, '') === x.t.replace(/\s/g, '')));
     if (add.length || o.kr.note) patch.kr = { steps: [...(cur.kr?.steps || []), ...add].slice(-4), note: o.kr.note || cur.kr?.note || '', src: [...new Set(o.kr.i.map(i => list[i].url))].slice(0, 3), at: now };
   }
+  const swHad = [...SW_KNOWN, ...(cur.sw || []).map(x => x.v)], swAdd = (o.sw || []).filter(x => !swHad.includes(x.v));
+  if (swAdd.length) patch.sw = [...swAdd.map(({ i, ...x }) => ({ ...x, src: [...new Set(i.map(k => list[k].url))].slice(0, 3), at: now })), ...(cur.sw || [])].slice(0, 6);
   if (!cur.krcn && o.krcn?.length) patch.krcn = { at: now, src: [...new Set(o.krcn.map(i => list[i].url))].slice(0, 3) };
   await ref.set(patch, { merge: true });
-  return { added: add.length, tl: tl.length - (cur.tl || []).length, kr: !!patch.kr, krcn: !!patch.krcn };
+  return { added: add.length, tl: tl.length - (cur.tl || []).length, kr: !!patch.kr, sw: swAdd.length, krcn: !!patch.krcn };
 }

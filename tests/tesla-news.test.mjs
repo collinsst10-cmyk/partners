@@ -43,7 +43,7 @@ await t('모으기: 4일 넘은 기사 빼고 AI에 넘김 → 소식·이정표
 await t('모으기: 피드가 막혀도 나머지로 계속', async () => {
   const db = fakeDb({}), logs = [];
   await collect({ db, fetch: async u => { if (u.includes('google')) throw new Error('blocked'); return fetchOk(u); }, ai: async d => ({ items: [{ i: 0, t: 'x', s: 'y', tag: 'FSD' }], tl: [], krcn: [] }), now: NOW, log: (m, d) => logs.push(d.host) });
-  assert.deepEqual(logs, ['news.google.com', 'news.google.com']); assert.equal(db.st.v.items[0].src, 'Electrek');
+  assert.deepEqual(logs, Array(4).fill('news.google.com')); assert.equal(db.st.v.items[0].src, 'Electrek');
 });
 await t('모으기: 예전 판(핵심 정리 없음)이면 본 기사 목록을 버리고 다시 만들되 이정표·승인은 유지', async () => {
   const db = fakeDb({ v: { items: [{ id: 'old', t: '정리 없는 예전 소식', at: NOW - H }], seen: ['테슬라fsdv15배포시작'], tl: [{ d: '2027.01', v: 'v16', t: '새 버전' }], krcn: { at: 1 } } }); let n = 0;
@@ -61,6 +61,15 @@ await t('한국 승인 절차: 새 단계·현황 문장은 다른 매체 2곳 �
   assert.deepEqual(sent.krSteps, ['특례 신청 2026.10', '보완 자료 2026.12']); assert.equal(r.kr, true);
   assert.deepEqual(db.st.v.kr.steps, [{ t: '추가 보완', d: '2027.01' }]); assert.equal(db.st.v.kr.note, '추가 자료를 검토하고 있어요'); assert.equal(db.st.v.kr.src.length, 2);
 });
+await t('소프트웨어 업데이트: 다른 매체 2곳 이상·버전 모양 맞을 때만, 글은 짧게, 이미 있는 버전은 다시 안 넣음', async () => {
+  const S = { v: '2027.2.1', d: '2027.01.10', t: '새해 업데이트.', pts: ['하나', '둘', '셋', '넷'], cars: ['HW3', 'HW4', 'a', 'b'], own: '', terms: [{ k: 'HW4', d: '새 주행 컴퓨터' }, { k: '', d: 'x' }], kr: false };
+  assert.equal(TASKS.tnews.check({ items: [], tl: [], krcn: [], sw: [{ ...S, i: [2, 3] }] }, D).sw.length, 0);
+  const ok = TASKS.tnews.check({ items: [], tl: [], krcn: [], sw: [{ ...S, i: [0, 1] }, { ...S, v: '소문', i: [0, 1] }, { ...S, i: [0, 1] }] }, D).sw;
+  assert.equal(ok.length, 1); assert.equal(ok[0].t, '새해 업데이트'); assert.equal(ok[0].pts.length, 3); assert.equal(ok[0].cars.length, 3); assert.equal(ok[0].terms.length, 1);
+  const db = fakeDb(); let sent;
+  const r = await collect({ db, fetch: fetchOk, ai: async d => { sent = d; return { items: [], tl: [], krcn: [], sw: [{ ...S, i: [0, 1] }, { ...S, v: 'FSD v14.2 Lite', i: [0, 1] }] }; }, now: NOW });
+  assert.ok(sent.sw.includes('2026.44.25')); assert.equal(r.sw, 1); assert.equal(db.st.v.sw.length, 1); assert.equal(db.st.v.sw[0].v, '2027.2.1'); assert.equal(db.st.v.sw[0].i, undefined); assert.ok(db.st.v.sw[0].src.length);
+});
 // 화면 쪽 합치기(브라우저 모듈이지만 firebase.js 는 demo 값만 쓰므로 가짜 location 으로 읽는다)
 globalThis.location = { hostname: 'example.com', search: '' }; globalThis.sessionStorage = { getItem: () => null }; globalThis.localStorage = { getItem: () => null };
 await t('타임라인: 서버 이정표 중 기존 버전은 빼고 날짜순, 중국산 승인 반영', async () => {
@@ -68,6 +77,7 @@ await t('타임라인: 서버 이정표 중 기존 버전은 빼고 날짜순, �
   if (F.err) { console.log('  건너뜀 (브라우저 전용 모듈):', F.err.message.slice(0, 60)); return; }
   const tl = F.timeline({ tl: [{ d: '2026.11', v: 'v15', t: '중복' }, { d: '2027.02', v: 'v16', t: '새' }] });
   assert.equal(tl.filter(x => x.v === 'v15').length, 1); assert.equal(tl.at(-1).v, 'v16');
+  assert.equal(F.software({ sw: [{ v: '2027.2.1', d: '2027.01.10', t: 'x' }, { v: '2026.44.25', d: '2020.01', t: '중복' }] })[0].v, '2027.2.1'); assert.equal(F.software({}).length, 2);
   assert.equal(F.korea({}).at(-1).on, false); assert.equal(F.korea({ krcn: { at: 1 } }).at(-1).on, true);
 });
 console.log(`${n}개 통과, ${bad}개 실패`); process.exit(bad ? 1 : 0);
