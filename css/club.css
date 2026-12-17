@@ -41,8 +41,6 @@
 .mpg+.mpg{padding-top:14px;border-top:1px solid var(--line)}
 .mfoot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 .mfoot>*{flex:1 1 0;min-width:0}.mfoot>.mlink{flex-basis:100%}
-.mdown{align-self:center;display:grid;place-items:center;width:44px;height:24px;margin:-6px 0 -8px;border:0;background:none;color:var(--ti)}
-.mdown svg{width:20px;height:20px}
 .mnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;max-width:536px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:62px;border:1px solid var(--line);border-radius:20px;background:#17191C}
 .mnav a{display:grid;place-items:center;align-content:center;gap:3px;min-height:44px;color:var(--ti);font:600 10px var(--en);letter-spacing:.03em}
 .mnav svg{width:23px;height:23px}

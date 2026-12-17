@@ -63,7 +63,7 @@ export default async function (root, { home, dealer, st, signOut }) {
   const empty = t => html`<p class="mempty">${t}</p>`;
   /* 한 화면 = 한 주제. 화면 안에 들어가면 스크롤 없이, 넘치면 화면 단위로 넘긴다(.mstage 세로 스냅).
      화면은 회원 하단 메뉴 위에서 끝난다(가려지는 내용 없음). 다음 화면이 있으면 맨 아래 작은 화살표 */
-  const stage = (pages, sub = '', arrow = true) => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}${arrow && i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
+  const stage = (pages, sub = '', arrow = true) => { const ps = pages.filter(Boolean); return html`${sub ? html`<div class="msub">${sub}</div>` : ''}<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" ${id ? raw(`id="${id}"`) : ''}>${h}</section>`)}</div>`; };
 
   // 다음 관리 일정: 관리자가 정한 항목(t), 예정일(due), 기준일(from)만 쓴다
   const nextOf = c => (c?.next || []).filter(n => n.t && ymd(n.due)).sort((a, b) => ymd(a.due) - ymd(b.due));
