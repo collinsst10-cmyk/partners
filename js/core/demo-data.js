@@ -126,6 +126,9 @@ function people(D) {
   L(9, 'buy', 'done', '한지우', 12, { ...car(8), detail: { topic: '실제 차량을 보고 싶어요.' } });
   // 바로구매(구매 신청) + 회원 지인 소개 링크로 들어온 문의
   L(10, 'buy', 'new', '조은비', .2, { ...car(1), detail: { kind: '구매 의사', topic: '구매 희망' }, src: { source: 'referral', medium: 'member', content: 'DEMOREF1' } });
+  // 지인 소개(v4.35): 소개받은 분이 방문 예약·계약까지 간 예시(업무앱 회원 › 지인 소개)
+  L(16, 'visit', 'confirm', '서도윤', 1.2, { ...car(2), detail: { kind: '실차 확인', visitDate: day(-1), visitTime: '15:00' }, src: { source: 'referral', medium: 'member', content: 'DEMOREF1' } });
+  L(17, 'buy', 'contract', '하유진', 6, { ...car(5), detail: { kind: '구매 의사', topic: '구매 희망' }, referPaid: Date.now() - DAY, src: { source: 'referral', medium: 'member', content: 'DEMOREF2' } });
   // 계약·출고까지 간 접수(데이터 분석의 전환 단계가 끝까지 채워지게)
   L(11, 'buy', 'contract', '권나연', 2.5, { ...car(3), detail: { kind: '구매 의사', topic: '구매 희망' }, log: [{ at: Date.now() - DAY, by, text: '계약금 입금 확인, 다음 주 인도' }] });
   L(12, 'buy', 'done', '남궁현', 4, { ...car(9), detail: { topic: '할부 조건을 알아보고 싶어요.' }, message: '[질문] 집 충전기 없이 타도 괜찮을까요' });
