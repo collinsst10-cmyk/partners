@@ -28,7 +28,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     try { return await r.json(); } catch { throw new AiError('format', 'AI 응답을 읽을 수 없습니다.'); }
   }
 
-  async function run({ task, data, images }, me) {
+  async function run({ task, data, images, vid }, me) {
     const t = Object.hasOwn(tasks, task) ? tasks[task] : null; if (!t) throw new AiError('bad-request', '지원하지 않는 AI 작업입니다.');
     if (t.budget === 'admin') admin(me);
     const { s } = await rate(await conf());
@@ -52,15 +52,16 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
       const pad = p.pad ? p.pad(model) : 0, est = B.estimate(sm, text.length + b.instructions.length, imgs.length, t.maxOut + pad), lim = B.limitsOf(s, t.budget), id = newId();
       await B.reserve(store, t.budget, lim, { id, who, hash, est }, now());
       const req = p.request({ key, model, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut + pad, json: t.json, effort: s.effort });
-      const base = { task, budget: t.budget, provider: p.id, model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer' };
+      // vid: 어느 차량 작업인지(관리자 작업만, 1대당 비용 계산용). ms: 공급자 응답까지 걸린 시간
+      const base = { task, budget: t.budget, provider: p.id, model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer', ...(me?.role === 'admin' && typeof vid === 'string' && /^[\w-]{4,40}$/.test(vid) ? { vid } : {}) }, t0 = now();
       let j;
       try { try { j = await send(p, req); } catch (e) { if (!e.retry) throw e; j = await send(p, req); } }
       catch (e) {
         const cost = e.free ? 0 : est; // 응답을 받지 못하면 과금 여부를 알 수 없어 최대 비용으로 정산
-        await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: 0, won: cost, err: e.code || 'error' }); throw e;
+        await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, ms: now() - t0, tokens: 0, won: cost, err: e.code || 'error' }); throw e;
       }
       const r = p.parse(j), cost = B.costOf(sm, r.inTok, r.outTok);
-      await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, tokens: r.inTok + r.outTok, won: cost, err: r.refusal ? 'refusal' : r.text ? '' : 'empty', cut: r.cut });
+      await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, ms: now() - t0, tokens: r.inTok + r.outTok, won: cost, err: r.refusal ? 'refusal' : r.text ? '' : 'empty', cut: r.cut });
       if (r.refusal) throw new AiError('format', 'AI가 이 요청을 처리하지 않았습니다. 내용을 확인해 주세요.');
       if (!r.text) throw new AiError('format', 'AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
       let out = r.text.slice(0, OUT_MAX);

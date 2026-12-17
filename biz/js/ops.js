@@ -11,9 +11,10 @@ import { today } from '../../admin/js/data.js';
 import { bar, ic, sheet, ask, busy } from './ui.js';
 import { youtubeSettings } from './youtube.js';
 import { KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
+import { perCar, carsPerDay } from './aiuse-calc.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름
-const TASK = { copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', faq: '질문 묶기', ping: '연결 확인' };
+const TASK = { story: '소개글', checksum: '점검 의견', reply: '채팅 답장 초안', leadnote: '통화 포인트', qa: '상세 질문 답변', mscan: '회원 화면 사진', tnews: '테슬라 소식', copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', faq: '질문 묶기', ping: '연결 확인' };
 const won = n => `${num(Math.round(n || 0))}원`;
 const pct = (a, b) => b > 0 ? Math.min(100, Math.round(a / b * 100)) : 0;
 const back = '#/ops';
@@ -133,6 +134,7 @@ async function aiView(box, me, alive) {
   set(box, html`${bar('AI 사용량', { back, right: me.owner ? html`<button class="bar__btn" type="button" id="lim" aria-label="한도 바꾸기">${ic('edit')}</button>` : '' })}<section class="pad ops">
     <div class="ops-big"><small>${mon}월 AI 비용</small><b>${spent == null ? '미확인' : won(spent)}</b><span class="muted">${L.length}회 요청${errs ? ` · 오류 ${errs}회` : ''}${limit ? ` · 월 한도 ${won(limit)}` : ''}</span>
       ${limit && spent != null ? html`<i class="ops-meter ops-meter--lg ${pct(spent, limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(spent, limit)}%"></b></i>` : ''}</div>
+    ${carBox(L, s.admin.day)}
     ${AI.ready(s) ? '' : html`<p class="note">AI가 꺼져 있습니다. <a class="ops-link" href="#/ops/aiset">AI 설정</a>에서 켜고 키를 등록합니다.</p>`}
     <h2 class="ops-h">작업별</h2>
     ${rows.length ? html`<ul class="dh-list">${rows.map(([k, x]) => html`<li><div class="ops-task"><span>${TASK[k] || k}<small>${x.n}회${x.e ? ` · 오류 ${x.e}` : ''}</small></span><small>${won(x.w)}</small></div></li>`)}</ul>` : html`<p class="note">이번 달 AI 사용 기록이 없습니다.</p>`}
@@ -141,6 +143,15 @@ async function aiView(box, me, alive) {
     <p class="muted small ops-foot">${me.owner ? '오른쪽 위 연필로 월 한도와 하루 횟수를 바꿉니다.' : '한도는 대표 계정만 바꿀 수 있습니다.'} 한도를 넘으면 AI 없이 기존 기능으로 동작합니다.${st ? '' : ' AI 서버에 연결하지 못해 오늘 횟수는 보이지 않습니다.'}</p>
   </section>`);
   const lb = $('#lim', box); if (lb) lb.onclick = () => limitSheet(s);
+}
+// 차량 1대당(v4.41): 이번 달 기록 중 차량이 적힌 관리자 작업만. 하루 횟수 한도로 하루 몇 대 등록할 수 있는지 실측 평균으로 보여 준다
+function carBox(L, day) {
+  const c = perCar(L), k = carsPerDay(+day, c.calls);
+  if (!c.cars) return html`<p class="muted small ops-foot">차량 1대당 비용은 매물 등록에 AI를 쓰면 이번 달부터 쌓여요.</p>`;
+  return html`<h2 class="ops-h">차량 1대당 <small class="muted">${c.cars}대 평균</small></h2><ul class="dh-list">
+    <li><div class="ops-task"><span>AI 비용<small>작업 ${c.calls}회${c.sec ? ` · 한 번에 ${c.sec}초` : ''}</small></span><b>${won(c.won)}</b></div></li>
+    ${k != null ? html`<li><div class="ops-task"><span>하루에 AI로 등록할 수 있는 차량<small>하루 한도 ${day}회 기준</small></span><b class="${k < 3 ? 'bad' : ''}">${k}대</b></div></li>` : ''}</ul>
+    ${k != null && k < 3 ? html`<p class="note note--bad small">하루 한도가 낮아 ${k + 1}번째 차부터 AI가 멈출 수 있어요. 대표 계정에서 오른쪽 위 연필로 하루 횟수를 올릴 수 있어요.</p>` : ''}`;
 }
 function limitSheet(s) {
   const f = (n, l, v, u) => html`<label class="f"><span>${l}</span><span class="unit"><input name="${n}" inputmode="numeric" value="${v}"><i>${u}</i></span></label>`;
