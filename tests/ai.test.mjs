@@ -185,6 +185,7 @@ const { toField } = await import('../admin/js/docmap.js');
 await t('서류 값 → 저장 형식(모델·주행거리·날짜·번호판·이력·배터리), 이상한 값은 적용 안 함', async () => {
   assert.deepEqual(toField('model', 'Model Y Long Range'), ['model', 'Model Y']); assert.deepEqual(toField('model', '모델S'), ['model', 'Model S']); assert.deepEqual(toField('km', '45,210 km'), ['km', 45210]); assert.deepEqual(toField('firstReg', '2022년 3월 5일'), ['firstReg', '2022-03-05']);
   assert.deepEqual(toField('plate', '12가 3456'), ['P.plate', '12가3456']); assert.deepEqual(toField('accident', '없음'), ['condition.accident.v', 'none']); assert.deepEqual(toField('flood', '있음'), ['condition.flood.v', 'yes']); assert.deepEqual(toField('soh', '92.5%'), ['ev.soh', 92.5]);
+  assert.deepEqual(toField('insCount', '2건'), ['legal.insCount', 2]); assert.deepEqual(toField('insAmount', '1,234,000원'), ['legal.insAmount', 123]); assert.deepEqual(toField('insAmount', '82만원'), ['legal.insAmount', 82]); assert.deepEqual(toField('histAt', '2026.12.01'), ['legal.histAt', '2026-12-01']); assert.deepEqual(toField('total', '없음'), ['condition.total.v', 'none']);
   for (const [f, v] of [['model', 'Modelo'], ['year', '1999'], ['plate', '홍길동'], ['soh', '150'], ['accident', '확인 필요'], ['x', '1']]) assert.equal(toField(f, v), null);
 });
 

@@ -13,6 +13,28 @@ import { mount as mountInsight, newInsight } from './insight.js';
 import * as MT from './match.js';
 import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
 
+
+// 추가 정보(PC 관리자에만 있던 항목): 배터리 진단 방법·보증·충전 특이사항, 보험처리·이력 조회, 차량가 외 별도 비용.
+// 확인한 값만 넣는다. 보험 이력 자료를 올리면 AI가 읽은 값이 여기에 먼저 채워진다
+const MORE = [['ev', 'sohMethod', '배터리 진단 방법', '예: 서비스센터 진단'], ['ev', 'warranty', '배터리 보증', '예: 2031-05까지 또는 192,000km'], ['ev', 'charging', '충전 특이사항', '예: 완속·급속 정상'],
+  ['legal', 'insCount', '보험처리 건수', '0', '건'], ['legal', 'insAmount', '보험처리 금액', '0', '만원'], ['legal', 'histSrc', '이력 조회 출처', '예: 카히스토리'], ['legal', 'histAt', '이력 조회일', '', '', 'date']];
+const moreN = F => MORE.filter(([g, k]) => F[g]?.[k] != null && F[g][k] !== '').length + ((F.fees || []).length ? 1 : 0);
+function openMore(F, done) {
+  const fees = (F.fees || []).map(x => ({ ...x }));
+  const feeRows = () => fees.map((x, i) => html`<div class="mfee"><input data-fi="${i}" data-n="name" value="${x.name}" placeholder="항목 (예: 매도비)" aria-label="비용 항목"><span class="unit"><input data-fi="${i}" data-n="amount" inputmode="numeric" value="${x.amount ?? ''}" aria-label="금액"><i>만원</i></span><button type="button" class="btn btn--icon" data-fdel="${i}" aria-label="비용 삭제">✕</button></div>`);
+  const d = sheet(html`<h2>추가 정보</h2><p class="muted">확인한 값만 넣어 주세요. 비워 두면 고객 화면에 나오지 않아요.</p>
+    <form class="more" id="mf">${[[0, 1], [2], [3, 4], [5, 6]].map(ix => html`<div class="${ix.length > 1 ? 'grid2' : ''}">${ix.map(i => { const [g, k, n, ph, u, t] = MORE[i], v = F[g]?.[k] ?? ''; const inp = html`<input name="${g}.${k}" ${t ? raw(`type="${t}"`) : ''} ${u ? raw('inputmode="numeric"') : ''} value="${v}" placeholder="${ph}">`; return html`<label class="f"><span>${n}</span>${u ? html`<span class="unit">${inp}<i>${u}</i></span>` : inp}</label>`; })}</div>`)}
+      <p class="pg__h">차량가 외 별도 비용</p><div id="mfees">${feeRows()}</div><button class="btn" type="button" id="mfAdd">비용 추가</button></form>
+    <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" id="mfOk">넣기</button></div>`);
+  const f = $('#mf', d), redraw = () => set($('#mfees', d), feeRows());
+  f.addEventListener('input', e => { const x = e.target; if (x.dataset.fi) fees[x.dataset.fi][x.dataset.n] = x.dataset.n === 'amount' ? (x.value.replace(/\D/g, '') === '' ? null : +x.value.replace(/\D/g, '')) : x.value; });
+  f.addEventListener('click', e => { const b = e.target.closest('[data-fdel]'); if (b) { fees.splice(+b.dataset.fdel, 1); redraw(); } if (e.target.id === 'mfAdd') { fees.push({ name: '', amount: null }); redraw(); $$('#mfees [data-n=name]', d).at(-1)?.focus(); } });
+  $('#mfOk', d).onclick = () => {
+    for (const [g, k, , , u] of MORE) { const v = f.elements[`${g}.${k}`].value.trim(); F[g][k] = u ? (v.replace(/\D/g, '') === '' ? null : +v.replace(/\D/g, '')) : v; }
+    F.fees = fees.filter(x => x.name.trim()).map(x => ({ name: x.name.trim(), amount: x.amount })); d.close(); done();
+  };
+}
+
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
   if (name === 'reg') return id ? done(box, ctx, id) : regHome(box, ctx);
@@ -422,6 +444,7 @@ async function editor(box, { alive, parts }, id) {
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
           <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
         <label class="f"><span>최초 등록일 <small class="muted">운행 기간으로 보여요</small></span><input name="firstReg" type="date" value="${F.firstReg || ''}"></label>
+        <button class="optgo" type="button" id="moreGo"><b>추가 정보</b><span>${moreN(F) ? `${moreN(F)}개 입력` : '보증·보험이력·별도 비용'}</span><i aria-hidden="true">›</i></button>
       </section>
       <section class="page" data-p="legal"><h2 class="pgh">법정 게재${stepTag(5)}</h2>
         ${aiOk ? html`<div class="snap2">${snapBtn('paper', '등록증·기록부')}${snapBtn('car', '번호판 사진')}</div>` : ''}
@@ -493,6 +516,7 @@ async function editor(box, { alive, parts }, id) {
     const optSnap = () => import('./snap.js').then(m => m.open('soft', F, P, () => { dirty = true; draw(); $('#optGo', box).click(); }, id ? { vid: id, media: r.media } : null, AUTO.soft));
     const openOpt = () => { read(); const o = openOptions(F, P, { id, aiOk, snap: optSnap, onChange: () => { dirty = true; } }); o.addEventListener('close', () => draw()); };
     $('#optGo', box).onclick = openOpt;
+    $('#moreGo', box).onclick = () => { read(); openMore(F, () => { dirty = true; draw(); }); };
     if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, vid: id || '', onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
       payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
       onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
@@ -505,7 +529,7 @@ async function editor(box, { alive, parts }, id) {
       busy(btn, '저장 중…', async () => {
         try {
           if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
-          const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote', 'priceWhy'];
+          const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote', 'priceWhy', 'fees'];
           await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.aiRead ? { aiRead: P.aiRead } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
           toast('저장했습니다'); location.hash = to || carHome(id);
         } catch (err) {

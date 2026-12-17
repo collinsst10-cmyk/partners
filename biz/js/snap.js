@@ -17,9 +17,9 @@ export const KINDS = {
 };
 // 이미 올린 차량 사진 가운데 읽을 만한 구도(사진 화면에서 분류한 값)
 const FROM = { soft: ['display'], charge: ['battery', 'display'], car: ['front', 'rear', 'f45', 'r45'], paper: [] };
-const LABEL = { firstReg: '최초 등록일', 'legal.inspectionNo': '점검기록부 번호', 'condition.accident.v': '사고 이력', 'condition.flood.v': '침수 이력', 'ev.soh': '배터리 SOH', model: '모델', trim: '세부 등급', year: '연식', km: '주행거리', 'P.plate': '차량번호', extColor: '외장 색상', 'tesla.hw': '하드웨어', 'tesla.ap': 'AP', 'ev.range': '완충 주행거리' };
+const LABEL = { 'legal.insCount': '보험처리 건수', 'legal.insAmount': '보험처리 금액(만원)', 'legal.histSrc': '이력 조회 출처', 'legal.histAt': '이력 조회일', 'condition.total.v': '전손 이력', 'condition.usage.v': '렌트·영업용 이력', firstReg: '최초 등록일', 'legal.inspectionNo': '점검기록부 번호', 'condition.accident.v': '사고 이력', 'condition.flood.v': '침수 이력', 'ev.soh': '배터리 SOH', model: '모델', trim: '세부 등급', year: '연식', km: '주행거리', 'P.plate': '차량번호', extColor: '외장 색상', 'tesla.hw': '하드웨어', 'tesla.ap': 'AP', 'ev.range': '완충 주행거리' };
 const MAX = 1600, LIMIT = 1_900_000;
-const show = (k, v) => k.startsWith('condition.') ? (v === 'none' ? '없음' : '있음') : k === 'ev.soh' ? `${v}%` : k.startsWith('opt.') ? optName(v) : k === 'km' || k === 'ev.range' ? `${Number(v).toLocaleString()}km` : k === 'tesla.hw' ? HW[v] : k === 'tesla.ap' ? AP[v] : String(v);
+const show = (k, v) => k.startsWith('condition.') ? (v === 'none' ? '없음' : '있음') : k === 'ev.soh' ? `${v}%` : k === 'legal.insAmount' ? `${Number(v).toLocaleString()}만원` : k === 'legal.insCount' ? `${v}건` : k.startsWith('opt.') ? optName(v) : k === 'km' || k === 'ev.range' ? `${Number(v).toLocaleString()}km` : k === 'tesla.hw' ? HW[v] : k === 'tesla.ap' ? AP[v] : String(v);
 const cur = (F, P, k) => k.startsWith('opt.') ? '' : k === 'P.plate' ? P.plate : k.split('.').reduce((o, x) => o?.[x], F);
 
 // AI 항목 → 화면에 넣을 값 목록 [{ key, value, note }]. 차대번호·배터리 잔량은 계산에만 쓰고 저장하지 않는다
@@ -35,6 +35,8 @@ export function toRows(items, F) {
   // 서류(등록증·점검기록부)에서 읽은 값. 사고·침수는 서류에 적힌 그대로만, 넣기 전에 대표가 확인한다
   for (const k of ['firstReg', 'legal.inspectionNo', 'condition.accident.v', 'condition.flood.v', 'ev.soh']) add(k, got[k], k === 'condition.accident.v' && got[k] === 'yes' ? '서류에 사고 기록이 있어요. 부위는 직접 적어 주세요' : '');
   for (const k of ['km', 'tesla.hw', 'tesla.ap', 'P.plate']) add(k, got[k]);
+  // 보험이력 자료(v4.44)
+  for (const k of ['legal.insCount', 'legal.insAmount', 'legal.histSrc', 'legal.histAt', 'condition.total.v', 'condition.usage.v']) add(k, got[k]);
   if (got.extColor) { const c = EXT_COLORS.find(c => got.extColor.replace(/\s/g, '').includes(c.name.replace(/\s/g, ''))); add('extColor', c ? c.name : got.extColor); }
   // 화면에 적힌 프로세서·구매 옵션 → 주요 옵션(대표가 넣기를 눌러야 확인으로 들어간다)
   for (const t of [X.mcu, ...String(X.opts || '').split(/[,·\n]+/)]) { const c = t && optKey(t.trim()); if (c && OPT_MANAGED.includes(c[0])) add('opt.' + c[0], c[0]); }
@@ -87,7 +89,7 @@ export async function autoRead(kind, car, prev) {
   return { items, ids };
 }
 // 증빙 서류 자동 읽기(v4.39): 증빙자료에 올린 사진 한 장을 그대로 읽는다(따로 찍는 단계 없음). 서류 종류 → AI 서류 종류
-export const DOC_READ = { 성능점검기록부: 'insp', '차량 등록 자료': 'reg' };
+export const DOC_READ = { 성능점검기록부: 'insp', '차량 등록 자료': 'reg', '보험 및 차량 이력': 'hist' };
 export async function readDoc(vid, blob, kind) {
   const { call } = await import('../../admin/js/ai-service.js');
   return (await call('run', { task: 'docs', data: { kinds: [kind] }, images: [await shrink(blob)], vid })).text.items || [];

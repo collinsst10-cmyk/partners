@@ -1039,3 +1039,5 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 .ck__h{display:flex;align-items:center;justify-content:space-between;gap:8px}.ck__say{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:var(--dark);white-space:nowrap}.ck__say .ic{width:16px;height:16px}
 .say__tx{width:100%;margin-top:10px;font:inherit;font-size:16px}.say__mic{margin-top:8px;gap:6px}.say__mic[aria-pressed=true]{border-color:var(--bad);color:var(--bad)}
+/* v4.44 추가 정보 시트 */
+.more .f{margin-bottom:8px}.more .grid2{gap:8px}.mfee{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;margin-bottom:6px}.mfee .btn--icon{min-height:40px}
