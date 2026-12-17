@@ -8,6 +8,8 @@ export const html = (st, ...v) => raw(st.reduce((a, s, i) => a + s + (i < v.leng
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const set = (el, h) => { el.innerHTML = String(h); return el; };
+// 기다리는 동안 글자('불러오는 중') 대신 내용 자리에 옅은 빛이 흐르는 칸(css/page-loading.css .ld). row=카드 높이 줄
+export const loading = (n = 2, row = true) => html`<div class="ld${row ? ' ld--row' : ''}" role="status" aria-label="불러오는 중">${raw('<i></i>'.repeat(n))}</div>`;
 
 export const num = n => Number(n).toLocaleString('ko-KR');
 export const man = n => n == null || n === '' ? '가격 미정' : `${num(n)}만원`;

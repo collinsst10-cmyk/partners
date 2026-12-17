@@ -1,5 +1,5 @@
 // 대표와 상담하기(고객): 이름과 첫 질문으로 시작하고, 대표 답장은 이 화면에 실시간으로 도착한다
-import { $, set, html, esc, raw } from '../core/util.js';
+import { $, set, html, esc, raw, loading } from '../core/util.js';
 import * as api from '../core/public-api.js';
 import { configured, demo } from '../core/firebase.js';
 import { CONSENT, fullName } from '../core/model.js';
@@ -68,7 +68,7 @@ export default async function (root, ctx) {
 
   // 대화방: 메시지와 대화 상태를 실시간으로 받는다
   async function room(id) {
-    shell(html`<div class="chat" aria-live="polite"><ol class="chat__log" id="log"><li class="chat__note">대화를 불러오는 중입니다</li></ol>
+    shell(html`<div class="chat" aria-live="polite"><ol class="chat__log" id="log"><li class="chat__note">${loading(2)}</li></ol>
       <p class="chat__state" id="cst"></p>
       <form class="chat__box" id="box"><label class="sr" for="msg">메시지</label><textarea id="msg" rows="1" maxlength="1000" placeholder="메시지를 입력하세요" enterkeyhint="send"></textarea><button class="btn btn--light" type="submit">보내기</button></form></div>`);
     scrollTo(0, 0);
@@ -77,7 +77,7 @@ export default async function (root, ctx) {
     let consult = null, list = [];
     const draw = () => {
       const near = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-      set(log, html`${list.length ? '' : html`<li class="chat__note">대화를 불러오는 중입니다</li>`}${list.map(m => html`<li class="msg msg--${m.from === 'c' ? 'me' : 'boss'}">${m.from === 'o' ? html`<b>${boss}</b>` : ''}<p>${lines(m.text)}</p><time>${C.clock(m.at)}</time></li>`)}`);
+      set(log, html`${list.length ? '' : html`<li class="chat__note">${loading(2)}</li>`}${list.map(m => html`<li class="msg msg--${m.from === 'c' ? 'me' : 'boss'}">${m.from === 'o' ? html`<b>${boss}</b>` : ''}<p>${lines(m.text)}</p><time>${C.clock(m.at)}</time></li>`)}`);
       const last = list.at(-1);
       if (last?.from === 'c' && consult) log.insertAdjacentHTML('beforeend', String(html`<li class="chat__note">${consult.ownerNew ? `${boss}에게 전달했습니다. 확인하면 이 화면으로 답장합니다.` : '대표가 확인했습니다'}</li>`));
       if (near || !draw.once) log.scrollTop = log.scrollHeight; draw.once = true;

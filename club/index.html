@@ -32,6 +32,14 @@
   <link rel="stylesheet" href="../css/pages.css">
   <link rel="stylesheet" href="../css/club.css">
   <link rel="stylesheet" href="../css/page-loading.css">
+  <!-- 회원 확인(로그인 복원)에 필요한 부품을 처음부터 함께 받는다. 차례로 받느라 '불러오는' 시간이 길어지지 않게(v4.31). SDK 버전은 js/core/firebase.js 와 같게 -->
+  <link rel="modulepreload" href="../js/pages/club.js">
+  <link rel="modulepreload" href="../js/core/member.js">
+  <link rel="modulepreload" href="../js/core/sellauth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js">
   <script type="module" src="../js/core/page-loading.js"></script>
 </head>
 <body data-page="club" class="has-tabbar sub">
