@@ -79,7 +79,7 @@ export const latest = async () => { const f = await F.feed().catch(() => ({})); 
 export async function solo(root, { I, back }) {
   document.documentElement.classList.add('club-member');
   const top = t => html`<header class="mtop"><button type="button" class="mtop__b" data-nback aria-label="뒤로">${I.back}</button><h1 class="mtop__t">${t}</h1></header>`;
-  const stage = pages => { const ps = pages.filter(Boolean); return html`<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" id="${id || 'top'}">${h}${i < ps.length - 1 ? html`<button type="button" class="mdown" data-down aria-label="다음 화면">${I.down}</button>` : ''}</section>`)}</div>`; };
+  const stage = pages => { const ps = pages.filter(Boolean); return html`<div class="mstage">${ps.map(([id, h], i) => html`<section class="mpg" id="${id || 'top'}">${h}</section>`)}</div>`; };
   const box = document.createElement('div'); box.className = 'mview mview--solo';
   set(root, ''); root.append(box); scrollTo(0, 0);
   set(box, await news({ top, stage, empty: t => html`<p class="mempty">${t}</p>`, I })); wire(box);

@@ -1,5 +1,5 @@
 // 방문예약: 차량 상세·상담문의·HOME 등 모든 입구가 같은 창(visit-booking.js)을 연다
-import { $, html, set } from './util.js';
+import { $, html, set, loading } from './util.js';
 import { sheet } from './asksheet.js';
 import { to } from './site.js';
 
@@ -36,7 +36,7 @@ export async function mountVisit(s, opt) {
 // 차량 상세 밖에서 여는 창. 휴대폰 뒤로 가기로 닫힌다
 export async function openVisit(opt) {
   await css();
-  const s = sheet('방문예약', b => set(b, html`<p role="status">예약 화면을 불러오는 중입니다.</p>`));
+  const s = sheet('방문예약', b => set(b, loading(3)));
   s.d.addEventListener('close', () => opt.onClose?.(), { once: true });
   await mountVisit(s, opt);
   return s;

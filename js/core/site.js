@@ -197,6 +197,9 @@ export async function boot(page) {
   // 기본 화면과 다를 때만 다시 그린다
   if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
   drawFoot(home, dealer, page); drawWishCount(); startTracking(home, page);
+  // 상담문의 첫 화면에 쓰는 대표 프로필을 한가할 때 미리 받아 둔다(이 기기에 없을 때만 1번). 탭을 누르면 '불러오는' 대기 없이 바로 열린다(v4.31)
+  if (configured && page !== 'contact') { let has = true; try { has = !!localStorage.getItem('partners-c:rep'); } catch { /* */ }
+    if (!has) (window.requestIdleCallback || setTimeout)(() => api.getRepresentativeProfile().catch(() => {}), { timeout: 4000 }); }
   // 앱 설치 안내: 상세·리포트(구매 바를 가리지 않게)에서는 저절로 띄우지 않는다. '앱 설치 방법'으로는 어디서든 연다
   import('./install.js').then(m => { if (!['car', 'report'].includes(page)) m.autoInstall(); const l = $('#insLink'); if (!m.phone) l?.closest('.foot__app')?.setAttribute('hidden', ''); const mi = $('[data-ins-open]'); if (mi && m.phone) { mi.hidden = false; mi.onclick = () => m.showInstall(true); } l?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
   return { home, dealer };
