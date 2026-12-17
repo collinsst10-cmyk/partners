@@ -293,6 +293,6 @@ export default async function (root, ctx) {
   // club/#login: 바로 로그인 화면(헤더·안내 링크, 기기 점검용)
   else if (['#login', '#join', '#id', '#phone', '#verify'].includes(location.hash)) mode = location.hash.slice(1);
   // 이 기기에 회원 기록이 없으면 확인을 기다리지 않고 소개부터 보여 준다(로그인돼 있으면 확인 뒤 바뀐다)
-  if (!M.cached() && !mode) { early = true; intro(); } else show(html`<partners-loading layout="customer"></partners-loading>`);
+  if (!M.cached() && !mode) { early = true; intro(); } else show(html`<partners-loading layout="member"></partners-loading>`);
   await load();
 }

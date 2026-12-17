@@ -83,9 +83,9 @@ test('route deadline settles immediately on success and rejects stalled work', a
   assert.equal(f.timers.size, 0);
 });
 
-test('customer loader, once shown, stays at least 600ms then fades out', () => {
+test('member loader, once shown, stays at least 600ms then fades out', () => {
   const f = fixture();
-  f.loader.layout = 'customer';
+  f.loader.layout = 'member';
   f.loader.connectedCallback();
   f.advance(250);
   assert.equal(f.loader.dataset.state, 'loading');

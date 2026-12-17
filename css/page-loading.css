@@ -10,14 +10,14 @@ partners-loading {
   text-align: center;
 }
 
-partners-loading[layout="customer"] {
+partners-loading:is([layout="customer"], [layout="member"]) {
   --loader-top: max(env(safe-area-inset-top, 0px), calc(64px + var(--bar, 0px)));
   --loader-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 981px) {
-  partners-loading[layout="customer"] { --loader-bottom: env(safe-area-inset-bottom, 0px); }
-  .sub partners-loading[layout="customer"] { --loader-top: calc(84px + var(--bar, 0px)); }
+  partners-loading:is([layout="customer"], [layout="member"]) { --loader-bottom: env(safe-area-inset-bottom, 0px); }
+  .sub partners-loading:is([layout="customer"], [layout="member"]) { --loader-top: calc(84px + var(--bar, 0px)); }
 }
 
 partners-loading[layout="detail"] {
@@ -74,7 +74,7 @@ partners-loading[layout="business"][data-state], .app > partners-loading[layout=
 
 .skel:not([hidden]) + partners-loading .page-loading__status { visibility: hidden; }
 
-/* 고객 화면(v4.31): 가운데 PARTNERS 글자 위로 빛이 천천히 지나간다. 200ms 안에 열리면 보이지 않는다 */
+/* 화면 안 로딩(v4.47): MEMBERS 회원 확인처럼 화면이 열린 뒤 기다릴 때. 가운데 PARTNERS 글자 위로 빛이 천천히 지나간다. 200ms 안에 열리면 보이지 않는다 */
 .page-loading__mark {
   font: 500 17px/1 var(--brand, "Montserrat", sans-serif);
   letter-spacing: .5em;
@@ -91,7 +91,7 @@ partners-loading[layout="business"][data-state], .app > partners-loading[layout=
   background: linear-gradient(90deg, transparent, #f4f4f5, transparent);
   animation: partners-glide 1.8s cubic-bezier(.45, 0, .25, 1) infinite;
 }
-partners-loading:is([layout="customer"], [layout="detail"]) .page-loading__status,
+partners-loading[layout="member"] .page-loading__status,
 .page-loading-ghost { gap: 18px; animation: partners-in .32s ease-out both; }
 .page-loading-ghost {
   position: fixed; z-index: 8; display: grid; place-content: center; justify-items: center;
@@ -108,14 +108,13 @@ partners-loading:is([layout="customer"], [layout="detail"]) .page-loading__statu
   .page-loading__mark { color: var(--muted, #8a8f98); background: none; }
 }
 
-/* 휴대폰 차량 상세는 사진 틀을 쓰지 않으므로(첫 화면 구성이 달라) 로딩 표시만 보인다 */
+/* Customer mobile pages use their own content and error states. */
 @media (width < 981px) {
+  partners-loading:is([layout="customer"], [layout="detail"])[data-state="loading"],
   .skel:has(+ partners-loading[layout="detail"]) { display: none; }
-  .skel + partners-loading[layout="detail"] .page-loading__status { visibility: visible; }
-  .skel:not([hidden]) + partners-loading[layout="detail"][data-state="loading"] { background: var(--bg); }
 }
 
-/* 화면 안의 작은 대기(목록·문구): 글자 대신 내용 자리에 옅은 빛이 흐른다 */
+/* 화면 안의 작은 대기(목록·문구·창): 글자 대신 내용 자리에 옅은 빛이 흐른다. 첫 화면 로딩은 예전 그대로(사용자 2026-12-17) */
 .ld { display: grid; gap: 10px; }
 .ld i { display: block; height: 14px; border-radius: 6px; background: linear-gradient(100deg, #1b1d20 0 35%, #2a2d31 50%, #1b1d20 65% 100%) 100% 0 / 250% 100%; animation: partners-sweep 1.6s ease-in-out infinite; }
 .ld--row i { height: 56px; border-radius: 12px; }
