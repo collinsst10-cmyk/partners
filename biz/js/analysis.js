@@ -55,9 +55,12 @@ async function load(me) {
 const evState = (D, p) => D.evFail ? note('off', '이용 기록을 읽지 못했습니다. 인터넷 연결을 확인해 주세요.')
   : !D.on && !D.ev.some(e => e.at >= p.start && e.at <= p.end) ? note('off', '이용 통계 수집이 꺼져 있습니다. 오른쪽 위 설정에서 켤 수 있습니다.')
   : D.firstEv && D.firstEv > p.end ? note('none', '이 기간에는 수집 전입니다.') : '';
+// 예시 미리보기: GA4 대신 지어낸 값(기기·지역·페이지)
+const DEMO_GA = { status: 'ok', avgEngage: 154, region: [['서울', 41], ['경기', 33], ['인천', 9], ['부산', 7], ['대전', 5], ['그 밖', 5]], browser: [['Safari', 46], ['Chrome', 31], ['삼성 인터넷', 14], ['카카오톡', 9]],
+  pages: [['/partners/car/', 1840, 96], ['/partners/', 1320, 38], ['/partners/cars/', 1110, 64], ['/partners/contact/', 420, 41], ['/partners/sell/', 260, 72], ['/partners/club/', 190, 55]] };
 async function ga4(p) {
   const key = C.kday(p.start) + ':' + C.kday(p.end);
-  if (!st.ga.has(key)) st.ga.set(key, demo ? Promise.resolve({ status: 'unlinked' }) : businessHome('insight', { start: C.kday(p.start), end: C.kday(p.end) }).catch(e => ({ status: 'error', message: api.errText(e) })));
+  if (!st.ga.has(key)) st.ga.set(key, demo ? Promise.resolve(DEMO_GA) : businessHome('insight', { start: C.kday(p.start), end: C.kday(p.end) }).catch(e => ({ status: 'error', message: api.errText(e) })));
   return st.ga.get(key);
 }
 const GA_TXT = { unlinked: 'GA4 속성이 서버에 연결되지 않았습니다(태그 수집과 별개).', approval: 'GA4 조회 권한 승인이 필요합니다.', error: 'GA4 조회에 실패했습니다. 잠시 후 다시 확인해 주세요.', uncollected: 'GA4 집계 데이터가 아직 없습니다.' };

@@ -121,8 +121,8 @@ function people(D) {
   L(4, 'visit', 'new', '최유나', .4, { ...car(4), detail: { kind: '시승 요청', visitDate: vd, visitTime: '11:00' } });
   // 내 차 판매: 고객용 견적(sellQuotes)과 관리자용 접수(leads)는 같은 번호를 쓴다
   const Q = (n, who, status, d, car, x = {}, q = {}) => {
-    L(n, 'sell', status, who, d, { detail: { model: car.model, trim: car.trim, year: String(car.year), km: `${car.km} km`, kind: { sell: '판매', switch: '교체', price: '가격 확인' }[q.purpose || 'sell'], ...(q.more?.want ? { price: String(q.more.want) } : {}) }, verified: 'phone', ...x });
-    D[`sellQuotes/demo0lead${String(n).padStart(10, '0')}`] = { car, more: {}, nMore: Object.keys(q.more || {}).length, purpose: 'sell', want: [], timing: '1개월 내', uid: `demo-seller${n}`, phone: tel(n), status, photos: 0, createdAt: ago(d), updatedAt: ago(Math.min(d, 1)), ...q };
+    L(n, 'sell', status, who, d, { detail: { model: car.model, trim: car.trim, year: String(car.year), km: `${car.km} km`, kind: { sell: '판매', switch: '교체', price: '가격 확인' }[q.purpose || 'sell'], timing: ['바로', '1개월 내', '3개월 내'][n % 3], ...(q.want?.length ? { summary: `희망 모델: ${q.want.join(', ')}` } : {}), ...(q.more?.want ? { price: String(q.more.want) } : {}) }, verified: 'phone', ...x });
+    D[`sellQuotes/demo0lead${String(n).padStart(10, '0')}`] = { car, more: {}, nMore: Object.keys(q.more || {}).length, purpose: 'sell', want: [], timing: ['바로', '1개월 내', '3개월 내'][n % 3], uid: `demo-seller${n}`, phone: tel(n), status, photos: 0, createdAt: ago(d), updatedAt: ago(Math.min(d, 1)), ...q };
   };
   Q(5, '정민재', 'new', .6, { model: 'Model 3', trim: 'Long Range AWD', year: 2021, km: '58,000' }, {}, { more: { odo: 58200, ap: 'EAP', soh: 91, acc: ['무사고'], want: 3000 }, photos: 6 });
   Q(6, '강수빈', 'inspect', 5, { model: 'Model Y', trim: 'Long Range AWD', year: 2022, km: '47,000' }, { nextAt: day(-2), log: [{ at: Date.now() - 4 * DAY, by, text: '통화함. 토요일 오전 방문 진단' }] }, { more: { odo: 47100, ap: '기본 AP', hw: 'HW3', acc: ['무사고'] }, photos: 4 });
@@ -139,11 +139,12 @@ function people(D) {
   // 계약·출고까지 간 접수(데이터 분석의 전환 단계가 끝까지 채워지게)
   L(11, 'buy', 'contract', '권나연', 2.5, { ...car(3), detail: { kind: '구매 의사', topic: '구매 희망' }, log: [{ at: Date.now() - DAY, by, text: '계약금 입금 확인, 다음 주 인도' }] });
   L(12, 'buy', 'done', '남궁현', 4, { ...car(9), detail: { topic: '할부 조건을 알아보고 싶어요.' }, message: '[질문] 집 충전기 없이 타도 괜찮을까요' });
+  L(16, 'want', 'new', '노승우', 2, { detail: { model: 'Model X', budget: '1억원 이하', purpose: '가족용', timing: '3개월 이내' } });
   L(15, 'buy', 'talk', '송예린', 1.4, { ...car(2), message: '[질문] FSD 옮겨 갈 수 있나요', detail: { summary: 'ASK 질문: 완충하면 실제로 몇 km 가나요? → 완충 시 약 438km예요. / FSD 옮겨 갈 수 있나요' } });
   // 회원: 인증 회원(구매 고객)과 일반 회원(누구나 가입)
   const MC = (n, nm, km, soh) => { const c = CARS[n]; return { id: id(n), name: `${c[0]} ${c[1]}`, model: c[0], trim: c[1], year: c[2], km, price: c[5], stockNo: stock(n), purchasedAt: day(c[13] - 28), deliveredAt: day(c[13] - 31), battery: { soh, at: day(c[13] - 31), method: '진단기 측정' } }; };
   D['members/demo0member01'] = { name: '오지훈', phone: tel(20), status: 'verified', memberNo: 'OC-0001', refCode: 'DEMOREF1', via: 'phone', cars: [MC(9, 0, 39000, 93)], odo: { [id(9)]: { km: 75400, at: Date.now() - 3 * DAY } }, wish: [{ i: id(1), p: CARS[1][5] }], verifiedAt: ago(40) };
-  D['members/demo0member02'] = { name: '한지우', phone: tel(9), status: 'verified', memberNo: 'OC-0002', refCode: 'DEMOREF2', via: 'oidc.kakao', cars: [MC(8, 0, 58100, 91)], verifiedAt: ago(22) };
+  D['members/demo0member02'] = { name: '한지우', phone: tel(9), status: 'verified', memberNo: 'OC-0002', refCode: 'DEMOREF2', via: 'oidc.kakao', cars: [MC(8, 0, 58100, 91)], verifiedAt: ago(3) };
   D['members/demo0member03'] = { name: '배하린', phone: tel(14), status: 'verified', memberNo: 'OC-0003', refCode: 'DEMOREF3', via: 'phone', cars: [{ ...MC(10, 0, 46800, 93), firstReg: day(365 * 3.65), purchasedAt: day(365 * 3.1) }], verifiedAt: ago(70) }; // 교체·재구매 연락(기본 보증 곧 끝남·보유 3년) 예시
   D['members/demo0member04'] = { name: '유시우', phone: tel(21), status: 'verified', memberNo: 'OC-0004', refCode: 'DEMOREF4', via: 'google.com', cars: [MC(11, 0, 30100, 95)], verifiedAt: ago(110) };
   D['members/demo0member05'] = { name: '남궁현', phone: tel(12), status: 'pending', note: 'Model 3 Long Range AWD 구매', createdAt: ago(.3) };
@@ -176,7 +177,7 @@ function people(D) {
 }
 
 function biz(D) {
-  const M = [['ask', 'Model 3', 'Long Range AWD', 2024, 20000, 4450], ['ask', 'Model 3', 'Long Range AWD', 2024, 15000, 4720], ['ask', 'Model 3', 'Long Range AWD', 2023, 28000, 4180], ['ask', 'Model Y', 'Long Range AWD', 2023, 38000, 4750], ['ask', 'Model Y', 'Long Range AWD', 2022, 45000, 4490], ['ask', 'Model Y', 'Long Range AWD', 2023, 50000, 4590], ['deal', 'Model 3', 'Long Range AWD', 2022, 39000, 3830], ['deal', 'Model 3', 'Long Range AWD', 2022, 44000, 3760], ['deal', 'Model 3', 'Long Range AWD', 2021, 36000, 3690], ['deal', 'Model Y', 'Performance', 2022, 58000, 4230], ['deal', 'Model Y', 'Long Range AWD', 2022, 46000, 4300], ['deal', 'Model Y', 'Long Range AWD', 2022, 52000, 4190], ['new', 'Model 3', 'Long Range AWD', 2026, 0, 5990], ['new', 'Model Y', 'RWD', 2026, 0, 5290]];
+  const M = [['ask', 'Model 3', 'Long Range AWD', 2024, 20000, 4450], ['ask', 'Model 3', 'Long Range AWD', 2024, 15000, 4720], ['ask', 'Model 3', 'Long Range AWD', 2023, 28000, 4180], ['ask', 'Model Y', 'Long Range AWD', 2023, 38000, 4750], ['ask', 'Model Y', 'Long Range AWD', 2022, 45000, 4490], ['ask', 'Model Y', 'Long Range AWD', 2023, 50000, 4590], ['deal', 'Model 3', 'Long Range AWD', 2022, 39000, 3830], ['deal', 'Model 3', 'Long Range AWD', 2022, 44000, 3760], ['deal', 'Model 3', 'Long Range AWD', 2021, 36000, 3690], ['deal', 'Model Y', 'Performance', 2022, 58000, 4230], ['deal', 'Model Y', 'Long Range AWD', 2022, 46000, 4300], ['deal', 'Model Y', 'Long Range AWD', 2022, 52000, 4190], ['new', 'Model 3', 'Long Range AWD', 2026, 0, 5990], ['new', 'Model Y', 'RWD', 2026, 0, 5290], ['ask', 'Model S', 'Plaid', 2023, 30000, 9100], ['ask', 'Model S', 'Plaid', 2022, 42000, 8650], ['ask', 'Model X', 'AWD', 2023, 36000, 9600]];
   for (let r = 0; r < 4; r++) M.forEach(([kind, model, trim, year, km, price], i) => { D[`marketListings/demo0mk${r}${p2(i)}`] = { kind, date: day(5 + i + r * 32), model, trim, year, km: km + r * 900, price: price + (kind === 'new' ? 0 : r * 35 + (i % 3) * 10), source: '엔카', url: '', note: '', createdAt: ago(5 + i) }; });
   D['appSettings/purchaseStrategy'] = { maxBuy: 6000, fund: 60000, minProfit: 200, minRoi: 5, reserve: 50, fee: 30, delivery: 20, refurb: 50, targetDays: 45 };
   const A = (n, x) => { D[`auctionListings/demo0auc${p2(n)}`] = { source: '기타', extId: `예시-${n}`, url: '', state: 'new', via: '직접 입력', collectedAt: day(1), accident: 'none', flood: 'none', total: 'none', hw: 'HW3', region: '경기', createdAt: ago(1), updatedAt: ago(1), ...x }; };
@@ -195,7 +196,7 @@ function biz(D) {
   I(4, 'funnel', { title: '전환 가설', body: '영상에서 차량 상세로 이어지는 흐름을 확인합니다.' });
   I(5, 'strategy', { title: '마케팅 전략', body: '주 1회 매물 영상을 올립니다.' });
   // 이용 기록: 방문, 조회, 관심, 상담 클릭, 접수
-  let k = 0; const E = (t, n, d, x = {}) => { D[`events/demo0ev${String(k++).padStart(4, '0')}`] = { t, sid: `demosid${n}`, at: ago(d), dev: n % 3 ? 'm' : 'pc', src: SRC[n % 4], ...x }; };
+  let k = 0; const E = (t, n, d, x = {}) => { D[`events/demo0ev${String(k++).padStart(4, '0')}`] = { t, sid: `demosid${n}`, at: ago(d), dev: n % 3 ? 'm' : 'pc', src: SRC[n % 4], vid: `demovis${n % 37}`, ...x }; };
   for (let n = 1; n <= 80; n++) {
     const d = n * 7 % 88 + .3, c = [0, 1, 4, 5, 0, 2, 6][n % 7], v = id(c); E('visit', n, d, { page: 'home' }); E('home', n, d, { page: 'home' });
     if (n % 4) E('view', n, d, { page: 'car', v }); if (n % 3 === 0) E('model', n, d, { page: 'home', q: { model: CARS[c][0] } });
@@ -211,6 +212,15 @@ function biz(D) {
     const d = n > 100 ? (n - 100) * .004 : (n - 80) * .018, c = [0, 1, 4, 2, 5][n % 5], v = id(c);
     E('visit', n, d, { page: 'home', dev: 'm' }); E('home', n, d, { page: 'home', dev: 'm' }); if (n % 3) E('view', n, d, { page: 'car', v, dev: 'm' }); if (n % 7 === 0) E('wish', n, d, { page: 'car', v, dev: 'm' });
   }
+  // 다시 찾은 방문, 차량 상세 섹션 체류(이탈 분석), 결과 없는 검색, 오늘의 상담 버튼·구매 슬라이드
+  for (let n = 1; n <= 46; n++) {
+    const d = n % 7 + .2, v = id([0, 1, 4, 2, 5][n % 5]), last = 2 + (n * 3) % 8;
+    E('sec', n, d, { page: 'dw.' + Array.from({ length: last }, (_, i) => 4 + ((n + i * 7) % 15)).join('.'), n: last, v });
+    for (const k of ['why', 'opts', 'price', 'video', 'check', 'hist', 'docs', 'spec'].slice(0, last - 1)) E('sec', n, d, { page: 'car:' + k, v });
+  }
+  [[2, 'Model X', '0-5000'], [3, 'Model S', '0-6000'], [5, 'Model Y', '0-3500']].forEach(([d, model, price], i) => E('empty', 200 + i, d + .4, { page: 'buy', n: 0, q: { model, price } }));
+  [[.05, 'tel'], [.12, 'kakao'], [.3, 'tel']].forEach(([d, t], i) => E(t, 90 + i, d, { page: 'car', v: id(i), dev: 'm' }));
+  [.08, .5].forEach((d, i) => E('cta', 95 + i, d, { page: 'purchase_slider_complete', v: id(i * 4), dev: 'm' }));
   // 많이 묻는 질문: ASK에서 고객이 직접 쓴 질문(서버가 월별로 모으는 문서와 같은 모양)
   const M0 = iso(Date.now() + 9 * 36e5).slice(0, 7).replace('-', ''), A2 = [
     ['완충하면 실제로 몇 km 가나요', 14, 0], ['배터리 교체한 적 있나요', 11, 1], ['겨울에 주행거리 많이 줄어드나요', 9, 0], ['가격 조금 조정 가능한가요', 9, 4], ['FSD 옮겨 갈 수 있나요', 8, 2],
@@ -225,6 +235,9 @@ function biz(D) {
     consultation: '전화 한 통이면 사진과 배터리 수치를 바로 보내 드립니다.', aftercare: '인도 후 1년 동안 타이어·배터리 상태를 함께 챙깁니다.',
     tone: '짧고 친절하게, 존댓말', values: '정직, 투명한 정보', prefer: '직접 확인했어요, 수치로 보여 드릴게요', avoid: '무조건, 최고, 추천',
     youtube: 'https://www.youtube.com/@demo', instagram: 'https://www.instagram.com/demo', otherSns: 'https://blog.naver.com/demo' }, updatedAt: ago(3) };
+  // 고객 알림 발송 기록(입고·가격 인하)
+  [['stock', '010-****-0008', 'Model 3 입고 안내', 'sent', .6], ['price', '010-****-0022', 'Model 3 Performance 140만원 인하', 'sent', 1.2], ['price', '010-****-0024', 'Model 3 Performance 140만원 인하', 'sent', 1.2], ['stock', '010-****-0007', 'Model Y 입고 안내', 'sent', 3]]
+    .forEach(([kind, to, line, status, d], i) => { D[`notifyLogs/demo0nl${i}`] = { kind, to, text: `[PARTNERS]\n${line}`, status, at: ago(d) }; });
   D['users/demo'] = { role: 'admin', active: true, name: by };
   ['임대료', '광고비'].forEach((note, i) => { D[`expenses/demo0com0${i}`] = { vehicleId: '', category: '기타', amount: 80 + i * 40, date: day(10 + i), note, createdAt: ago(10) }; });
 }

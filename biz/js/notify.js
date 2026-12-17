@@ -1,7 +1,7 @@
 // 운영관리 > 알림: ① 이 휴대폰에 새 문의·상담 푸시(앱을 닫아도) ② 고객 입고·가격 인하 문자·알림톡(대표만, 솔라피)
 // 푸시 토큰은 pushTokens(내 기기만), 발송은 서버 함수(notifyLead·notifyConsult). 문자 키는 서버(Secret Manager)에만 등록한다
 import { html, raw, set, $, toast } from '../../js/core/util.js';
-import { SDK, getApp, fs, emulator } from '../../js/core/firebase.js';
+import { SDK, getApp, fs, emulator, demo } from '../../js/core/firebase.js';
 import { siteKeys } from '../../js/config.js';
 import * as api from '../../admin/js/api.js';
 import { read, write } from '../../admin/js/suite.js';
@@ -74,6 +74,7 @@ export async function push(box, me, alive) {
 /* ---------- 고객 문자·알림톡(대표만) ---------- */
 let fnP;
 const call = async (action, args = {}) => {
+  if (demo && action === 'status') return { hasKey: true }; // 예시 미리보기: 키가 등록된 모습
   fnP ??= (async () => { const [app, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js')]); const f = m.getFunctions(app, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001); return m.httpsCallable(f, 'notifyAdmin', { timeout: 30000 }); })().catch(e => { fnP = null; throw e; });
   try { return (await (await fnP)({ action, ...args })).data; } catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? '알림 서버에서 처리하지 못했습니다' : e.message); }
 };
