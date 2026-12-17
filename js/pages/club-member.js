@@ -82,7 +82,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     const go = () => {
       if (!ph.isConnected || !im.naturalWidth) return;
       const W = ph.clientWidth, H = ph.clientHeight, ft = ph.dataset.ft / 100, fb = ph.dataset.fb / 100;
-      const hd = $('.mtop', ph).offsetHeight + 4, tx = $('.mph__tx', ph).offsetHeight + 8, band = H - hd - tx;
+      const hd = 14, tx = $('.mph__tx', ph).offsetHeight + 8, band = H - hd - tx;
       // 공간이 남으면 조금 키우고(좌우는 차 바깥 배경만 잘림), 모자라면 줄인다. 차 바닥은 글자 바로 위
       const Hi = W * im.naturalHeight / im.naturalWidth, fill = Math.min(1.3, Math.max(1, (H - tx) / (fb * Hi)));
       let k = Math.min(fill, band / ((fb - ft) * Hi));
@@ -112,8 +112,8 @@ export default async function (root, { home, dealer, st, signOut }) {
     const img = carImg(c), fr = c.ft >= 0 && c.fb <= 100 && c.fb > c.ft ? [c.ft, c.fb] : c.img ? [20, 88] : [30, 80];
     set(box, html`${stage([
       ['', html`<div class="mhero">
-        <div class="mph" data-ft="${fr[0]}" data-fb="${fr[1]}">${img ? html`<img src="${img}" alt="${c.name}" decoding="async">` : ''}${top()}
-          <div class="mph__tx"><p class="mhero__k">MY TESLA <em>${I.check}VERIFIED</em></p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim ? html`<p class="mhero__t">${c.trim}</p>` : ''}</div></div>
+        ${top()}<div class="mph" data-ft="${fr[0]}" data-fb="${fr[1]}">${img ? html`<img src="${img}" alt="${c.name}" decoding="async">` : ''}
+          <div class="mph__tx"><p class="mhero__k">MY TESLA <em>${I.check}VERIFIED</em></p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim || since ? html`<p class="mhero__t"><span>${c.trim || ''}</span>${since ? html`<i>SINCE ${new Date(since).getFullYear()}</i>` : ''}</p>` : ''}</div></div>
         ${carChips()}
         ${stats.length ? html`<dl class="mfig">${stats.map(([v, l]) => html`<div><dt>${l}</dt><dd>${v}</dd></div>`)}</dl>` : ''}
         <nav class="mgrid" aria-label="주요 서비스">${svc.map(([h, t, ic]) => h === 'talk' ? html`<button type="button" data-req="talk">${I[ic]}<span>${t}</span></button>` : html`<a href="${h}">${I[ic]}<span>${t}</span></a>`)}</nav>
