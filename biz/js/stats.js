@@ -64,11 +64,14 @@ export async function market(alive) {
       <div class="kpis">${ps.map(([l, n]) => html`<div class="kpi"><b>${num(n)}</b><span>${l}</span></div>`)}</div>`],
     ['내 차 판매 단계', html`<p class="muted small">최근 30일 · 이용 통계가 켜져 있을 때 모은 익명 기록(번호·인증번호 없음). 비율은 진입 대비${visits ? ` · 방문 대비 진입 ${Math.round(base / visits * 100)}%` : ''}</p>
       <ul class="bars">${funnel.map(([l, n]) => html`<li><span>${l}</span><i style="width:${base ? Math.round(n / base * 100) : 0}%"></i><b>${num(n)}${base ? ` · ${Math.round(n / base * 100)}%` : ''}</b></li>`)}</ul>
-      <h3 class="h">신청 분포 <small class="muted">최근 30일 ${sellL.length}건</small></h3>
+`],
+    // 한 화면에 넘치던 신청 분포는 다음 화면으로 나눴다(v4.36, 스크롤 지양)
+    ['내 차 판매 신청 분포', html`<p class="muted small">최근 30일 ${sellL.length}건</p>
       ${chips('모델', count(sellL, l => modelOf(l.detail?.model)))}${chips('목적', count(sellL, l => l.detail?.kind))}${chips('희망 시기', count(sellL, l => l.detail?.timing || '미선택'))}${chips('교체 희망 모델', wantM)}
       <h3 class="h">인증 오류 유형</h3>${errs.length ? chips('', errs) : empty('최근 30일 인증 오류가 없습니다')}`],
-    ['관심 많은 차량 · 문의 많은 모델', html`${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다')}
-      <h3 class="h">문의 많은 모델</h3>${byModel.length ? html`<ul class="bars">${byModel.map(([m, n]) => html`<li><span>${m}</span><i style="width:${Math.round(n / maxM * 100)}%"></i><b>${n}</b></li>`)}</ul>` : empty('최근 30일 문의가 없습니다')}`],
+    ['관심 많은 차량', html`${top.length ? html`<ol class="rank">${top.map((x, i) => html`<li><a href="#/car/${x.v.id}"><span class="rank__n">${i + 1}</span><span class="row__m"><b>${fullName(x.v)}</b><small class="muted">조회 ${x.s?.view30 || 0} · 관심 ${x.s?.now || 0} · 문의 ${x.n}${hotOf(x.s) ? html` · <em class="hot">${HOT[hotOf(x.s)]}</em>` : ''}</small></span><span class="price">${man(x.v.price)}</span></a></li>`)}</ol>` : empty('아직 조회 기록이 없습니다')}
+`],
+    ['문의 많은 모델', html`${byModel.length ? html`<ul class="bars">${byModel.map(([m, n]) => html`<li><span>${m}</span><i style="width:${Math.round(n / maxM * 100)}%"></i><b>${n}</b></li>`)}</ul>` : empty('최근 30일 문의가 없습니다')}`],
     ['AI 전략 분석', html`${ai.length ? ai.map((x, i) => html`<details class="card ai" ${i === 0 ? 'open' : ''}><summary><b>${x.title || '전략 분석'}</b> <small class="muted">${ago(x.createdAt || x.updatedAt)}</small></summary><div class="ai__b">${String(x.body || '').split('\n').filter(Boolean).map(p => html`<p>${p}</p>`)}</div></details>`) : empty('저장된 AI 전략 분석이 없습니다', 'PC 관리자 › 수요분석에서 ‘AI 전략 분석’을 실행하고 저장하면 여기서 볼 수 있습니다.')}
       <a class="btn btn--block" href="../admin/#/demand">PC 관리자에서 자세히 보기</a>`],
   ];

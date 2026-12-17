@@ -55,4 +55,28 @@ t('인사이트: 상담 우선순위는 진행 중 접수만', I.find(x => x.k =
 const pe = C.priceEffect({ ...Dd, now }, car('a'), [{ from: 4600, to: 4500, at: now - 5 * D }]);
 t('가격 변경 전후 같은 일수 비교', pe.span === 5 && pe.after.views === 3);
 t('가격 변경 직후는 대기', C.priceEffect(Dd, car('a'), [{ from: 1, to: 2, at: now - D }]).wait === true);
+
+// 고객 순환(v4.36)
+{
+  const mem = [{ id: 'm1', status: 'member', phone: '01011112222', createdAt: now - D, src: { source: 'kakao', medium: 'share' } },
+    { id: 'o1', status: 'verified', phone: '01033334444', verifiedAt: now - 30 * D, createdAt: now - 40 * D, refCode: 'ABC123', notify: true, cars: [{ id: 'b', price: 5000 }, { id: 'c', price: 4000 }] },
+    { id: 'o2', status: 'verified', phone: '01055556666', verifiedAt: now - 2 * D, createdAt: now - 2 * D, refCode: 'XYZ789', cars: [{ id: 'd' }] },
+    { id: 'dev', status: 'verified', loginId: 'dev1', memberNo: 'DEV-1', createdAt: now - D, verifiedAt: now - D }];
+  const L2 = [...leads,
+    { id: 'r1', type: 'buy', origin: 'web', status: 'contract', phone: '010-3333-4444', createdAt: now - 3 * D },
+    { id: 's1', type: 'sell', origin: 'web', status: 'done', phone: '01055556666', createdAt: now - D },
+    { id: 'f1', type: 'buy', origin: 'web', status: 'done', phone: '01077778888', vehicleId: 'b', referPaid: now, createdAt: now - 2 * D, src: { source: 'referral', medium: 'member', content: 'ABC123' } },
+    { id: 'f2', type: 'visit', origin: 'web', status: 'new', phone: '01077778888', createdAt: now - D, src: { source: 'referral', medium: 'member', content: 'ABC123' } },
+    { id: 'f3', type: 'buy', origin: 'web', status: 'new', phone: '01033334444', createdAt: now - D, src: { source: 'referral', medium: 'member', content: 'ABC123' } }];
+  const DL = { ...Dd, leads: L2, mem, fin: [{ id: 'd', salePrice: 3000 }, { id: 'b', salePrice: 5000 }] };
+  const O = C.loop(DL, p), n = k => O.steps.find(s => s.label === k).n;
+  t('순환: 직원 ID 계정 제외, 기간 안 가입·인증', n('회원 가입') === 2 && n('오너 회원') === 1);
+  t('순환: 오너 번호의 인증 뒤 새 문의 = 재구매, 매입 = 재매입', O.rebuy.asks === 2 && O.rebuy.won === 1 && O.resell.asks === 1 && O.resell.won === 1);
+  t('순환: 소개는 같은 번호 1명, 소개한 본인 제외, 보상 지급', O.refer.asks === 1 && O.refer.paid === 1 && O.refer.members === 1);
+  t('순환: 오너·알림·2대 이상', O.owners === 2 && O.notify === 1 && O.multi === 1);
+  const ch = C.loopChannels(DL, p);
+  t('경로별: 회원 가입 경로가 카카오톡에 잡힘', ch.find(r => r.c === '카카오톡').joins === 1 && ch.find(r => r.c === '지인 추천').leads >= 2);
+  const V = C.memberValue(DL);
+  t('생애가치: 회원 차량 가격, 없으면 판매 금액 기록', V.total === 12000 && V.avg === 6000 && V.repeatSum === 9000 && V.referSum === 5000);
+}
 console.log(fail ? `${fail}건 실패` : '모두 통과'); process.exit(fail ? 1 : 0);

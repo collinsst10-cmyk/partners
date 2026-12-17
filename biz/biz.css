@@ -1041,3 +1041,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .say__tx{width:100%;margin-top:10px;font:inherit;font-size:16px}.say__mic{margin-top:8px;gap:6px}.say__mic[aria-pressed=true]{border-color:var(--bad);color:var(--bad)}
 /* v4.44 추가 정보 시트 */
 .more .f{margin-bottom:8px}.more .grid2{gap:8px}.mfee{display:grid;grid-template-columns:1fr 110px 40px;gap:6px;margin-bottom:6px}.mfee .btn--icon{min-height:40px}
+/* 출처 링크(v4.36): 보낼 화면·보낼 곳을 같은 폭 칸으로, 링크는 한 줄 미리보기 */
+.shl .f-l{margin:14px 0 6px;font-size:13px;color:var(--muted)}
+.shl__car{margin:4px 0 0;font-weight:600;color:var(--text)}
+.shl__url{margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:rtl;text-align:left}
+.shl__note{margin:8px 0 0;font-size:12.5px}

@@ -408,6 +408,8 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('일반 회원: 처리방침 판과 함께 가입', ok(setDoc(doc(soc('j6', 'oidc.kakao', '+821030300006').firestore(), 'members/j6'), join('01030300006', { privacyVer: '2026-12-17' }))));
   await t('일반 회원: 본인 탈퇴(문서 삭제)', ok(deleteDoc(doc(soc('j6', 'oidc.kakao', '+821030300006').firestore(), 'members/j6'))));
   await t('일반 회원: 남의 문서 삭제 차단', no(deleteDoc(doc(soc('j7', 'oidc.kakao', '+821030300007').firestore(), 'members/j1'))));
+  await t('일반 회원: 가입 경로(src) 함께 저장', ok(setDoc(doc(soc('j8', 'oidc.kakao', '+821030300008').firestore(), 'members/j8'), join('01030300008', { src: { source: 'kakao', medium: 'share' } }))));
+  await t('일반 회원: 가입 경로에 다른 칸 차단', no(setDoc(doc(soc('j9', 'oidc.kakao', '+821030300009').firestore(), 'members/j9'), join('01030300009', { src: { source: 'kakao', phone: '010' } }))));
   await t('일반 회원: 관심차량 저장', ok(updateDoc(doc(J1, 'members/j1'), { wish: [{ i: 'car000002', p: 4000 }], want: ['Model 3', 'Model Y'] })));
   await t('일반 회원: 관심차량과 함께 상태 바꾸기 차단', no(updateDoc(doc(J1, 'members/j1'), { wish: [], status: 'verified' })));
   await t('일반 회원: 61대 이상 차단', no(updateDoc(doc(J1, 'members/j1'), { wish: Array.from({ length: 61 }, (_, k) => ({ i: 'c' + k, p: 1 })) })));

@@ -148,7 +148,7 @@ function people(D) {
   D['members/demo0member04'] = { name: '유시우', phone: tel(21), status: 'verified', memberNo: 'OC-0004', refCode: 'DEMOREF4', via: 'google.com', cars: [MC(11, 0, 30100, 95)], verifiedAt: ago(110) };
   D['members/demo0member05'] = { name: '남궁현', phone: tel(12), status: 'pending', note: 'Model 3 Long Range AWD 구매', createdAt: ago(.3) };
   [[22, 'oidc.kakao', [[5, 4120], [1, 0]], ['Model Y'], 3], [23, 'google.com', [[0, 0]], [], 6], [24, 'phone', [[2, 0], [3, 0]], ['Model S'], 9], [25, 'oidc.kakao', [[4, 0]], [], 12]].forEach(([n, via, wish, want, d], i) => {
-    D[`members/demo0gen0${i}`] = { phone: tel(n), status: 'member', via, wish: wish.map(([c, p]) => ({ i: id(c), p: p || CARS[c][5], t: Date.now() - d * DAY })), want, createdAt: ago(d) };
+    D[`members/demo0gen0${i}`] = { phone: tel(n), status: 'member', via, wish: wish.map(([c, p]) => ({ i: id(c), p: p || CARS[c][5], t: Date.now() - d * DAY })), want, createdAt: ago(d), src: [{ source: 'kakao', medium: 'share' }, { source: 'youtube', medium: 'share' }, {}, { source: 'kakao', medium: 'inapp' }][i] };
   });
   // 회원 관리 기록(정비·배터리 진단): 고객 MY TESLA의 관리 기록과 같은 모양
   for (const [i, x] of care().entries()) for (const mm of ['demo0member01', 'demo0member02', 'demo0member03']) { const { id: rid, carId, ...r } = x; D[`members/${mm}/care/${rid}`] = { ...r, carId: mm === 'demo0member01' ? carId : '', at: ago(i) }; }
