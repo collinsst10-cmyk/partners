@@ -321,7 +321,7 @@
 @keyframes spSweep{to{transform:translateX(100%)}}
 @media(prefers-reduced-motion:reduce){.sx .sp__bb i,.sx .sp__bb b,.sx .sp__bb b::after,.sx .sp__bb i::before,.sx .sp__bt::after{animation:none!important}}
 .sp:has(.sp__bt:not([hidden])) [data-bat]{display:none}
-.sp__c{display:inline-flex;align-items:center;gap:6px}.sp__c i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.28)}
+.sp__c{display:inline-flex;align-items:center;gap:6px}.sp__c i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
 @media(min-height:780px){.sp__l div{padding:11px 0}}
 
 /* 구매비용 화면(전체 화면)에서 쓰는 선택 버튼 */

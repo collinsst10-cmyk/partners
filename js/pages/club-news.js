@@ -1,14 +1,25 @@
 // 회원 NEWS: ① 오늘의 소식(큰 사진 + 제목) + 다음 소식 2개 → ② 내 차도 FSD 될까(한국 현황) → ③ FSD 발전 과정 → ④ 지난 소식
-// 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed). 누르면 원문(출처) 새 창. 기사 본문·사진은 쓰지 않고, 사진은 주제별 자체 이미지다(assets/news)
+// 소식은 서버가 매일 아침 모아 짧게 정리한 것(teslaNews/feed). 누르면 앱 안에서 정리된 내용이 아래에서 올라온다(v4.25: 핵심 정리·오너에게는·출처, 원문은 맨 아래 작은 링크). 기사 본문·사진은 쓰지 않고, 사진은 주제별 자체 이미지다(assets/news)
 import { $, set, html } from '../core/util.js';
 import { to } from '../core/site.js';
 import * as F from '../core/fsd.js';
+import { sheet } from '../core/asksheet.js';
 
 // 주제별 사진(자체 이미지, assets/news). 위쪽에 장면이 있고 아래는 어둡게 비어 있어 위 기준으로 자른다
 const IMG = { FSD: 'fsd', 업데이트: 'update', 한국: 'korea', 신차: 'car', 충전: 'charge', 회사: 'company' };
 const img = tag => to(`assets/news/${IMG[tag] || 'company'}.webp`);
 const mmdd = t => { const d = new Date(t); return `${d.getMonth() + 1}.${d.getDate()}`; };
-const wrap = (x, cls, body) => x.url ? html`<a class="${cls}" href="${x.url}" target="_blank" rel="noopener">${body}</a>` : html`<div class="${cls}">${body}</div>`;
+const wrap = (x, cls, body) => html`<button type="button" class="${cls}" data-news="${x.id}">${body}</button>`;
+// 소식을 누르면: 정리된 내용 한 화면(사진 → 제목 → 요약 → 핵심 정리 → 오너에게는 → 출처·원문 보기). 화면에 그린 소식만 연다
+let shown = [];
+function read(x) {
+  sheet('NEWS', b => set(b, html`<article class="nart"><span class="nart__p"><img src="${img(x.tag)}" alt="" decoding="async"><em>${x.tag}</em></span>
+    <h3 class="nart__t">${x.t}</h3><p class="nart__s">${x.s}</p>
+    ${x.pts?.length ? html`<p class="nart__k">핵심 정리</p><ul class="nart__pts">${x.pts.map(p => html`<li>${p}</li>`)}</ul>` : ''}
+    ${x.own ? html`<p class="nart__own"><b>오너에게는</b>${x.own}</p>` : ''}
+    <p class="nart__f"><span>${x.src} · ${mmdd(x.at)}</span>${x.url ? html`<a href="${x.url}" target="_blank" rel="noopener">원문 보기</a>` : ''}</p></article>`)).d.classList.add('wsh--news');
+}
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-news]'), x = b && shown.find(y => y.id === b.dataset.news); if (x) read(x); });
 const meta = x => html`<small class="nw__m"><em>${x.tag}</em>${x.src} · ${mmdd(x.at)}</small>`;
 const lead = x => wrap(x, 'nlead', html`<span class="nlead__p"><img src="${img(x.tag)}" alt="" decoding="async"><em>${x.tag}</em></span>
   <b class="nlead__t">${x.t}</b><span class="nlead__s">${x.s}</span><small class="nw__m">${x.src} · ${mmdd(x.at)}</small>`);
@@ -16,6 +27,7 @@ const row = x => html`<li>${wrap(x, 'nrow', html`<img src="${img(x.tag)}" alt=""
 
 export default async function news({ top, stage, empty, I }) {
   const feed = await F.feed().catch(e => (console.error(e), {})), items = (feed.items || []).slice().sort((a, b) => b.at - a.at);
+  shown = items;
   const [first, ...rest] = items, next = rest.slice(0, 2), past = rest.slice(2, 8), tl = F.timeline(feed), kr = F.korea(feed), wait = kr.find(k => !k.on);
   return html`${top('NEWS')}${stage([
     ['', html`<p class="mk">TESLA NOW</p>
