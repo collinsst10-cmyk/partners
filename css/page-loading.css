@@ -10,15 +10,18 @@ partners-loading {
   text-align: center;
 }
 
-partners-loading:is([layout="customer"], [layout="member"]) {
+partners-loading[layout="customer"] {
   --loader-top: max(env(safe-area-inset-top, 0px), calc(64px + var(--bar, 0px)));
   --loader-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 981px) {
-  partners-loading:is([layout="customer"], [layout="member"]) { --loader-bottom: env(safe-area-inset-bottom, 0px); }
-  .sub partners-loading:is([layout="customer"], [layout="member"]) { --loader-top: calc(84px + var(--bar, 0px)); }
+  partners-loading[layout="customer"] { --loader-bottom: env(safe-area-inset-bottom, 0px); }
+  .sub partners-loading[layout="customer"] { --loader-top: calc(84px + var(--bar, 0px)); }
 }
+
+/* MEMBERS 로딩(v4.50): 머리줄·회원 하단 메뉴까지 덮어 로딩 화면만 보이게 */
+partners-loading[layout="member"] { inset: 0; z-index: 40; --loader-background: transparent; } /* 보이는 로딩은 body 에 띄운 .page-loading-ghost */
 
 partners-loading[layout="detail"] {
   --loader-top: calc(52px + env(safe-area-inset-top, 0px));
@@ -94,12 +97,10 @@ partners-loading[layout="business"][data-state], .app > partners-loading[layout=
 partners-loading[layout="member"] .page-loading__status,
 .page-loading-ghost { gap: 18px; animation: partners-in .32s ease-out both; }
 .page-loading-ghost {
-  position: fixed; z-index: 8; display: grid; place-content: center; justify-items: center;
+  position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center;
   background: var(--bg); pointer-events: none; transition: opacity .26s ease;
 }
 .page-loading-ghost.is-out { opacity: 0; }
-.page-loading-ghost { animation: none; }
-.page-loading-ghost .page-loading__mark, .page-loading-ghost .page-loading__line::after { animation-delay: var(--d, 0ms); }
 @keyframes partners-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes partners-glide { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
 @keyframes partners-in { from { opacity: 0; } to { opacity: 1; } }
