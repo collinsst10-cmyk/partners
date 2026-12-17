@@ -1,5 +1,7 @@
 /* 구매 흐름 화면(맞춤 추천, 리포트, 비용, 비교, 찾기)과 상세의 구매 영역. 모바일 기준으로 쓰고 넓은 화면에서 확장한다 */
 body.sub>#root{min-height:100svh}
+/* 하단 탭 자리(바닥 여백)만큼 빼서 내용이 짧은 화면에 빈 스크롤이 생기지 않게 한다(v4.49) */
+@media(max-width:980px){body.sub.has-tabbar>#root{min-height:calc(100svh - 104px - env(safe-area-inset-bottom,0px))}}
 /* ---------- 상세: 구매 바와 상담 시트 ---------- */
 .bar__in.bf{gap:8px;padding:8px 14px}
 .bf p{min-width:0;flex:1 1 auto}
@@ -286,3 +288,31 @@ body.sub>#root{min-height:100svh}
 @keyframes fxsweep{to{transform:translateX(330%)}}
 .fr--in .fr__act,.fr--in .fr__want{animation:fqfade .45s ease-out backwards;animation-delay:calc(.75s + var(--c,0)*.07s)}
 @media (prefers-reduced-motion:reduce){.fx__ring,.fr--in *{animation:none!important}}
+/* 구매 비용 계산 화면 단위 넘김(v4.49): 총 비용 → 할부 → 에너지 비교 → 장기 소유 → 요약, 한 화면 = 한 주제. 입력 칸 간격을 줄여 한 화면에 담는다 */
+@media (max-width:980px){
+  .pg--cost .cs.fp{border-bottom:0;padding-block:8px var(--fp-clr)}
+  .pg--cost .cs h2{font-size:18px;margin-bottom:4px}
+  .pg--cost .fp>.pg__head{margin-bottom:8px}.pg--cost .pg__head h1{font-size:24px}
+  .pg--cost .cf2{gap:6px 10px;margin-top:4px}
+  .pg--cost .cf>span:first-child{font-size:13px;margin-bottom:2px}
+  .pg--cost .cf__i input{min-height:42px;padding-block:6px}
+  .pg--cost .cf--r input{height:26px}
+  .pg--cost .cchk{min-height:40px}
+  .pg--cost .cf2--r{gap:0 14px}.pg--cost .cf2--r .cf--r{margin:2px 0}.pg--cost .cf2--r .cf>span:first-child{flex-wrap:wrap;column-gap:6px}
+  .pg--cost .cs .muted{font-size:12.5px;line-height:1.45}
+  .pg--cost .cf small{font-size:12px;line-height:1.35;margin-top:3px}
+  .pg--cost .cf--r{margin:4px 0}
+  .pg--cost .cseg{margin:8px 0}.pg--cost .cseg span{min-height:44px}
+  .pg--cost .ctab{margin:4px 0}.pg--cost .ctab th,.pg--cost .ctab td{padding:6px 4px}
+  .pg--cost .crow>div{padding:4px 0}
+  .pg--cost .csum.fp{margin:0;padding:8px 0 var(--fp-clr);background:none;border-radius:0}
+  .pg--cost .csum__a{margin-top:auto;padding-top:14px}
+}
+@media (max-width:980px) and (max-height:700px){.pg--cost .cf__fix{padding:5px 0}.pg--cost .cf__i input{min-height:42px}}
+.cf2.cf2--r{grid-template-columns:1fr 1fr}
+/* 가족 맞춤 제안 화면 단위 넘김(v4.49): 대표 PICK → 차 1대씩 → 비교·공유·대표. 아래 고정 버튼 바에 가리지 않게 비운다 */
+@media (max-width:980px){
+  body:has(.pg--for .fp):has(.fbar){--fp-clr:calc(78px + env(safe-area-inset-bottom,0px))}
+  .pg--for .fcars--rest{display:block}
+  .pg--for .fend .fact{margin-top:8px}
+}

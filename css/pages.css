@@ -383,6 +383,7 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .topic-d__next small{color:var(--muted);font-size:12px}
 .topic-d__next .topic__go{top:50%;bottom:auto;right:18px;transform:translateY(-50%)}
 @media(min-width:720px){.topics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:980px) and (max-height:760px){.fp:has(.topics) .pg__head .lead-p{display:none}.fp .topics{gap:8px}.fp .topic{min-height:92px;padding:10px 12px;gap:2px}.fp .topic b{margin-top:6px;font-size:15px}.fp .topic__ic{width:34px;height:34px;border-radius:11px}.fp .topic__ic svg{width:20px;height:20px}}
 /* 상담문의: css/contact.css */
 
 
@@ -450,3 +451,23 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 @keyframes pk-fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.pks__p,.pks__bg{animation:none}}
 .fld .pk{border-radius:6px}
+
+/* 화면 단위 넘김(v4.49, 모바일 공통): 한 주제 = 한 화면(.fp). 머리글 아래 ~ 화면 맨 아래를 한 화면으로 쓰고 한 번에 한 화면씩 넘긴다.
+   하단 탭·가운데 솟은 버튼 뒤로 다음 화면 글자가 비치지 않게 각 화면 안쪽 아래를 탭 높이만큼 비운다.
+   작은 휴대폰에서 한 화면보다 긴 주제는 그 화면 안에서만 이어서 내려간다(브라우저 기본 동작) */
+@media (max-width:980px){
+  html:has(.fp){scroll-snap-type:y mandatory;scroll-padding-top:calc(64px + var(--bar,0px))}
+  body:has(.fp){--fp-clr:28px}
+  body.has-tabbar:has(.fp){--fp-clr:calc(96px + env(safe-area-inset-bottom,0px));padding-bottom:0}
+  body:has(.fp) main{min-height:0}
+  .fp{display:flex;flex-direction:column;min-width:0;scroll-margin-top:0;min-height:calc(100svh - 64px - var(--bar,0px));padding-top:8px;padding-bottom:var(--fp-clr);scroll-snap-align:start;scroll-snap-stop:always}
+  .fp>.pg__head{padding-top:0}
+  .pg:has(.fp){padding-block:0}
+  .fp>.pg__head:first-child{margin-bottom:12px}
+  .fp--mid{justify-content:center}
+  /* 마지막 행동 상자(차량 보기 등)는 앞 화면 끝에 붙여 하단 탭 바로 위에 멈춘다 */
+  .fp-end{scroll-snap-align:end;scroll-margin-bottom:var(--fp-clr);margin-bottom:var(--fp-clr)}
+  .fp+.fp-end,.fp-end{margin-top:0}
+  .fp>.gsec:first-of-type,.gsec.fp{margin-top:0}
+}
+@media (max-width:980px) and (prefers-reduced-motion:reduce){html:has(.fp){scroll-behavior:auto}}
