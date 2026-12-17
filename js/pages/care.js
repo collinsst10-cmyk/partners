@@ -72,11 +72,11 @@ export default async function (root, { home, dealer }) {
   const faq = await api.getContents('faq').catch(e => { console.error(e); return []; });
   const qa = faq.filter(x => ['출고 이후 문의', '보증'].includes(x.category));
   const chat = menuOn(home, 'chat');
-  const help = html`<aside class="wantbox"><div><h2>구매 고객 사후 상담</h2><p>차량 번호나 구매한 차를 알려 주시면 더 빠르게 안내합니다.</p></div><div class="ctas">${chat ? html`<a class="btn btn--light" href="${to('chat/')}">대표와 상담하기</a>` : ''}${ctaButtons(dealer, home)}<a class="btn btn--line" href="${to('contact/')}">문의 남기기</a></div></aside>`;
-  const list = () => html`<section class="pg"><div class="pg__head"><h1>사후 관리</h1><p class="lead-p">차를 받은 뒤 필요한 것을 골라 보세요. 궁금한 점은 언제든 먼저 물어보세요.</p></div>
-    <nav class="topics" aria-label="사후 관리 주제">${TOPICS.map(([k, t, s], i) => html`<a href="#${k}" class="topic${i ? '' : ' is-key'}"><span class="topic__ic">${ico(k)}</span><b>${t}</b><small>${s}</small>${arrow}</a>`)}</nav>
-    <section class="gsec"><h2>문제가 생기면</h2>${dl(STEPS)}</section>
-    ${qa.length ? html`<section class="gsec" id="faq"><h2>자주 묻는 질문</h2>${qa.map(article)}</section>` : ''}${help}</section>`;
+  const help = html`<aside class="wantbox fp-end"><div><h2>구매 고객 사후 상담</h2><p>차량 번호나 구매한 차를 알려 주시면 더 빠르게 안내합니다.</p></div><div class="ctas">${chat ? html`<a class="btn btn--light" href="${to('chat/')}">대표와 상담하기</a>` : ''}${ctaButtons(dealer, home)}<a class="btn btn--line" href="${to('contact/')}">문의 남기기</a></div></aside>`;
+  const list = () => html`<section class="pg"><div class="fp"><div class="pg__head"><h1>사후 관리</h1><p class="lead-p">차를 받은 뒤 필요한 것을 골라 보세요. 궁금한 점은 언제든 먼저 물어보세요.</p></div>
+    <nav class="topics" aria-label="사후 관리 주제">${TOPICS.map(([k, t, s], i) => html`<a href="#${k}" class="topic${i ? '' : ' is-key'}"><span class="topic__ic">${ico(k)}</span><b>${t}</b><small>${s}</small>${arrow}</a>`)}</nav></div>
+    <section class="gsec fp"><h2>문제가 생기면</h2>${dl(STEPS)}</section>
+    ${qa.length ? html`<section class="gsec fp" id="faq"><h2>자주 묻는 질문</h2>${qa.map(article)}</section>` : ''}${help}</section>`;
   const detail = i => { const [k, t, s, rows, where] = TOPICS[i], next = TOPICS[(i + 1) % TOPICS.length];
     return html`<section class="pg topic-d"><div class="topic-d__head"><span class="topic__ic">${ico(k)}</span><div><h1>${t}</h1><p>${s}</p></div></div>
       ${dl(rows)}<p class="topic-d__where">${where}</p>

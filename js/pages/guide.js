@@ -8,12 +8,12 @@ const CHECK = [['배터리 잔존 용량', '출고 시 대비 현재 사용 가�
 export default async function (root, { home, dealer }) {
   let list = [], faq = [], failed = false; try { [list, faq] = await Promise.all([api.getContents('guide'), api.getContents('faq').catch(() => [])]); } catch (e) { console.error(e); failed = true; }
   const cats = GUIDE_CATS.filter(c => list.some(x => x.category === c)), rest = list.filter(x => !GUIDE_CATS.includes(x.category));
-  set(root, html`<section class="pg"><div class="pg__head"><h1>테슬라 가이드</h1></div>
+  set(root, html`<section class="pg"><div class="fp"><div class="pg__head"><h1>테슬라 가이드</h1></div>
     <section class="gsec"><h2>중고 테슬라, 먼저 볼 네 가지</h2><dl class="checks">${CHECK.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl></section>
-    ${cats.length > 1 ? html`<nav class="chips" aria-label="가이드 주제">${cats.map((c, i) => html`<a href="#g${i}">${c}</a>`)}</nav>` : ''}
-    ${cats.map((c, i) => html`<section class="gsec" id="g${i}"><h2>${c}</h2>${list.filter(x => x.category === c).map(article)}</section>`)}
-    ${rest.length ? html`<section class="gsec">${rest.map(article)}</section>` : ''}
-    ${faq.length ? html`<section class="gsec" id="faq"><h2>자주 묻는 질문</h2>${FAQ_CATS.filter(c => faq.some(x => x.category === c)).map(c => html`<h3 class="pg__sub">${c}</h3>${faq.filter(x => x.category === c).map(article)}`)}</section>` : ''}
+    ${cats.length > 1 ? html`<nav class="chips" aria-label="가이드 주제">${cats.map((c, i) => html`<a href="#g${i}">${c}</a>`)}</nav>` : ''}</div>
+    ${cats.map((c, i) => html`<section class="gsec fp" id="g${i}"><h2>${c}</h2>${list.filter(x => x.category === c).map(article)}</section>`)}
+    ${rest.length ? html`<section class="gsec fp">${rest.map(article)}</section>` : ''}
+    ${faq.length ? html`<section class="gsec fp" id="faq"><h2>자주 묻는 질문</h2>${FAQ_CATS.filter(c => faq.some(x => x.category === c)).map(c => html`<h3 class="pg__sub">${c}</h3>${faq.filter(x => x.category === c).map(article)}`)}</section>` : ''}
     ${failed ? html`<p class="muted">가이드 글을 불러오지 못했습니다.</p>` : ''}
-    <aside class="wantbox"><div><h2>더 궁금한 점이 있나요</h2><p>테슬라 전문 담당자가 직접 답합니다.</p></div><div class="ctas">${ctaButtons(dealer, home)}<a class="btn btn--line" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('cars/')}">판매 차량 보기</a></div></aside></section>`);
+    <aside class="wantbox fp-end"><div><h2>더 궁금한 점이 있나요</h2><p>테슬라 전문 담당자가 직접 답합니다.</p></div><div class="ctas">${ctaButtons(dealer, home)}<a class="btn btn--line" href="${to('find/')}">나에게 맞는 차 찾기</a><a class="btn btn--line" href="${to('cars/')}">판매 차량 보기</a></div></aside></section>`);
 }
