@@ -169,16 +169,29 @@
 .modo input{min-width:0;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:500 16px var(--en)}
 .modo .mbtn{flex:none}
 /* 멤버십 카드: 테두리 없이 은은한 그라데이션, 높이를 줄여 혜택 목록과 한 화면 */
-/* v4.34 회원 카드(사용자: 프리미엄+미니멀): 무광 티타늄 블랙에 은색 글자. 테슬라 로고 없이 신형 3·Y 앞 라이트바 같은 가는 빛줄 하나 + 차 모델을 크게. 칩·골드·아이콘 없음 */
-.mcard{position:relative;flex:none;aspect-ratio:1.586;max-height:34cqh;width:100%;border-radius:16px;overflow:hidden;background:radial-gradient(140% 100% at 100% 0%,#2A2C30,#0000 60%),repeating-linear-gradient(0deg,#ffffff03 0 1px,#0000 1px 2px),linear-gradient(160deg,#1C1D20,#0B0C0D);box-shadow:inset 0 0 0 1px #ffffff1c,inset 0 1px 0 #ffffff22}
-.mcard::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#0000 35%,#ffffff0d 48%,#0000 60%);pointer-events:none}
-.mcard__c{position:absolute;left:20px;top:18px;font:600 11px var(--brand);letter-spacing:.34em;color:#D5D7DB}
-.mcard__c small{display:block;margin-top:6px;font:500 8.5px var(--brand);letter-spacing:.3em;color:#7D8188}
-.mcard__bar{position:absolute;left:12%;right:12%;top:36%;height:2px;border-radius:2px;background:linear-gradient(90deg,#0000,#fff 18%,#fff 82%,#0000);box-shadow:0 0 10px 1px #ffffff99,0 0 28px 4px #ffffff33;opacity:.9}
-.mcard__m{position:absolute;left:0;right:0;top:calc(36% + 18px);text-align:center;font:500 21px var(--brand);letter-spacing:.42em;text-indent:.42em;color:#D5D7DB;white-space:nowrap}
-.mcard__n{position:absolute;left:20px;right:20px;bottom:44px;font-size:15px;font-weight:500;letter-spacing:.12em;color:#B9BCC2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mcard__n.is-en{font:500 13px var(--brand);letter-spacing:.2em}
-.mcard__f{position:absolute;left:20px;right:20px;bottom:18px;display:flex;justify-content:space-between;font:500 11px var(--brand);letter-spacing:.2em;color:#8E9299}
+/* v4.54 회원 카드 A안 '블랙 골드 프라이빗'(사용자 선택): 칠흑 메탈 + 테두리를 도는 골드 빛 + 금박 글자 반짝임 + 열 때 기울며 올라옴 + 살짝 흔들림·손가락 기울기. 로고 없음 */
+@property --mca{syntax:'<angle>';inherits:false;initial-value:0deg}
+.mcard-w{flex:none;perspective:900px}
+.mcard-t{transition:transform .25s ease-out;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.mcard{position:relative;aspect-ratio:1.586;max-height:40cqh;width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:radial-gradient(120% 90% at 90% 0%,#2B2720,#0000 55%),repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 3px),linear-gradient(150deg,#17171A,#060607 70%);box-shadow:0 18px 40px -22px #000;animation:mcIn 1.1s cubic-bezier(.2,.8,.2,1) both,mcFloat 6s 1.1s ease-in-out infinite}
+.mcard::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:conic-gradient(from var(--mca),#CBB58A26 0 70%,#F6E7C1 80%,#CBB58A26 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:mcRun 5s linear infinite;pointer-events:none}
+.mcard__sh{position:absolute;inset:-40%;background:linear-gradient(110deg,#0000 42%,#ffffff26 50%,#0000 58%);mix-blend-mode:screen;animation:mcSheen 4.2s 1s ease-in-out infinite;pointer-events:none}
+.mcard__c,.mcard__n{background:linear-gradient(100deg,#9E8A62,#F4E5BF 40%,#B79F72 55%,#E9D7AE 70%,#9E8A62);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:mcFoil 4.2s 1s ease-in-out infinite}
+.mcard__c{position:absolute;left:22px;top:22px;font:600 11px var(--brand);letter-spacing:.38em}
+.mcard__t{position:absolute;right:22px;top:23px;font:500 8.5px var(--brand);letter-spacing:.3em;color:#8A8170}
+.mcard__em{position:absolute;left:22px;top:46%;width:44px;height:1px;background:linear-gradient(90deg,#CBB58A,#0000)}
+.mcard__n{position:absolute;left:22px;right:22px;bottom:52px;font-size:24px;font-weight:600;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard__n.is-en{font:600 19px var(--brand);letter-spacing:.2em}
+.mcard__f{position:absolute;left:22px;right:22px;bottom:26px;display:flex;justify-content:space-between;gap:10px;font:500 10px var(--brand);letter-spacing:.26em;color:#8A8170;white-space:nowrap}
+@keyframes mcIn{from{transform:rotateX(38deg) translateY(30px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+@keyframes mcFloat{0%,100%{transform:none}30%{transform:rotateY(-6deg) rotateX(3deg)}70%{transform:rotateY(5deg) rotateX(-2deg)}}
+@keyframes mcRun{to{--mca:360deg}}
+@keyframes mcSheen{0%{transform:translateX(-60%)}45%,100%{transform:translateX(60%)}}
+@keyframes mcFoil{0%{background-position:100% 0}45%,100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.mcard,.mcard::before,.mcard__sh,.mcard__c,.mcard__n{animation:none}.mcard-t{transition:none}}
+.mmore{margin-top:auto;padding-top:8px;text-align:center;font-size:11.5px;color:#5E636B}
+.mfeat.is-solo{margin-block:auto}
+@media (max-width:350px){.mcard__t{display:none}}
 .mben,.mlist{display:grid;border-radius:12px;background:var(--card);overflow:hidden}
 .mben li+li,.mlist li+li{border-top:1px solid var(--line)}
 .mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;border:0;background:none;color:var(--text);font:inherit;text-align:left}
@@ -189,7 +202,7 @@
 .mben small,.mlist small,.mtog small{font-size:12px;color:var(--muted)}
 .mgo{font-size:13px;font-style:normal;font-weight:600;color:var(--gold)}
 /* v4.34 BENEFITS: 첫 혜택(매입 우대가 켜져 있으면 그것)을 골드 실선 사이 가운데 크게 + 신청 버튼. 남는 높이를 이 칸이 채워 혜택이 1개여도 빈 표가 없다. 나머지는 아래 한 줄씩 */
-.mfeat{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:14px 10px;border-top:1px solid #CBB58A55;border-bottom:1px solid #CBB58A55;color:var(--text);text-align:center}
+.mfeat{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:14px 10px;border-top:1px solid #CBB58A55;border-bottom:1px solid #CBB58A55;color:var(--text);text-align:center}
 .mfeat__k{font:600 9.5px var(--brand);letter-spacing:.32em;color:var(--gold)}
 .mfeat b{font-size:23px;font-weight:650;letter-spacing:-.01em;word-break:keep-all}
 .mfeat p{max-width:290px;font-size:13px;line-height:1.55;color:var(--muted);word-break:keep-all}
@@ -246,7 +259,7 @@ ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-re
 .mask{display:grid;gap:10px}
 .mask textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:16px/1.5 var(--sans);resize:none}
 /* 낮은 화면(SE·카카오톡 등): 간격·글자를 줄여 첫 화면이 한 화면에 */
-@media (max-height:700px){.mbl a,.mbl button,.mbl div,.mfeat.is-many+.mbl a,.mfeat.is-many+.mbl button,.mfeat.is-many+.mbl div{min-height:38px;padding:3px 2px}.mcard__c small{display:none}.mfeat__k{display:none}.mfeat{padding:10px 8px;gap:4px}.mfeat b{font-size:19px}.mfeat p{font-size:12px}.mfeat .mbtn{min-height:40px}.mtri a{padding:9px 2px 4px}.mtri b{font-size:19px}.mmycar{min-height:120px}.mcard{max-height:28cqh}.mcard__n{bottom:36px;font-size:14px}.mcard__m{top:calc(36% + 12px);font-size:17px}.mcard__f{bottom:14px}.mcard__c{top:14px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px;padding:14px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
+@media (max-height:700px){.mbl a,.mbl button,.mbl div,.mfeat.is-many+.mbl a,.mfeat.is-many+.mbl button,.mfeat.is-many+.mbl div{min-height:38px;padding:3px 2px}.mcard__c small{display:none}.mfeat__k{display:none}.mfeat{padding:10px 8px;gap:4px}.mfeat b{font-size:19px}.mfeat p{font-size:12px}.mfeat .mbtn{min-height:40px}.mtri a{padding:9px 2px 4px}.mtri b{font-size:19px}.mmycar{min-height:120px}.mcard{max-height:28cqh}.mcard__n{bottom:40px;font-size:19px}.mcard__f{bottom:18px}.mcard__c{top:16px}.mcard__t{top:17px}.mcard__f{bottom:14px}.mcard__c{top:14px}.mph__tx .mhero__m{font-size:30px}.mfig div:first-child dd{font-size:24px}.mpf{padding:12px 14px}.mtop{height:50px}.mpg{gap:9px}.mhero{gap:7px}.mhero__m{font-size:25px}.mstats div{padding:7px 4px}.mstats dd{font-size:15px}.mgrid a,.mgrid button{min-height:60px;gap:5px}.mnext{padding:9px 12px}.mbtn{min-height:46px}.mcard{min-height:128px}.mben a,.mben button,.mben div,.mlist a,.mlist button:not(.mprod),.mtog{min-height:50px}.mprod{min-height:56px}.mh{font-size:20px}}
 @media (max-height:600px){.mhero__t{display:none}.mme b{font-size:20px}.mlist img{height:32px}}
 @media (prefers-reduced-motion:reduce){.mview{transition:none}}
 /* 요청 시트(wish.css 의 시트 모양과 같다) */
@@ -567,7 +580,7 @@ ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-re
 .club__sub--c{text-align:center;font-size:12.5px;line-height:1.6;color:#8A8E96;max-width:340px;margin-left:auto;margin-right:auto}
 .club__h--c{text-align:center}
 /* 개발자·직원 ID 화면 전환(v4.38): 일반 ↔ 오너. 헤더 아래 오른쪽 작은 알약 */
-.club-dev{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 58px);right:12px;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #303236;border-radius:10px;background:rgba(18,19,22,.92);backdrop-filter:blur(8px)}
+.club-dev{position:fixed;z-index:60;bottom:calc(env(safe-area-inset-bottom) + 96px);right:12px;opacity:.8;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #303236;border-radius:10px;background:rgba(18,19,22,.92);backdrop-filter:blur(8px)}
 .club-dev small{padding:0 6px 0 7px;font-size:11px;color:#7D828B}
 .club-dev button{min-width:44px;height:30px;padding:0 10px;border:0;border-radius:7px;background:none;color:#9DA1A9;font:inherit;font-size:12px}
 .club-dev button[aria-pressed="true"]{background:#2A2C31;color:#F2F3F5}
