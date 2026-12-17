@@ -62,10 +62,10 @@ await t('한국 승인 절차: 새 단계·현황 문장은 다른 매체 2곳 �
   assert.deepEqual(db.st.v.kr.steps, [{ t: '추가 보완', d: '2027.01' }]); assert.equal(db.st.v.kr.note, '추가 자료를 검토하고 있어요'); assert.equal(db.st.v.kr.src.length, 2);
 });
 await t('소프트웨어 업데이트: 다른 매체 2곳 이상·버전 모양 맞을 때만, 글은 짧게, 이미 있는 버전은 다시 안 넣음', async () => {
-  const S = { v: '2027.2.1', d: '2027.01.10', t: '새해 업데이트.', pts: ['하나', '둘', '셋', '넷'], cars: ['HW3', 'HW4', 'a', 'b'], own: '', terms: [{ k: 'HW4', d: '새 주행 컴퓨터' }, { k: '', d: 'x' }], kr: false };
+  const S = { v: '2027.2.1', d: '2027.01.10', t: '새해 업데이트.', pts: ['하나', '둘', '셋', '넷'], cars: ['HW3', 'HW4', 'a', 'b'], own: '', terms: [{ k: 'HW4', d: '새 주행 컴퓨터' }, { k: '', d: 'x' }], sum: '새해 첫 업데이트예요.', more: [{ t: '하나', d: '풀이' }, { t: '', d: 'x' }], kr: false };
   assert.equal(TASKS.tnews.check({ items: [], tl: [], krcn: [], sw: [{ ...S, i: [2, 3] }] }, D).sw.length, 0);
   const ok = TASKS.tnews.check({ items: [], tl: [], krcn: [], sw: [{ ...S, i: [0, 1] }, { ...S, v: '소문', i: [0, 1] }, { ...S, i: [0, 1] }] }, D).sw;
-  assert.equal(ok.length, 1); assert.equal(ok[0].t, '새해 업데이트'); assert.equal(ok[0].pts.length, 3); assert.equal(ok[0].cars.length, 3); assert.equal(ok[0].terms.length, 1);
+  assert.equal(ok.length, 1); assert.equal(ok[0].t, '새해 업데이트'); assert.equal(ok[0].pts.length, 3); assert.equal(ok[0].cars.length, 3); assert.equal(ok[0].terms.length, 1); assert.equal(ok[0].more.length, 1); assert.equal(ok[0].sum, '새해 첫 업데이트예요.');
   const db = fakeDb(); let sent;
   const r = await collect({ db, fetch: fetchOk, ai: async d => { sent = d; return { items: [], tl: [], krcn: [], sw: [{ ...S, i: [0, 1] }, { ...S, v: 'FSD v14.2 Lite', i: [0, 1] }] }; }, now: NOW });
   assert.ok(sent.sw.includes('2026.44.25')); assert.equal(r.sw, 1); assert.equal(db.st.v.sw.length, 1); assert.equal(db.st.v.sw[0].v, '2027.2.1'); assert.equal(db.st.v.sw[0].i, undefined); assert.ok(db.st.v.sw[0].src.length);

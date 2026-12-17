@@ -15,6 +15,7 @@
 | 회원 MY TESLA 한 화면(v4.32) | 브랜치 `claude/mytesla-trim` | 내 차 가치·다음 테슬라 화면 삭제(사용자). 배포는 사용자 승인 후(사이트만) |
 | 회원 CARE 예약 → 제휴 매장 바로 연결(v4.29) | 브랜치 `claude/project-thread-i8wpq2` | 예시 모드 360×640·390×844 예약 창 4단계 한 화면, 매장 화면·업무앱 매장 등록 확인. 규칙 테스트 561건, shop.test 통과. 배포: 규칙 → 함수 notifyMemberReq·shop → 사이트(사용자 '배포' 후). 실제 매장 정보는 대표에게 받아 업무앱에서 등록 |
 | 매물조회 사진 위아래 뿌연 부분 없앰(v4.28) | 브랜치 `claude/project-thread-newuj0` | 사진 틀 4:3·꽉 채움, 흐린 채움 삭제. 320·360·390·430 확인, 하단 메뉴 가림 없음. 배포는 사용자 승인 후(사이트만) |
+| NEWS 업데이트 설명 화면 자세히(v4.56) | 브랜치 `claude/project-thread-vofigr` | 예시 모드 다섯 크기 확인(설명 화면은 작은 화면에서 안쪽으로 넘겨 봄), 소식 테스트 9건 통과. 배포는 사용자 승인 후: 함수 teslaNews·ai → 사이트 |
 | NEWS 소프트웨어 업데이트 소식(v4.51) | 브랜치 `claude/project-thread-vofigr` | 예시 모드 320~430 다섯 크기 한 화면(넘침 0, 설명 화면 안쪽 스크롤 0), 소식 테스트 9건·AI 테스트 통과. 배포는 사용자 승인 후: 함수 teslaNews·ai → 사이트 |
 | NEWS 내 차 FSD 바로 확인·발전 과정 흐름(v4.33) | 브랜치 `claude/project-thread-vofigr` | 예시 모드 320~430 다섯 크기 한 화면(넘침 0), 소식 테스트 8건·알림·AI 테스트 통과. 배포는 사용자 승인 후: 함수 teslaNews·ai·notifyFsd → 예약 작업 주소(run.app) 확인 → 사이트. 실제 푸시 수신 미확인 |
 | NEWS 소식 누르면 앱 안 정리 화면(v4.25) | 브랜치 `claude/project-thread-vofigr` | 예시 모드 320~430 다섯 크기 한 화면(안쪽 스크롤 0), 소식 테스트 7건 통과. 배포: 서버 함수 teslaNews·ai → 예약 작업 주소(run.app) 확인 → 한 번 실행 → 사이트 |
