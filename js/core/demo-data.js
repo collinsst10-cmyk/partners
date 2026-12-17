@@ -132,9 +132,9 @@ function people(D) {
   L(15, 'buy', 'talk', '송예린', 1.4, { ...car(2), message: '[질문] FSD 옮겨 갈 수 있나요', detail: { summary: 'ASK 질문: 완충하면 실제로 몇 km 가나요? → 완충 시 약 438km예요. / FSD 옮겨 갈 수 있나요' } });
   // 회원: 인증 회원(구매 고객)과 일반 회원(누구나 가입)
   const MC = (n, nm, km, soh) => { const c = CARS[n]; return { id: id(n), name: `${c[0]} ${c[1]}`, model: c[0], trim: c[1], year: c[2], km, price: c[5], stockNo: stock(n), purchasedAt: day(c[13] - 28), deliveredAt: day(c[13] - 31), battery: { soh, at: day(c[13] - 31), method: '진단기 측정' } }; };
-  D['members/demo0member01'] = { name: '오지훈', phone: tel(20), status: 'verified', memberNo: 'OC-0001', refCode: 'DEMOREF1', via: 'phone', cars: [MC(9, 0, 39000, 93)], verifiedAt: ago(40) };
+  D['members/demo0member01'] = { name: '오지훈', phone: tel(20), status: 'verified', memberNo: 'OC-0001', refCode: 'DEMOREF1', via: 'phone', cars: [MC(9, 0, 39000, 93)], odo: { [id(9)]: { km: 75400, at: Date.now() - 3 * DAY } }, wish: [{ i: id(1), p: CARS[1][5] }], verifiedAt: ago(40) };
   D['members/demo0member02'] = { name: '한지우', phone: tel(9), status: 'verified', memberNo: 'OC-0002', refCode: 'DEMOREF2', via: 'oidc.kakao', cars: [MC(8, 0, 58100, 91)], verifiedAt: ago(22) };
-  D['members/demo0member03'] = { name: '배하린', phone: tel(14), status: 'verified', memberNo: 'OC-0003', refCode: 'DEMOREF3', via: 'phone', cars: [MC(10, 0, 46800, 93)], verifiedAt: ago(70) };
+  D['members/demo0member03'] = { name: '배하린', phone: tel(14), status: 'verified', memberNo: 'OC-0003', refCode: 'DEMOREF3', via: 'phone', cars: [{ ...MC(10, 0, 46800, 93), firstReg: day(365 * 3.65), purchasedAt: day(365 * 3.1) }], verifiedAt: ago(70) }; // 교체·재구매 연락(기본 보증 곧 끝남·보유 3년) 예시
   D['members/demo0member04'] = { name: '유시우', phone: tel(21), status: 'verified', memberNo: 'OC-0004', refCode: 'DEMOREF4', via: 'google.com', cars: [MC(11, 0, 30100, 95)], verifiedAt: ago(110) };
   D['members/demo0member05'] = { name: '남궁현', phone: tel(12), status: 'pending', note: 'Model 3 Long Range AWD 구매', createdAt: ago(.3) };
   [[22, 'oidc.kakao', [[5, 4120], [1, 0]], ['Model Y'], 3], [23, 'google.com', [[0, 0]], [], 6], [24, 'phone', [[2, 0], [3, 0]], ['Model S'], 9], [25, 'oidc.kakao', [[4, 0]], [], 12]].forEach(([n, via, wish, want, d], i) => {

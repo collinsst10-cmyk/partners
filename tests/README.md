@@ -22,6 +22,7 @@ STEP 02, 04~09는 `node calc.test.mjs`(계산)와 `node e2e-suite.mjs`(화면과
 내 차 판매·매입관리 흐름은 에뮬레이터(auth·firestore·storage)와 `node tests/serve.cjs`를 켜고 `FB_DIR=firebase를 설치한 폴더 node tests/e2e-sell.cjs`(Playwright, 에뮬레이터 데이터를 지움).
 차량 링크 미리보기 HTML은 `node tests/share.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 업무앱 데이터 분석 집계 규칙은 `node tests/analysis.test.mjs` 로 확인합니다(에뮬레이터 불필요).
+업무앱 교체·재구매 연락 대상 계산은 `node tests/switch.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 차량별 관심도 집계와 배지 판정은 `node tests/interest.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 PHOTO STUDIO 보정 엔진은 `node tests/studio.test.mjs`(에뮬레이터 불필요), 화면과 업무 흐름은 에뮬레이터를 켜고 `SITE=사이트폴더 FS AU ST 포트 node e2e-studio.mjs`(사이트를 직접 띄움, 기본 Chrome)로 확인합니다.
 

@@ -10,6 +10,7 @@ import { smsHref } from '../../js/core/chat.js';
 import { CARE, NEXT_M, lowTires, tireAge } from '../../js/core/caresched.js'; // 테슬라 공식 관리 주기(회원 CARE 화면과 같은 기준)
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
+import * as SW from './switch.js';
 let photosFixed = false; // 회원 차량 사진 맞춤은 앱을 열 때 한 번
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
@@ -93,6 +94,7 @@ export default async function (box, ctx) {
       <h2 class="ops-h">회원 요청${reqs.length ? ` ${reqs.length}` : ''}</h2>
       ${reqs.length ? html`<ul class="list">${reqs.map(r => html`<li><button class="row" type="button" data-req="${r.id}"><span class="av">${name(r)[0]}</span><span class="row__m"><b>${name(r)} <span class="tag tag--amber">${KIND[r.kind] || '요청'}</span></b><small class="muted">${[r.shopName && `${r.shopName} ${when(r)}`, r.carName, r.itemName, r.note].filter(Boolean).join(' · ').slice(0, 70)}</small></span><small class="muted">${r.shopState === 'change' ? '시간 변경 제안' : r.status === 'booked' ? '매장 확정' : r.status === 'doing' ? '진행 중' : ago(r.at)}</small></button></li>`)}</ul>`
         : html`<p class="muted small">새 요청이 없습니다.</p>`}
+      ${swRows()}
       ${wait.length ? html`<h2 class="ops-h">인증 대기 ${wait.length}</h2><ul class="list">${wait.map(m => html`<li><button class="row" type="button" data-ok="${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}</small></span><span class="tag">승인</span></button></li>`)}</ul>` : ''}
       <h2 class="ops-h">오너 회원 ${mem.length}</h2>
       ${mem.length ? html`<ul class="list">${mem.map(m => html`<li><a class="row" href="#/members/m/${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name} <span class="tag tag--line">${viaOf(m)}</span></b><small class="muted">${(m.cars || []).map(c => c.name).join(', ')}${m.memberNo ? ` · ${m.memberNo}` : ''}</small></span>${ic('chev')}</a></li>`)}</ul>`
@@ -105,6 +107,21 @@ export default async function (box, ctx) {
       <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
     if (kind === 'invite') { kind = ''; invite(id); }
+  }
+  /* 교체·재구매 연락(v4.37): 보증 종료·보유 기간·주행거리·관심 활동으로 고른 오너. 전화·문자를 누르면 연락한 날이 남고 90일 동안 빠진다 */
+  let SWL = [];
+  function swRows() {
+    SWL = SW.due(M, V); if (!SWL.length) return '';
+    return html`<h2 class="ops-h" id="sw">교체·재구매 연락 ${SWL.length}</h2><p class="muted small">지금 연락하면 좋은 오너예요. 연락하면 90일 동안 목록에서 빠져요.</p>
+      <ul class="list">${SWL.map(x => { const tel = telHref(x.m.phone), sms = smsHref(x.m.phone, SW.smsText(x));
+        return html`<li><div class="row"><a class="row__m" href="#/members/m/${x.m.id}"><b>${x.m.name || '회원'}${x.c?.model ? html` <small class="muted">${x.c.model}</small>` : ''}</b><small class="muted sw-why">${SW.line(x)}</small></a>
+          ${tel ? html`<a class="btn btn--sm" href="${tel}" data-sw="${x.m.id}|call" aria-label="전화">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}" data-sw="${x.m.id}|sms" aria-label="교체 안내 문자">${ic('msg')}</a>` : ''}</div></li>`; })}</ul>`;
+  }
+  // 누른 순간 기록(문자 앱이 열린 뒤 돌아오면 목록에서 빠져 있다). 실패해도 전화·문자는 그대로 열린다
+  async function swLog(a) {
+    const [mid, how] = a.dataset.sw.split('|'), x = SWL.find(y => y.m.id === mid); if (!x) return;
+    const patch = SW.logPatch(x, how);
+    try { await save('members', mid, patch); Object.assign(x.m, patch); setTimeout(draw, 400); } catch (e) { toast(api.errText(e), 'bad'); }
   }
   const cfg = () => CAT.find(c => c.id === 'config') || {};
   const benefitSub = () => { const c = cfg(); return [c.sellText ? '매입 우대 표시' : '매입 우대 없음', c.referOn ? '지인 소개 켜짐' : '지인 소개 꺼짐'].join(' · '); };
@@ -120,7 +137,7 @@ export default async function (box, ctx) {
     recs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const tel = telHref(m.phone), sms = smsHref(m.phone);
     set(box, html`${bar(m.name || '회원', { back: '#/members' })}<section class="pad">
-      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''} · ${viaOf(m)} 로그인${m.notify ? ' · 알림 동의' : ''}</small></span>
+      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''} · ${viaOf(m)} 로그인${m.notify ? ' · 알림 동의' : ''}${m.sw?.at ? ` · 교체 연락 ${new Date(m.sw.at).toLocaleDateString('ko-KR')}` : ''}</small></span>
         ${tel ? html`<a class="btn btn--sm" href="${tel}">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}">${ic('msg')}</a>` : ''}</div></div>
       ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>${scanLine(m.scan?.[c.id])}
         ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}
@@ -324,6 +341,7 @@ export default async function (box, ctx) {
 
   box.addEventListener('click', e => {
     const t = e.target;
+    const sw = t.closest('[data-sw]'); if (sw) return void swLog(sw);
     if (t.closest('[data-inv]')) return invite();
     if (t.closest('[data-staff]')) return staff();
     if (t.closest('[data-ben]')) return benefits();
