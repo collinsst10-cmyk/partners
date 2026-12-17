@@ -19,7 +19,22 @@ function read(x) {
     ${x.own ? html`<p class="nart__own"><b>오너에게는</b>${x.own}</p>` : ''}
     <p class="nart__f"><span>${x.src} · ${mmdd(x.at)}</span>${x.url ? html`<a href="${x.url}" target="_blank" rel="noopener">원문 보기</a>` : ''}</p></article>`)).d.classList.add('wsh--news');
 }
-if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-news]'), x = b && shown.find(y => y.id === b.dataset.news); if (x) read(x); });
+if (typeof document !== 'undefined') document.addEventListener('click', e => { const b = e.target.closest?.('[data-news]'), x = b && shown.find(y => y.id === b.dataset.news); if (x) return read(x); const s = e.target.closest?.('[data-sw]'), u = s && sws.find(y => y.v === s.dataset.sw); if (u) readSw(u); });
+/* 소프트웨어 업데이트(v4.51): 가장 새 업데이트는 큰 카드(버전·날짜 → 제목 → 달라진 점 3줄 → 받는 차), 이전 것은 한 줄씩. 누르면 쉽게 풀어 쓴 한 화면 */
+let sws = [];
+const chips = x => x.cars?.length ? html`<span class="swc">${x.cars.map(c => html`<i>${c}</i>`)}</span>` : '';
+const swLead = x => html`<button type="button" class="swl" data-sw="${x.v}"><span class="swl__h"><i class="swv">${x.v}</i><time>${x.d}${x.kr ? ' · 한국' : ''}</time></span>
+  <b class="swl__t">${x.t}</b><ul class="swp">${(x.pts || []).map(p => html`<li>${p}</li>`)}</ul>${chips(x)}<em class="swl__m">쉽게 보기</em></button>`;
+const swRow = x => html`<li><button type="button" class="swr" data-sw="${x.v}"><i class="swv swv--g">${x.v}</i><b>${x.t}</b></button></li>`;
+function readSw(x) {
+  sheet('SOFTWARE UPDATE', b => set(b, html`<article class="nart nart--sw"><span class="swl__h"><i class="swv">${x.v}</i><time>${x.d}${x.kr ? ' · 한국' : ''}</time></span>
+    <h3 class="nart__t">${x.t}</h3>
+    ${x.pts?.length ? html`<p class="nart__k">달라지는 점</p><ul class="swp">${x.pts.map(p => html`<li>${p}</li>`)}</ul>` : ''}
+    ${x.cars?.length ? html`<p class="nart__k">받는 차</p>${chips(x)}` : ''}
+    ${x.own ? html`<p class="nart__own"><b>오너에게는</b>${x.own}</p>` : ''}
+    ${x.terms?.length ? html`<dl class="swd">${x.terms.map(m => html`<div><dt>${m.k}</dt><dd>${m.d}</dd></div>`)}</dl>` : ''}
+    <p class="nart__f"><span>서로 다른 매체 2곳 이상 확인</span>${x.src?.[0] ? html`<a href="${x.src[0]}" target="_blank" rel="noopener">원문 보기</a>` : ''}</p></article>`)).d.classList.add('wsh--news');
+}
 const meta = x => html`<small class="nw__m"><em>${x.tag}</em>${x.src} · ${mmdd(x.at)}</small>`;
 const lead = x => wrap(x, 'nlead', html`<span class="nlead__p"><img src="${img(x.tag)}" alt="" decoding="async"><em>${x.tag}</em></span>
   <b class="nlead__t">${x.t}</b><span class="nlead__s">${x.s}</span><small class="nw__m">${x.src} · ${mmdd(x.at)}</small>`);
@@ -64,11 +79,13 @@ export function wire(box) {
 export default async function news({ top, stage, empty, I, car = '', notify }) {
   const feed = await F.feed().catch(e => (console.error(e), {})), items = (feed.items || []).slice().sort((a, b) => b.at - a.at);
   shown = items; cx = { feed, I, car, notify };
+  const [sw1, ...swN] = sws = F.software(feed);
   const [first, ...rest] = items, next = rest.slice(0, 2), past = rest.slice(2, 8), tl = F.timeline(feed);
   return html`${top('NEWS')}${stage([
     ['', html`<p class="mk">TESLA NOW</p>
       ${first ? html`${lead(first)}${next.length ? html`<ul class="nrows">${next.map(row)}</ul>` : ''}` : html`<h2 class="mh">테슬라 소식</h2>${empty('새 소식을 모으고 있어요. 내일 아침에 다시 확인해 주세요.')}`}`],
     ['kr', html`<p class="mk">FSD IN KOREA</p><h2 class="mh">내 차도 FSD 될까</h2><div class="fq">${krView()}</div>`],
+    sw1 && ['sw', html`<p class="mk">SOFTWARE UPDATE</p><h2 class="mh">소프트웨어 업데이트</h2>${swLead(sw1)}${swN.length ? html`<ul class="nrows">${swN.slice(0, 3).map(swRow)}</ul>` : ''}`],
     ['fsd', html`<p class="mk">FSD JOURNEY</p><h2 class="mh">FSD 발전 과정</h2>${journey(tl)}`],
     past.length && ['past', html`<p class="mk">MORE</p><h2 class="mh">지난 소식</h2><ul class="nrows">${past.map(row)}</ul>`],
   ])}`;

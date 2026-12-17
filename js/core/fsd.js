@@ -32,6 +32,13 @@ export function fit(org, mdl, feed) {
   const steps = krSteps(feed);
   return { st: 'wait', name, steps, note: feed?.kr?.note || '국토부가 안전성 자료를 검토하고 있어요. 승인 시점은 아직 정해지지 않았어요.' };
 }
+// 소프트웨어 업데이트(v4.51): 확인한 것(2026-12-17, 출처 2곳 이상) + 서버가 더한 것(feed.sw). 글은 짧게: 제목 한 줄, 달라진 점 3줄 이내
+export const SW_BASE = [
+  { v: '2026.44.25', d: '2026.12.15', t: '홀리데이 업데이트', pts: ['후방 카메라가 계속 보여요', '글자를 아주 크게 볼 수 있어요', '휴대폰이 게임 조종기가 돼요'], cars: ['HW3', 'HW4'], own: '와이파이에 연결해 두면 순서대로 받아요', terms: [{ k: '홀리데이', d: '연말마다 나오는 큰 업데이트' }] },
+  { v: 'FSD v14.2 Lite', d: '2026.11', kr: true, t: '한국 HW3 차량에 배포', pts: ['합류·끼어들기에 더 자연스럽게', '괜한 감속이 줄었어요', '주차 상태에서 출발·후진'], cars: ['미국산 3·Y', 'HW3'], own: 'FSD를 쓰는 미국산 HW3 차량이 받아요', terms: [{ k: 'Lite', d: '이전 컴퓨터용 가벼운 버전' }, { k: 'HW3', d: '이전 세대 주행 컴퓨터' }] },
+];
+export const software = feed => [...(feed?.sw || []).filter(x => !SW_BASE.some(b => b.v === x.v)), ...SW_BASE].sort((a, b) => b.d.padEnd(10, '.99').localeCompare(a.d.padEnd(10, '.99'))).slice(0, 4);
+
 // 발전 과정의 세 시기: 시작(~2022) · AI 전환(2024~2025.10) · 한국(2025.11~)
 export const ERAS = [['시작', '2023'], ['AI가 운전을 배우다', '2025.11'], ['한국 상륙', '9999']];
 export const eras = list => ERAS.map(([t, end], i) => { const from = i ? ERAS[i - 1][1] : '0', rows = list.filter(x => x.d >= from && x.d < end); return { t, kr: i === 2, rows, y: rows.length ? `${rows[0].d.slice(0, 4)}–${i === 2 ? '' : rows.at(-1).d.slice(0, 4)}` : '' }; }).filter(e => e.rows.length);
