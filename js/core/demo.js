@@ -4,7 +4,7 @@ import { seed, SHOT_OF } from './demo-data.js';
 import { ready, shotSvg, plainSvg, videoSvg, docSvg } from './demo-art.js';
 import { toMs, uid, toast } from './util.js';
 
-const KEY = 'partners-demo-db', CACHE = 'partners-demo', VER = 1;
+const KEY = 'partners-demo-db', CACHE = 'partners-demo', VER = 2;
 class Ts {
   constructor(ms) { this.seconds = Math.floor(ms / 1000); this.nanoseconds = (ms % 1000) * 1e6; }
   toMillis() { return this.seconds * 1000 + Math.round(this.nanoseconds / 1e6); }
@@ -45,7 +45,9 @@ export const lite = {
   collection: (_, ...p) => ({ path: p.join('/'), w: [] }),
   doc: (_, ...p) => ref(p.join('/')),
   where: (k, o, v) => [k, o, v],
-  query: (c, ...w) => ({ path: c.path, w: [...c.w, ...w] }),
+  // 정렬·개수 제한은 화면이 다시 정렬하므로 예시에서는 건너뛴다(조건만 쓴다)
+  orderBy: () => null, limit: () => null,
+  query: (c, ...w) => ({ path: c.path, w: [...c.w, ...w.filter(Array.isArray)] }),
   serverTimestamp: () => NOW,
   arrayUnion: (...v) => ({ op: 'union', v }),
   getDoc: async r => snap(r.path),
@@ -72,7 +74,10 @@ export function file(path) {
     const v = m && DB.get(`vehicles/${m[1]}`), d = m && DB.get(`vehicles/${m[1]}/vehicleMedia/${m[2]}`);
     const model = (v?.model || '').replace('Model ', '').toLowerCase();
     // 대표 사진(전면 45도)은 사이트의 실제 라인업 사진을 쓴다. 나머지 각도는 그림
-    if (m && (d?.shot || 'f45') === 'f45' && 'sy3x'.includes(model) && model) URLS.set(key, new URL(`assets/lineup/model-${model}.webp`, ROOT).href);
+    const sq = path.match(/^sellQuotes\/([a-z0-9]+)\/(\d+)\.jpg$/), q = sq && DB.get(`sellQuotes/${sq[1]}`);
+    if (q) URLS.set(key, svg(shotSvg({ shot: ['f45', 'left', 'rear', 'dash', 'display', 'seatf', 'wheel', 'trunk', 'roof', 'frunk'][sq[2] % 10], label: '고객이 보낸 사진', model: q.car?.model || 'Model 3', color: 'white' }))); // 매입 접수 사진
+    else if (/^site\/dealer/.test(path)) URLS.set(key, new URL('assets/brand/partners-mascot.webp', ROOT).href); // 대표 사진 자리: 대표 캐릭터
+    else if (m && (d?.shot || 'f45') === 'f45' && 'sy3x'.includes(model) && model) URLS.set(key, new URL(`assets/lineup/model-${model}.webp`, ROOT).href);
     else URLS.set(key, svg(m ? shotSvg({ shot: d?.shot || 'f45', label: SHOT_OF(d), model: v?.model || 'Model 3', color: { gray: 'silver' }[v?.extColorCode] || v?.extColorCode || 'silver' }) : /doc_/.test(path) ? docSvg('증빙 자료') : plainSvg('예시 이미지')));
   }
   return URLS.get(key);
@@ -147,4 +152,22 @@ export function bar(device) {
 export function bindEnd(el) {
   const x = el.querySelector('[data-demo-end]'); if (x) x.onclick = async e => { e.preventDefault(); const u = x.href; await clear(); location.href = u; };
   const r = el.querySelector('[data-demo-reset]'); if (r) r.onclick = async e => { e.preventDefault(); await clear(); location.reload(); };
+}
+// 업무앱 예시 미리보기 표시: 화면을 가리지 않는 오른쪽 작은 탭. 누르면 예시임을 알리고 고객 화면·처음 상태로·끝내기를 둔다
+export function bizMark() {
+  if (window.parent !== window || document.querySelector('.demofab')) return;
+  const el = document.createElement('div'); el.className = 'demofab';
+  el.innerHTML = `<style>.demofab{position:fixed;right:0;top:38%;z-index:2147483000;font:600 14px/1.3 Pretendard,system-ui,sans-serif}
+.demofab>button{display:grid;place-items:center;width:22px;height:52px;padding:0 0 0 2px;border:1px solid rgba(0,0,0,.14);border-right:0;border-radius:10px 0 0 10px;background:#1f2a44;color:#fff;font:inherit;font-size:10px;line-height:1.1;writing-mode:vertical-rl;cursor:pointer}
+.demofab nav{position:absolute;right:28px;top:0;display:grid;gap:6px;width:min(240px,calc(100vw - 24px));padding:10px;border-radius:14px;background:#fff;color:#171717;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.demofab nav[hidden]{display:none}.demofab nav p{margin:0 0 2px;color:#66685f;font-size:12px;font-weight:500}
+.demofab nav a{display:grid;place-items:center;min-height:42px;border:1px solid #e0e0d6;border-radius:8px;color:inherit;text-decoration:none}
+.demofab nav a[data-x]{border:0;background:#191919;color:#fff}</style>
+<button type="button" aria-expanded="false" aria-label="예시 미리보기 메뉴">예시</button><nav hidden aria-label="예시 미리보기 메뉴"><p>예시 미리보기 · 실제 고객·매출 자료가 아닙니다. 바꾼 내용은 저장되지 않습니다.</p>
+<a href="${ROOT}?demo=1" target="_blank" rel="noopener">고객 화면 보기</a><a href="#" data-r>처음 상태로</a><a href="${ROOT}biz/?demo=0" data-x>예시 끝내기</a></nav>`;
+  const nav = el.querySelector('nav'), btn = el.querySelector(':scope>button');
+  btn.onclick = () => { nav.hidden = !nav.hidden; btn.setAttribute('aria-expanded', !nav.hidden); };
+  el.querySelector('[data-r]').onclick = async e => { e.preventDefault(); await clear(); location.reload(); };
+  el.querySelector('[data-x]').onclick = async e => { e.preventDefault(); await clear(); window.name = ''; location.href = e.currentTarget.href; };
+  document.body.append(el);
 }

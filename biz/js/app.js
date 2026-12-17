@@ -150,3 +150,4 @@ api.watchUser(me => {
 }, { fast: true }).catch(e => { console.error(e); login('서버에 연결하지 못했습니다.'); });
 
 if ('serviceWorker' in navigator && !demo && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (demo) import('../../js/core/demo.js').then(m => m.bizMark()).catch(() => {}); // 예시 미리보기 표시(v4.30)

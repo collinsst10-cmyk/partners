@@ -22,7 +22,7 @@ console.log('\n[고객 화면]');
 const C = await page(); let b;
 await go(C, '/?view=customer&demo=1', 3200); b = await txt(C);
 ck('안내 띠', /예시 미리보기/.test(b) && /실제 판매 차량이 아닙니다/.test(b)); ck('HOME 판매 차량', /Model 3 Long Range AWD/.test(b) && (await C.$$('#cards .card')).length === 6, (await C.$$('#cards .card')).length);
-ck('HOME 대표·영상·후기', /예시 딜러/.test(b) && /예시 영상/.test(b) && /예시 후기/.test(b)); await shot(C, 'home');
+ck('HOME 대표·영상·후기', /한도윤/.test(b) && /Model 3 롱레인지, 1만km대/.test(b) && /설명 들은 그대로였어요/.test(b)); await shot(C, 'home');
 await C.evaluate(() => document.querySelector('#inventory').scrollIntoView({ behavior: 'instant' })); await wait(1500); await shot(C, 'home-inv');
 await go(C, '/cars/'); b = await txt(C); ck('페이지를 옮겨도 이어짐, 목록 7대', /예시 미리보기/.test(b) && (await C.$$('.car')).length === 7, (await C.$$('.car')).length); ck('가격 인하·신규 입고·계약 진행 표시', /가격 인하/.test(b) && /신규 입고/.test(b) && /계약 진행/.test(b)); await shot(C, 'cars');
 await go(C, '/car/?id=demo0car00', 1500); b = await txt(C); ck('상세: 리포트, 가격 비교, 증빙, 고른 이유', ['PARTNERS REPORT', '가격 비교', '점검·증빙 자료', '대표가 고른 이유', '실제 차량의 흠집'].every(t => b.includes(t)));
@@ -35,7 +35,7 @@ await go(C, '/report/?id=demo0car00'); ck('리포트 상세', /이 차의 아쉬
 await go(C, '/compare/?ids=demo0car00,demo0car01,demo0car04'); ck('비교', /배터리 보증/.test(await txt(C))); await shot(C, 'compare');
 await go(C, '/cost/?id=demo0car00'); ck('비용 계산', /4,390만원/.test(await txt(C)));
 await go(C, '/for/?p=demo0proposal0001'); ck('맞춤 추천', /가족을 위한 추천/.test(await txt(C)) && (await C.$$('.fcar')).length === 3); await shot(C, 'for');
-await go(C, '/reviews/'); ck('후기', /예시 후기/.test(await txt(C))); await go(C, '/guide/'); ck('가이드', /예시 글/.test(await txt(C))); await go(C, '/story/'); ck('이야기', /확인한 것만 말합니다/.test(await txt(C))); await go(C, '/find/'); await click(C, '[data-v="4500"]'); await wait(200); await click(C, '[data-now]'); await wait(400); ck('차 찾기 결과', /조건에 맞는 차량/.test(await txt(C))); await go(C, '/sell/'); ck('내 차 판매', /매입 상담 접수/.test(await txt(C)));
+await go(C, '/reviews/'); ck('후기', /설명 들은 그대로였어요/.test(await txt(C))); await go(C, '/guide/'); ck('가이드', /배터리 건강도는 어떻게 보나요/.test(await txt(C))); await go(C, '/story/'); ck('이야기', /확인한 것만 말합니다/.test(await txt(C))); await go(C, '/find/'); await click(C, '[data-v="4500"]'); await wait(200); await click(C, '[data-now]'); await wait(400); ck('차 찾기 결과', /조건에 맞는 차량/.test(await txt(C))); await go(C, '/sell/'); ck('내 차 판매', /매입 상담 접수/.test(await txt(C)));
 await go(C, '/contact/?type=buy&v=demo0car00', 2200);
 await C.evaluate(() => { const f = document.querySelector('form.lead'); f.name.value = '예시신청'; f.phone.value = '01099990000'; f.consent.checked = true; f.requestSubmit(); }); await wait(900); ck('상담 신청이 끝까지 진행', /상담을 접수했습니다/.test(await txt(C)), (await txt(C)).slice(0, 300));
 await go(C, '/contact/?type=visit&v=demo0car00'); await C.waitForSelector('.visit-calendar', { timeout: 8000 }).catch(() => {}); ck('방문 예약 날짜', (await C.$$('.visit-calendar button:not([disabled])')).length > 5);

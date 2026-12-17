@@ -32,6 +32,8 @@ for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
 const store = name => {
   const key = demo ? 'demo-' + name : name; // 예시 차량이 실제 관심 목록에 섞이지 않게 한다
+  // 예시 미리보기를 처음 열면 관심차량 3대를 담아 둔다(그중 1대는 담은 뒤 가격이 내렸다)
+  if (demo && name === 'wish') try { if (localStorage.getItem(key) === null) { localStorage.setItem(key, '["demo0car05","demo0car01","demo0car00"]'); localStorage.setItem('demo-wish-meta', JSON.stringify({ demo0car05: { p: 4120, t: Date.now() - 12 * 864e5 }, demo0car01: { p: 4680, t: Date.now() - 5 * 864e5 }, demo0car00: { p: 4390, t: Date.now() - 2 * 864e5 } })); } } catch {}
   const read = () => { try { return new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(x => typeof x === 'string')); } catch { return new Set(); } };
   let s = read();
   const save = () => { try { localStorage.setItem(key, JSON.stringify([...s])); } catch {} };

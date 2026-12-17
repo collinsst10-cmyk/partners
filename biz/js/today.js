@@ -18,7 +18,6 @@ const OFF = '방문 기록 꺼짐 · 운영관리 › 이용 통계를 켜 주�
 const STATUS = { unlinked: NOT_LINKED, uncollected: NOT_COLLECTED, approval: '권한 승인 필요', error: '일시적 오류', loading: '불러오는 중' };
 const cache = new Map();
 // 예시 모드에서도 문의·차량 숫자는 예시 데이터로 보여 준다(방문 기록·YouTube는 예시 모드에서 비운다)
-const TODO_KEYS = ['vehicles', 'leads'];
 // 새 문의가 오면(app.js) 상담 현황을 바로 다시 불러온다
 addEventListener('biz:leads', () => { for (const d of cache.values()) if (d.leads) d.leads.updated = 0; });
 const card = (body, tone = '') => html`<div class="bh-card ${tone}">${body}</div>`;
@@ -127,7 +126,10 @@ function visitCard(stats, status, label, live) {
       : html`${message(status)}${live == null ? '' : info('활성 방문자', live, '명')}`}`, 'bh-dark');
 }
 
+// 예시 미리보기: 지어낸 채널 수치(실제 채널을 부르지 않는다)
+const DEMO_YT = { youtube: { subscribers: 12400, views: 186000, publicStatus: 'ok' } };
 async function external() {
+  if (demo) return DEMO_YT;
   try { return await businessHome(); }
   catch (e) {
     if (/permission-denied|unauthenticated/.test(e.code)) return { status: 'approval' };
@@ -165,7 +167,7 @@ export default function (box, { me, alive }) {
   };
   function render() {
     const events = state('events').value, vehicles = state('vehicles').value, leads = state('leads').value;
-    const tracked = !demo && state('settings').value?.analytics === true && Array.isArray(events);
+    const tracked = state('settings').value?.analytics === true && Array.isArray(events);
     const now = Math.min(Date.now(), state('events').error ? state('events').updated || Date.now() : Date.now());
     const today = tracked ? audience(events, 1, now) : null;
     stats = new Map(PERIODS.map(([n]) => [n, n === 1 ? today : tracked ? audience(events, n, now) : null]));
@@ -263,15 +265,11 @@ export default function (box, { me, alive }) {
   cache.set(me.uid, data);
   render();
   for (const [key, load] of Object.entries(loads)) {
-    if (demo && !TODO_KEYS.includes(key) || data[key]?.promise || Date.now() - (data[key]?.updated || 0) < 60000 && !data[key]?.error) continue;
+    if (data[key]?.promise || Date.now() - (data[key]?.updated || 0) < 60000 && !data[key]?.error) continue;
     const entry = data[key] ||= {};
     entry.pending = true;
     entry.promise = Promise.resolve().then(load).then(value => Object.assign(entry, { value, updated: Date.now(), error: false }),
       () => { entry.error = true; }).finally(() => { entry.pending = false; entry.promise = null; });
-  }
-  if (demo) {
-    for (const key of Object.keys(loads)) if (!TODO_KEYS.includes(key)) data[key] = { value: null };
-    render();
   }
   for (const { promise } of Object.values(data)) promise?.then(() => { if (alive()) render(); });
   // 채팅·새 문의 숫자가 바뀌면 '오늘 할 일'도 다시 그린다
