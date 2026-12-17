@@ -35,6 +35,9 @@ export const catalog = () => [
   { id: 'b3', kind: 'benefit', on: true, name: '대차 우대', desc: '다음 차로 바꿀 때', req: true },
   { id: 'b2', kind: 'benefit', on: true, name: '배터리 무료 진단', desc: '연 1회, 결과 기록', req: true },
   { id: 'b1', kind: 'benefit', on: true, name: '실내 클리닝 1회', desc: '구매 후 1년 안에 한 번', req: true },
+  // 제휴 매장 예시(v4.26): 실제 매장은 대표가 업무앱에서 등록한다
+  { id: 'p1', kind: 'shop', on: true, name: '예시 타이어 매장', area: '예시 지역', works: ['tire'], closed: [0], from: '10:00', to: '18:00' },
+  { id: 'p2', kind: 'shop', on: true, name: '예시 정비 매장', area: '예시 지역', works: ['tire', 'care'], closed: [0, 6], from: '09:00', to: '17:00' },
   { id: 's1', kind: 'service', on: true, cat: 'wash', name: '출장 세차', desc: '예시 제휴 업체', price: 50000, memberPrice: 40000 },
   { id: 's2', kind: 'service', on: true, cat: 'coat', name: '유리막 코팅', desc: '예시 제휴 업체', price: 600000, memberPrice: 480000 },
 ];

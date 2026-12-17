@@ -318,7 +318,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     let body;
     if (sub === 'docs') body = docs.length ? html`<ul class="mlist">${docs.map((d, i) => html`<li><button type="button" data-doc="${i}">${I.doc}<span><b>${d.name}</b><small>${[cars.find(c => c.id === d.carId)?.name, d.at && dstr(toMs(d.at) || ymd(d.at))].filter(Boolean).join(' · ')}</small></span>${I.next}</button></li>`)}</ul>`
       : html`${empty('등록된 서류가 없습니다.')}<div class="mfoot">${btn('talk', '서류 요청하기')}</div>`;
-    else if (sub === 'history') body = reqs.length ? html`<ul class="mrec">${reqs.map(r => html`<li><b>${KIND[r.kind] || '요청'}${r.itemName ? ` · ${r.itemName}` : ''}</b><span>${dstr(toMs(r.at))} · <em class="mst mst--${r.status}">${STATUS[r.status] || '접수'}</em></span>${r.reply ? html`<small>${r.reply}</small>` : ''}</li>`)}</ul>` : empty('아직 요청이 없습니다.');
+    else if (sub === 'history') body = reqs.length ? html`<ul class="mrec">${reqs.map(r => html`<li><b>${KIND[r.kind] || '요청'}${r.itemName ? ` · ${r.itemName}` : ''}</b><span>${dstr(toMs(r.at))} · <em class="mst mst--${r.status}">${STATUS[r.status] || '접수'}</em></span>${r.shopName ? html`<small>${r.shopName}${r.date ? ` · ${r.date.slice(5).replace('-', '/')} ${r.time || ''}` : ''}</small>` : ''}${r.reply || r.shopReply ? html`<small>${r.reply || r.shopReply}</small>` : ''}</li>`)}</ul>` : empty('아직 요청이 없습니다.');
     else if (sub === 'records') body = recs.length ? recList(recs) : empty('관리 기록이 생기면 여기에 쌓입니다.');
     else if (sub === 'settings') {
       // 설정: 회원 카드 → 알림 → 계정 → PARTNERS(메인·사업자 정보·개인정보) → 로그아웃(작게, 맨 아래)
@@ -340,6 +340,11 @@ export default async function (root, { home, dealer, st, signOut }) {
   /* 요청 시트: 전용 상담·견적·예약. 전화·카카오톡이 있으면 함께 */
   async function ask(kind, itemId) {
     await need('cat'); const c = car(), it = itemId ? (D.cat || []).find(x => x.id === itemId) : null, cl = contactLinks(dealer, home);
+    // 타이어·점검: 대표가 등록한 제휴 매장이 있으면 매장 → 날짜·시간을 골라 바로 예약(v4.26). 매장이 없으면 아래 요청 창
+    if (kind === 'tire' || kind === 'care') {
+      const B = await import('../core/shop-booking.js'), shops = B.shopsFor(D.cat, kind);
+      if (shops.length) return B.openShopBooking({ kind, shops, car: c, item: it, send: async r => { await M.request(me, { ...r, carId: c?.id, carName: c?.name }); D.req = null; } });
+    }
     const title = it ? `${it.name}` : KIND[kind];
     const ph = { tire: '희망 날짜·시간, 궁금한 점', care: '필요한 점검, 희망 날짜', battery: '궁금한 점, 증상', talk: '편하게 남겨 주세요', value: '현재 주행거리, 상태', switch: '관심 모델·예산', service: '희망 날짜, 요청 사항', benefit: '요청 사항' }[kind] || '';
     sheet(title, b => set(b, html`<form class="mask" novalidate>${c ? html`<p class="mnote">${c.name}${c.year ? ` · ${c.year}` : ''}</p>` : ''}

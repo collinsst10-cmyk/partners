@@ -76,6 +76,8 @@ export function pushFor(kind, d, id = '') {
   // 차량 상세 '바로구매'(detail.kind '구매 의사')는 '구매 신청'으로 구분한다
   if (kind === 'lead') return { title: `새 ${d.type === 'buy' && d.detail?.kind === '구매 의사' ? '구매 신청' : LEAD[d.type] || '문의'}`, body: [d.vehicleName || d.detail?.model, d.type === 'visit' && [d.detail?.visitDate, d.detail?.visitTime].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || '업무앱에서 확인해 주세요', path: id ? `#/talk/l/${id}` : '#/talk/leads' };
   if (kind === 'consult') return { title: d.topic === 'wish' ? '새 관심차량 문의' : '새 대표 상담', body: d.vehicleName || '고객이 상담을 시작했습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
+  // 회원 CARE 요청(v4.26): 제휴 매장 예약이면 매장·일정까지
+  if (kind === 'mreq') return { title: d.shopId ? `새 매장 예약 · ${d.shopName || '제휴 매장'}` : '새 회원 요청', body: [d.name, d.carName, d.date && d.time && `${d.date.slice(5).replace('-', '/')} ${d.time}`].filter(Boolean).join(' · ') || '업무앱에서 확인해 주세요', path: '#/members' };
   if (kind === 'msg') return { title: '고객 새 메시지', body: d.vehicleName || '상담 대화에 새 글이 있습니다', path: id ? `#/talk/c/${id}` : '#/talk/c' };
   return null;
 }
