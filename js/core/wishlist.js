@@ -209,7 +209,7 @@ export function wishView(el, listed, { failed } = {}) {
       <ul class="wj__list"><li>${I.check}가격 인하·판매 완료 알림</li><li>${I.check}원하는 모델 입고 알림</li><li>${I.check}휴대폰·브라우저를 바꿔도 관심차량 유지</li></ul>
       <div class="club__sns"><button type="button" class="club__sso club__sso--kakao" data-jsso="kakao">${c.KAKAO}<span>카카오로 계속하기</span></button>
       ${inApp ? '' : html`<button type="button" class="club__sso club__sso--google" data-jsso="google">${c.GOOGLE}<span>Google로 계속하기</span></button>`}
-      <p class="club__err" role="alert"></p><button type="button" class="club__ghost" data-jphone>휴대전화 번호로</button></div>`),
+      <p class="club__err" role="alert"></p><button type="button" class="club__ghost" data-jphone>휴대전화 번호로</button></div>${c.joinNote()}`),
     async (e, { d }) => {
       if (e.target.closest('[data-jphone]')) { ret(); location.href = to('club/#phone'); return; }
       const b = e.target.closest('[data-jsso]'); if (!b || b.disabled) return;

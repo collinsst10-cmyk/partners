@@ -2,6 +2,7 @@
 // 구매 고객 인증(status: verified)과 구매 차량(cars)은 관리자만 바꿀 수 있다. 권한은 firestore.rules 의 members 가 지킨다.
 // 헤더 버튼은 매 화면 로그인 SDK를 받지 않도록 이 기기에 남긴 상태(KEY)만 본다. 실제 접근은 서버 규칙이 막는다.
 import { SDK, emulator, demo, projectId } from './firebase.js';
+import { PRIVACY_VER } from './model.js';
 // 전화 로그인 모듈은 회원 화면을 열 때만 받는다(헤더 버튼은 cached()만 쓴다). 인증번호 보내기·오류 문구는 club.js 가 sellauth.js 를 직접 쓴다
 const P = () => import('./sellauth.js');
 const local = p => String(p || '').replace(/^\+82/, '0');
@@ -88,7 +89,7 @@ export async function current() {
   let doc = s.exists() ? s.data() : null;
   // 처음 로그인한 고객은 일반 회원으로 가입(v4.10). 이 기기에 담아 둔 관심차량을 같이 올린다. 직원 ID는 업무앱이 만든다
   if (!doc && !id) {
-    const d = { phone: local(u.phoneNumber), status: 'member', email: '', createdAt: f.serverTimestamp(), via: await via(u), wish: localWish(), want: localWant() };
+    const d = { phone: local(u.phoneNumber), status: 'member', email: '', createdAt: f.serverTimestamp(), via: await via(u), wish: localWish(), want: localWant(), privacyVer: PRIVACY_VER };
     // 가입 경로(v4.36): 이 기기의 유입 출처(카카오톡·문자·유튜브·소개 링크 등). 이름·연락처는 담지 않는다
     try { const { src } = await import('./track.js'); if (Object.keys(src).length) d.src = src; } catch { /* */ }
     try { await f.setDoc(ref, d); doc = { ...d, createdAt: null }; } catch (e) { console.error(e); }
@@ -98,6 +99,16 @@ export async function current() {
   // 계정에 둔 관심차량을 이 기기에 합치고, 이 기기에만 있던 차는 계정에 올린다
   if (doc && !id) { mergeWish(doc); if (!sameWish(doc.wish || [], localWish()) || (doc.want || []).length !== localWant().length) syncWish(); }
   return { user: { uid: u.uid, phone: local(u.phoneNumber) || doc?.phone || '', id }, doc, state };
+}
+/* 회원 탈퇴(v4.38): 본인이 바로 한다. 회원 문서(관심차량·알림 설정 포함)를 지우고 로그인 계정도 지운다.
+   계정 삭제가 '최근 로그인 필요'로 막히면 회원 문서만 지우고 로그아웃한다(다시 로그인하면 새 일반 회원으로 시작).
+   구매·정비 기록(care)과 상담·예약 기록은 처리방침의 보관 기간 동안 관리자 쪽에 남는다 */
+export async function leave() {
+  if (demo) return demoMember(false);
+  const f = await rt(), u = f.au.currentUser; if (!u) return;
+  await f.deleteDoc(f.doc(f.db, 'members', u.uid));
+  try { await f.am.deleteUser(u); } catch (e) { console.warn('계정 삭제는 다음 로그인 때', e?.code); await f.am.signOut(f.au).catch(() => {}); }
+  remember('');
 }
 export async function signOut() { if (demo) return demoMember(false); const f = await rt(); await f.am.signOut(f.au); remember(''); }
 
@@ -180,7 +191,7 @@ export async function request(doc, r) {
   if (demo) return (await X()).addRequest(r);
   const f = await rt(), u = f.au.currentUser;
   const d = { uid: u.uid, status: 'new', at: f.serverTimestamp(), name: doc.name || '', phone: doc.phone || '' };
-  for (const k of ['kind', 'carId', 'carName', 'itemId', 'itemName', 'note', 'shopId', 'shopName', 'date', 'time']) if (r[k]) d[k] = String(r[k]).slice(0, k === 'note' ? 300 : k === 'shopName' ? 60 : k === 'shopId' ? 40 : 80);
+  for (const k of ['kind', 'carId', 'carName', 'itemId', 'itemName', 'note', 'shopId', 'shopName', 'date', 'time', 'consent']) if (r[k]) d[k] = String(r[k]).slice(0, k === 'note' ? 300 : k === 'shopName' ? 60 : k === 'shopId' ? 40 : 80);
   await f.addDoc(f.collection(f.db, 'memberRequests'), d);
 }
 export async function setMine(patch) { if (demo) return; const f = await rt(); await f.updateDoc(f.doc(f.db, 'members', f.au.currentUser.uid), patch); }

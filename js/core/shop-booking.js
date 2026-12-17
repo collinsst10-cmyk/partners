@@ -4,6 +4,7 @@
 import { $, html, raw, set } from './util.js';
 import { sheet } from './asksheet.js';
 import { to } from './site.js';
+import { SHOP_CONSENT } from './model.js';
 import { dayLabel, seoulToday, weekday, bookingTimes } from './suite-api.js';
 
 const DAYS = '일월화수목금토';
@@ -29,12 +30,12 @@ const css = () => {
 export async function openShopBooking({ kind, shops, car, item, send }) {
   await css();
   const today = seoulToday(), first = offset(today, 1), last = offset(today, 30);
-  let step = shops.length === 1 ? 1 : 0, shop = shops.length === 1 ? shops[0] : null, month = first.slice(0, 7), date = '', time = '', note = '', sending = false, error = '', done = false, shown = step;
+  let step = shops.length === 1 ? 1 : 0, shop = shops.length === 1 ? shops[0] : null, month = first.slice(0, 7), date = '', time = '', note = '', sending = false, error = '', done = false, shown = step, agree = false, terms = false;
   const closed = () => new Set((shop?.closed || []).map(Number));
   const okDay = d => d >= first && d <= last && !closed().has(weekday(d));
   const times = () => bookingTimes({ from: shop?.from || '10:00', to: shop?.to || '18:00', step: 60 });
   const when = () => `${dayLabel(date)} · ${time}`;
-  const can = () => !sending && [() => !!shop, () => !!(date && time), () => true][step]();
+  const can = () => !sending && [() => !!shop, () => !!(date && time), () => agree][step]();
   const shopRow = (s, pick = false) => html`<button type="button" class="sb-shop" data-act="shop:${s.id}" aria-pressed="${pick && shop?.id === s.id}">
     <span class="sb-shop__i">${icon(PIN)}</span><span class="sb-shop__m"><b>${s.name}</b><small>${[s.area, (s.works?.length ? s.works : Object.keys(WORK)).map(k => SHORT[k]).filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}</small></span></button>`;
 
@@ -49,7 +50,9 @@ export async function openShopBooking({ kind, shops, car, item, send }) {
     () => html`${calendar()}${date ? html`<div class="visit-time"><div class="visit-sub"><b>${dayLabel(date)} 시간</b></div><div class="visit-times" role="group" aria-label="예약 시간">${times().map(t => html`<button type="button" data-act="time:${t}" aria-pressed="${t === time}">${t}</button>`)}</div></div>` : html`<p class="visit-hint">날짜를 고르면 시간이 나와요.</p>`}`,
     () => html`<dl class="sb-sum"><div><dt>매장</dt><dd><b>${shop.name}</b>${shop.area ? html`<small>${shop.area}</small>` : ''}</dd></div><div><dt>일정</dt><dd><b>${when()}</b></dd></div><div><dt>작업</dt><dd>${item?.name || WORK[kind]}</dd></div>${car ? html`<div><dt>차량</dt><dd>${car.name}</dd></div>` : ''}</dl>
       <label class="sb-in"><span>매장에 남길 말 <small>선택</small></span><input name="note" maxlength="200" value="${note}" placeholder="${kind === 'tire' ? '예: 앞바퀴 소음이 있어요' : '예: 에어컨 필터도 같이'}" autocomplete="off"></label>
-      <p class="sb-note">이름과 연락처는 회원 정보로 함께 전해요.</p>`,
+      <div class="sb-ok"><button type="button" class="sb-agree" role="checkbox" aria-checked="${agree}" data-act="agree">${icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span>매장에 예약 정보 제공 동의 <small>필수</small></span></button><button type="button" class="sb-more" data-act="terms" aria-expanded="${terms}">${terms ? '접기' : '내용'}</button></div>
+      ${terms ? html`<dl class="sb-terms"><div><dt>받는 곳</dt><dd>${shop.name}</dd></div><div><dt>항목</dt><dd>이름, 휴대전화 번호, 차량 모델, 예약 일시·작업, 남길 말</dd></div><div><dt>목적</dt><dd>예약 확인과 작업 연락</dd></div><div><dt>보유 기간</dt><dd>예약한 작업이 끝날 때까지. 매장 예약 화면에는 예약일 7일 뒤까지 보여요.</dd></div></dl>
+      <p class="sb-note">동의하지 않아도 대표에게 전용 상담으로 예약을 부탁할 수 있어요.</p>` : ''}`,
   ];
   const doneView = () => html`<div class="visit-done" role="status">
     <div class="vd-head"><svg class="vd-check" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="26.5"/><circle cx="28" cy="28" r="21"/><path d="M19 28.5l6 6 12-13"/></svg>
@@ -71,6 +74,8 @@ export async function openShopBooking({ kind, shops, car, item, send }) {
     const [k, v] = [a.slice(0, a.indexOf(':') >>> 0), a.slice(a.indexOf(':') + 1)];
     const ni = $('input[name="note"]', s.d); if (ni) note = ni.value.trim();
     if (a === 'close') return close();
+    if (a === 'agree') { agree = !agree; return redraw(); }
+    if (a === 'terms') { terms = !terms; return redraw(); }
     if (a === 'back') { step--; error = ''; return redraw(); }
     if (k === 'shop') { if (shop?.id !== v) { date = ''; time = ''; } shop = shops.find(x => x.id === v); step = 1; return redraw(); }
     if (k === 'month') { month = monthOffset(month, +v); return redraw(); }
@@ -79,7 +84,7 @@ export async function openShopBooking({ kind, shops, car, item, send }) {
     if (a !== 'next' || !can()) return;
     if (step < 2) { step++; return redraw(); }
     sending = true; error = ''; redraw();
-    try { await send({ kind, shopId: shop.id, shopName: shop.name, date, time, itemId: item?.id, itemName: item?.name, note }); done = true; }
+    try { await send({ kind, shopId: shop.id, shopName: shop.name, date, time, itemId: item?.id, itemName: item?.name, note, consent: SHOP_CONSENT }); done = true; }
     catch (x) { console.error(x); error = '보내지 못했습니다. 잠시 후 다시 시도해 주세요.'; }
     sending = false; redraw();
   });

@@ -289,3 +289,6 @@
 .wsh .club__sso--google{background:#fff;color:#1F1F1F}
 .wsh .club__ghost{height:52px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--text);font-size:15px}
 .wsh .club__err{font-size:13px;color:var(--bad)}.wsh .club__err:empty{display:none}
+/* 가입 안내 한 줄(v4.38, club.js joinNote) */
+.wsh .club__pv{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted);text-align:center}
+.wsh .club__pv a{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
