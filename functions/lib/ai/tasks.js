@@ -161,21 +161,23 @@ TASKS.docs = {
 // 결과는 분류 초안이며 관리자가 화면에서 고칠 수 있다. 구도 코드는 js/core/shots.js 의 SHOTS 키와 같다
 export const PHOTO_SHOTS = { f45: '전면 45도(앞과 옆이 함께)', front: '정면', left: '좌측면', right: '우측면', r45: '후면 45도', rear: '후면', wheel: '휠·타이어 근접', dash: '운전석·대시보드', steer: '스티어링 휠', display: '센터 디스플레이(일반 화면)', battery: '배터리·주행가능거리 화면', seatf: '앞좌석', seatr: '뒷좌석', roof: '글래스 루프(실내에서 위)', trunk: '트렁크', frunk: '프렁크(앞 트렁크)', charge: '충전 포트', option: '기타 옵션·기능', scratch: '스크래치 근접', dent: '찍힘 근접', intdmg: '실내 오염·손상', misc: '판단 어려움' };
 const THUMB_MAX = 400_000;
+// 번호판 상자(%, v4.42). 사진 밖이거나 너무 크면 버린다(잘못 가리면 차가 가려진다)
+const plate = x => { const [a, b, w, h] = ['px', 'py', 'pw', 'ph'].map(k => Math.round(+x?.[k])); return w > 0 && h > 0 && a >= 0 && b >= 0 && a + w <= 100 && b + h <= 100 && w <= 50 && h <= 30 ? { p: { x: a, y: b, w, h } } : {}; };
 // 지킬 영역(위 t·아래 b, %). 이상한 값은 버려 고객 화면이 가운데 기준을 쓰게 한다
 const frame = x => { const t = Math.round(+x?.t), b = Math.round(+x?.b); return t >= 0 && b <= 100 && b - t >= 20 ? { t, b } : {}; };
 TASKS.photos = {
-  budget: 'admin', maxIn: 300, maxOut: 700, cacheSec: 0,
+  budget: 'admin', maxIn: 300, maxOut: 1000, cacheSec: 0,
   images(v) {
     const a = Array.isArray(v) ? v : [];
     if (!a.length || a.length > 8 || a.some(s => typeof s !== 'string' || s.length > THUMB_MAX)) throw new AiError('bad-request', '사진은 한 번에 1~8장, 작은 크기로 보내 주세요.');
     return a;
   },
-  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라 판매용 사진이다. 사진마다 data.shots 중 가장 맞는 구도 코드 하나를 고른다. 좌·우는 차량 기준(운전석이 왼쪽)이다. 애매하면 misc. 또 고객 화면은 사진을 가로로 더 넓은 박스에 맞춰 위아래를 조금 자른다. 잘리면 안 되는 영역(차량 전체 또는 찍은 대상 전체, 사진에 합성된 글씨·옵션 문구 전부)의 위쪽 경계 t와 아래쪽 경계 b를 사진 높이 대비 %(0=맨 위, 100=맨 아래)로 답한다. 하늘·천장·바닥처럼 잘려도 되는 부분은 넣지 않는다. 모든 사진에 대해 하나씩 답한다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), shots: PHOTO_SHOTS } }),
-  json: { name: 'photos', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'shot', 't', 'b'], properties: { i: { type: 'integer' }, shot: { type: 'string', enum: Object.keys(PHOTO_SHOTS) }, t: { type: 'integer' }, b: { type: 'integer' } } } } } } },
+  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라 판매용 사진이다. 사진마다 data.shots 중 가장 맞는 구도 코드 하나를 고른다. 좌·우는 차량 기준(운전석이 왼쪽)이다. 애매하면 misc. 또 고객 화면은 사진을 가로로 더 넓은 박스에 맞춰 위아래를 조금 자른다. 잘리면 안 되는 영역(차량 전체 또는 찍은 대상 전체, 사진에 합성된 글씨·옵션 문구 전부)의 위쪽 경계 t와 아래쪽 경계 b를 사진 높이 대비 %(0=맨 위, 100=맨 아래)로 답한다. 하늘·천장·바닥처럼 잘려도 되는 부분은 넣지 않는다. 또 번호판(글자가 있는 차량 번호판)이 보이면 번호판 전체를 감싸는 상자를 사진 크기 대비 %로 답한다(px·py 왼쪽 위, pw 너비, ph 높이). 번호판이 없거나 이미 가려져 있으면 네 값 모두 0. 사람(얼굴이나 몸)이 보이면 person을 true로 한다. 모든 사진에 대해 하나씩 답한다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), shots: PHOTO_SHOTS } }),
+  json: { name: 'photos', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'shot', 't', 'b', 'px', 'py', 'pw', 'ph', 'person'], properties: { i: { type: 'integer' }, shot: { type: 'string', enum: Object.keys(PHOTO_SHOTS) }, t: { type: 'integer' }, b: { type: 'integer' }, px: { type: 'integer' }, py: { type: 'integer' }, pw: { type: 'integer' }, ph: { type: 'integer' }, person: { type: 'boolean' } } } } } } },
   check(o, d) {
     if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
     const n = Math.min(8, Math.max(1, d?.count | 0)), seen = new Set();
-    return { items: o.items.flatMap(x => Number.isInteger(x?.i) && x.i >= 0 && x.i < n && !seen.has(x.i) && Object.hasOwn(PHOTO_SHOTS, x.shot) ? (seen.add(x.i), [{ i: x.i, shot: x.shot, ...frame(x) }]) : []) };
+    return { items: o.items.flatMap(x => Number.isInteger(x?.i) && x.i >= 0 && x.i < n && !seen.has(x.i) && Object.hasOwn(PHOTO_SHOTS, x.shot) ? (seen.add(x.i), [{ i: x.i, shot: x.shot, ...frame(x), ...plate(x), person: x.person === true }]) : []) };
   },
 };
 

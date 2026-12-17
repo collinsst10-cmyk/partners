@@ -14,3 +14,8 @@ t('SOH·주행거리 없으면 알림', () => { const r = review(car({ ev: { soh
 t('빠진 사진 구도·흔들린 사진', () => { const m = [{ shot: 'f45', ed: { q: ['blur'] } }, { shot: 'rear' }, { shot: 'left' }, { shot: 'dash' }]; assert.deepEqual(missingShots(m), ['뒷좌석', '화면']); const r = review(car(), {}, m); assert.ok(r.warn.some(x => x.key === 'quality' && /흔들림/.test(x.d))); });
 t('사진이 없으면 구도 알림 없음', () => assert.deepEqual(missingShots([]), []));
 console.log(`${n}건 통과`);
+const { plateMask, autoChecked, dhash, near } = await import('../biz/js/review-calc.js');
+t('번호판 가림 상자: 넓히고 사진 안으로', () => { const m = plateMask({ x: 40, y: 70, w: 20, h: 8 }); assert.deepEqual(m, { x: 0.35, y: 0.6640, w: 0.3, h: 0.152, k: 'mosaic' }); const e = plateMask({ x: 0, y: 95, w: 10, h: 5 }); assert.ok(e.x >= 0 && e.y + e.h <= 1.0001); });
+t('개인정보 자동 확인: 사람 있으면 안 됨, 전면·후면은 가렸을 때만', () => { assert.equal(autoChecked('dash', false, false), true); assert.equal(autoChecked('front', false, false), false); assert.equal(autoChecked('front', true, false), true); assert.equal(autoChecked('seatf', false, true), false); assert.equal(autoChecked('', false, false), false); });
+t('비슷한 사진 해시', () => { const g = Array.from({ length: 72 }, (_, i) => (i * 37) % 255), h = dhash(g); assert.equal(h.length, 64); assert.ok(near(h, h)); const g2 = g.map((v, i) => i < 9 ? 255 - v : v); assert.equal(near(h, dhash(g2)), false); });
+console.log(`${n}건 통과(사진 포함)`);

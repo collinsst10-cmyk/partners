@@ -55,3 +55,17 @@ export function review(F, P, media) {
   for (const x of vals) { if (seen.has(x.key)) continue; const cur = get(F, P, x.key); if (!blank(cur) && norm(cur) === norm(x.value)) { seen.add(x.key); filled.push({ key: x.key, name: nameOf(x.key), value: show(x.key, x.value), src: SRC[x.src] || x.src }); } }
   return { need, warn, filled };
 }
+
+// 사진 자동 처리(v4.42) ---------------------------------------------------------------
+// AI 번호판 상자(%) → 사진 가림 상자(0~1 비율). 작은 사진에서 잡은 상자라 넉넉히 넓힌다
+export function plateMask(p) {
+  const w = p.w * 1.5, h = p.h * 1.9, x = Math.max(0, p.x - (w - p.w) / 2), y = Math.max(0, p.y - (h - p.h) / 2);
+  const r = v => Math.round(v * 100) / 10000;
+  return { x: r(x), y: r(y), w: r(Math.min(100 - x, w)), h: r(Math.min(100 - y, h)), k: 'mosaic' };
+}
+// 개인정보 확인을 AI 결과로 끝내도 되는지: 사람이 보이면 안 됨. 번호판이 잘 보이는 구도(전면·후면)는 번호판을 가렸을 때만
+const PLATE_SHOTS = ['f45', 'front', 'rear', 'r45', ''];
+export const autoChecked = (shot, masked, person) => !person && (masked || !PLATE_SHOTS.includes(shot || ''));
+// 비슷한 사진: 9×8 밝기 → 64비트 차이 해시. 다른 비트가 4개 이하이면 거의 같은 사진
+export function dhash(gray) { let s = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) s += gray[y * 9 + x] > gray[y * 9 + x + 1] ? '1' : '0'; return s; }
+export const near = (a, b) => { if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && ++d > 4) return false; return true; };
