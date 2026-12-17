@@ -214,16 +214,13 @@
   .cars--feed .car__price b{font-size:26px}
   .cars--feed .car__facts{flex-wrap:nowrap;overflow:hidden;mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
   .cars--feed .car__note{font-size:15px;color:#d0d3d9;-webkit-line-clamp:2}
-  /* 크게 보기 카드: 같은 사진을 흐리게 깐 배경 위에 둥근 사진을 띄우고, 사진 아래쪽은 배경으로 스며들게 한다 */
+  /* 크게 보기 카드: 어두운 바탕 위에 둥근 사진을 띄우고, 사진 아래쪽은 배경으로 스며들게 한다 */
   html.feed{scroll-padding-top:0} /* 위쪽 여백이 두 번 계산돼 사진 위에 빈 띠가 생기던 것 */
-  .cars--feed .car{isolation:isolate;overflow:hidden;border-bottom:0;background:#05070D;content-visibility:auto} /* 화면 밖 카드(흐린 배경 포함)는 그리지 않아 스크롤이 가볍다 */
-  .cars--feed .car::before{content:"";position:absolute;z-index:-2;inset:-40px;background:var(--bg) center/cover;filter:blur(36px) saturate(.9) brightness(.42);transform:translateZ(0)}
+  .cars--feed .car{isolation:isolate;overflow:hidden;border-bottom:0;background:#05070D;content-visibility:auto} /* 화면 밖 카드는 그리지 않아 스크롤이 가볍다 */
   .cars--feed .car::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(rgba(5,7,13,.1),rgba(5,7,13,.55) 55%,rgba(5,7,13,.9))}
   .cars--feed .car{justify-content:center}
   .cars--feed .car__img{flex:0 1 auto;aspect-ratio:4/3;isolation:isolate;min-height:180px;margin:12px 12px 0;border-radius:22px;background:#0b0e15;box-shadow:0 24px 48px -18px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.07)}
-  /* 사진은 자르지 않고 전체를 보인다(업체 사진 대부분 4:3). 비율이 달라 남는 곳은 같은 사진을 흐리게 깔아 채운다 */
-  .cars--feed .car__img img{position:relative;z-index:1;object-fit:contain}
-  .cars--feed .car__img::before{content:"";position:absolute;z-index:0;inset:-20px;background:var(--bg) center/cover;filter:blur(18px) brightness(.55)}
+  .cars--feed .car__img img{position:relative;z-index:1}
   .cars--feed .car__img::after{z-index:2}
   .cars--feed .car__img::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,rgba(5,7,13,.55));pointer-events:none}
   .cars--feed .car__tags{z-index:1;left:14px;bottom:12px}
@@ -272,8 +269,12 @@
 }
 /* 2026-12-09 매물조회 개선(스마트폰): 표지 없이 바로 차. 한 화면에 한 대는 그대로, 위쪽 빈 공간 없이 사진이 남은 높이를 채운다 */
 @media(max-width:980px){
-  .cars--feed .car,.cars--feed .car:first-child{justify-content:flex-start}
-  .cars--feed .car__img{flex:1 1 auto;aspect-ratio:auto;min-height:140px}
+  /* v4.28: 사진 틀을 사진 비율(4:3)에 맞춰 위아래 뿌연 채움을 없앤다. 남는 높이는 사진+정보 묶음 위아래로 나눠 가운데에 두고,
+     낮은 화면에서는 틀이 줄어 사진 위아래만 조금 잘린다(차는 가운데라 안전) */
+  .cars--feed .car,.cars--feed .car:first-child{justify-content:center}
+  .cars--feed .car__img{flex:0 1 auto;aspect-ratio:4/3;min-height:140px;background:#0b0e15}
+  .cars--feed .car__img img{object-fit:cover;object-position:50% 55%}
+  .cars--feed .car::after{background:linear-gradient(rgba(5,7,13,0),rgba(5,7,13,.6))}
   .cars--feed .car__body::after{display:none}
   .act:empty{display:none}
   .cars--feed .car__next{position:relative;z-index:1;display:flex;justify-content:center;margin-top:0}

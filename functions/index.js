@@ -203,7 +203,7 @@ export const notifyConsultMsg = onDocumentUpdated({ ...nOpt, document: 'consults
 export const notifyVehicle = onDocumentUpdated({ ...nOpt, document: 'vehicles/{id}' }, quiet('vehicle', ev => notify.onVehicle(ev.params.id, ev.data?.before?.data(), ev.data?.after?.data())));
 // 회원 관리 일정 알림: 매일 오전 10시(한국) 한 번. 예약(Cloud Scheduler)은 실행 계정 전체 주소만 받는다. 알림 동의 회원 문서만 읽어 7일 전·하루 전 일정을 푸시. 재시도 없음(중복 발송 방지)
 export const notifyCare = onSchedule({ ...nOpt, ...(emulator ? {} : { serviceAccount: 'notify-fn@partners-8333e.iam.gserviceaccount.com' }), maxInstances: 1, schedule: '0 10 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, quiet('care', () => notify.careReminders()));
-// 회원 요청(v4.26): 업무앱에 알리고, 제휴 매장 예약이면 그 매장 휴대폰에도(매장이 /shop/ 링크에서 알림을 켠 경우)
+// 회원 요청(v4.29): 업무앱에 알리고, 제휴 매장 예약이면 그 매장 휴대폰에도(매장이 /shop/ 링크에서 알림을 켠 경우)
 const shopSvc = createShopService({ db, FieldValue, site: SITE, messaging: emulator ? null : getMessaging(), log: (m, d) => logger.warn(m, d) });
 export const notifyMemberReq = onDocumentCreated({ ...nOpt, document: 'memberRequests/{id}' }, quiet('mreq', async ev => { const d = ev.data?.data() || {}; await Promise.all([notify.push('mreq', d, ev.params.id), shopSvc.onRequest(ev.params.id, d)]); }));
 // 제휴 매장 전용 화면(/shop/?k=): 로그인 없이 링크 key로 그 매장 요청만 보고 확정한다

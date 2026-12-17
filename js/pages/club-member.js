@@ -340,7 +340,7 @@ export default async function (root, { home, dealer, st, signOut }) {
   /* 요청 시트: 전용 상담·견적·예약. 전화·카카오톡이 있으면 함께 */
   async function ask(kind, itemId) {
     await need('cat'); const c = car(), it = itemId ? (D.cat || []).find(x => x.id === itemId) : null, cl = contactLinks(dealer, home);
-    // 타이어·점검: 대표가 등록한 제휴 매장이 있으면 매장 → 날짜·시간을 골라 바로 예약(v4.26). 매장이 없으면 아래 요청 창
+    // 타이어·점검: 대표가 등록한 제휴 매장이 있으면 매장 → 날짜·시간을 골라 바로 예약(v4.29). 매장이 없으면 아래 요청 창
     if (kind === 'tire' || kind === 'care') {
       const B = await import('../core/shop-booking.js'), shops = B.shopsFor(D.cat, kind);
       if (shops.length) return B.openShopBooking({ kind, shops, car: c, item: it, send: async r => { await M.request(me, { ...r, carId: c?.id, carName: c?.name }); D.req = null; } });

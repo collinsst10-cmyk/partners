@@ -337,7 +337,7 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('회원 요청: 본인 목록', ok(getDocs(query(collection(FA, 'memberRequests'), where('uid', '==', 'ma')))));
   await t('회원 요청: 남의 목록 차단', no(getDocs(query(collection(FB, 'memberRequests'), where('uid', '==', 'ma')))));
   await t('회원 요청: 회원 수정 차단', no(updateDoc(doc(FA, 'memberRequests/q1'), { status: 'done' })));
-  // 제휴 매장 예약(v4.26): 매장·날짜·시간은 형식만, 확정 상태로 작성·매장 링크 문서 읽기는 차단
+  // 제휴 매장 예약(v4.29): 매장·날짜·시간은 형식만, 확정 상태로 작성·매장 링크 문서 읽기는 차단
   await t('매장 예약: 인증 회원 작성', ok(setDoc(doc(FA, 'memberRequests/q8'), rq('ma', { shopId: 's1', shopName: '매장', date: '2026-12-20', time: '14:00' }))));
   await t('매장 예약: 날짜 형식 차단', no(setDoc(doc(FA, 'memberRequests/q9'), rq('ma', { shopId: 's1', date: '12월 20일' }))));
   await t('매장 예약: 확정 상태로 작성 차단', no(setDoc(doc(FA, 'memberRequests/q10'), rq('ma', { shopId: 's1', status: 'booked' }))));

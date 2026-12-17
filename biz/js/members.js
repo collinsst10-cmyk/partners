@@ -249,7 +249,7 @@ export default async function (box, ctx) {
     });
   }
 
-  /* 제휴 매장(v4.26): 회원 CARE 예약에서 고르는 매장. 대표는 이름·지역·전화·가능 작업만 넣고, 전용 링크(key)는 저장할 때 자동으로 만든다.
+  /* 제휴 매장(v4.29): 회원 CARE 예약에서 고르는 매장. 대표는 이름·지역·전화·가능 작업만 넣고, 전용 링크(key)는 저장할 때 자동으로 만든다.
      매장은 문자로 받은 링크를 한 번 열어 '알림 켜기'만 하면 이후 예약이 매장 휴대폰으로 간다(서버 함수 notifyMemberReq·shop). 실제 매장 정보만 넣는다 */
   const shopsAll = () => CAT.filter(c => c.kind === 'shop');
   const shopSub = () => { const l = shopsAll(); return l.length ? `알림 켠 매장 ${l.filter(x => ACC.find(a => a.id === x.id)?.token).length}곳 · 회원 CARE 예약에 보입니다` : '등록하면 회원이 매장·시간을 골라 바로 예약해요'; };

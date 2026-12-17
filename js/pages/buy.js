@@ -90,15 +90,6 @@ export default async function page(root, fresh) {
 
   // 카드는 한 번만 만들어 다시 쓴다. 조건을 바꿔도 사진을 새로 그리지 않아 반응이 빠르다
   const nodes = new Map();
-  const showBackground = card => card.style.setProperty('--bg', `url("${card.dataset.photoBackground}")`);
-  const backgrounds = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting || !feedMode()) continue;
-      showBackground(target);
-      backgrounds.unobserve(target);
-    }
-  }, { rootMargin: '300px 0px' }) : null;
-  signal.addEventListener('abort', () => backgrounds?.disconnect());
   const mobile = matchMedia('(max-width:980px)');
   const node = v => {
     if (!nodes.has(v.id)) {
@@ -114,15 +105,11 @@ export default async function page(root, fresh) {
     prioritizeCards(cards);
   }
   function prioritizeCards(cards = $$('#cards .car')) {
-    backgrounds?.disconnect();
     cards.forEach((card, i) => {
       const img = $('.car__img img', card), rect = img.getBoundingClientRect();
       const visible = rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
       img.fetchPriority = i === 0 && (!pickOn || !mobile.matches) ? 'high' : 'auto';
       img.loading = visible || img.fetchPriority === 'high' ? 'eager' : 'lazy';
-      if (card.style.getPropertyValue('--bg')) return;
-      if (feedMode() && (visible || !backgrounds)) showBackground(card);
-      else backgrounds?.observe(card);
     });
   }
   mobile.addEventListener?.('change', () => prioritizeCards(), { signal });

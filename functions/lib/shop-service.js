@@ -1,4 +1,4 @@
-// 제휴 매장 예약(v4.26): 회원이 CARE에서 매장·날짜·시간을 골라 보낸 요청(memberRequests.shopId)을 매장이 전용 링크(/shop/?k=)로 보고 확정한다.
+// 제휴 매장 예약(v4.29): 회원이 CARE에서 매장·날짜·시간을 골라 보낸 요청(memberRequests.shopId)을 매장이 전용 링크(/shop/?k=)로 보고 확정한다.
 // 매장은 로그인이 없다. 링크의 key(shopAccess/{shopId}.key, 관리자만 읽는 문서)가 곧 권한이며, 그 매장 요청만 보이고 바꿀 수 있다.
 // 매장 휴대폰 알림 토큰도 shopAccess에만 둔다(회원·매장 다른 곳에서 읽을 수 없음)
 export class ShopError extends Error {

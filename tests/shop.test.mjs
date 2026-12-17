@@ -1,4 +1,4 @@
-// 제휴 매장 예약 서버 로직(v4.26): 링크 key 권한, 다른 매장 요청 차단, 확정·제안, 알림 대상. 에뮬레이터 불필요(메모리 DB)
+// 제휴 매장 예약 서버 로직(v4.29): 링크 key 권한, 다른 매장 요청 차단, 확정·제안, 알림 대상. 에뮬레이터 불필요(메모리 DB)
 // node tests/shop.test.mjs
 import assert from 'node:assert/strict';
 import { createShopService, shopView, shopPush } from '../functions/lib/shop-service.js';

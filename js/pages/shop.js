@@ -1,4 +1,4 @@
-// 제휴 매장 전용 화면(v4.26): 대표가 문자로 보낸 링크(/shop/?k=)로 연다. 로그인 없이 서버 함수 shop이 key로 이 매장 요청만 보여 준다.
+// 제휴 매장 전용 화면(v4.29): 대표가 문자로 보낸 링크(/shop/?k=)로 연다. 로그인 없이 서버 함수 shop이 key로 이 매장 요청만 보여 준다.
 // 매장은 새 예약을 '확정' 또는 '다른 시간 제안'만 한다. 결과는 회원(알림)과 업무앱(같은 요청)에 바로 반영된다
 import { $, html, raw, set } from '../core/util.js';
 import { SDK, getApp, emulator, demo } from '../core/firebase.js';
