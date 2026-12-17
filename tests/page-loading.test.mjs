@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('../js/core/page-loading.js', import.meta.url), 'utf8').replace(/^import .*\n/m, ''); // press.js는 브라우저 전용
 
 function fixture(start = 0) {
-  let now = start, next = 0, reloads = 0, Loader;
+  let now = start, next = 0, reloads = 0, Loader; const ghosts = [];
   const timers = new Map();
   const context = vm.createContext({
     HTMLElement: class {
@@ -14,19 +14,23 @@ function fixture(start = 0) {
       firstElementChild = { hidden: true };
       lastElementChild = { hidden: true };
       button = {};
-      getAttribute() { return this.started ?? null; }
+      getAttribute(n) { return n === 'layout' ? this.layout ?? null : this.started ?? null; }
+      hasAttribute(n) { return n === 'route' && this.started != null; }
+      getBoundingClientRect() { return { top: 64, left: 0, width: 390, height: 700 }; }
       querySelector() { return this.button; }
     },
     customElements: { define(name, type) { assert.equal(name, 'partners-loading'); Loader = type; } },
     performance: { now: () => now },
     location: { reload() { reloads++; } },
+    document: { readyState: 'loading', body: { appendChild(g) { ghosts.push(g); } }, createElement: () => { const g = { classList: { add(c) { g.out = c; } }, setAttribute() {}, style: {}, remove() { g.gone = true; } }; return g; } },
+    matchMedia: () => ({ matches: false }),
     setTimeout(run, delay) { timers.set(++next, { run, at: now + delay }); return next; },
     clearTimeout(id) { timers.delete(id); },
   });
   vm.runInContext(source.replace('export function', 'function'), context);
   const loader = new Loader();
   return {
-    loader, timers, withPageDeadline: context.withPageDeadline,
+    loader, timers, ghosts, withPageDeadline: context.withPageDeadline,
     get reloads() { return reloads; },
     advance(ms) {
       const target = now + ms;
@@ -77,4 +81,20 @@ test('route deadline settles immediately on success and rejects stalled work', a
   f.advance(20000);
   await pending;
   assert.equal(f.timers.size, 0);
+});
+
+test('customer loader, once shown, stays at least 600ms then fades out', () => {
+  const f = fixture();
+  f.loader.layout = 'customer';
+  f.loader.connectedCallback();
+  f.advance(250);
+  assert.equal(f.loader.dataset.state, 'loading');
+  f.loader.disconnectedCallback();
+  assert.equal(f.ghosts.length, 1);
+  f.advance(549);
+  assert.equal(f.ghosts[0].out, undefined);
+  f.advance(1);
+  assert.equal(f.ghosts[0].out, 'is-out');
+  f.advance(400);
+  assert.equal(f.ghosts[0].gone, true);
 });
