@@ -47,7 +47,11 @@ function cars(D) {
     if (n === 3) v.condition.options = '글래스 루프\n팔콘윙 도어';
     if (n === 5) Object.assign(v, { priceWas: 4120, priceDropAt: ago(8), showDrop: true, priceWhy: '타이어 4개를 새로 교체했고, 정비 기록이 모두 있어요' });
     if (n === 0) Object.assign(v, { videoUrl: 'https://youtu.be/demo0000001', videoTitle: '이 차를 함께 살펴봅니다', videoKind: 'car', videoMore: '실내 영상 | https://youtu.be/demo0000002\n주행 영상 | https://youtu.be/demo0000003\n충전 영상 | https://youtu.be/demo0000004' });
-    D[`vehicles/${vid}`] = v; D[`vehicles/${vid}/private/data`] = { plate, memo: '매입 때 앞 타이어 2개 교체. 고객에게 보이지 않는 메모예요.' };
+    // AI가 읽어 둔 값(v4.40 공개 전 확인 예시): 기록부·소프트웨어 화면. 두 번째 차는 기록부 최초 등록일이 달라 '확인 필요'로 보인다
+    const aiRead = { insp: { items: [{ field: 'firstReg', value: n === 1 ? `${year}.${p2(month % 12 + 1)}.02` : `${year}.${p2(month)}.15` }, { field: 'km', value: String(km - 300) }, { field: 'accident', value: n === 6 ? '있음' : '없음' }, ...(done ? [{ field: 'inspectionNo', value: `2026-${52000 + n}` }] : [])], at: Date.now(), doc: '' }, soft: { items: [{ field: 'model', value: model }, { field: 'km', value: String(km) }], ids: '', at: Date.now() }, ...(n === 2 ? { hist: { items: [{ field: 'insCount', value: '1' }, { field: 'insAmount', value: '86만원' }, { field: 'histSrc', value: '카히스토리' }, { field: 'total', value: '없음' }, { field: 'usage', value: '없음' }], at: Date.now(), doc: '' } } : {}) };
+    D[`vehicles/${vid}`] = v; D[`vehicles/${vid}/private/data`] = { plate, memo: '매입 때 앞 타이어 2개 교체. 고객에게 보이지 않는 메모예요.', aiRead };
+    // 사진 품질 예시(v4.42): 두 번째 차 옆면 사진은 흔들림으로 표시
+    if (n === 1) D[`vehicles/${vid}/private/photos`] = { ed: { [mid(n, 2)]: { v: 1, st: null, k: 100, au: null, ao: false, mn: {}, tx: [], rot: 0, tilt: 0, crop: null, masks: [], scene: 'ext', base: 'orig', q: ['blur'], log: [] } } };
     PICS.forEach((shot, i) => { D[`vehicles/${vid}/vehicleMedia/${mid(n, i)}`] = { order: i, category: SHOTS[shot].cat, shot, note: shot === 'scratch' ? '앞 범퍼 하단 생활 흠집' : '', hash: '', orig: '', actual: true, checked: true, w: 1080, h: 810 }; });
     if (done) D[`vehicleStatusHistory/demo0hist${p2(n)}`] = { vehicleId: vid, stockNo: stock(n), from: 'preparing', to: status === 'sold' ? 'available' : status, at: ago(days), by: 'demo' };
     if (status === 'sold') D[`vehicleStatusHistory/demo0sold${p2(n)}`] = { vehicleId: vid, stockNo: stock(n), from: 'available', to: 'sold', at: ago(days - 28), by: 'demo' };
@@ -57,6 +61,9 @@ function cars(D) {
     [['상품화(외관)', 35], ['정비·소모품', 22], ['탁송', 15]].forEach(([category, amount], i) => { D[`expenses/demo0exp${p2(n)}${i}`] = { vehicleId: vid, category, amount: amount + n, date: day(days + 2 - i), note: '', createdAt: ago(days) }; });
   });
   D['appSettings/counter'] = { ['y' + YEAR]: CARS.length };
+  // AI 사용 기록 예시(v4.41 차량 1대당 비용): 등록 중 차 3대, 작업별 횟수·비용·처리 시간. 금액은 예시
+  [[0, 'photos', 6, 12, 4100], [0, 'caption', 9, 7, 2600], [0, 'docs', 4, 30, 6200], [0, 'story', 1, 18, 7400], [1, 'photos', 5, 12, 3900], [1, 'caption', 8, 7, 2400], [1, 'docs', 3, 31, 5800], [1, 'checksum', 1, 6, 1900], [2, 'photos', 4, 11, 3700], [2, 'docs', 5, 29, 6000], [2, 'copy', 1, 16, 5200]]
+    .forEach(([n, task, k, won, ms]) => { for (let i = 0; i < k; i++) D[`aiUsageLogs/demo0ai${p2(n)}${task}${i}`] = { task, budget: 'admin', provider: 'claude', model: 'claude-sonnet-5-5', vid: id(n), ms: ms + i * 90, won, tokens: 3000, err: '', by: 'demo', at: ago(0) }; });
   [0, 1, 4].forEach((n, i) => { D[`featuredVehicles/${id(n)}`] = { order: i, title: ['짧은 주행거리의 첫 테슬라', '가족을 위한 한 대', '이번 주 신규 입고'][i], copy: '', visible: true, active: true }; });
   D[`vehicles/${id(5)}/priceHistory/r2`] = { from: 4120, to: 3980, at: ago(8) };
   const it = (s, note = '') => ({ s, note });
