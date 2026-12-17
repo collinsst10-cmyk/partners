@@ -130,3 +130,5 @@
 .pi-fun--loop li:nth-child(n+6) .pi-fun__t i{background:#b8975a}
 @media(max-width:374px){.pi-fun--loop li{grid-template-columns:6.8em 1fr 2.6em 3em;font-size:13px}}
 button.pi-more{border:0;background:none;font-family:inherit;cursor:pointer}
+.pi-pct{display:block;color:var(--muted);font-size:11.5px;font-weight:500}
+@media(max-height:700px){.pi-fun{gap:6px}.pi-tab td{padding:6px 0}.pi-rank a{padding:7px 0}.pi-pct{display:inline;margin-left:3px}}

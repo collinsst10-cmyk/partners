@@ -71,7 +71,7 @@ const kpis = (rows, cls = '') => html`<div class="pi-kpi ${cls}">${rows.map(([la
 
 /* ---------- 01 종합 현황 ---------- */
 function overview(D, p) {
-  const K = C.overview(D, p), off = evState(D, p), T = C.trend(D, p), F = C.funnel(D, p), pop = C.popular(D, p).slice(0, 4), ins = C.insights(D, p).filter(x => x.body).slice(0, 3);
+  const K = C.overview(D, p), off = evState(D, p), T = C.trend(D, p), F = C.funnel(D, p), pop = C.popular(D, p).slice(0, 3), ins = C.insights(D, p).filter(x => x.body).slice(0, 3);
   const val = k => k.src === 'ev' && off ? '—' : num(k.n);
   const lab = T.step === 3600e3 ? ['0시', '23시'] : T.labels.map(short);
   // 첫 화면: KPI 6개(3×2) + 유입 추이. 비교 기간이 없으면 증감 줄을 숨긴다(위 기간 줄에 '비교 없음')
@@ -101,9 +101,9 @@ async function loopView(D, p) {
   return [
     S('고객 순환', html`${off}<ol class="pi-fun pi-fun--loop">${O.steps.map((s, i) => html`<li><span class="pi-fun__k">${s.label}</span><span class="pi-fun__t"><i style="width:${Math.max(2, Math.round(100 * s.n / base))}%"></i></span><b>${ev(i) ? '—' : num(s.n)}</b><small>${i ? (s.rate == null ? '—' : `${s.rate}%`) : ''}</small></li>`)}</ol>
       <p class="pi-foot">방문·관심은 기기, 나머지는 실제 가입·접수·인증 기록입니다. %는 가입·관심·상담은 방문 대비, 구매는 상담 대비, 오너는 구매 대비입니다.</p>`, { sub: '이 기간에 각 단계에 들어온 수' }),
-    S('경로별 순환', ch.length ? html`<table class="pi-tab"><thead><tr><th>경로</th><th>방문</th><th>가입</th><th>신청</th><th>구매</th></tr></thead><tbody>${ch.map(r => html`<tr><td>${r.c}</td><td>${off ? '—' : num(r.sessions)}</td><td>${num(r.joins)}</td><td>${num(r.leads)}</td><td>${num(r.won)}</td></tr>`)}</tbody></table>
-      <p class="pi-foot">직접 들어온 재방문은 최근 30일 안의 마지막 경로로 셉니다. 회원 가입 경로는 v4.36부터 남습니다.</p>` : off || note('none', '이 기간 방문·가입·신청 기록이 없습니다.'),
-      { sub: '링크에 보낸 곳을 붙이면 카카오톡·문자·유튜브가 구분됩니다', more: html`<button type="button" class="pi-more" data-shl>링크 만들기</button>` }),
+    S('경로별 순환', ch.length ? html`<table class="pi-tab"><thead><tr><th>경로</th><th>방문</th><th>가입</th><th>신청</th><th>구매</th></tr></thead><tbody>${ch.map(r => html`<tr><td>${r.c}</td><td>${off ? '—' : html`${num(r.sessions)}<small class="pi-pct">${Math.round(100 * r.sessions / Math.max(1, ch.reduce((a, x) => a + x.sessions, 0)))}%</small>`}</td><td>${num(r.joins)}</td><td>${num(r.leads)}</td><td>${num(r.won)}</td></tr>`)}</tbody></table>
+      <p class="pi-foot">방문 아래 %는 비중. 직접 재방문은 30일 안의 마지막 경로로 셉니다.</p>` : off || note('none', '이 기간 방문·가입·신청 기록이 없습니다.'),
+      { more: html`<button type="button" class="pi-more" data-shl>링크 만들기</button>` }),
     S('오너 관계', kpis([['오너 회원', num(O.owners), d(`일반 회원 ${num(O.members)}명`), true], ['알림 받는 오너', num(O.notify), d(O.owners ? `${Math.round(100 * O.notify / O.owners)}%` : '—')],
       ['재구매 문의', num(O.rebuy.asks), d(`계약 ${num(O.rebuy.won)}`)], ['재매입 신청', num(O.resell.asks), d(`매입 완료 ${num(O.resell.won)}`)],
       ['소개 문의', num(O.refer.asks), d(`소개한 회원 ${num(O.refer.members)}명`)], ['소개 구매', num(O.refer.won), d(`보상 지급 ${num(O.refer.paid)}`)]]), { bare: true, sub: '오너·알림은 지금 기준, 문의·구매는 이 기간' }),
@@ -283,10 +283,15 @@ export default async function (box, { parts, me, alive }) {
       if (tab === 'overview') { const L = await loopView(D, p); secs = [overview(D, p)[0], L[0], ...insight(D, p)]; }
       else if (tab === 'customers') {
         const [L, Sa, U] = [await loopView(D, p), await salesView(D, p), customers(D, p)];
-        // 겹치는 화면은 뺐다: 유입 경로·채널별 성과 → '경로별 순환', 구매 전환 단계 → 요약 '고객 순환', 반복 조회 → 매물 '차량별 반응', 메뉴별 체류(GA4)
-        secs = [U[0], L[1], Sa[1], L[2], L[3], U[2], U[4]]; after = r => customersAfter(r, p);
+        // 겹치던 화면은 합쳤다: 유입 경로(비중)·채널별 성과 → '경로별 순환' 한 표. 나머지 기능은 모두 남긴다(사용자: 다 필요한 기능)
+        secs = [U[0], L[1], Sa[0], Sa[1], L[2], L[3], U[2], U[4], U[5]]; after = r => customersAfter(r, p);
       }
-      else if (tab === 'cars') { const Sa = await salesView(D, p); secs = [...cars(D, p), Sa[2], ...demandView(D, p)]; after = r => carsAfter(r, D); }
+      else if (tab === 'cars') {
+        // 인기 매물(예전 종합)과 반복 조회(예전 고객)는 한 화면에
+        const Sa = await salesView(D, p), ov = overview(D, p), U = customers(D, p), [cur, ...rest] = cars(D, p);
+        const pop = S('인기 · 다시 본 매물', html`${box2('인기 매물', ov[2].body)}${box2('다른 날 다시 본 차량', U[3].body)}`, { bare: true });
+        secs = [cur, pop, ...rest, Sa[2], ...demandView(D, p)]; after = r => carsAfter(r, D);
+      }
       else if (tab === 'market') { const m = await (await import('./stats.js')).market(alive); if (!m) return; secs = m.secs.map(([t, body]) => S(t, body)); after = m.after; }
     } catch (e) { console.error(e); secs = [S('오류', note('off', `계산하지 못했습니다: ${e.message || e}`))]; }
     if (my !== tab || !alive()) return;
