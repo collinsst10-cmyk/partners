@@ -12,8 +12,10 @@ import { businessHome } from './youtube.js';
 import * as C from './analysis-calc.js';
 import { fps } from './fps.js';
 
-// 8칸 같은 폭(두 글자). 순환 = 고객 순환 성과판(v4.36). 시장 = 예전 하단 메뉴 '시장분석'(v3.53에서 합침), 전략 = 영업 인사이트
-const TABS = [['overview', '종합'], ['loop', '순환'], ['customers', '고객'], ['cars', '매물'], ['demand', '수요'], ['sales', '전환'], ['market', '시장'], ['insight', '전략']];
+// 4칸(v4.36 사용자 '너무 많다, 통합'): 요약(핵심 지표·고객 순환·영업 인사이트) · 고객(유입·전환·오너·생애가치) · 매물(반응·판매·수요) · 시장.
+// 예전 주소(순환·전환·수요·전략)는 합쳐진 탭으로 연다. 시장 = 예전 하단 메뉴 '시장분석'(v3.53에서 합침), 전략 = 영업 인사이트
+const TABS = [['overview', '요약'], ['customers', '고객'], ['cars', '매물'], ['market', '시장']];
+const ALIAS = { loop: 'customers', sales: 'customers', demand: 'cars', insight: 'overview' };
 const st = { per: sessionStorage.getItem('pi-per') || '7', custom: null, ga: new Map(), hist: new Map() };
 const short = ms => { const d = new Date(ms + C.KST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const pctTxt = n => n == null ? '—' : `${n}%`;
@@ -259,7 +261,7 @@ function settings(D, rerender) {
 /* ---------- 화면 ---------- */
 // 위: 머리·분석 메뉴·기간(고정). 아래: 주제별 한 화면씩 넘기는 풀 페이지 스크롤(biz/js/fps.js)
 export default async function (box, { parts, me, alive }) {
-  let tab = TABS.some(t => t[0] === parts[1]) ? parts[1] : 'overview', pager = null;
+  let tab = ALIAS[parts[1]] || (TABS.some(t => t[0] === parts[1]) ? parts[1] : 'overview'), pager = null;
   let D = await load(me);
   if (!alive()) return;
   const per = () => C.period(st.per, Date.now(), D.first, st.custom);
@@ -278,14 +280,14 @@ export default async function (box, { parts, me, alive }) {
     $$('[data-tab]', box).forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
     let secs, after;
     try {
-      if (tab === 'overview') secs = overview(D, p);
-      else if (tab === 'loop') secs = await loopView(D, p);
-      else if (tab === 'customers') { secs = customers(D, p); after = r => customersAfter(r, p); }
-      else if (tab === 'cars') { secs = cars(D, p); after = r => carsAfter(r, D); }
-      else if (tab === 'demand') secs = demandView(D, p);
-      else if (tab === 'sales') secs = await salesView(D, p);
+      if (tab === 'overview') { const L = await loopView(D, p); secs = [overview(D, p)[0], L[0], ...insight(D, p)]; }
+      else if (tab === 'customers') {
+        const [L, Sa, U] = [await loopView(D, p), await salesView(D, p), customers(D, p)];
+        // 겹치는 화면은 뺐다: 유입 경로·채널별 성과 → '경로별 순환', 구매 전환 단계 → 요약 '고객 순환', 반복 조회 → 매물 '차량별 반응', 메뉴별 체류(GA4)
+        secs = [U[0], L[1], Sa[1], L[2], L[3], U[2], U[4]]; after = r => customersAfter(r, p);
+      }
+      else if (tab === 'cars') { const Sa = await salesView(D, p); secs = [...cars(D, p), Sa[2], ...demandView(D, p)]; after = r => carsAfter(r, D); }
       else if (tab === 'market') { const m = await (await import('./stats.js')).market(alive); if (!m) return; secs = m.secs.map(([t, body]) => S(t, body)); after = m.after; }
-      else secs = insight(D, p);
     } catch (e) { console.error(e); secs = [S('오류', note('off', `계산하지 못했습니다: ${e.message || e}`))]; }
     if (my !== tab || !alive()) return;
     pager?.destroy();
@@ -295,7 +297,7 @@ export default async function (box, { parts, me, alive }) {
     pager = fps(vp);
     after?.(vp);
   }
-  const goTab = k => { tab = k; history.replaceState(null, '', `#/data/${tab}`); return draw(); };
+  const goTab = k => { tab = ALIAS[k] || k; history.replaceState(null, '', `#/data/${tab}`); return draw(); };
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]');
     if (t) return t.dataset.tab !== tab && goTab(t.dataset.tab);

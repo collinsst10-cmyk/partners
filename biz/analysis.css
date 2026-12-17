@@ -4,8 +4,8 @@
 .view--data .view-title{margin-bottom:8px}
 .pi-gear{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-right:-8px;border:0;border-radius:50%;background:none;color:var(--text)}
 .pi-gear:active{background:var(--active)}
-/* 분석 메뉴 8칸(v4.36): 칸마다 테두리 대신 한 덩어리 막대. 같은 폭, 고른 칸만 진하게 채운다 */
-.pi-tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;margin:0 var(--page-gutter);padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+/* 분석 메뉴 4칸(v4.36): 칸마다 테두리 대신 한 덩어리 막대. 같은 폭, 고른 칸만 진하게 채운다 */
+.pi-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin:0 var(--page-gutter);padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .pi-tabs button{min-width:0;height:36px;padding:0;border:0;border-radius:9px;background:none;color:var(--muted);font:600 14px/1 inherit;letter-spacing:-.03em;white-space:nowrap}
 .pi-tabs [aria-current=true]{background:var(--text);color:var(--panel);font-weight:700}
 /* 기간: 범위 글자 오른쪽에 작은 버튼(줄을 늘리지 않는다) */
