@@ -264,17 +264,24 @@ export default async function (root, { home, dealer, st, signOut }) {
     const [f, ...rest] = list, num = i => String(i + 1).padStart(2, '0');
     const nm = String(me.name || 'MEMBER'), latin = /^[\x20-\x7e]+$/.test(nm), model = car()?.model || '';
     set(box, html`${top('BENEFITS')}${stage([
-      ['', html`<div class="mcard"><span class="mcard__c">OWNERS CLUB<small>PARTNERS</small></span><i class="mcard__bar" aria-hidden="true"></i>
-        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b><span class="mcard__m">${(model || 'OWNER').toUpperCase()}</span>
-        <span class="mcard__f"><span>${me.memberNo || ''}</span><span>SINCE ${y}</span></span></div>
-      <div class="mfeat ${rest.length > 3 ? 'is-many' : ''}"><span class="mfeat__k">MEMBER BENEFIT 01</span><b>${f[1]}</b>${f[4] ? html`<p>${f[4]}</p>` : ''}${f[3] && (f[0].href || f[0].req) ? act(f[0], f[3], 'mbtn') : ''}</div>
-      ${rest.length ? html`<ul class="mbl">${rest.map((r, i) => html`<li>${act(r[0], html`<i>${num(i + 1)}</i><span><b>${r[1]}</b>${r[2] ? html`<small>${r[2]}</small>` : ''}</span>${r[0].req && r[3] ? html`<em>${r[3]}</em>` : r[0].href ? I.next : ''}`)}</li>`)}</ul>` : ''}`],
+      ['', html`<div class="mcard-w"><div class="mcard-t"><div class="mcard"><i class="mcard__sh" aria-hidden="true"></i><span class="mcard__c">OWNERS CLUB</span><span class="mcard__t">PRIVATE MEMBER</span><i class="mcard__em" aria-hidden="true"></i>
+        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b>
+        <span class="mcard__f"><span>${[(model || 'OWNER').toUpperCase(), `SINCE ${y}`].join(' · ')}</span><span>${me.memberNo || ''}</span></span></div></div></div>
+      <div class="mfeat ${rest.length > 3 ? 'is-many' : rest.length ? '' : 'is-solo'}"><span class="mfeat__k">MEMBER BENEFIT 01</span><b>${f[1]}</b>${f[4] ? html`<p>${f[4]}</p>` : ''}${f[3] && (f[0].href || f[0].req) ? act(f[0], f[3], 'mbtn') : ''}</div>
+      ${rest.length ? html`<ul class="mbl">${rest.map((r, i) => html`<li>${act(r[0], html`<i>${num(i + 1)}</i><span><b>${r[1]}</b>${r[2] ? html`<small>${r[2]}</small>` : ''}</span>${r[0].req && r[3] ? html`<em>${r[3]}</em>` : r[0].href ? I.next : ''}`)}</li>`)}</ul>` : ''}
+      ${rest.length < 2 ? html`<p class="mmore">새 혜택이 생기면 여기에 더해집니다</p>` : ''}`],
       c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
         <button type="button" class="mref__l" data-copy="${link}" aria-label="내 소개 링크 복사"><span>내 소개 링크 <b>${me.refCode}</b></span><em>링크 복사</em></button>
         <ol class="msteps"><li><b>링크 보내기</b><small>카카오톡·문자로 지인에게</small></li><li><b>지인이 링크로 상담</b><small>회원님 소개로 기록돼요</small></li><li><b>대표가 직접 확인</b><small>상담·계약까지 챙겨요</small></li></ol>
         <div class="mfoot"><a class="mbtn mbtn--ghost" href="sms:?&body=${encodeURIComponent(`${SHARE_TXT}\n${link}`)}">문자 보내기</a><button type="button" class="mbtn" data-share="${link}">${I.share}카카오톡 공유</button></div>`],
     ], '', false)}`);
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
+    // 카드를 손가락으로 누른 채 움직이면 그쪽으로 살짝 기운다(떼면 제자리)
+    const t = $('.mcard-t', box);
+    if (t) { const tilt = e => { const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        t.style.setProperty('--ry', `${(x * 16).toFixed(1)}deg`); t.style.setProperty('--rx', `${(-y * 12).toFixed(1)}deg`); };
+      t.addEventListener('pointerdown', tilt); t.addEventListener('pointermove', e => e.buttons && tilt(e));
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) t.addEventListener(ev, () => { t.style.removeProperty('--rx'); t.style.removeProperty('--ry'); }); }
   }
 
   /* NEWS: 테슬라 소식·FSD 발전 과정(club-news.js). 하위 주소(fsd·past)는 그 화면으로 넘긴다 */
