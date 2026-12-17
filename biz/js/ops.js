@@ -9,6 +9,7 @@ import * as AI from '../../admin/js/ai-service.js';
 import { read, write } from '../../admin/js/suite.js';
 import { today } from '../../admin/js/data.js';
 import { bar, ic, sheet, ask, busy } from './ui.js';
+import { fps } from './fps.js';
 import { youtubeSettings } from './youtube.js';
 import { KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
 import { perCar, carsPerDay } from './aiuse-calc.js';
@@ -59,7 +60,9 @@ async function main(box, me, alive) {
   const age = rateAge(cost || {}), cta = { both: '전화·카카오톡', phone: '전화만', kakao: '카카오톡만' }[h.ctaMode] || '전화·카카오톡';
   const row = (href, i, t, s, r = '') => html`<li><a href="${href}">${ic(i)}<span>${t}<small>${s}</small></span>${r ? html`<small>${r}</small>` : ''}${ic('chev')}</a></li>`;
   const sw = (k, i, t, s) => html`<li><label class="ops-sw">${ic(i)}<span>${t}<small>${s}</small></span><span class="sw ops-sw__in"><input type="checkbox" data-k="${k}" ${h[k] === true ? raw('checked') : ''} aria-label="${t}"></span></label></li>`;
-  set(box, html`${bar('운영관리')}<section class="pad ops">
+  // 화면 단위 넘김(v4.52): 홈페이지 → 알림·AI·데이터 → 앱·개발자, 한 화면 = 한 묶음
+  const scr = (t, body) => html`<section data-t="${t}"><div class="fps__sc pad ops">${body}</div></section>`;
+  set(box, html`${bar('운영관리')}<div class="fps ops-fps"><div class="fps__tr">${scr('홈페이지', html`
     <h2 class="ops-h">홈페이지</h2>
     <ul class="dh-list">
       ${row('#/ops/profile', 'userplus', '대표 프로필', '소개 · 판매 철학 · AI 페르소나')}
@@ -70,7 +73,7 @@ async function main(box, me, alive) {
       ${row('#/ops/pay', 'doc', '계약금 결제', '금액·환불 안내·결제 내역·환불')}
       ${row('#/ops/ext', 'plug', '구매 준비 외부 조회', '대출한도·보험료 공식 서비스 연결')}
       ${row('#/ops/loan', 'pct', '할부 금리', `연 ${guessRate(cost || {})}% · ${age == null ? '확인 기록 없음' : `${age}일 전 확인`}`, '')}
-    </ul>
+    </ul>`)}${scr('알림·AI', html`
     <h2 class="ops-h">알림</h2>
     <ul class="dh-list">
       ${row('#/ops/push', 'bell', '휴대폰 알림', '새 문의·예약·상담 · 앱을 닫아도')}
@@ -83,7 +86,7 @@ async function main(box, me, alive) {
       <li><a href="#/ops/ai">${ic('spark')}<span>AI 사용량<small>${AI.ready(A.s) ? (A.spent == null ? '기록을 읽지 못함' : `이번 달 ${won(A.spent)}${A.limit ? ` / 한도 ${won(A.limit)}` : ''}`) : 'AI 꺼짐'}</small>${A.limit && A.spent != null ? html`<i class="ops-meter ${pct(A.spent, A.limit) >= 80 ? 'is-warn' : ''}"><b style="width:${pct(A.spent, A.limit)}%"></b></i>` : ''}</span>${ic('chev')}</a></li>
       ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
       <li><button type="button" id="bk">${ic('doc')}<span>데이터 백업<small>차량·고객·손익·설정 파일 내려받기</small></span>${ic('chev')}</button></li>
-    </ul>
+    </ul>`)}${scr('앱', html`
     <h2 class="ops-h">앱</h2>
     <ul class="dh-list">
       ${row('#/ops/updates', 'clock', '업데이트 사항', '버전별로 바뀐 점', html`<b id="updN"></b>`)}
@@ -92,8 +95,8 @@ async function main(box, me, alive) {
     <ul class="dh-list">
       ${row('#/ops/dev-preview', 'eye', '고객 앱 미리보기', '예시 자료 · 휴대폰 기종별 화면')}
     </ul>
-    <p class="muted small ops-foot">메뉴·배너·콘텐츠·계정은 <a class="ops-link" href="../admin/#/settings">PC 관리자</a>에서 바꿉니다.</p>
-  </section>`);
+    <p class="muted small ops-foot">메뉴·배너·콘텐츠·계정은 <a class="ops-link" href="../admin/#/settings">PC 관리자</a>에서 바꿉니다.</p>`)}</div><nav class="fps__dots" aria-label="화면 이동"></nav></div>`);
+  fps($('.ops-fps', box));
   // 최근 90일 질문 수(상담문의 저장본 재사용). 실패해도 메뉴는 그대로
   // 업데이트 사항: 최신 버전·날짜, 아직 안 본 새 업데이트가 있으면 작은 점(CHANGELOG.md 재사용)
   import('./updates.js').then(m => m.newCount()).then(({ n, top }) => {

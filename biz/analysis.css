@@ -27,6 +27,8 @@
 .fps__dots button::after{content:'';width:5px;height:5px;border-radius:50%;background:#C6C6BD;transition:height .2s}
 .fps__dots [aria-current=true]::after{height:14px;border-radius:3px;background:var(--text)}
 @media(prefers-reduced-motion:reduce){.fps__tr{transition:none!important}}
+/* 화면 단위 넘김 화면은 바깥 화면이 스크롤되지 않게 창 높이에 고정(v4.52) */
+.view:has(>.fps){height:100dvh;padding-bottom:0;overflow:hidden;overscroll-behavior:none}
 /* 한 화면 */
 .pi-s .fps__sc{display:flex;flex-direction:column;gap:8px;padding:6px calc(var(--page-gutter) + 10px) 10px var(--page-gutter)}
 .pi-s__h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
@@ -132,3 +134,17 @@
 button.pi-more{border:0;background:none;font-family:inherit;cursor:pointer}
 .pi-pct{display:block;color:var(--muted);font-size:11.5px;font-weight:500}
 @media(max-height:700px){.pi-fun{gap:6px}.pi-tab td{padding:6px 0}.pi-rank a{padding:7px 0}.pi-pct{display:inline;margin-left:3px}}
+.mem-top{padding-bottom:0}
+.mem-fps .fps__sc>.ops-h:first-child,.mem-fps .fps__sc>.btn:first-child{margin-top:4px}
+/* 낮은 화면(360×640 등)에서 각 주제가 한 화면에 들어가게 간격만 줄인다(v4.52) */
+@media(max-height:700px){
+  .pi-s .fps__sc{gap:6px;padding-top:2px;padding-bottom:6px}
+  .pi-s__h{min-height:28px}.pi-s__h h2{font-size:17px}
+  .pi-sub{font-size:12.5px;line-height:1.4}
+  .pi-card{padding:10px 12px;border-radius:16px}
+  .pi-state{padding:8px 11px;font-size:13px}
+}
+/* 시장 탭 단계 막대: 이름이 두 줄로 꺾여 화면이 넘치지 않게 한 줄로(v4.52) */
+.pi-market .bars li{grid-template-columns:minmax(0,8.2em) 1fr auto;gap:8px}
+.pi-market .bars li>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-market .bars{gap:8px}
