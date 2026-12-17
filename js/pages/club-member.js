@@ -55,7 +55,7 @@ export default async function (root, { home, dealer, st, signOut }) {
 
   // 탭 첫 화면 왼쪽 위 = 'PARTNERS' 앱 전환 버튼(메인 고객 앱으로). 하위 화면은 뒤로 화살표. 설정 화면에서는 톱니를 뺀다
   const top = (title, back, gear = true) => html`<header class="mtop">${back ? html`<a class="mtop__b" href="${back}" aria-label="뒤로">${I.back}</a><h1 class="mtop__t">${title}</h1>`
-    : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 메인으로">${I.apps}<b>PARTNERS</b></a>`}
+    : html`<a class="mtop__home" href="${to('')}" aria-label="PARTNERS 홈으로">${I.house}<b>PARTNERS</b><span>홈</span></a>`}
     <span class="mtop__end"><button type="button" class="mtop__i" data-bell aria-label="알림">${I.bell}</button>${gear ? html`<a class="mtop__i" href="#/my/settings" aria-label="설정">${I.gear}</a>` : html`<i class="mtop__i" aria-hidden="true"></i>`}</span></header>`;
   // 차량 2대 이상: 같은 너비 칸(가로 스크롤 없음)
   const carChips = () => cars.length > 1 ? html`<div class="mchips" role="tablist" aria-label="내 차량" style="--n:${Math.min(cars.length, 3)}">${cars.map(c => html`<button type="button" role="tab" data-car="${c.id}" aria-selected="${c === car()}">${c.model || c.name}${c.year ? ` · ${String(c.year).slice(-2)}` : ''}</button>`)}</div>` : '';

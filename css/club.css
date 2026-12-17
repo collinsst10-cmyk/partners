@@ -30,6 +30,7 @@
 .mtop__home::before{content:'';position:absolute;inset:-6px -4px}
 .mtop__home svg{width:15px;height:15px;color:#9A9EA5}
 .mtop__home b{font:600 12px var(--brand);letter-spacing:.2em}
+.mtop__home span{margin-left:-1px;font-size:11px;color:#9A9EA5}
 .mtop__t{flex:1;font:600 15px var(--brand);letter-spacing:.16em;text-align:center;margin-right:-44px}
 .mtop__end{margin-left:auto;display:flex}
 .mtop__i{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text)}
