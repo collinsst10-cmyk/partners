@@ -211,15 +211,15 @@
 .mme b{font-size:22px;font-weight:600}
 .mme span{font-size:13px;color:var(--muted)}
 .mme em{font:500 12px var(--brand);font-style:normal;letter-spacing:.14em;color:var(--gold)}
-.mref__l{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--muted);font:500 13px var(--en);text-align:left}
-.mref__l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mref__l{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel,rgba(255,255,255,.04));color:var(--text);font:500 15px var(--en);text-align:left}
+.mref__l span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px var(--sans);color:var(--muted)}.mref__l b{margin-left:6px;font:600 16px var(--en);letter-spacing:.06em;color:var(--text)}
 ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-reset:ms;display:grid;gap:14px}
 .msteps li{counter-increment:ms;display:grid;grid-template-columns:28px 1fr;column-gap:12px;align-items:center}
 .msteps li::before{content:counter(ms);grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--gold);border-radius:50%;color:var(--gold);font:600 13px var(--en)}
 .msteps b{font-size:15px;font-weight:600}.msteps small{font-size:13px;color:var(--muted)}
 @media(max-height:540px){ol.msteps,.mstage ol.msteps{margin-top:12px;gap:8px}.msteps small{display:none}.msteps li::before{grid-row:auto}}
 @media(max-width:340px){.mfoot .mbtn svg{display:none}}
-.mref__l em{font:600 13px var(--sans);font-style:normal;color:var(--text)}
+.mref__l em{font:600 14px var(--sans);font-style:normal;color:var(--gold)}
 .mask{display:grid;gap:10px}
 .mask textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:16px/1.5 var(--sans);resize:none}
 /* 낮은 화면(SE·카카오톡 등): 간격·글자를 줄여 첫 화면이 한 화면에 */

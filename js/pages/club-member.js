@@ -268,7 +268,7 @@ export default async function (root, { home, dealer, st, signOut }) {
       ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small></a>` : ''}
       <ul class="mtiles" style="--n:${cols}">${cells.map(cell)}</ul>`],
       c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
-        <button type="button" class="mref__l" data-copy="${link}"><span>${link.replace(/^https?:\/\//, '')}</span><em>복사</em></button>
+        <button type="button" class="mref__l" data-copy="${link}" aria-label="내 소개 링크 복사"><span>내 소개 링크 <b>${me.refCode}</b></span><em>링크 복사</em></button>
         <ol class="msteps"><li><b>링크 보내기</b><small>카카오톡·문자로 지인에게</small></li><li><b>지인이 링크로 상담</b><small>회원님 소개로 기록돼요</small></li><li><b>대표가 직접 확인</b><small>상담·계약까지 챙겨요</small></li></ol>
         <div class="mfoot"><a class="mbtn mbtn--ghost" href="sms:?&body=${encodeURIComponent(`${SHARE_TXT}\n${link}`)}">문자 보내기</a><button type="button" class="mbtn" data-share="${link}">${I.share}카카오톡 공유</button></div>`],
     ], '', false)}`);

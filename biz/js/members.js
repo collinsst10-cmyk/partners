@@ -122,8 +122,8 @@ export default async function (box, ctx) {
     recs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const tel = telHref(m.phone), sms = smsHref(m.phone);
     set(box, html`${bar(m.name || '회원', { back: '#/members' })}<section class="pad">
-      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''} · ${viaOf(m)} 로그인${m.notify ? ' · 알림 동의' : ''}</small></span>
-        ${tel ? html`<a class="btn btn--sm" href="${tel}">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}">${ic('msg')}</a>` : ''}</div></div>
+      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small>${telFmt(m.phone)}</small><small class="muted">${[m.memberNo, `${viaOf(m)} 로그인`, m.notify && '알림 동의'].filter(Boolean).join(' · ')}</small></span>
+        ${tel ? html`<a class="rbtn" href="${tel}" aria-label="전화">${ic('phone')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('msg')}</a>` : ''}</div></div>
       ${referBlock(referrals(L, M).find(g => g.code === m.refCode))}
       ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>${scanLine(m.scan?.[c.id])}
         ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}
