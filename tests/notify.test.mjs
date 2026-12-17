@@ -1,7 +1,7 @@
 // 알림 판정·문구·발송 형식 단위 테스트: node tests/notify.test.mjs (에뮬레이터 불필요)
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { careTargets, careMsg, kstDay, becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, pushKind, freshMsg, canSend, TEMPLATES } from '../functions/lib/notify.js';
+import { careTargets, careMsg, kstDay, becameListed, stockTargets, stockText, stockVars, priceDropped, priceTargets, priceText, solapiAuth, solapiMessage, pushFor, pushKind, freshMsg, freshReply, replyMsg, canSend, TEMPLATES } from '../functions/lib/notify.js';
 import { createNotify } from '../functions/lib/notify-service.js';
 import { sitemap } from '../functions/lib/share.js';
 
@@ -60,6 +60,16 @@ assert.deepEqual(['msg', 'consult'].map(k => pushKind(k, {})).concat(['want', 'b
 assert.ok(freshMsg({ ownerNew: false }, { status: 'open', lastFrom: 'c', ownerNew: true }));
 assert.ok(!freshMsg({ ownerNew: true }, { status: 'open', lastFrom: 'c', ownerNew: true }), '연달아 보낸 글은 한 번만');
 assert.ok(!freshMsg({ ownerNew: false }, { status: 'open', lastFrom: 'o', ownerNew: false }), '대표 답장은 알리지 않음');
+// 고객 답장 알림(v4.46)
+const tk = 'tok-' + 'x'.repeat(40);
+assert.ok(freshReply({ custNew: false }, { status: 'open', lastFrom: 'o', custNew: true, pushToken: tk }), '읽은 뒤 첫 답장');
+assert.ok(!freshReply({ custNew: true }, { status: 'open', lastFrom: 'o', custNew: true, pushToken: tk }), '연달아 보낸 답장은 한 번만');
+assert.ok(!freshReply({ custNew: false }, { status: 'open', lastFrom: 'o', custNew: true }), '알림을 켜지 않은 대화');
+assert.ok(!freshReply({ custNew: false }, { status: 'open', lastFrom: 'o', custNew: true, pushToken: '' }), '알림을 끈 대화');
+assert.ok(!freshReply({ custNew: false }, { status: 'closed', lastFrom: 'o', custNew: true, pushToken: tk }), '마친 대화');
+assert.ok(!freshReply({ custNew: false }, { status: 'open', lastFrom: 'c', custNew: false, pushToken: tk }), '고객 글');
+assert.equal(replyMsg({ lastText: '네 \n판매 중입니다' }, 'PARTNERS', 'L').body, '네 판매 중입니다');
+assert.equal(replyMsg({ lastText: 'x'.repeat(200) }, 'P', 'L').body.length, 80);
 
 // sitemap: 공개 판매 중 차량만
 const xml = sitemap('https://s/', [{ id: 'abc123', ...v }, { id: 'hidden1', ...v, published: false }]);

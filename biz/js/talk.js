@@ -95,7 +95,7 @@ function keyboard(root) {
 
 async function room(box, { me, alive }, cid) {
   if (!me.owner) { set(box, html`${bar('채팅', { back: '#/talk/leads' })}<section class="pad">${empty('대표 계정만 볼 수 있습니다', '상담 채팅은 대표 계정만 읽고 답할 수 있습니다.')}</section>`); return; }
-  let C = null, M = [], car = null, first = true, aiOk = false;
+  let C = null, M = [], car = null, first = true, aiOk = false, tag = '', tagAsk = false;
   import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); quick(); autoDraft(); }).catch(() => {});
   // 고객 이름·전화·문자를 상단 한 줄에 둔다(별도 고객 줄 없이)
   set(box, html`<header class="bar chatbar"><a class="bar__btn" href="#/talk" aria-label="뒤로">${ic('back')}</a><div class="chatbar__who" id="ch"><b>채팅</b></div><span class="chatbar__acts" id="cha"></span><button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button></header>
@@ -103,8 +103,10 @@ async function room(box, { me, alive }, cid) {
     <form class="composer" id="cf"><div class="qr" id="qr" hidden></div><div class="composer__in"><button class="composer__qr" type="button" id="qrt" aria-label="빠른 답장" aria-expanded="false" aria-controls="qr">${ic('bolt')}</button><textarea name="t" rows="1" placeholder="답장 입력" aria-label="답장" maxlength="2000"></textarea><button class="composer__send" type="submit" aria-label="보내기" disabled>${ic('send')}</button></div></form>`);
   const ta = $('textarea', box), cf = $('#cf', box), sendB = $('.composer__send', box), qr = $('#qr', box), qrt = $('#qrt', box), head = () => {
     if (!C || !alive()) return;
+    // 회원 계정으로 들어온 고객이면 '회원'·'오너'(v4.46). 대화마다 한 번만 읽는다
+    if (!tagAsk) { tagAsk = true; chat.memberOf(C.uid).then(x => { if (x) { tag = x; head(); } }).catch(() => {}); }
     const tel = telHref(C.phone), sms = chat.smsHref(C.phone);
-    set($('#ch', box), html`<span class="av">${(C.name || '고')[0]}</span><span class="chatbar__m"><b>${C.name || '고객'}</b><small>${chat.TOPICS[C.topic] || '상담'}${C.status === 'closed' ? ' · 종료됨' : ''}</small></span>`);
+    set($('#ch', box), html`<span class="av">${(C.name || '고')[0]}</span><span class="chatbar__m"><b>${C.name || '고객'}</b><small>${tag ? `${tag} · ` : ''}${chat.TOPICS[C.topic] || '상담'}${C.pushToken ? ' · 답장 알림 켬' : ''}${C.status === 'closed' ? ' · 종료됨' : ''}</small></span>`);
     set($('#cha', box), html`${tel ? html`<a class="bar__btn" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="bar__btn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}`);
     const cc = $('#cc', box); cc.hidden = !C.vehicleId;
     if (C.vehicleId) set(cc, html`<a class="carlink" href="#/car/${C.vehicleId}">${ic('cars')}<span>${C.vehicleName || '문의 차량'}</span>${ic('chev')}</a>`);
