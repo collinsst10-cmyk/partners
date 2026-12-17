@@ -4,12 +4,13 @@
 import { html, set, $, toast, uid, toMs, telHref, num, copyText } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
-import { list, save, remove, memberCar, today } from '../../admin/js/data.js';
+import { list, save, remove, memberCar, today, listLeads } from '../../admin/js/data.js';
 import * as M2 from '../../js/core/member.js';
 import { smsHref } from '../../js/core/chat.js';
 import { CARE, NEXT_M, lowTires, tireAge } from '../../js/core/caresched.js'; // 테슬라 공식 관리 주기(회원 CARE 화면과 같은 기준)
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
+import { referrals, STAGE } from './refer.js'; // 지인 소개 성과(v4.35): 성과판과 같은 계산
 let photosFixed = false; // 회원 차량 사진 맞춤은 앱을 열 때 한 번
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
@@ -32,8 +33,8 @@ export async function newRequests() { return (await safe(list('memberRequests'))
 
 export default async function (box, ctx) {
   let [, kind, id] = ctx.parts;
-  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [], ACC = [];
-  const load = async () => { [M, R, INV, V, F, C, CAT, ACC] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog')), safe(list('shopAccess'))]); };
+  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [], ACC = [], L = [];
+  const load = async () => { [M, R, INV, V, F, C, CAT, ACC, L] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog')), safe(list('shopAccess')), safe(listLeads())]); };
   await load();
   fixPhotos().catch(e => console.warn(e));
   // 이미 인증된 회원 차량에 큰 사진·AI 구도(ft·fb)가 없거나 대표 사진이 바뀌었으면 한 번 맞춘다(MY TESLA 첫 화면 배치용). 바뀐 차만 쓴다
@@ -102,7 +103,7 @@ export default async function (box, ctx) {
           <small class="muted">${[viaOf(g), `관심 ${(g.wish || []).length}대`, (g.want || []).length ? `입고 ${g.want.join('·')}` : '', ago(g.createdAt)].filter(Boolean).join(' · ')}</small></span>
           ${telHref(g.phone) ? html`<a class="btn btn--sm" href="${telHref(g.phone)}" aria-label="전화">${ic('phone')}</a>` : ''}${smsHref(g.phone) ? html`<a class="btn btn--sm" href="${smsHref(g.phone)}" aria-label="문자">${ic('msg')}</a>` : ''}</div></li>`)}</ul>` : ''}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li>${(r => html`<li><button type="button" data-refer>${ic('userplus')}<span>지인 소개 ${r.reduce((n, g) => n + g.n, 0)}명<small>${r.length ? `소개한 회원 ${r.length}명 · 구매 ${r.reduce((n, g) => n + g.bought, 0)}명` : cfg().referOn ? '아직 소개로 들어온 문의가 없습니다' : '꺼짐 · 회원 혜택 설정에서 켜기'}</small></span>${ic('chev')}</button></li>`)(referrals(L, M))}<li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
     if (kind === 'invite') { kind = ''; invite(id); }
   }
@@ -129,6 +130,7 @@ export default async function (box, ctx) {
           <div class="grid2"><label class="f"><span>주행거리 <small>km · 위치 교환 계산</small></span><input name="km" inputmode="numeric" maxlength="7" placeholder="${(m.odo?.[c.id]?.km && num(m.odo[c.id].km)) || ''}"></label><label class="f"><span>배터리 SOH <small>진단 시 %</small></span><input name="soh" inputmode="numeric" maxlength="3"></label></div>
           <label class="f"><span>다음 예정일 <small>비우면 테슬라 주기로 자동</small></span><input type="date" name="due"></label>
           <button class="btn btn--main btn--block">케어 기록 저장</button></form>`)}
+      ${referBlock(referrals(L, M).find(g => g.code === m.refCode))}
       <h2 class="ops-h">관리 기록</h2>
       ${recs.length ? html`<ul class="list">${recs.slice(0, 20).map(r => html`<li><div class="row"><span class="row__m"><b>${r.title || CARE[r.kind] || '관리'}</b><small class="muted">${r.date}${r.soh ? ` · SOH ${r.soh}%` : ''}${r.note ? ` · ${r.note}` : ''}</small></span></div></li>`)}</ul>` : html`<p class="muted small">기록이 없습니다.</p>`}
     </section>`);
@@ -150,6 +152,17 @@ export default async function (box, ctx) {
         } catch (x) { toast(api.errText(x), 'bad'); }
       });
     };
+  }
+
+  /* 지인 소개(v4.35): 소개받은 분 한 줄 = 이름·단계·보상. 누르면 그 문의로(보상 지급 버튼은 문의 상세에 있음) */
+  const PILL = { buy: 'tag--gold', visit: '', ask: 'tag--gray' };
+  const personRow = p => html`<li><a class="row" href="#/talk/l/${p.leads[0].id}"><span class="row__m"><b>${p.name || '이름 없음'} <span class="tag ${PILL[p.stage]}">${STAGE[p.stage]}</span>${p.paid ? html` <span class="tag tag--line">보상 지급</span>` : ''}</b><small class="muted">${[telFmt(p.phone), p.leads[0].vehicleName, ago(p.at)].filter(Boolean).join(' · ')}</small></span>${ic('chev')}</a></li>`;
+  const referBlock = g => g ? html`<h2 class="ops-h">지인 소개 ${g.n}명${g.bought ? ` · 구매 ${g.bought}` : ''}</h2><ul class="list">${g.people.map(personRow)}</ul>` : '';
+  function referSheet() {
+    const G = referrals(L, M), sum = k => G.reduce((n, g) => n + g[k], 0);
+    sheet(html`<h2>지인 소개 ${sum('n')}명</h2><p class="muted">구매 ${sum('bought')}명 · 보상 지급 ${sum('paid')}명. 구매는 계약·완료된 문의이거나 구매 인증 회원이 된 분이에요. 보상은 문의 상세에서 남깁니다.</p>
+      ${G.length ? G.map(g => html`<h2 class="ops-h">${g.member ? html`<a href="#/members/m/${g.member.id}" data-close>${g.member.name || '회원'}</a>` : `코드 ${g.code} (회원 없음)`} <small class="muted">${g.n}명${g.bought ? ` · 구매 ${g.bought}` : ''}</small></h2><ul class="list">${g.people.map(personRow)}</ul>`)
+        : html`<p class="muted small">${cfg().referOn ? '아직 소개로 들어온 문의가 없습니다.' : '지인 소개가 꺼져 있습니다. 회원 혜택 설정에서 켜면 회원 BENEFITS에 소개 링크가 보입니다.'}</p>`}`);
   }
 
   /* 구매 고객 초대: 차량 → 이름·번호(판매 기록에서 채움) → 문자 앱으로 링크 보내기 */
@@ -327,6 +340,7 @@ export default async function (box, ctx) {
     if (t.closest('[data-inv]')) return invite();
     if (t.closest('[data-staff]')) return staff();
     if (t.closest('[data-ben]')) return benefits();
+    if (t.closest('[data-refer]')) return referSheet();
     if (t.closest('[data-shops]')) return shops();
     const ok = t.closest('[data-ok]')?.dataset.ok; if (ok) return approve(M.find(m => m.id === ok));
     const rq = t.closest('[data-req]')?.dataset.req; if (rq) return request(R.find(r => r.id === rq));
