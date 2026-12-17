@@ -340,6 +340,8 @@ ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-re
 .cg__btn{flex:none;min-height:36px;padding:0 13px;border:0;border-radius:9px;background:linear-gradient(180deg,#D6C29A,#BFA676);color:#17140E;font:700 12.5px var(--sans)}
 .cg__btn--line{background:none;border:1px solid rgba(203,181,138,.55);color:#E6D5B3;font-weight:600}
 .cg__out{align-self:center;margin-top:8px;min-height:40px;font-size:12px;color:#6E7178}
+.cg__acct{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:8px}.cg__acct .cg__out{margin-top:0}
+.cg__acct>a,.cg__acct>button:not(.cg__out){display:inline-flex;align-items:center;min-height:40px;padding:0 4px;font-size:12px;color:#6E7178;background:none;border:0}
 @media (max-height:700px){.cg__hi{margin-bottom:10px}.cg__h{font-size:20px}.cg__car{padding:6px 0}.cg__oc h2{margin-bottom:14px}.cg__tiles{margin-top:8px}.cg__oc{margin-top:10px}}
 @media (max-height:640px){.cg__list li:nth-child(3),.cg__sub{display:none}.cg__hi .club__en{margin-bottom:4px}.cg__oc{padding:12px 14px 10px}.cg__oc h2{font-size:16px;margin:5px 0 10px}.cg__bn{margin-bottom:8px}.cg__go{padding-top:8px}.cg__out{margin-top:2px}}
 @media (max-height:640px){.cg__hi{margin-bottom:6px}.cg__h{font-size:19px}.cg__car{padding:5px 0}.cg__th{height:42px}.cg__tiles a{padding:8px 12px}.cg__sec a{min-height:34px}}
@@ -518,3 +520,31 @@ ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-re
 .sb-sum>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:baseline;padding:10px 0;font-size:14px}.sb-sum>div+div{border-top:1px solid #2A2C30}
 .sb-sum dt{color:#7D828B;font-size:13px}.sb-sum dd{margin:0;display:grid;gap:2px;overflow-wrap:anywhere}.sb-sum dd small{color:#A1A5AD;font-size:12.5px}
 .visit-content .sb-in span{font-size:14px}.sb-in small{color:#7D828B;margin-left:4px;font-size:12.5px}
+/* 가입 안내 한 줄(v4.38) */
+.club__pv{margin-top:10px;font-size:11.5px;opacity:.75}
+.club__pv a{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+/* 회원 탈퇴(v4.38) */
+.mouts{display:flex;justify-content:center;gap:4px}.mout--leave{opacity:.7}
+.cl-leave{display:grid;gap:10px;padding:4px 4px 2px;font-size:15px;line-height:1.55}
+.cl-leave__s{font-size:13px;color:var(--muted)}
+.cl-leave__go{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cl-leave__go .club__ghost,.cl-leave__go .club__go{height:50px;margin:0}
+.cl-leave__ok{background:#E31937;color:#fff}
+/* 제휴 매장 제3자 제공 동의(v4.38). 창은 body에 붙으므로 금색을 여기서 정한다 */
+.sb-sheet{--gold:#CBB58A}
+.visit-content .sb-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.visit-content .sb-agree{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:14px;text-align:left}
+.visit-content .sb-agree svg{flex:none;width:22px;height:22px;padding:3px;border:1.5px solid #5A5E66;border-radius:6px;stroke:transparent}
+.visit-content .sb-agree[aria-checked="true"] svg{background:var(--gold);border-color:var(--gold);stroke:#111}
+.visit-content .sb-agree small{margin-left:4px;color:var(--gold);font-size:12px}
+.visit-content .sb-more{min-height:44px;padding:0 6px;border:0;background:none;color:#9DA1A9;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.visit-content .sb-terms{display:grid;gap:4px;margin:0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12.5px}
+.visit-content .sb-terms div{display:grid;grid-template-columns:64px 1fr;gap:6px}.visit-content .sb-terms dt{color:#7D828B}.visit-content .sb-terms dd{margin:0;color:#C9CBD0}
+/* 로그인 화면 설명: 가운데, 작게(v4.38 사용자) */
+.club__sub--c{text-align:center;font-size:12.5px;line-height:1.6;color:#8A8E96;max-width:340px;margin-left:auto;margin-right:auto}
+.club__h--c{text-align:center}
+/* 개발자·직원 ID 화면 전환(v4.38): 일반 ↔ 오너. 헤더 아래 오른쪽 작은 알약 */
+.club-dev{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 58px);right:12px;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #303236;border-radius:10px;background:rgba(18,19,22,.92);backdrop-filter:blur(8px)}
+.club-dev small{padding:0 6px 0 7px;font-size:11px;color:#7D828B}
+.club-dev button{min-width:44px;height:30px;padding:0 10px;border:0;border-radius:7px;background:none;color:#9DA1A9;font:inherit;font-size:12px}
+.club-dev button[aria-pressed="true"]{background:#2A2C31;color:#F2F3F5}
