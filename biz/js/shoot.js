@@ -55,7 +55,7 @@ export async function photos(box, { alive }, vid) {
     const { c, i } = await kit(), k = mk.key(m0); S.adding++; if (alive()) draw();
     try {
       const src = m0.file || (await mk.sourceBlob(m0)).blob, url = await toUrl(await i.single(src, 1024));
-      const r = (await a.call('run', { task: 'caption', data: { id: vid, shot: m0.shot || '', label: SHOTS[m0.shot]?.label || '기타 사진' }, images: [url] }))?.text;
+      const r = (await a.call('run', { vid, task: 'caption', data: { id: vid, shot: m0.shot || '', label: SHOTS[m0.shot]?.label || '기타 사진' }, images: [url] }))?.text;
       const m = byKey(k); if (!m) return '';
       if (!r?.title) return '사진에서 따로 알릴 기능을 찾지 못해 지금 문구를 그대로 둡니다.';
       const cap = c.capOf(m.ed); if (!force && cap.has && !cap.auto) return ''; // 직접 고친 문구는 건드리지 않는다
@@ -133,7 +133,7 @@ export async function photos(box, { alive }, vid) {
       const part = items.slice(k, k + 8); S.sorting = `AI가 사진 구도를 ${only ? '맞추는' : '분류하는'} 중 ${k}/${items.length}`; if (alive()) draw();
       try {
         const images = await Promise.all(part.map(m => thumb(m.local?.s || m.local?.m)));
-        const r = await call('run', { task: 'photos', data: { count: part.length }, images });
+        const r = await call('run', { vid, task: 'photos', data: { count: part.length }, images });
         for (const x of r.text?.items || []) { const m = part[x.i]; if (m && x.t != null) { m.ft = x.t; m.fb = x.b; } if (!only && m && x.shot !== 'misc' && SHOTS[x.shot] && !m.shot) { m.shot = x.shot; m.category = SHOTS[x.shot].cat; n++; } }
         done += part.length;
       } catch (e) { console.error(e); if (!only) toast(`AI 분류를 하지 못했습니다: ${api.errText(e)}`, 'bad'); break; }

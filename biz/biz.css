@@ -1033,3 +1033,4 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .ckg label{position:relative;display:block}.ckg input{position:absolute;opacity:0;inset:0}
 .ckg span{display:grid;place-items:center;min-height:44px;padding:4px;border:1px solid var(--line);border-radius:10px;font-size:14px;text-align:center;background:var(--card)}
 .ckg input:checked+span{border-color:var(--dark);font-weight:700}.ckg input:focus-visible+span{outline:2px solid var(--dark)}
+.ops-task b.bad{color:var(--bad)}

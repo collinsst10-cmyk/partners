@@ -71,7 +71,7 @@ export default async function (box, { alive }, id) {
     // AI 초안: 확인한 항목·메모만 보내 종합 의견 문장을 받아 칸에 넣는다(저장·공개는 대표가)
     $('#aiSum', box)?.addEventListener('click', e => { read(); const items = ITEMS.filter(([k]) => R.items[k]?.s && R.items[k].s !== 'unknown').map(([k, n]) => ({ n, s: (ST.find(x => x[0] === R.items[k].s) || ST[2])[1], note: R.items[k].note || '' }));
       if (!items.length) return toast('점검 화면에서 확인한 항목을 먼저 눌러 주세요', 'bad');
-      busy(e.currentTarget, '작성 중', async () => { try { const m = await import('../../admin/js/ai-service.js'); const t = await m.ask({ task: 'checksum', data: { car: fullName(v), items: items.map(x => ({ ...x, note: m.scrub(x.note) })) } }); f.summary.value = t.replace(/!/g, '.').replace(/추천/g, '').trim().slice(0, 200); dirty = true; } catch (err) { toast(err.message || 'AI 초안을 만들지 못했습니다', 'bad'); } }); });
+      busy(e.currentTarget, '작성 중', async () => { try { const m = await import('../../admin/js/ai-service.js'); const t = await m.ask({ vid: id, task: 'checksum', data: { car: fullName(v), items: items.map(x => ({ ...x, note: m.scrub(x.note) })) } }); f.summary.value = t.replace(/!/g, '.').replace(/추천/g, '').trim().slice(0, 200); dirty = true; } catch (err) { toast(err.message || 'AI 초안을 만들지 못했습니다', 'bad'); } }); });
     f.addEventListener('change', ev => { const x = ev.target; if (x.type === 'file') return; dirty = true; read(); if (x.type === 'radio') draw(); });
     const save = async () => {
       read();

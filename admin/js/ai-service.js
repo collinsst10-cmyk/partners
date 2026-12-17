@@ -30,8 +30,8 @@ export async function call(action, args = {}) {
   catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? 'AI 서버에서 처리하지 못했습니다' : e.message); }
 }
 // 취소하면 화면에서만 기다리지 않는다(서버 비용은 정산된다)
-export async function ask({ task, data, signal }) {
-  const p = call('run', { task, data });
+export async function ask({ task, data, signal, vid }) {
+  const p = call('run', { task, data, ...(vid ? { vid } : {}) });
   const r = signal ? await Promise.race([p, new Promise((_, no) => signal.addEventListener('abort', () => no(Object.assign(new Error('취소'), { name: 'AbortError' })), { once: true }))]) : await p;
   if (typeof r?.text !== 'string') throw new Error('AI 응답 형식이 바르지 않습니다'); return r.text;
 }

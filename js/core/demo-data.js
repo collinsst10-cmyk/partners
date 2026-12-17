@@ -59,6 +59,9 @@ function cars(D) {
     [['상품화(외관)', 35], ['정비·소모품', 22], ['탁송', 15]].forEach(([category, amount], i) => { D[`expenses/demo0exp${p2(n)}${i}`] = { vehicleId: vid, category, amount: amount + n, date: day(days + 2 - i), note: '', createdAt: ago(days) }; });
   });
   D['appSettings/counter'] = { ['y' + YEAR]: CARS.length };
+  // AI 사용 기록 예시(v4.41 차량 1대당 비용): 등록 중 차 3대, 작업별 횟수·비용·처리 시간. 금액은 예시
+  [[0, 'photos', 6, 12, 4100], [0, 'caption', 9, 7, 2600], [0, 'docs', 4, 30, 6200], [0, 'story', 1, 18, 7400], [1, 'photos', 5, 12, 3900], [1, 'caption', 8, 7, 2400], [1, 'docs', 3, 31, 5800], [1, 'checksum', 1, 6, 1900], [2, 'photos', 4, 11, 3700], [2, 'docs', 5, 29, 6000], [2, 'copy', 1, 16, 5200]]
+    .forEach(([n, task, k, won, ms]) => { for (let i = 0; i < k; i++) D[`aiUsageLogs/demo0ai${p2(n)}${task}${i}`] = { task, budget: 'admin', provider: 'claude', model: 'claude-sonnet-5-5', vid: id(n), ms: ms + i * 90, won, tokens: 3000, err: '', by: 'demo', at: ago(0) }; });
   [0, 1, 4].forEach((n, i) => { D[`featuredVehicles/${id(n)}`] = { order: i, title: ['짧은 주행거리의 첫 테슬라', '가족을 위한 한 대', '이번 주 신규 입고'][i], copy: '', visible: true, active: true }; });
   D[`vehicles/${id(5)}/priceHistory/r2`] = { from: 4120, to: 3980, at: ago(8) };
   const it = (s, note = '') => ({ s, note });

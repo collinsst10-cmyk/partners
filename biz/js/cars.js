@@ -493,7 +493,7 @@ async function editor(box, { alive, parts }, id) {
     const optSnap = () => import('./snap.js').then(m => m.open('soft', F, P, () => { dirty = true; draw(); $('#optGo', box).click(); }, id ? { vid: id, media: r.media } : null, AUTO.soft));
     const openOpt = () => { read(); const o = openOptions(F, P, { id, aiOk, snap: optSnap, onChange: () => { dirty = true; } }); o.addEventListener('close', () => draw()); };
     $('#optGo', box).onclick = openOpt;
-    if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
+    if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, vid: id || '', onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
       payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
       onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
     const save = (btn, to) => {
@@ -531,7 +531,7 @@ async function editor(box, { alive, parts }, id) {
       busy(ai, 'AI가 쓰는 중…', async () => {
         try {
           const [A, { facts }] = await Promise.all([import('../../admin/js/ai-service.js'), import('../../admin/js/ai.js')]);
-          const t = (await A.ask({ task: 'copy', data: { kind: 'detail', name: fullName(F), price: F.price ? man(F.price) : '', facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
+          const t = (await A.ask({ vid: id || '', task: 'copy', data: { kind: 'detail', name: fullName(F), price: F.price ? man(F.price) : '', facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
           if (!t) return toast('AI가 문구를 만들지 못했습니다', 'bad');
           if (F.intro && !await ask('차량 소개 바꾸기', '지금 쓴 소개를 AI 초안으로 바꿀까요?', '바꾸기')) return;
           F.intro = t; f.intro.value = t; toast('초안을 넣었습니다. 사실과 맞는지 확인해 주세요');

@@ -58,6 +58,11 @@ await t('최대 비용을 예약하고 실제 비용으로 정산', async () => 
   assert.ok(Object.values(seen.held)[0].won >= r.cost); assert.equal(r.cost, 0.42); assert.deepEqual(q.held, {}); assert.equal(q.monthWon, 0.42); assert.equal(q.dayCount, 1);
   assert.equal(m.store.logs[0].won, 0.42); assert.equal(m.store.logs[0].budget, 'admin');
 });
+await t('관리자 작업은 차량 id·처리 시간을 기록, 고객·잘못된 id는 남기지 않음(v4.41)', async () => {
+  const m = await make(); await m.run('run', { ...copy(), vid: 'demo0car01' }); await m.run('run', { ...copy({ name: 'b' }), vid: '../x y' });
+  assert.equal(m.store.logs[0].vid, 'demo0car01'); assert.equal(typeof m.store.logs[0].ms, 'number'); assert.equal(m.store.logs[1].vid, undefined);
+  await m.run('run', { task: 'fit', data: { cond: 'x' }, vid: 'demo0car01' }, CUST()); assert.equal(m.store.logs[2].vid, undefined);
+});
 await t('요청별 최대 비용은 서버가 자료 길이와 출력 상한으로 계산', async () => { const s = B.normalize(SET); const a = B.estimate(s, 100, 0, 700), b = B.estimate(s, 1000, 0, 700), c = B.estimate(s, 100, 2, 700); assert.ok(a < b && a < c); assert.equal(a, 4.62); });
 await t('관리자·고객 예산 분리: 한쪽이 바닥나도 다른 쪽은 사용', async () => {
   const m = await make({ settings: { ...SET, admin: { day: 1, monthWon: 1000, userDay: 5 } } }); await m.run('run', copy()); await code(m.run('run', copy({ name: 'b' })), 'quota');
