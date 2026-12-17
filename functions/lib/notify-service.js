@@ -92,6 +92,24 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     return ok;
   }
 
+  // 중국산 모델 3·Y FSD 국내 승인이 확인된 날 한 번(v4.33): 알림을 켠 회원 기기에. 승인 표시(teslaNews/feed.krcn)는 서로 다른 매체 2곳 이상일 때만 생긴다
+  async function fsdApproved() {
+    const q = await db.collection('members').where('notify', '==', true).limit(1000).get();
+    const T = q.docs.map(d => ({ id: d.id, token: d.data().pushToken })).filter(x => typeof x.token === 'string' && x.token.length >= 20);
+    const m = { title: '중국산 모델 3·Y, FSD 국내 승인', body: '회원 NEWS에서 내 차 FSD 현황을 확인해 보세요.', link: `${site}club/#/news/kr` };
+    if (!T.length) return 0;
+    if (!messaging) { await db.collection('notifyLogs').add({ kind: 'fsd', to: `푸시 ${T.length}명`, text: `${m.title}\n${m.body}`, ref: 'push', status: 'skipped', err: '테스트 서버', at: FieldValue.serverTimestamp() }); return 0; }
+    let ok = 0;
+    for (let i = 0; i < T.length; i += 500) {
+      const part = T.slice(i, i + 500), r = await messaging.sendEach(part.map(x => ({ token: x.token, data: m, webpush: { headers: { Urgency: 'normal', TTL: '86400' } } })));
+      ok += r.successCount;
+      await Promise.all(r.responses.map((y, j) => !y.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(y.error?.code || '')
+        ? db.doc(`members/${part[j].id}`).update({ pushToken: FieldValue.delete() }).catch(() => {}) : null));
+    }
+    await db.collection('notifyLogs').add({ kind: 'fsd', to: `푸시 ${T.length}명`, text: `${m.title}\n${m.body}`, ref: 'push', status: ok ? 'sent' : 'failed', at: FieldValue.serverTimestamp() });
+    return ok;
+  }
+
   // 업무앱 푸시: 켜 둔 관리자 기기에(대표 상담은 대표 계정만)
   async function push(kind, d, id) {
     const p = pushFor(kind, d, id); if (!p || !messaging) return 0;
@@ -129,7 +147,7 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     },
   };
   return {
-    onVehicle, push, careReminders,
+    onVehicle, push, careReminders, fsdApproved,
     async run(action, args, me) {
       if (!me?.owner) throw new NotifyError('permission-denied', '대표 계정만 사용할 수 있습니다.');
       if (!ADMIN[action]) throw new NotifyError('invalid-argument', '지원하지 않는 동작입니다.');

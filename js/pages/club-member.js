@@ -276,7 +276,8 @@ export default async function (root, { home, dealer, st, signOut }) {
 
   /* NEWS: 테슬라 소식·FSD 발전 과정(club-news.js). 하위 주소(fsd·past)는 그 화면으로 넘긴다 */
   async function news(box, sub) {
-    set(box, await (await import('./club-news.js')).default({ top, stage, empty, I }));
+    const N = await import('./club-news.js');
+    set(box, await N.default({ top, stage, empty, I, car: car()?.model || '', notify: !!me.notify })); N.wire(box);
     if (sub) $(`#${sub}`, box)?.scrollIntoView();
   }
 
@@ -373,7 +374,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     // 켜면 이 기기 알림 토큰도 함께 저장(무료 푸시). 받을 수 없는 기기면 동의만 저장하고 이유를 알린다
     let tok = '', why = '';
     if (on) { if (P.pushState() === 'install') why = '홈 화면에 앱을 설치하면 휴대폰 알림을 받을 수 있어요'; else try { tok = await P.deviceToken(); } catch (x) { why = x.message; } }
-    try { await M.setMine({ notify: on, ...(tok ? { pushToken: tok } : {}) }); me.notify = on; if (tok) me.pushToken = tok; toast(!on ? '알림을 끕니다' : why || '점검 7일 전·하루 전에 알려 드립니다', why ? 'bad' : undefined); } catch (x) { console.error(x); e.target.checked = !on; toast('바꾸지 못했습니다', 'bad'); }
+    try { await M.setMine({ notify: on, ...(tok ? { pushToken: tok } : {}) }); me.notify = on; if (tok) me.pushToken = tok; toast(!on ? '알림을 끕니다' : why || (e.target.closest('.fq__al') ? '승인되면 바로 알려 드릴게요' : '점검 7일 전·하루 전에 알려 드립니다'), why ? 'bad' : undefined); } catch (x) { console.error(x); e.target.checked = !on; toast('바꾸지 못했습니다', 'bad'); }
   };
   root.onsubmit = async e => {
     if (!e.target.matches('[data-odo]')) return; e.preventDefault();
