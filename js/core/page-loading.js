@@ -9,8 +9,7 @@ class PageLoading extends HTMLElement {
   #show;
   #timeout;
   #shownAt = 0;
-  #rect = null;
-  #skel = null;
+  #over = null;
 
   connectedCallback() {
     delete this.dataset.state;
@@ -29,10 +28,10 @@ class PageLoading extends HTMLElement {
     const started = this.hasAttribute('route') ? Number(this.getAttribute('route')) : document.readyState === 'loading' ? 0 : performance.now();
     this.#show = setTimeout(() => {
       this.dataset.state = 'loading';
-      this.firstElementChild.hidden = false;
       this.#shownAt = performance.now();
-      this.#rect = this.getBoundingClientRect();
-      this.#skel = this.previousElementSibling?.classList.contains('skel') ? this.previousElementSibling : null;
+      // MEMBERS 로딩: 화면 위에 따로 띄워 머리줄·하단 메뉴까지 덮는다(로딩 중엔 로딩 화면만). 그 밖은 제자리에 보인다
+      if (BRAND(this.getAttribute('layout'))) this.#cover();
+      else this.firstElementChild.hidden = false;
     }, Math.max(0, SHOW_DELAY - (performance.now() - started)));
     this.#timeout = setTimeout(() => this.fail(), LOAD_TIMEOUT);
   }
@@ -43,24 +42,27 @@ class PageLoading extends HTMLElement {
     if (this.dataset.state === 'loading' && BRAND(this.getAttribute('layout'))) this.#linger();
   }
 
-  // 화면이 다 그려져 로딩이 빠졌을 때: 같은 자리에 잠시 남겼다가 서서히 걷어 새 화면이 자연스럽게 드러나게
-  #linger() {
-    const r = this.#rect, st = this.firstElementChild;
-    if (!r || !r.width || !st || (this.#skel && !this.#skel.hidden && matchMedia('(width >= 981px)').matches) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const g = document.createElement('div');
+  #cover() {
+    const g = this.#over = document.createElement('div');
     g.className = 'page-loading-ghost';
-    g.setAttribute('aria-hidden', 'true');
-    const shown = performance.now() - this.#shownAt;
-    g.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;--d:${-Math.round(shown)}ms`;
-    g.innerHTML = st.innerHTML;
+    g.setAttribute('role', 'status');
+    g.setAttribute('aria-label', '화면을 불러오는 중입니다');
+    g.innerHTML = this.firstElementChild?.innerHTML || '';
     document.body.appendChild(g);
-    const wait = Math.max(0, MIN_SHOWN - shown);
+  }
+
+  // 화면이 다 그려져 로딩이 빠졌을 때: 최소 시간을 채운 뒤 서서히 걷어 새 화면이 자연스럽게 드러나게
+  #linger() {
+    const g = this.#over; this.#over = null;
+    if (!g) return;
+    const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.max(0, MIN_SHOWN - (performance.now() - this.#shownAt));
     setTimeout(() => { g.classList.add('is-out'); setTimeout(() => g.remove(), FADE + 40); }, wait);
   }
 
   fail() {
     clearTimeout(this.#show);
     clearTimeout(this.#timeout);
+    this.#over?.remove(); this.#over = null;
     this.firstElementChild.hidden = true;
     this.dataset.state = 'error';
     this.lastElementChild.hidden = false;
