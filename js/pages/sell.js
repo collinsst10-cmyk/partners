@@ -1,7 +1,7 @@
 // 내 차 판매: 진입 → STEP 01 차량 정보 → STEP 02 상담 신청(휴대전화 인증) → 접수 완료. 내 견적 조회·추가 정보 제출.
 // 고객용 견적은 sellQuotes(본인만 읽기), 관리자 상담은 기존 leads(type sell)에 같은 번호로 함께 쓴다(sellauth.js).
 // 예상 가격은 보여주지 않는다. 대표 제안 가격과 실차 확인 후 최종 매입가는 구분해서 보인다.
-import { $, html, set, raw, toast, num } from '../core/util.js';
+import { $, html, set, raw, toast, num, loading } from '../core/util.js';
 import { leadForm, shrink } from '../core/leadform.js';
 import { pickSelects, openPick } from '../core/picksheet.js';
 import { configured } from '../core/firebase.js';
@@ -245,7 +245,7 @@ export default async function (root, ctx) {
       <ul class="sq-points">${[['진행 상황', I.search], ['대표 제안가', I.shield], ['추가 정보 제출', I.add]].map(([t, i]) => html`<li>${i}<span>${t}</span></li>`)}</ul>
       <div id="sqph">${phoneBox('my')}</div><p class="sq-err" role="alert"></p>
       <a class="sq-text" href="#s1">새로 견적 받기${I.next}</a></section>`;
-    if (!quotes) { loadQuotes(); return html`<section class="sq sq-step sq-my"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1></header><p class="sq-hint">불러오는 중…</p></section>`; }
+    if (!quotes) { loadQuotes(); return html`<section class="sq sq-step sq-my"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1></header>${loading(2)}</section>`; }
     return html`<section class="sq sq-step sq-my"><header class="sq-hd"><small>MY QUOTE</small><h1>내 견적 조회</h1><p class="sq-who">${A.mask(who.phone)} <button type="button" class="sq-link" data-out>다른 번호</button></p></header>
       ${quotes.length ? html`<ul class="sq-list">${quotes.map(x => {
         const n = x.nMore || 0, req = x.reqAt?.seconds && Date.now() - x.reqAt.seconds * 1000 < 864e5;
@@ -264,7 +264,7 @@ export default async function (root, ctx) {
   /* ---------- 추가 정보 제출 ---------- */
   function addView(id) {
     if (!who) return myView();
-    if (!quotes) { loadQuotes(); return html`<section class="sq sq-step"><p class="sq-hint">불러오는 중…</p></section>`; }
+    if (!quotes) { loadQuotes(); return html`<section class="sq sq-step">${loading(2)}</section>`; }
     const x = quotes.find(y => y.id === id);
     if (!x) return html`<section class="sq sq-step"><p class="sq-empty">견적을 찾지 못했어요.</p><div class="sq-cta"><a class="sq-btn sq-btn--line" href="#my">내 견적 조회</a></div></section>`;
     if (st.addFor?.id !== id) { st.addFor = { id, photos: x.photos || 0, car: x.car, more: { ...(x.more || {}) }, open: '', detail: true }; pics = []; }

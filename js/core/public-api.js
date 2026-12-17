@@ -1,5 +1,5 @@
 // 고객 화면의 읽기 전용 데이터 접근
-import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured, demo, cached } from './firebase.js';
+import { SDK, getApp, emulator, fs, fileUrl, mediaPath, configured, demo } from './firebase.js';
 import { withDefaults, isListed, DEFAULT_HOME } from './model.js';
 import { adminHint } from './track.js';
 
@@ -71,7 +71,8 @@ export const getDealer = memo('dealer', async () => {
   const f = await fs(); const d = val(await f.getDoc(f.doc(f.db, 'dealerProfiles', 'main')));
   return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' };
 }, true);
-export const getRepresentativeProfile = () => cached('representativeProfiles/public', async () => {
+// 대표 프로필: 상담문의 첫 화면에 쓰므로 기기에 남겨 바로 그리고 뒤에서 새로 받는다(v4.31, '불러오는' 대기 없앰)
+export const getRepresentativeProfile = memo('rep', async () => {
   if (!configured) return null;
   const f = await fs(), d = val(await f.getDoc(f.doc(f.db, 'representativeProfiles', 'public')));
   if (!d?.fields || !Object.keys(d.fields).length) return null;
@@ -83,7 +84,7 @@ export const getRepresentativeProfile = () => cached('representativeProfiles/pub
   };
   const photoUrl = image('photoPath', photoPath), mascotUrl = image('mascotPath', mascotPath);
   return { ...fields, ...(photoUrl ? { photoUrl } : {}), ...(mascotUrl ? { mascotUrl } : {}) };
-}, { ttl: 30000 });
+}, true);
 export const getHome = memo('home', async () => {
   if (!configured) return { ...DEFAULT_HOME };
   const f = await fs(); const h = { ...DEFAULT_HOME, ...val(await f.getDoc(f.doc(f.db, 'homepageSettings', 'main'))) };
