@@ -263,8 +263,8 @@ export default async function (root, { home, dealer, st, signOut }) {
     const [f, ...rest] = list, num = i => String(i + 1).padStart(2, '0');
     const nm = String(me.name || 'MEMBER'), latin = /^[\x20-\x7e]+$/.test(nm), model = car()?.model || '';
     set(box, html`${top('BENEFITS')}${stage([
-      ['', html`<div class="mcard"><span class="mcard__c">OWNERS CLUB<small>PARTNERS</small></span><img class="mcard__p" src="${to('assets/brand/owners-p.webp')}" alt="" aria-hidden="true"><i class="mcard__chip" aria-hidden="true"></i>
-        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b>${model ? html`<span class="mcard__m">${model.toUpperCase()}</span>` : ''}
+      ['', html`<div class="mcard"><span class="mcard__c">OWNERS CLUB<small>PARTNERS</small></span><i class="mcard__bar" aria-hidden="true"></i>
+        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b><span class="mcard__m">${(model || 'OWNER').toUpperCase()}</span>
         <span class="mcard__f"><span>${me.memberNo || ''}</span><span>SINCE ${y}</span></span></div>
       <div class="mfeat ${rest.length > 3 ? 'is-many' : ''}"><span class="mfeat__k">MEMBER BENEFIT 01</span><b>${f[1]}</b>${f[4] ? html`<p>${f[4]}</p>` : ''}${f[3] && (f[0].href || f[0].req) ? act(f[0], f[3], 'mbtn') : ''}</div>
       ${rest.length ? html`<ul class="mbl">${rest.map((r, i) => html`<li>${act(r[0], html`<i>${num(i + 1)}</i><span><b>${r[1]}</b>${r[2] ? html`<small>${r[2]}</small>` : ''}</span>${r[0].req && r[3] ? html`<em>${r[3]}</em>` : r[0].href ? I.next : ''}`)}</li>`)}</ul>` : ''}`],
