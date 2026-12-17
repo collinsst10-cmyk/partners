@@ -46,7 +46,7 @@ export default async function (box, { alive }, id) {
           ${done ? '' : html`<p class="note note--bad small">확인한 항목이 없어요. 공개하면 8칸 모두 미확인으로 보여요.</p>`}
         </section>
         <section class="page" data-p="docs">
-          <p class="note small">이름·주민번호·주소·전화번호는 가린 뒤 올려 주세요.</p>
+          <p class="note small">이름·주민번호·주소·전화번호는 가린 뒤 올려 주세요.${aiOk ? ' 기록부 사진은 AI가 읽어 매물 정보 빈 칸을 채워요.' : ''}</p>
           <ul class="dlist">${KINDS.map(([k, label]) => { const mine = docs.filter(d => d.kind === k || (k === '기타' && !KINDS.some(x => x[0] === d.kind))); return html`<li><div class="dlist__h"><b>${label}</b><label class="btn btn--sm">${ic('plus')}올리기<input type="file" accept="image/*,application/pdf" data-up="${k}" hidden></label></div>
             ${mine.length ? html`<ul>${mine.map(d => html`<li><span>${d.title || label}<small class="muted">${[d.date, d.pdf ? 'PDF' : '이미지'].filter(Boolean).join(' · ')}</small></span><em class="${d.pub ? 'ok' : 'muted'}">${d.pub ? '고객 공개' : '관리자만'}</em><button type="button" class="bar__btn" data-del="${d.id}" aria-label="${d.title || label} 삭제">${ic('x')}</button></li>`)}</ul>` : html`<p class="muted small">아직 없어요</p>`}</li>`; })}</ul>
         </section>
@@ -91,6 +91,15 @@ export default async function (box, { alive }, id) {
       try { read(); await S.removeDoc(id, d); docs = docs.filter(x => x.id !== d.id); toast('삭제했어요', 'good'); draw(); } catch (e) { console.error(e); toast('삭제하지 못했습니다', 'bad'); }
     });
   };
+  const readable = (kind, masked) => kind === '성능점검기록부' || (kind === '차량 등록 자료' && masked);
+  const autoDoc = async (kind, blob, did) => {
+    try {
+      const m = await import('./snap.js'), k = m.DOC_READ[kind], items = await m.readDoc(id, blob, k);
+      const got = items.length ? await m.applyRead(id, k, items, did) : [];
+      toast(got.length ? `AI가 ${label(kind)}에서 ${got.length}칸을 채웠어요` : items.length ? `AI가 ${label(kind)}를 읽었어요. 새로 채울 칸은 없어요` : `AI가 ${label(kind)}에서 읽은 값이 없어요`, got.length ? 'good' : '');
+    } catch (e) { console.warn('서류 읽기 실패', e); toast(`서류를 읽지 못했어요: ${e.message || ''}`.trim(), 'bad'); }
+  };
+  const label = kind => KINDS.find(x => x[0] === kind)?.[1] || kind;
   const upload = (kind, file) => {
     const pdf = file.type === 'application/pdf', label = KINDS.find(x => x[0] === kind)?.[1] || kind;
     if (pdf && file.size > 10 * 1024 * 1024) return toast('PDF는 10MB 이하만 올릴 수 있어요', 'bad');
@@ -108,8 +117,10 @@ export default async function (box, { alive }, id) {
       busy($('[type=submit]', f), '올리는 중', async () => {
         try {
           const blob = pdf ? file : await (await import('../../admin/js/image.js')).single(file, 2000);
-          await S.addDoc(id, blob, { title: kind === '기타' ? f.title.value.trim() : label, kind, date: f.date.value, pub });
+          const did = await S.addDoc(id, blob, { title: kind === '기타' ? f.title.value.trim() : label, kind, date: f.date.value, pub });
           docs = await S.listDocs(id); d.close(); toast('올렸어요', 'good'); if (alive()) { cur = 2; draw(); }
+          // 서류 한 번 올리기(v4.39): 기록부는 늘, 등록 자료는 개인정보를 가렸다고 표시했을 때만 AI가 읽어 빈 칸을 채운다
+          if (aiOk && !pdf && readable(kind, f.ok.checked)) autoDoc(kind, blob, did);
         } catch (e) { console.error(e); $('.err', f).textContent = '올리지 못했습니다. 다시 시도해 주세요.'; }
       });
     };

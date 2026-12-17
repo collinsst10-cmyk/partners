@@ -74,15 +74,34 @@ const blobOf = async (vid, m) => { const x = await fetch(await api.adminUrl(medi
 const CK = vid => `biz.snap.${vid}`;
 // 자동 읽기: 1단계에서 올린 사진을 고르지 않아도 읽어 둔다. 같은 사진은 다시 보내지 않는다(기기에 결과 보관)
 // 소프트웨어 화면은 디스플레이 사진 최대 3장을 한 번에, 충전·번호판은 가장 맞는 한 장만
-export async function autoRead(kind, car) {
+// prev: 비공개 문서에 남긴 지난 결과(P.aiRead[kind]). 같은 사진이면 다른 기기에서도 다시 부르지 않는다. 돌려주는 값 { items, ids }
+export async function autoRead(kind, car, prev) {
   const c = candsOf(kind, car).slice(0, kind === 'soft' ? 3 : 1); if (!c.length) return null;
   const ids = c.map(m => m.id).join(','); let all = {}; try { all = JSON.parse(localStorage.getItem(CK(car.vid)) || '{}') || {}; } catch {}
-  if (all[kind]?.ids === ids) return all[kind].items;
+  if (prev?.ids === ids) return { items: prev.items || [], ids };
+  if (all[kind]?.ids === ids) return { items: all[kind].items, ids };
   const images = []; for (const m of c) images.push(await shrink(await blobOf(car.vid, m)));
   const { call } = await import('../../admin/js/ai-service.js');
-  const items = (await call('run', { task: 'docs', data: { kinds: c.map(() => kind) }, images })).text.items || [];
+  const items = (await call('run', { task: 'docs', data: { kinds: c.map(() => kind) }, images, vid: car.vid })).text.items || [];
   try { all = JSON.parse(localStorage.getItem(CK(car.vid)) || '{}') || {}; all[kind] = { ids, items }; localStorage.setItem(CK(car.vid), JSON.stringify(all)); } catch {}
-  return items;
+  return { items, ids };
+}
+// 증빙 서류 자동 읽기(v4.39): 증빙자료에 올린 사진 한 장을 그대로 읽는다(따로 찍는 단계 없음). 서류 종류 → AI 서류 종류
+export const DOC_READ = { 성능점검기록부: 'insp', '차량 등록 자료': 'reg' };
+export async function readDoc(vid, blob, kind) {
+  const { call } = await import('../../admin/js/ai-service.js');
+  return (await call('run', { task: 'docs', data: { kinds: [kind] }, images: [await shrink(blob)], vid })).text.items || [];
+}
+// 이미 올린 증빙 사진(관리자 저장소)을 받아 온다
+export const docBlob = async d => { const x = await fetch(await api.adminUrl(d.path)); if (!x.ok) throw new Error('자료를 불러오지 못했습니다'); return x.blob(); };
+// 읽은 결과를 차량에 바로 넣는다: 빈 칸만 채우고(덮어쓰지 않음) 결과는 비공개 문서 aiRead에 남긴다(공개 전 확인·다른 기기에서 다시 씀)
+export async function applyRead(vid, kind, items, doc = '') {
+  const r = await api.loadVehicle(vid); if (!r) return [];
+  const F = structuredClone(r.vehicle), P = { ...r.priv }, got = autoApply(items, F, P);
+  const aiRead = { ...(P.aiRead || {}), [kind]: { items, at: Date.now(), doc } };
+  const keys = ['model', 'trim', 'year', 'km', 'firstReg', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal'];
+  await api.quick(vid, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, '', { aiRead, ...(P.plate !== r.priv.plate ? { plate: P.plate } : {}), ...(P.optCheck ? { optCheck: P.optCheck } : {}) });
+  return got;
 }
 // 읽은 값 가운데 지금 입력값과 다른(새로 넣을) 항목 수
 export const freshCount = (items, F, P) => toRows(items || [], F).rows.filter(x => x.key.startsWith('opt.') ? P.optCheck?.[x.value]?.s !== 'yes' : String(cur(F, P, x.key) ?? '') !== String(x.value)).length;
@@ -106,7 +125,7 @@ export function open(kind, F, P, onApply, car, pre) {
     try {
       const url = await shrink(await get()); if (url.length > LIMIT) throw new Error('사진이 너무 큽니다');
       const { call } = await import('../../admin/js/ai-service.js');
-      showRows((await call('run', { task: 'docs', data: { kinds: [kind] }, images: [url] })).text.items);
+      showRows((await call('run', { task: 'docs', data: { kinds: [kind] }, images: [url], ...(car?.vid ? { vid: car.vid } : {}) })).text.items);
     } catch (err) { set(R, html`<p class="note note--bad small">${err.message || '사진을 읽지 못했습니다'}</p>`); }
   };
   d.addEventListener('change', e => { const file = e.target.files?.[0]; if (!file || e.target.type !== 'file') return; e.target.value = ''; run(() => file); });

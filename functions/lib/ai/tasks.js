@@ -122,7 +122,7 @@ export const DOC_FIELDS = { model: '모델명', trim: '세부 등급', year: '�
   vin: '차대번호(VIN, 17자)', hw: '오토파일럿 컴퓨터(화면 글자 그대로. 예: 완전 자율 주행 컴퓨터, HW3, HW4)', ap: '포함된 주행 보조 패키지(화면 글자 그대로. 예: 완전 자율 주행 구현 기능, 향상된 오토파일럿)', rangeNow: '지금 표시된 주행가능거리(km, 숫자)', battPct: '지금 배터리 잔량(%, 숫자)',
   mcu: '인포테인먼트 프로세서(화면 글자 그대로. 예: AMD Ryzen, Intel Atom, NVIDIA Tegra)', opts: '화면에 포함·구매한 것으로 적힌 업그레이드와 혜택 이름을 쉼표로 나열(예: 가속 부스트, 프리미엄 커넥티비티, 무료 슈퍼차징). 구독·체험 중이거나 구매 가능하다고만 나온 것은 넣지 않는다' };
 const PAPER = ['model', 'trim', 'year', 'firstReg', 'km', 'plate', 'extColor', 'inspectionNo', 'accident', 'flood', 'soh'];
-const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor', 'model'] };
+const KIND_FIELDS = { reg: [...PAPER, 'vin'], insp: [...PAPER, 'vin'], dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor', 'model'] };
 const docFields = d => { const ks = Array.isArray(d?.kinds) && d.kinds.length ? d.kinds.slice(0, 3) : ['reg']; return [...new Set(ks.flatMap(k => Object.hasOwn(KIND_FIELDS, k) ? KIND_FIELDS[k] : PAPER))]; };
 const PERSONAL = /\d{6}\s*-?\s*[1-4]\d{6}|01[016789]-?\d{3,4}-?\d{4}/;
 const IMG_MAX = 2_000_000;

@@ -348,6 +348,9 @@ async function editor(box, { alive, parts }, id) {
   loadCheck(F, P, id);
   // 자동 읽기: 올린 사진(디스플레이·배터리 화면·번호판 외관)을 고르지 않아도 읽어 두고, 버튼에 읽은 개수를 보여 준다. 넣기 확인은 그대로
   const AUTO = {}; let snapM = null, readNow = () => {}, introTried = false;
+  // 증빙자료에서 읽어 둔 서류(v4.39): 기록부·등록 자료 결과를 '등록증·기록부' 버튼의 읽은 값으로 쓴다
+  const paperAuto = () => { const a = P.aiRead || {}; AUTO.paper = [...(a.insp?.items || []), ...(a.reg?.items || [])]; };
+  paperAuto();
   const autoMark = () => { if (snapM) $$('[data-snap]', box).forEach(b => { const n = snapM.freshCount(AUTO[b.dataset.snap], F, P), e = $('em', b); if (e) { e.hidden = !n; e.textContent = n; e.title = `AI가 ${n}개 읽음`; } }); const g = $('#optGo span', box), n = snapM ? snapM.freshCount((AUTO.soft || []).filter(x => x.field === 'mcu' || x.field === 'opts'), F, P) : 0; if (g && n) g.textContent = `AI가 ${n}개 읽음`;
     const ab = $('#aiRead', box); if (!ab || !snapM) return;
     const per = ['soft', 'charge', 'car'].map(k => [k, snapM.freshCount(AUTO[k], F, P)]), tot = per.reduce((a, x) => a + x[1], 0), go = per.find(x => x[1]);
@@ -359,7 +362,14 @@ async function editor(box, { alive, parts }, id) {
   };
   // 읽는 중·읽은 결과를 차량 단계 맨 위 한 줄로 알린다(넣기 확인은 그대로)
   let autoWait = 0, autoNone = false;
-  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }).then(items => { if (!items?.length) return; AUTO[k] = items; if (!alive()) return; readNow(); const got = m.autoApply(items, F, P); if (got.length) { dirty = true; draw(); toast(`AI가 사진에서 ${got.length}칸을 채웠어요. 저장하면 반영돼요`); } }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
+  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }, P.aiRead?.[k]).then(x => { if (!x) return; if (P.aiRead?.[k]?.ids !== x.ids) { P.aiRead = { ...(P.aiRead || {}), [k]: { items: x.items, ids: x.ids, at: Date.now() } }; dirty = true; } const items = x.items; if (!items?.length) return; AUTO[k] = items; if (!alive()) return; readNow(); const got = m.autoApply(items, F, P); if (got.length) { dirty = true; draw(); toast(`AI가 사진에서 ${got.length}칸을 채웠어요. 저장하면 반영돼요`); } }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
+  // v4.39 전에 증빙자료에 올린 기록부 사진은 이 화면을 열 때 한 번 읽는다(결과는 저장 때 함께 남는다)
+  if (aiOk && id && !P.aiRead?.insp) import('../../admin/js/suite.js').then(S => S.listDocs(id)).then(async ds => {
+    const d = ds.find(x => x.kind === '성능점검기록부' && !x.pdf); if (!d) return;
+    const m = await import('./snap.js'), items = await m.readDoc(id, await m.docBlob(d), 'insp');
+    P.aiRead = { ...(P.aiRead || {}), insp: { items, at: Date.now(), doc: d.id } }; dirty = true; paperAuto(); if (!alive()) return;
+    readNow(); const got = m.autoApply(items, F, P); if (got.length) { draw(); toast(`AI가 기록부에서 ${got.length}칸을 채웠어요. 저장하면 반영돼요`); } else autoMark();
+  }).catch(e => console.warn('기록부 읽기 실패', e));
   let iv = F.intro || F.dealerNote ? 'copy' : 'think', fxOpen = false;
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
@@ -485,7 +495,7 @@ async function editor(box, { alive, parts }, id) {
         try {
           if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
           const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote', 'priceWhy'];
-          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
+          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.aiRead ? { aiRead: P.aiRead } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
           toast('저장했습니다'); location.hash = to || carHome(id);
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');
