@@ -89,6 +89,8 @@ export async function current() {
   // 처음 로그인한 고객은 일반 회원으로 가입(v4.10). 이 기기에 담아 둔 관심차량을 같이 올린다. 직원 ID는 업무앱이 만든다
   if (!doc && !id) {
     const d = { phone: local(u.phoneNumber), status: 'member', email: '', createdAt: f.serverTimestamp(), via: await via(u), wish: localWish(), want: localWant() };
+    // 가입 경로(v4.36): 이 기기의 유입 출처(카카오톡·문자·유튜브·소개 링크 등). 이름·연락처는 담지 않는다
+    try { const { src } = await import('./track.js'); if (Object.keys(src).length) d.src = src; } catch { /* */ }
     try { await f.setDoc(ref, d); doc = { ...d, createdAt: null }; } catch (e) { console.error(e); }
   }
   const state = doc?.status === 'verified' ? 'verified' : doc?.status === 'pending' ? 'pending' : 'member';

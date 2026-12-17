@@ -404,6 +404,8 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('일반 회원: 다른 번호로 가입 차단', no(setDoc(doc(soc('j3', 'oidc.kakao', '+821030300002').firestore(), 'members/j3'), join('01030300009'))));
   await t('일반 회원: 다른 칸(cars) 넣어 가입 차단', no(setDoc(doc(soc('j4', 'oidc.kakao', '+821030300003').firestore(), 'members/j4'), join('01030300003', { cars: car }))));
   await t('일반 회원: 없는 모델 입고 알림 차단', no(setDoc(doc(soc('j5', 'oidc.kakao', '+821030300004').firestore(), 'members/j5'), join('01030300004', { want: ['Cybertruck'] }))));
+  await t('일반 회원: 가입 경로(src) 함께 저장', ok(setDoc(doc(soc('j6', 'oidc.kakao', '+821030300006').firestore(), 'members/j6'), join('01030300006', { src: { source: 'kakao', medium: 'share' } }))));
+  await t('일반 회원: 가입 경로에 다른 칸 차단', no(setDoc(doc(soc('j7', 'oidc.kakao', '+821030300007').firestore(), 'members/j7'), join('01030300007', { src: { source: 'kakao', phone: '010' } }))));
   await t('일반 회원: 관심차량 저장', ok(updateDoc(doc(J1, 'members/j1'), { wish: [{ i: 'car000002', p: 4000 }], want: ['Model 3', 'Model Y'] })));
   await t('일반 회원: 관심차량과 함께 상태 바꾸기 차단', no(updateDoc(doc(J1, 'members/j1'), { wish: [], status: 'verified' })));
   await t('일반 회원: 61대 이상 차단', no(updateDoc(doc(J1, 'members/j1'), { wish: Array.from({ length: 61 }, (_, k) => ({ i: 'c' + k, p: 1 })) })));

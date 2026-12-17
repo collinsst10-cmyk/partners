@@ -12,8 +12,8 @@ import { businessHome } from './youtube.js';
 import * as C from './analysis-calc.js';
 import { fps } from './fps.js';
 
-// 7칸 같은 폭(두 글자). 시장 = 예전 하단 메뉴 '시장분석'(v3.53에서 합침), 전략 = 영업 인사이트
-const TABS = [['overview', '종합'], ['customers', '고객'], ['cars', '매물'], ['demand', '수요'], ['sales', '전환'], ['market', '시장'], ['insight', '전략']];
+// 8칸 같은 폭(두 글자). 순환 = 고객 순환 성과판(v4.36). 시장 = 예전 하단 메뉴 '시장분석'(v3.53에서 합침), 전략 = 영업 인사이트
+const TABS = [['overview', '종합'], ['loop', '순환'], ['customers', '고객'], ['cars', '매물'], ['demand', '수요'], ['sales', '전환'], ['market', '시장'], ['insight', '전략']];
 const st = { per: sessionStorage.getItem('pi-per') || '7', custom: null, ga: new Map(), hist: new Map() };
 const short = ms => { const d = new Date(ms + C.KST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const pctTxt = n => n == null ? '—' : `${n}%`;
@@ -85,6 +85,29 @@ function funnelView(F, D, p) {
   const off = evState(D, p), base = Math.max(1, F[0].n);
   return html`<ol class="pi-fun">${F.map((s, i) => html`<li><span class="pi-fun__k">${s.label}</span><span class="pi-fun__t"><i style="width:${Math.max(2, Math.round(100 * s.n / base))}%"></i></span><b>${i < 3 && off ? '—' : num(s.n)}</b><small>${i ? (s.rate == null ? '—' : `${s.rate}%`) : ''}</small></li>`)}</ol>
     <p class="pi-foot">방문~버튼 클릭은 세션, 신청 이후는 실제 저장된 웹 접수와 그 진행 상태입니다. 오른쪽 %는 전 단계 대비.</p>`;
+}
+
+/* ---------- 순환: 고객 순환 성과판(v4.36) ---------- */
+// 방문 → 일반 회원 → 관심 → 상담·방문 → 구매 → 오너 → 재매입·재구매 → 소개. 회원 매출·생애가치는 대표 계정만
+async function loopView(D, p) {
+  const owner = D.me?.owner === true;
+  if (!D.mem) D.mem = await list('members').catch(() => []);
+  if (owner && !D.fin) D.fin = await list('vehicleFinance').catch(() => null);
+  const off = evState(D, p), O = C.loop(D, p), ch = C.loopChannels(D, p), d = t => html`<em class="pi-d">${t}</em>`;
+  const base = Math.max(1, ...O.steps.map(s => s.n)), ev = i => (i === 0 || i === 2) && off;
+  const V = owner ? C.memberValue(D) : null, man = n => n == null ? '—' : `${num(n)}만`;
+  return [
+    S('고객 순환', html`${off}<ol class="pi-fun pi-fun--loop">${O.steps.map((s, i) => html`<li><span class="pi-fun__k">${s.label}</span><span class="pi-fun__t"><i style="width:${Math.max(2, Math.round(100 * s.n / base))}%"></i></span><b>${ev(i) ? '—' : num(s.n)}</b><small>${i ? (s.rate == null ? '—' : `${s.rate}%`) : ''}</small></li>`)}</ol>
+      <p class="pi-foot">방문·관심은 기기, 나머지는 실제 가입·접수·인증 기록입니다. %는 가입·관심·상담은 방문 대비, 구매는 상담 대비, 오너는 구매 대비입니다.</p>`, { sub: '이 기간에 각 단계에 들어온 수' }),
+    S('경로별 순환', ch.length ? html`<table class="pi-tab"><thead><tr><th>경로</th><th>방문</th><th>가입</th><th>신청</th><th>구매</th></tr></thead><tbody>${ch.map(r => html`<tr><td>${r.c}</td><td>${off ? '—' : num(r.sessions)}</td><td>${num(r.joins)}</td><td>${num(r.leads)}</td><td>${num(r.won)}</td></tr>`)}</tbody></table>
+      <p class="pi-foot">직접 들어온 재방문은 최근 30일 안의 마지막 경로로 셉니다. 회원 가입 경로는 v4.36부터 남습니다.</p>` : off || note('none', '이 기간 방문·가입·신청 기록이 없습니다.'),
+      { sub: '링크에 보낸 곳을 붙이면 카카오톡·문자·유튜브가 구분됩니다', more: html`<button type="button" class="pi-more" data-shl>링크 만들기</button>` }),
+    S('오너 관계', kpis([['오너 회원', num(O.owners), d(`일반 회원 ${num(O.members)}명`), true], ['알림 받는 오너', num(O.notify), d(O.owners ? `${Math.round(100 * O.notify / O.owners)}%` : '—')],
+      ['재구매 문의', num(O.rebuy.asks), d(`계약 ${num(O.rebuy.won)}`)], ['재매입 신청', num(O.resell.asks), d(`매입 완료 ${num(O.resell.won)}`)],
+      ['소개 문의', num(O.refer.asks), d(`소개한 회원 ${num(O.refer.members)}명`)], ['소개 구매', num(O.refer.won), d(`보상 지급 ${num(O.refer.paid)}`)]]), { bare: true, sub: '오너·알림은 지금 기준, 문의·구매는 이 기간' }),
+    S('회원 매출 · 생애가치', owner ? kpis([['오너 매출 합계', man(V.total), d(V.missing ? `판매가 미입력 ${V.missing}대` : `오너 ${num(V.owners)}명`), true], ['오너 1인당 매출', man(V.avg), d('판매가 입력 기준')],
+      ['재구매 오너 매출', man(V.repeatSum), d(`${num(V.repeatOwners)}명 · 2대 이상`)], ['소개로 생긴 매출', man(V.referSum), d(`계약 ${num(V.referN)}건`)]]) : note('off', '대표 계정에서만 보입니다.'), { bare: owner, sub: '누적 · 구매 인증 회원의 구매 차량 판매가 기준' }),
+  ];
 }
 
 /* ---------- 02 고객 분석 ---------- */
@@ -256,6 +279,7 @@ export default async function (box, { parts, me, alive }) {
     let secs, after;
     try {
       if (tab === 'overview') secs = overview(D, p);
+      else if (tab === 'loop') secs = await loopView(D, p);
       else if (tab === 'customers') { secs = customers(D, p); after = r => customersAfter(r, p); }
       else if (tab === 'cars') { secs = cars(D, p); after = r => carsAfter(r, D); }
       else if (tab === 'demand') secs = demandView(D, p);
@@ -279,7 +303,8 @@ export default async function (box, { parts, me, alive }) {
     const a = e.target.closest('a[href^="#/data/"]');
     if (a) { e.preventDefault(); return goTab(a.getAttribute('href').split('/')[2]); }
     if (e.target.closest('[data-per-open]')) return pickPeriod();
-    if (e.target.closest('[data-set]')) settings(D, async reload => { if (reload) D = { ...await load(me), fin: D.fin }; draw(); });
+    if (e.target.closest('[data-shl]')) return import('./sharelink.js').then(m => m.shareLink());
+    if (e.target.closest('[data-set]')) settings(D, async reload => { if (reload) D = { ...await load(me), fin: D.fin, mem: D.mem }; draw(); });
   });
   // 기간: 오늘·7일·30일·전체는 누르면 바로, 상세 기간은 날짜 두 개
   function pickPeriod() {

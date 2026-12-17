@@ -277,3 +277,62 @@ export function insights(D, p) {
 }
 const name = v => [v.year, v.model?.replace('Model ', 'Model '), v.trim].filter(Boolean).join(' ');
 export const SECTION_LABEL = { first: '첫인상', why: '대표가 고른 이유', opts: '주요 옵션', price: '시세', video: '영상', check: '대표 점검', hist: '과거이력', docs: '증빙자료', spec: '상세정보' };
+
+/* ---------- 고객 순환(v4.36): 방문 → 일반 회원 → 관심 → 상담·방문 → 구매 → 오너 → 재매입·재구매 → 소개 ----------
+   입력 D.mem = 회원(members). 직원 ID 계정(loginId)·예시는 뺀다. 이름·연락처는 화면에 내지 않고, 같은 사람 판별(번호 일치)에만 쓴다 */
+const digits = s => String(s || '').replace(/\D/g, '');
+const realMem = m => !m.loginId && !m.isTest && !String(m.memberNo || '').startsWith('DEV-');
+const step = (label, n, note) => ({ label, n, note });
+export function loop(D, p) {
+  const M = (D.mem || []).filter(realMem), c = counts(D, p);
+  const L = D.leads.filter(l => !l.isTest), inL = l => inP(leadAt(l), p);
+  const owners = M.filter(m => m.status === 'verified'), oPhone = new Map(owners.map(m => [digits(m.phone), m]).filter(([k]) => k));
+  const ownerOf = l => { const m = oPhone.get(digits(l.phone)); return m && leadAt(l) > (toMs(m.verifiedAt) || 0) ? m : null; };
+  const ask = L.filter(l => inL(l) && ['consult', 'visit', 'direct'].includes(leadKind(l)));
+  const rebuy = ask.filter(ownerOf), resell = L.filter(l => inL(l) && l.type === 'sell' && ownerOf(l));
+  // 소개: 소개 링크(?ref=)로 들어온 문의. 소개한 회원 본인의 번호는 빼고, 같은 번호는 한 명으로 센다. 구매 = 문의가 계약·출고 또는 그 번호가 구매 인증 회원(biz/js/refer.js referStats와 같은 기준)
+  const byRef = new Map(M.filter(m => m.refCode).map(m => [m.refCode, m])), refs = new Map();
+  for (const l of L) if (inL(l) && l.type !== 'sell' && l.src?.source === 'referral' && digits(byRef.get(l.src.content)?.phone) !== digits(l.phone)) {
+    const k = digits(l.phone) || l.id, r = refs.get(k) || { code: l.src.content, won: false, paid: false };
+    r.won ||= won(l) || oPhone.has(digits(l.phone)); r.paid ||= !!l.referPaid; refs.set(k, r);
+  }
+  const R = [...refs.values()];
+  const steps = [
+    step('방문', c.visitors, '기기 기준'),
+    step('회원 가입', M.filter(m => inP(toMs(m.createdAt), p)).length, '새로 가입'),
+    step('관심 등록', c.wishes, '기기·차량 기준'),
+    step('상담·방문', ask.length, '실제 접수'),
+    step('구매', c.deals, '계약 · 판매 완료'),
+    step('오너 회원', owners.filter(m => inP(toMs(m.verifiedAt), p)).length, '구매 인증'),
+    step('재매입·재구매', rebuy.length + resell.length, '오너의 새 문의'),
+    step('소개', R.length, '소개 링크 문의'),
+  ];
+  // 비율 기준: 가입·관심·상담은 방문 대비, 구매는 상담 대비, 오너는 구매 대비. 재매입·소개는 비율 없음. 기준보다 많으면 내지 않는다
+  const BASE = [null, 0, 0, 0, 3, 4, null, null];
+  steps.forEach((s, i) => { const a = steps[BASE[i]]?.n; s.rate = BASE[i] != null && a && s.n <= a ? pct(s.n, a) : null; s.base = BASE[i]; });
+  return {
+    steps, owners: owners.length, members: M.filter(m => m.status !== 'verified').length,
+    notify: owners.filter(m => m.notify).length, multi: owners.filter(m => (m.cars || []).length > 1).length,
+    rebuy: { asks: rebuy.length, won: rebuy.filter(won).length }, resell: { asks: resell.length, won: resell.filter(l => l.status === 'done').length },
+    refer: { asks: R.length, won: R.filter(r => r.won).length, paid: R.filter(r => r.paid).length, members: new Set(R.map(r => r.code)).size },
+  };
+}
+// 경로별 순환: 방문(세션) · 가입(회원 src) · 신청 · 구매(신청의 계약). 회원 가입 경로는 v4.36부터 남는다
+export function loopChannels(D, p, S = sessions(D.ev, p)) {
+  const R = new Map(CHANNELS.map(c => [c, { c, sessions: 0, joins: 0, leads: 0, won: 0 }])), add = (src, k) => R.get(channel(src))[k]++;
+  for (const s of S) add(s.src, 'sessions');
+  for (const m of (D.mem || []).filter(realMem)) if (inP(toMs(m.createdAt), p)) add(m.src, 'joins');
+  for (const l of D.leads) if (realLead(l) && inP(leadAt(l), p)) { add(l.src, 'leads'); if (won(l)) add(l.src, 'won'); }
+  return [...R.values()].filter(r => r.sessions || r.joins || r.leads);
+}
+// 회원 매출 · 생애가치(대표 전용): 구매 인증 회원의 구매 차량 판매가(회원 차량 price, 없으면 판매 금액 기록)
+export function memberValue(D) {
+  const F = new Map((D.fin || []).map(f => [f.id, f])), owners = (D.mem || []).filter(m => realMem(m) && m.status === 'verified');
+  const price = c => +c.price || +F.get(c.id)?.salePrice || 0;
+  const per = owners.map(m => ({ n: (m.cars || []).length, sum: (m.cars || []).reduce((a, c) => a + price(c), 0), miss: (m.cars || []).filter(c => !price(c)).length }));
+  const total = per.reduce((a, x) => a + x.sum, 0), withSum = per.filter(x => x.sum), repeat = per.filter(x => x.n > 1);
+  const codes = new Set((D.mem || []).map(m => m.refCode).filter(Boolean));
+  const refWon = D.leads.filter(l => !l.isTest && l.src?.source === 'referral' && codes.has(l.src.content) && won(l) && l.vehicleId);
+  return { owners: owners.length, total, avg: withSum.length ? Math.round(total / withSum.length) : null, missing: per.reduce((a, x) => a + x.miss, 0),
+    repeatOwners: repeat.length, repeatSum: repeat.reduce((a, x) => a + x.sum, 0), referSum: refWon.reduce((a, l) => a + (+F.get(l.vehicleId)?.salePrice || 0), 0), referN: refWon.length };
+}

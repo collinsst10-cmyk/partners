@@ -4,8 +4,8 @@
 .view--data .view-title{margin-bottom:8px}
 .pi-gear{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-right:-8px;border:0;border-radius:50%;background:none;color:var(--text)}
 .pi-gear:active{background:var(--active)}
-/* 분석 메뉴 7칸: 같은 폭, 살짝 둥근 사각형(업무앱 .segs와 같은 모양) */
-.pi-tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 var(--page-gutter)}
+/* 분석 메뉴 8칸: 같은 폭, 살짝 둥근 사각형(업무앱 .segs와 같은 모양) */
+.pi-tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 var(--page-gutter)}
 .pi-tabs button{min-width:0;height:40px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font:600 14px/1 inherit;letter-spacing:-.02em;white-space:nowrap}
 .pi-tabs [aria-current=true]{border-color:var(--text);background:var(--active);color:var(--text);font-weight:700}
 /* 기간: 범위 글자 오른쪽에 작은 버튼(줄을 늘리지 않는다) */
@@ -125,3 +125,8 @@
 .pi-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:374px){.pi-tabs button{font-size:13px}.pi-fun li{grid-template-columns:6em 1fr 2.8em 3.2em;gap:6px}.pi-kpi--6 .pi-kpi__c b{font-size:20px}}
 @media(max-height:700px){.view--data .bar--top{min-height:calc(36px + env(safe-area-inset-top))}.view--data .title{font-size:26px}.pi-kpi--6 .pi-kpi__c{padding:8px 10px}}
+/* 고객 순환(v4.36): 단계 이름이 길어 이름 칸을 넓힌다. 구매 이후(오너·재구매·소개)는 금색 */
+.pi-fun--loop li{grid-template-columns:7.4em 1fr 3em 3.2em;gap:6px}
+.pi-fun--loop li:nth-child(n+6) .pi-fun__t i{background:#b8975a}
+@media(max-width:374px){.pi-fun--loop li{grid-template-columns:6.8em 1fr 2.6em 3em;font-size:13px}}
+button.pi-more{border:0;background:none;font-family:inherit;cursor:pointer}

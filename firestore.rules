@@ -471,8 +471,8 @@ service cloud.firestore {
         && d.get('want', []) is list && d.get('want', []).hasOnly(['Model 3', 'Model Y', 'Model S', 'Model X']);
     }
     function memberJoin(d) {
-      return d.keys().hasOnly(['phone', 'status', 'email', 'createdAt', 'via', 'wish', 'want']) && d.status == 'member'
-        && d.phone is string && d.phone.matches('^[0-9]{9,12}$') && samePhone(d.phone) && viaOk(d) && wishOk(d)
+      return d.keys().hasOnly(['phone', 'status', 'email', 'createdAt', 'via', 'wish', 'want', 'src']) && d.status == 'member'
+        && (!('src' in d) || srcOk(d.src)) && d.phone is string && d.phone.matches('^[0-9]{9,12}$') && samePhone(d.phone) && viaOk(d) && wishOk(d)
         && d.email in ['', request.auth.token.get('email', '')] && d.createdAt == request.time;
     }
     function memberAsk(d) {
