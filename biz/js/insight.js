@@ -26,7 +26,7 @@ const opt = (list, cur) => list.map(x => html`<button type="button" class="ins__
 const etc = (on, cur, ph) => html`<button type="button" class="ins__o" data-etc aria-pressed="${on}">${on ? ic('check') : ''}${ETC}</button>${on ? html`<div class="ins__etc"><input type="text" maxlength="40" value="${cur}" placeholder="${ph}" data-etcin><button type="button" class="btn btn--main" data-etcok>확인</button></div>` : ''}`;
 
 // st: { I(대표 의견), C(AI 초안 또는 null), open(펼친 단계 1~4, 0은 모두 접힘), skip3, skip4, etc: {1,2,3}, busy }
-export function mount(box, st, { aiOk, payload, onChange, onApply, current }) {
+export function mount(box, st, { aiOk, payload, onChange, onApply, current, vid }) {
   const I = st.I; st.etc ||= {};
   const done = n => n === 1 ? !!(I.appealCategory && I.appealReason) : n === 2 ? !!I.targetCustomer : n === 3 ? I.ownershipValue != null || !!st.skip3 : !!I.sincereMessage.trim() || !!st.skip4;
   const sum = n => n === 1 ? I.appealReason : n === 2 ? I.targetCustomer : n === 3 ? I.ownershipValue || '건너뜀' : I.sincereMessage.trim() || '건너뜀';
@@ -79,7 +79,7 @@ export function mount(box, st, { aiOk, payload, onChange, onApply, current }) {
     if (st.busy) return; st.busy = true; paint(); const t0 = btn.innerHTML; btn.disabled = true; btn.textContent = 'AI가 쓰는 중…';
     try {
       const { call } = await import('../../admin/js/ai-service.js');
-      const r = (await call('run', { task: 'story', data: { ...payload(), insight: { category: I.appealCategory, reason: I.appealReason, customer: I.targetCustomer, value: I.ownershipValue || '', message: I.sincereMessage.trim() } } })).text;
+      const r = (await call('run', { ...(vid ? { vid } : {}), task: 'story', data: { ...payload(), insight: { category: I.appealCategory, reason: I.appealReason, customer: I.targetCustomer, value: I.ownershipValue || '', message: I.sincereMessage.trim() } } })).text;
       if (!r?.story) throw new Error('AI가 소개글을 만들지 못했습니다');
       st.C = { card: r.card, main: r.main || '', points: r.points || [], story: r.story, at: new Date().toISOString() }; onChange(); return true;
     } catch (err) { toast(`${err.message || 'AI 소개글을 만들지 못했습니다'}. 입력한 내용은 그대로 있습니다`, 'bad'); return false; }

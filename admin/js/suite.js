@@ -47,6 +47,7 @@ export async function addDoc(vid, blob, meta) {
   const id = uid(12), pdf = blob.type === 'application/pdf', path = meta.pub ? `vehicles/${vid}/doc_${id}.${pdf ? 'pdf' : 'jpg'}` : `privateDocs/${vid}/doc_${id}.${pdf ? 'pdf' : 'jpg'}`;
   await putFile(path, blob); const f = await fs();
   await f.setDoc(D(f, 'vehicles', vid, 'documents', id), { ...meta, pdf, path, createdAt: f.serverTimestamp() });
+  return id;
 }
 export async function removeDoc(vid, d) { const f = await fs(); await f.deleteDoc(D(f, 'vehicles', vid, 'documents', d.id)); await delFile(d.path); }
 export async function priceHistory(id) { const f = await fs(); return (await f.getDocs(f.collection(f.db, 'vehicles', id, 'priceHistory'))).docs.map(d => d.data()).sort((a, b) => (b.at?.seconds || 0) - (a.at?.seconds || 0)); }
