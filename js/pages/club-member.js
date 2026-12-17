@@ -6,6 +6,7 @@ import { to } from '../core/site.js';
 import { contactLinks } from '../core/detail.js';
 import { sheet } from '../core/asksheet.js';
 import { I } from './club.js';
+const SHARE_TXT = '테슬라 중고차, PARTNERS에서 만나 보세요.'; // 지인 소개 링크와 함께 보내는 글(혜택 약속 없이)
 
 const LINEUP = { 'Model S': 'model-s', 'Model 3': 'model-3', 'Model X': 'model-x', 'Model Y': 'model-y' };
 const TABS = [['', 'MY TESLA', 'tesla'], ['care', 'CARE', 'wrench'], ['news', 'NEWS', 'news'], ['benefits', 'BENEFITS', 'gift'], ['my', 'MY', 'user']];
@@ -245,31 +246,33 @@ export default async function (root, { home, dealer, st, signOut }) {
     });
   }
 
-  /* BENEFITS(아래 화살표 없음: 지인 소개는 칸으로 연다): 메탈 회원 카드 → 매입 우대 한 줄 → 나머지 혜택은 아이콘 없는 3칸 표 → 지인 소개 화면. 관리자가 켠 것만 */
+  /* BENEFITS v4.34: 메탈 회원 카드 → 첫 혜택을 골드 실선 사이 가운데 크게(+신청 버튼, 남는 높이를 채움) → 나머지는 한 줄씩. 관리자가 켠 것만.
+     매입 우대가 켜져 있으면 그것이 첫 혜택. 혜택이 1개여도 빈 표 없이 한 화면이 찬다 */
   async function benefits(box, sub) {
     await need('cat');
     const y = new Date(toMs(me.verifiedAt) || Date.now()).getFullYear(), bs = items('benefit'), tires = items('tire').filter(t => Number(t.memberPrice) > 0), c = cfg();
     const link = me.refCode ? `${to('')}?ref=${me.refCode}` : '';
-    // 혜택 칸: 아이콘 없이 번호·이름·한 줄 설명(글자와 얇은 선만). 칸 전체가 버튼, 신청할 수 있으면 '신청'
-    const cell = ([attr, name, desc, tag], i) => { const inner = html`<i>${String(i + 1).padStart(2, '0')}</i><b>${name}</b>${desc ? html`<small>${desc}</small>` : ''}${tag ? html`<em>${tag}</em>` : ''}`;
-      return html`<li>${attr.href ? html`<a href="${attr.href}">${inner}</a>` : attr.req ? html`<button type="button" data-req="${attr.req}" ${attr.item ? raw(`data-item="${attr.item}"`) : ''}>${inner}</button>` : html`<div>${inner}</div>`}</li>`; };
-    const cells = [
-      ...bs.map(b => [b.req ? { req: 'benefit', item: b.id } : {}, b.name, b.desc, b.req ? '신청' : '']),
-      tires.length && [{ href: '#/care/tire' }, '회원 타이어 가격', `규격에 맞는 ${tires.length}개 제품`, ''],
-      c.referOn && link && [{ href: '#/benefits/refer' }, '지인 소개', '계약되면 감사 혜택', ''],
-      [{ req: 'talk' }, '대표 직통 상담', '회원 요청을 먼저 확인', ''],
-    ].filter(Boolean), cols = cells.length % 3 === 0 ? 3 : cells.length <= 4 ? 2 : 3;
-    const nm = String(me.name || 'MEMBER'), latin = /^[\x20-\x7e]+$/.test(nm);
+    // [동작, 이름, 짧은 설명, 버튼 글자, 크게 보일 때 설명]
+    const list = [
+      c.sellText && [{ href: to('sell/') }, '회원 매입 우대', c.sellText, '견적 받기', c.sellText],
+      ...bs.map(b => [b.req ? { req: 'benefit', item: b.id } : {}, b.name, b.desc, b.req ? '신청' : '', b.desc]),
+      tires.length && [{ href: '#/care/tire' }, '회원 타이어 가격', `규격에 맞는 ${tires.length}개 제품`, '보기', `내 차 규격에 맞는 ${tires.length}개 제품을 회원 가격으로 드립니다.`],
+      c.referOn && link && [{ href: '#/benefits/refer' }, '지인 소개', '내 소개 링크 보내기', '소개하기', '소개받은 분이 계약하면 감사 혜택을 드립니다.'],
+      [{ req: 'talk' }, '대표 직통 상담', '회원 요청을 먼저 확인', '상담 신청', '회원 요청은 대표가 가장 먼저 확인하고 직접 연락드립니다.'],
+    ].filter(Boolean);
+    const act = (attr, inner, cls = '') => attr.href ? html`<a ${cls ? raw(`class="${cls}"`) : ''} href="${attr.href}">${inner}</a>` : attr.req ? html`<button type="button" ${cls ? raw(`class="${cls}"`) : ''} data-req="${attr.req}" ${attr.item ? raw(`data-item="${attr.item}"`) : ''}>${inner}</button>` : html`<div>${inner}</div>`;
+    const [f, ...rest] = list, num = i => String(i + 1).padStart(2, '0');
+    const nm = String(me.name || 'MEMBER'), latin = /^[\x20-\x7e]+$/.test(nm), model = car()?.model || '';
     set(box, html`${top('BENEFITS')}${stage([
-      ['', html`<div class="mcard"><span class="mcard__c">${I.tesla}OWNERS CLUB</span><i class="mcard__chip" aria-hidden="true"></i>
-        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b>
+      ['', html`<div class="mcard"><span class="mcard__c">OWNERS CLUB<small>PARTNERS</small></span><i class="mcard__bar" aria-hidden="true"></i>
+        <b class="mcard__n ${latin ? 'is-en' : ''}">${latin ? nm.toUpperCase() : nm}</b><span class="mcard__m">${(model || 'OWNER').toUpperCase()}</span>
         <span class="mcard__f"><span>${me.memberNo || ''}</span><span>SINCE ${y}</span></span></div>
-      ${c.sellText ? html`<a class="mfeat" href="${to('sell/')}"><span class="mfeat__k">MEMBER ONLY</span><b>회원 매입 우대</b><small>${c.sellText}</small></a>` : ''}
-      <ul class="mtiles" style="--n:${cols}">${cells.map(cell)}</ul>`],
+      <div class="mfeat ${rest.length > 3 ? 'is-many' : ''}"><span class="mfeat__k">MEMBER BENEFIT 01</span><b>${f[1]}</b>${f[4] ? html`<p>${f[4]}</p>` : ''}${f[3] && (f[0].href || f[0].req) ? act(f[0], f[3], 'mbtn') : ''}</div>
+      ${rest.length ? html`<ul class="mbl">${rest.map((r, i) => html`<li>${act(r[0], html`<i>${num(i + 1)}</i><span><b>${r[1]}</b>${r[2] ? html`<small>${r[2]}</small>` : ''}</span>${r[0].req && r[3] ? html`<em>${r[3]}</em>` : r[0].href ? I.next : ''}`)}</li>`)}</ul>` : ''}`],
       c.referOn && link && ['refer', html`<p class="mk">REFER</p><h2 class="mh">지인 소개</h2>${c.referText ? html`<p class="mlead">${c.referText}</p>` : ''}
-        <button type="button" class="mref__l" data-copy="${link}"><span>${link.replace(/^https?:\/\//, '')}</span><em>복사</em></button>
-        <p class="mnote">소개받은 분이 상담·계약하면 대표가 확인 후 혜택을 드립니다.</p>
-        <div class="mfoot"><button type="button" class="mbtn" data-share="${link}">${I.share}소개 링크 보내기</button></div>`],
+        <button type="button" class="mref__l" data-copy="${link}" aria-label="내 소개 링크 복사"><span>내 소개 링크 <b>${me.refCode}</b></span><em>링크 복사</em></button>
+        <ol class="msteps"><li><b>링크 보내기</b><small>카카오톡·문자로 지인에게</small></li><li><b>지인이 링크로 상담</b><small>회원님 소개로 기록돼요</small></li><li><b>대표가 직접 확인</b><small>상담·계약까지 챙겨요</small></li></ol>
+        <div class="mfoot"><a class="mbtn mbtn--ghost" href="sms:?&body=${encodeURIComponent(`${SHARE_TXT}\n${link}`)}">문자 보내기</a><button type="button" class="mbtn" data-share="${link}">${I.share}카카오톡 공유</button></div>`],
     ], '', false)}`);
     if (sub === 'refer') $('#refer', box)?.scrollIntoView();
   }
@@ -285,7 +288,6 @@ export default async function (root, { home, dealer, st, signOut }) {
   async function my(box, sub) {
     const [recs, reqs] = await Promise.all([need('care'), need('req')]);
     const docs = (me.docs || []), uses = reqs.filter(r => ['benefit', 'service', 'tire'].includes(r.kind) && r.status === 'done');
-    const row = (h, t, s) => html`<li><a href="${h}"><span><b>${t}</b></span>${s ? html`<em class="mcnt">${s}</em>` : ''}${I.next}</a></li>`;
     let body;
     if (sub === 'docs') body = docs.length ? html`<ul class="mlist">${docs.map((d, i) => html`<li><button type="button" data-doc="${i}">${I.doc}<span><b>${d.name}</b><small>${[cars.find(c => c.id === d.carId)?.name, d.at && dstr(toMs(d.at) || ymd(d.at))].filter(Boolean).join(' · ')}</small></span>${I.next}</button></li>`)}</ul>`
       : html`${empty('등록된 서류가 없습니다.')}<div class="mfoot">${btn('talk', '서류 요청하기')}</div>`;
@@ -299,11 +301,19 @@ export default async function (root, { home, dealer, st, signOut }) {
         <p class="mgl">알림</p><ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림</b><small>점검 7일 전·하루 전에 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li></ul>
         ${login ? html`<p class="mgl">계정</p><ul class="mlist"><li><div class="mkv"><b>로그인</b><em>${login}</em></div></li></ul>` : ''}
         <p class="mgl">PARTNERS</p><ul class="mlist"><li><a href="${to('')}"><span><b>PARTNERS 메인으로</b></span>${I.next}</a></li><li><button type="button" data-info><span><b>사업자 정보</b></span>${I.next}</button></li><li><a href="${to('privacy/')}"><span><b>개인정보 처리방침</b></span>${I.next}</a></li></ul>
-        <button type="button" class="mout" data-out>로그아웃</button>`;
+        <div class="mouts"><button type="button" class="mout" data-out>로그아웃</button>${st.user.id ? '' : html`<button type="button" class="mout mout--leave" data-leave>회원 탈퇴</button>`}</div>`;
     }
-    else body = html`<div class="mme"><b>${me.name || ''}</b><span>${(st.user.phone || st.user.id || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}${me.memberNo ? html` · <em>${me.memberNo}</em>` : ''}</span></div>
-      <p class="mk2">내 차량</p><ul class="mlist">${cars.map(c => html`<li><button type="button" data-car="${c.id}" aria-pressed="${c === car()}">${carImg(c) ? html`<img src="${carImg(c)}" alt="">` : ''}<span><b>${c.name}</b><small>${[c.purchasedAt && `구매 ${dstr(ymd(c.purchasedAt))}`, c.deliveredAt && `출고 ${dstr(ymd(c.deliveredAt))}`].filter(Boolean).join(' · ') || c.stockNo || ''}</small></span>${c === car() ? I.check : ''}</button></li>`)}</ul>
-      <ul class="mlist">${row('#/my/docs', '내 차량 서류', docs.length ? `${docs.length}` : '')}${row('#/my/records', '정비·관리 기록', recs.length ? `${recs.length}` : '')}${row('#/my/history', uses.length ? '상담·예약·혜택 이력' : '상담·예약 이력', reqs.length ? `${reqs.length}` : '')}</ul>`;
+    else {
+      // v4.34: 이름·회원번호 → 내 차(사진 크게, 함께한 날) → 서류·기록·이력 숫자 3칸. 차가 여러 대면 위에 고르는 줄
+      const c = car(), img = c && (c.studio || (LINEUP[c.model] ? to(`assets/lineup/${LINEUP[c.model]}.webp?v=2`) : c.img));
+      const since = c && ymd(c.deliveredAt || c.purchasedAt), days = since ? Math.max(1, Math.floor((Date.now() - since) / DAY) + 1) : 0;
+      const phone = (st.user.phone || st.user.id || '').replace(/^\+?82/, '0').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+      const tri = (h, t, n) => html`<li><a href="${h}"><b>${String(n)}</b><small>${t}</small></a></li>`;
+      body = html`<div class="mme"><span><b>${me.name || ''}</b><span>${me.memberNo ? html`<em>${me.memberNo}</em>` : ''}${me.memberNo && phone ? ' · ' : ''}${phone}</span></span><i>VERIFIED</i></div>
+      ${cars.length > 1 ? html`<div class="mcarsw" style="--n:${Math.min(cars.length, 3)}">${cars.map(x => html`<button type="button" data-car="${x.id}" aria-pressed="${x === c}">${x.model || x.name}</button>`)}</div>` : ''}
+      ${c ? html`<div class="mmycar">${img ? html`<img src="${img}" alt="${c.name}" decoding="async">` : ''}<div class="mmycar__t"><span><b>${c.name}</b><small>${[c.stockNo, c.purchasedAt && `${dstr(ymd(c.purchasedAt))} 구매`].filter(Boolean).join(' · ')}</small></span>${days ? html`<em>${days.toLocaleString()}<small> 일째</small></em>` : ''}</div></div>` : ''}
+      <ul class="mtri">${tri('#/my/docs', '차량 서류', docs.length)}${tri('#/my/records', '정비·관리', recs.length)}${tri('#/my/history', uses.length ? '상담·예약·혜택' : '상담·예약', reqs.length)}</ul>`;
+    }
     const T = { docs: '내 차량 서류', history: '상담·예약 이력', records: '정비·관리 기록', settings: '설정' };
     set(box, html`${sub && T[sub] ? top(T[sub], '#/my', sub !== 'settings') : top('MY')}${stage([['', body]])}`);
   }
@@ -360,12 +370,13 @@ export default async function (root, { home, dealer, st, signOut }) {
     const dn = t.closest('[data-down]'); if (dn) return dn.closest('.mpg')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
     if (t.closest('[data-bell]')) return bell();
     if (t.closest('[data-out]')) { removeEventListener('hashchange', route); nav.remove(); location.hash = ''; return signOut(); }
+    if (t.closest('[data-leave]')) { const { openLeave } = await import('./club.js'); return openLeave(true, () => { removeEventListener('hashchange', route); nav.remove(); location.hash = ''; location.reload(); }); }
     const d = t.closest('[data-doc]'); if (d) {
       const w = window.open('', '_blank');
       try { const u = await M.docUrl(me.docs[+d.dataset.doc].path); if (w) w.location.href = u; else location.href = u; } catch (x) { console.error(x); w?.close(); toast('서류를 열지 못했습니다', 'bad'); }
       return;
     }
-    const sh = t.closest('[data-share]'); if (sh) { const u = sh.dataset.share; if (navigator.share) navigator.share({ title: 'PARTNERS', text: '테슬라 중고차, PARTNERS에서 만나 보세요.', url: u }).catch(() => {}); else { await copyText(u); toast('링크를 복사했습니다'); } return; }
+    const sh = t.closest('[data-share]'); if (sh) { const u = sh.dataset.share; if (navigator.share) navigator.share({ title: 'PARTNERS', text: SHARE_TXT, url: u }).catch(() => {}); else { await copyText(u); toast('링크를 복사했습니다'); } return; }
     const cp = t.closest('[data-copy]'); if (cp) { await copyText(cp.dataset.copy); toast('링크를 복사했습니다'); }
   };
   root.onchange = async e => {

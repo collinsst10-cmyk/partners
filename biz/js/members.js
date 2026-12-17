@@ -4,14 +4,16 @@
 import { html, set, $, toast, uid, toMs, telHref, num, copyText } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
-import { list, save, remove, memberCar, today } from '../../admin/js/data.js';
+import { list, save, remove, memberCar, today, listLeads } from '../../admin/js/data.js';
 import * as M2 from '../../js/core/member.js';
 import { smsHref } from '../../js/core/chat.js';
 import { CARE, NEXT_M, lowTires, tireAge } from '../../js/core/caresched.js'; // 테슬라 공식 관리 주기(회원 CARE 화면과 같은 기준)
 import { bar, ic, ago, empty, sheet, busy } from './ui.js';
 import { seg } from './talk.js';
+import { referrals, STAGE } from './refer.js'; // 지인 소개 성과(v4.35): 성과판과 같은 계산
 import * as SW from './switch.js';
 let photosFixed = false; // 회원 차량 사진 맞춤은 앱을 열 때 한 번
+let refmH = null; // 지인 소개 줄(data-refm) 클릭(시트 안 포함). 화면을 다시 열 때 하나만 남긴다
 
 const KIND = { tire: '타이어', care: '차량 관리', battery: '배터리', talk: '전용 상담', value: '차량 가치 상담', sell: '내 차 판매', switch: '교체·재구매', service: '서비스', benefit: '혜택' };
 // 다음 예정일 자동 계산(개월). 테슬라 일반 관리 주기 기준의 기본값이며 대표가 날짜를 넣으면 그 값을 쓴다
@@ -33,8 +35,8 @@ export async function newRequests() { return (await safe(list('memberRequests'))
 
 export default async function (box, ctx) {
   let [, kind, id] = ctx.parts;
-  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [], ACC = [];
-  const load = async () => { [M, R, INV, V, F, C, CAT, ACC] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog')), safe(list('shopAccess'))]); };
+  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [], ACC = [], L = [];
+  const load = async () => { [M, R, INV, V, F, C, CAT, ACC, L] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog')), safe(list('shopAccess')), safe(listLeads())]); };
   await load();
   fixPhotos().catch(e => console.warn(e));
   // 이미 인증된 회원 차량에 큰 사진·AI 구도(ft·fb)가 없거나 대표 사진이 바뀌었으면 한 번 맞춘다(MY TESLA 첫 화면 배치용). 바뀐 차만 쓴다
@@ -104,7 +106,7 @@ export default async function (box, ctx) {
           <small class="muted">${[viaOf(g), `관심 ${(g.wish || []).length}대`, (g.want || []).length ? `입고 ${g.want.join('·')}` : '', ago(g.createdAt)].filter(Boolean).join(' · ')}</small></span>
           ${telHref(g.phone) ? html`<a class="btn btn--sm" href="${telHref(g.phone)}" aria-label="전화">${ic('phone')}</a>` : ''}${smsHref(g.phone) ? html`<a class="btn btn--sm" href="${smsHref(g.phone)}" aria-label="문자">${ic('msg')}</a>` : ''}</div></li>`)}</ul>` : ''}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li>${(r => html`<li><button type="button" data-refer>${ic('userplus')}<span>지인 소개 ${r.reduce((n, g) => n + g.n, 0)}명<small>${r.length ? `소개한 회원 ${r.length}명 · 구매 ${r.reduce((n, g) => n + g.bought, 0)}명` : cfg().referOn ? '아직 소개로 들어온 문의가 없습니다' : '꺼짐 · 회원 혜택 설정에서 켜기'}</small></span>${ic('chev')}</button></li>`)(referrals(L, M))}<li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
     if (kind === 'invite') { kind = ''; invite(id); }
   }
@@ -137,8 +139,9 @@ export default async function (box, ctx) {
     recs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     const tel = telHref(m.phone), sms = smsHref(m.phone);
     set(box, html`${bar(m.name || '회원', { back: '#/members' })}<section class="pad">
-      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.memberNo ? ` · ${m.memberNo}` : ''} · ${viaOf(m)} 로그인${m.notify ? ' · 알림 동의' : ''}${m.sw?.at ? ` · 교체 연락 ${new Date(m.sw.at).toLocaleDateString('ko-KR')}` : ''}</small></span>
-        ${tel ? html`<a class="btn btn--sm" href="${tel}">${ic('phone')}</a>` : ''}${sms ? html`<a class="btn btn--sm" href="${sms}">${ic('msg')}</a>` : ''}</div></div>
+      <div class="card"><div class="row"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small>${telFmt(m.phone)}</small><small class="muted">${[m.memberNo, `${viaOf(m)} 로그인`, m.notify && '알림 동의', m.sw?.at && `교체 연락 ${new Date(m.sw.at).toLocaleDateString('ko-KR')}`].filter(Boolean).join(' · ')}</small></span>
+        ${tel ? html`<a class="rbtn" href="${tel}" aria-label="전화">${ic('phone')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('msg')}</a>` : ''}</div></div>
+      ${referBlock(referrals(L, M).find(g => g.code === m.refCode))}
       ${(m.cars || []).map(c => html`<h2 class="ops-h">${c.name}</h2>${scanLine(m.scan?.[c.id])}
         ${(c.next || []).length ? html`<ul class="list">${c.next.map(n => html`<li><div class="row"><span class="row__m"><b>${n.t}</b><small class="muted">다음 예정 ${n.due}</small></span></div></li>`)}</ul>` : html`<p class="muted small">다음 관리 일정 없음</p>`}
         <form class="card" data-care="${c.id}"><div class="grid2"><label class="f"><span>항목</span><select name="kind">${Object.entries(CARE).map(([k, t]) => html`<option value="${k}">${t}</option>`)}</select></label><label class="f"><span>날짜</span><input type="date" name="date" value="${today()}" required></label></div>
@@ -169,6 +172,25 @@ export default async function (box, ctx) {
     };
   }
 
+  /* 지인 소개(v4.35): 소개받은 분 한 줄 = 이름·단계·보상. 누르면 그 문의로(보상 지급 버튼은 문의 상세에 있음) */
+  const PILL = { buy: 'tag--gold', visit: '', ask: 'tag--gray' };
+  const personRow = p => html`<li><a class="row" href="#/talk/l/${p.leads[0].id}" data-close><span class="row__m"><b>${p.name || '이름 없음'} <span class="tag ${PILL[p.stage]}">${STAGE[p.stage]}</span>${p.paid ? html` <span class="tag tag--line">보상 지급</span>` : ''}</b><small class="muted">${[String(p.leads.find(l => l.vehicleName)?.vehicleName || '').replace(/\s*\(.*\)$/, ''), ago(p.at)].filter(Boolean).join(' · ')}</small></span>${ic('chev')}</a></li>`;
+  const stageSum = g => ['buy', 'visit', 'ask'].map(k => [k, g.people.filter(p => p.stage === k).length]).filter(x => x[1]).map(([k, n]) => `${STAGE[k]} ${n}`).join(' · ');
+  // 회원 상세: 한 줄 요약만(화면을 늘리지 않음) → 누르면 소개받은 분 시트
+  const referBlock = g => g ? html`<ul class="list"><li><button class="row" type="button" data-refm="${g.code}"><span class="row__m"><b>지인 소개 ${g.n}명</b><small class="muted">${stageSum(g)}${g.paid ? ` · 보상 지급 ${g.paid}` : ''}</small></span>${ic('chev')}</button></li></ul>` : '';
+  const peopleSheet = g => sheet(html`<h2>${g.member?.name || `코드 ${g.code}`} · 지인 소개 ${g.n}명</h2><p class="muted">${stageSum(g)}. 이름을 누르면 문의로 가서 보상 지급을 남길 수 있어요.</p><ul class="list">${g.people.map(personRow)}</ul>`);
+  // 전체: 소개한 회원 한 줄씩(한 화면에 보이게). 누르면 그 회원이 소개한 분
+  function referSheet() {
+    const G = referrals(L, M), sum = k => G.reduce((n, g) => n + g[k], 0);
+    sheet(html`<h2>지인 소개 ${sum('n')}명</h2><p class="muted">구매 ${sum('bought')}명 · 보상 지급 ${sum('paid')}명<br>구매 = 계약·완료된 문의 또는 구매 인증 회원이 된 분</p>
+      ${G.length ? html`<ul class="list">${G.map(g => html`<li><button class="row" type="button" data-refm="${g.code}"><span class="av">${(g.member?.name || '?')[0]}</span><span class="row__m"><b>${g.member?.name || `코드 ${g.code}`}${g.bought ? html` <span class="tag tag--gold">구매 ${g.bought}</span>` : ''}</b><small class="muted">소개 ${g.n}명 · ${stageSum(g)}</small></span>${ic('chev')}</button></li>`)}</ul>`
+        : html`<p class="muted small">${cfg().referOn ? '아직 소개로 들어온 문의가 없습니다.' : '지인 소개가 꺼져 있습니다. 회원 혜택 설정에서 켜면 회원 BENEFITS에 소개 링크가 보입니다.'}</p>`}`);
+  }
+  // 시트 안의 버튼도 잡도록 문서에서 듣는다(시트는 body에 붙는다)
+  if (refmH) document.removeEventListener('click', refmH);
+  refmH = e => { const c = e.target.closest?.('[data-refm]')?.dataset.refm; if (!c) return; e.target.closest('dialog')?.close(); const g = referrals(L, M).find(x => x.code === c); if (g) peopleSheet(g); };
+  document.addEventListener('click', refmH);
+
   /* 구매 고객 초대: 차량 → 이름·번호(판매 기록에서 채움) → 문자 앱으로 링크 보내기 */
   function invite(vid = '') {
     const b = buyer(vid);
@@ -194,7 +216,7 @@ export default async function (box, ctx) {
     };
   }
 
-  /* 개발자·직원 ID: 업무앱에서 ID·비밀번호를 만들면 MEMBERS 로그인 › 'ID로 로그인'에서 바로 쓴다(DEV- 번호, 회원 번호를 쓰지 않음).
+  /* 개발자·직원 ID: 업무앱에서 ID·비밀번호를 만들면 직원 전용 주소(club/#id)에서 바로 쓴다(고객 로그인 화면에는 링크 없음, v4.38)(DEV- 번호, 회원 번호를 쓰지 않음).
      계정은 이 탭의 별도 로그인 앱에서 만들고 곧바로 로그아웃한다(대표 로그인은 그대로). 비밀번호는 어디에도 저장하지 않는다 */
   const pwGen = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join(''); };
   async function makeAccount(id, pw) {
@@ -215,7 +237,7 @@ export default async function (box, ctx) {
     : x?.code === 'auth/weak-password' ? '비밀번호는 8자 이상으로 넣어 주세요.' : api.errText(x);
   function staff() {
     const all = V.filter(v => !v.isTest && !v.deletedAt), ids = M.filter(m => m.loginId);
-    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">만든 ID로 MEMBERS › 회원 로그인 › 'ID로 로그인'에서 바로 들어갑니다.</p>
+    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">고객 화면에는 ID 로그인이 보이지 않아요. 아래 안내 문자에 담긴 직원 전용 주소(${SITE}club/#id)로 들어갑니다.</p>
       <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="40" value="${ctx.me?.owner ? '대표' : '개발자'}" required></label><label class="f"><span>ID <small>영문 소문자·숫자 4~20자</small></span><input name="id" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: dev01" required></label></div>
         <div class="grid2"><label class="f"><span>비밀번호 <small>8자 이상</small></span><input name="pw" maxlength="40" value="${pwGen()}" autocomplete="off" required></label><label class="f"><span>확인용 차량</span><select name="vid" required>${all.map((v, i) => html`<option value="${v.id}" ${i === 0 ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select></label></div>
         <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">ID 만들기</button></div></form>
@@ -345,6 +367,7 @@ export default async function (box, ctx) {
     if (t.closest('[data-inv]')) return invite();
     if (t.closest('[data-staff]')) return staff();
     if (t.closest('[data-ben]')) return benefits();
+    if (t.closest('[data-refer]')) return referSheet();
     if (t.closest('[data-shops]')) return shops();
     const ok = t.closest('[data-ok]')?.dataset.ok; if (ok) return approve(M.find(m => m.id === ok));
     const rq = t.closest('[data-req]')?.dataset.req; if (rq) return request(R.find(r => r.id === rq));

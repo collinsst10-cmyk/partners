@@ -177,7 +177,11 @@ export const LEAD_STATUS = {
   want: { new: '신규', talk: '상담 중', match: '매물 안내', contract: '계약', done: '출고 완료', lost: '종료' },
 };
 // 개인정보 수집·이용 동의 내용. 바꾸면 버전도 올린다
-export const CONSENT = { ver: '2026-12-01', items: '이름, 연락처, 상담 내용(내 차 판매는 차량 정보와 사진 포함)', purpose: '차량 구매·판매 상담과 방문 예약 안내', keep: '상담 종료 후 1년', deny: '동의하지 않아도 전화나 카카오톡으로 상담할 수 있습니다.' };
+// 개인정보 처리방침 시행일(/privacy/). 회원 가입 때 본 판을 members.privacyVer로 남긴다
+export const PRIVACY_VER = '2026-12-17';
+// 제휴 매장 예약 때 받는 제3자 제공 동의 판(memberRequests.consent)
+export const SHOP_CONSENT = '2026-12-17';
+export const CONSENT = { ver: '2026-12-17', items: '이름, 연락처, 상담 내용(내 차 판매는 차량 정보와 사진 포함), 이번 방문의 이용 기록 번호와 유입 경로', purpose: '차량 구매·판매 상담과 방문 예약 안내', keep: '상담 종료 후 1년', deny: '동의하지 않아도 전화나 카카오톡으로 상담할 수 있습니다.' };
 // 구매 판단에 바로 쓰는 확인된 정보만 배지로(고객이 먼저 찾는 순서: 무사고·FSD·배터리·하드웨어). 미확인 항목은 쓰지 않는다(상세에서 미확인으로 표시)
 export const keyFacts = v => [v.condition?.accident?.v === 'none' && ['무사고', 'ok'], v.tesla?.ap === 'fsd' ? ['FSD 포함', 'fsd'] : v.tesla?.ap === 'eap' ? ['EAP 포함', 'fsd'] : '',
   v.ev?.soh != null && [`배터리 ${v.ev.soh}%`, ''], ['HW3', 'HW4'].includes(v.tesla?.hw) && [v.tesla.hw, '']].filter(Boolean);

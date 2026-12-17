@@ -471,7 +471,8 @@ service cloud.firestore {
         && d.get('want', []) is list && d.get('want', []).hasOnly(['Model 3', 'Model Y', 'Model S', 'Model X']);
     }
     function memberJoin(d) {
-      return d.keys().hasOnly(['phone', 'status', 'email', 'createdAt', 'via', 'wish', 'want']) && d.status == 'member'
+      return d.keys().hasOnly(['phone', 'status', 'email', 'createdAt', 'via', 'wish', 'want', 'privacyVer']) && d.status == 'member'
+        && str(d, 'privacyVer', 12)
         && d.phone is string && d.phone.matches('^[0-9]{9,12}$') && samePhone(d.phone) && viaOk(d) && wishOk(d)
         && d.email in ['', request.auth.token.get('email', '')] && d.createdAt == request.time;
     }
@@ -495,7 +496,9 @@ service cloud.firestore {
     }
     match /members/{uid} {
       allow get: if memberUser(uid) || isAdmin();
-      allow list, delete: if isAdmin();
+      allow list: if isAdmin();
+      // 회원 탈퇴(v4.38): 본인이 자기 회원 문서를 지운다. 관리·정비 기록(care 하위 문서)은 관리자 쪽에 남는다
+      allow delete: if isAdmin() || memberUser(uid);
       allow create: if (memberUser(uid) && memberJoin(request.resource.data))
         || (memberUser(uid) && request.resource.data.keys().hasOnly(['name', 'phone', 'note', 'status', 'requestedAt', 'email', 'createdAt', 'via'])
           && memberAsk(request.resource.data) && request.resource.data.email in ['', request.auth.token.get('email', '')] && request.resource.data.createdAt == request.time) || isAdmin()
@@ -537,13 +540,15 @@ service cloud.firestore {
     }
     // 회원 요청(견적·예약·상담): 인증 회원이 본인 이름으로만 만들고 본인 것만 본다. 처리·금액은 관리자
     function memberReqOk(d) {
-      return d.keys().hasOnly(['uid', 'kind', 'carId', 'carName', 'itemId', 'itemName', 'note', 'status', 'at', 'name', 'phone', 'shopId', 'shopName', 'date', 'time'])
+      return d.keys().hasOnly(['uid', 'kind', 'carId', 'carName', 'itemId', 'itemName', 'note', 'status', 'at', 'name', 'phone', 'shopId', 'shopName', 'date', 'time', 'consent'])
         && d.uid == request.auth.uid && d.kind in ['tire', 'care', 'battery', 'talk', 'value', 'sell', 'switch', 'service', 'benefit']
         && d.status == 'new' && d.at == request.time
         && str(d, 'carId', 40) && str(d, 'carName', 80) && str(d, 'itemId', 40) && str(d, 'itemName', 80) && str(d, 'note', 300)
         && str(d, 'name', 40) && str(d, 'phone', 12)
         // 제휴 매장 예약(v4.29): 매장·날짜(YYYY-MM-DD)·시간(HH:MM). 매장 확정은 서버 함수(shop)만
         && str(d, 'shopId', 40) && str(d, 'shopName', 60)
+        // 매장에 이름·연락처가 가므로 제3자 제공 동의 판(SHOP_CONSENT)이 있어야 한다(v4.38)
+        && (!('shopId' in d) || (d.get('consent', '') is string && d.consent.size() >= 8 && d.consent.size() <= 12))
         && (!('date' in d) || (d.date is string && d.date.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')))
         && (!('time' in d) || (d.time is string && d.time.matches('^[0-2][0-9]:[0-5][0-9]$')));
     }

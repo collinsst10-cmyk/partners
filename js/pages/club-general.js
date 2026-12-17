@@ -42,7 +42,7 @@ export default async function general(root, { st, show, verify }) {
         <div class="cg__go">${wait ? html`<small>판매 기록을 확인하고 있어요</small><button type="button" class="cg__btn cg__btn--line" data-verify>정보 수정</button>`
           : html`<small>PARTNERS에서 구매하셨나요?</small><button type="button" class="cg__btn" data-verify>오너 인증 요청</button>`}</div>
       </section>
-      <button type="button" class="club__lk cg__out" data-out>로그아웃 · ${tel(st.user?.phone)}</button>
+      <p class="cg__acct"><button type="button" class="club__lk cg__out" data-out>로그아웃 · ${tel(st.user?.phone)}</button><a class="club__lk" href="${to('privacy/')}">개인정보</a><button type="button" class="club__lk" data-leave>탈퇴</button></p>
     </div>`, 'club--general');
     $('[data-verify]', root).onclick = verify;
     // 테슬라 소식 한 줄(v4.19): 가장 새 소식 제목. 누르면 NEWS(소식·한국 FSD·발전 과정)
