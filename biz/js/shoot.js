@@ -3,7 +3,6 @@
 // 사진 문구: 찍을 때 구도·차량 정보로 하단 문구를 자동으로 넣고(끌 수 있음), 사진을 누르면 고치거나 지운다(admin/js/caption.js).
 import { plateMask, autoChecked, dhash, near, missingShots, badPhotos } from './review-calc.js';
 import { html, set, $, man, toast, uid } from '../../js/core/util.js';
-import { demo } from '../../js/core/firebase.js';
 import { fullName } from '../../js/core/model.js';
 import { SHOTS, SHOT_GROUPS, recommended } from '../../js/core/shots.js';
 import * as api from '../../admin/js/api.js';
@@ -35,7 +34,7 @@ export async function photos(box, { alive }, vid) {
   if (!r) return set(box, html`${bar('사진', { back: '#/shoot' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
   const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list', grp: '', sel: null, ai: { mask: 0, person: 0, ok: 0 } };
   let aiOk = false;
-  if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
+  try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
   if (!alive()) return;
   let studio = null, styleP = null, mk = null, onKit = null;
   const kit = () => studio ??= Promise.all([import('../../admin/js/studio-media.js'), import('../../admin/js/image.js'), import('../../admin/js/caption.js'), import('../../admin/js/studio-text.js')]).then(([s, i, c, t]) => {

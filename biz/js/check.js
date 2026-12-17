@@ -2,7 +2,6 @@
 // 점검: vehicles/{id}/report/main (고객 상세 '대표 직접 점검'의 8칸·한 줄 의견·공개)
 // 증빙: vehicles/{id}/documents (pub=true만 고객에게 보임. 공개 범위는 올린 뒤 바꿀 수 없음)
 import { html, set, $, $$, toast } from '../../js/core/util.js';
-import { demo } from '../../js/core/firebase.js';
 import { fullName } from '../../js/core/model.js';
 import { newReport, fillReport } from '../../js/core/report-view.js';
 import * as api from '../../admin/js/api.js';
@@ -25,7 +24,7 @@ export default async function (box, { alive }, id) {
   delete R.updatedAt;
   if (!R.checkedAt) R.checkedAt = dayKey(Date.now());
   let cur = 0, dirty = false, aiOk = false, sumTried = false;
-  if (!demo) import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); if (aiOk && alive()) { read?.(); draw(); } }).catch(() => {});
+  import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); if (aiOk && alive()) { read?.(); draw(); } }).catch(() => {});
   let read = null;
   const draw = () => {
     const done = ITEMS.filter(([k]) => R.items[k]?.s && R.items[k].s !== 'unknown').length;

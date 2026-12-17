@@ -333,7 +333,7 @@ const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${
 const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {} return F; };
 // 차량 등록 첫 화면 = 사진. 사진을 고르면 준비 중 차량을 만들고 사진 화면으로 넘긴다. 사진 없이 정보부터 넣어도 된다
 // AI 설정 확인은 화면을 먼저 그린 뒤 결과가 오면 안내만 덧붙인다(설정 읽기를 기다리느라 첫 화면이 늦지 않게)
-const aiReady = () => demo ? Promise.resolve(false) : import('../../admin/js/ai-service.js').then(async m => m.ready(await m.settings())).catch(() => false);
+const aiReady = () => import('../../admin/js/ai-service.js').then(async m => m.ready(await m.settings())).catch(() => false);
 async function newStart(box, { alive }) {
   setCarHome('reg');
   const aiP = aiReady();
