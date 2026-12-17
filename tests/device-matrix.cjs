@@ -22,6 +22,8 @@ const DEVICES = pick(process.env.DEV, [
   { id: 'i15',     name: 'iPhone 15 · Safari',          w: 393, h: 659, dpr: 3, ua: IOS },
   { id: 's24u',    name: '갤럭시 S24 Ultra · Chrome',    w: 384, h: 710, dpr: 3.75, ua: AND },
   { id: 'max',     name: 'iPhone 15 Pro Max · Safari',  w: 430, h: 739, dpr: 3, ua: IOS },
+  { id: 'pro-app', name: 'iPhone 16 Pro · 홈 화면 앱',   w: 402, h: 874, dpr: 3, ua: IOS },
+  { id: 'i15-app', name: 'iPhone 15 · 홈 화면 앱',       w: 393, h: 852, dpr: 3, ua: IOS },
   { id: 'max-full',name: 'iPhone Pro Max · 홈 화면 앱',  w: 430, h: 932, dpr: 3, ua: IOS },
 ]);
 
