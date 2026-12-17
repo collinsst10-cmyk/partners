@@ -286,6 +286,26 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .chat__box .btn{min-height:46px;padding:0 18px;border-radius:23px}
 .chat__alt{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .chat__alt a{flex:1;display:grid;place-items:center;min-height:46px;padding:0 8px;white-space:nowrap;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600;font-size:15px}
+/* 상담 시작 한 화면(v4.49, 모바일): 머리글 아래 안내 문장은 제목 줄과 같은 뜻이라 접고, 이름·연락처를 한 줄에, 동의 안내는 작은 글자로 */
+@media (max-width:980px){
+  .pg--chat{padding-top:10px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  body.has-tabbar:has(.chat__start){padding-bottom:0}
+  .chat__head{gap:12px;margin-bottom:12px}.chat__head img,.chat__ava{width:44px;height:44px}.chat__head h1{font-size:22px}.chat__head p{font-size:13px}
+  .chat__start .lead-p{display:none}
+  .chat__start .chips--type{margin-bottom:12px}
+  .chat__start .lead__grid{grid-template-columns:1fr 1fr;gap:10px}
+  .chat__start .fld>span{margin-bottom:4px;font-size:14px}
+  .chat__start .fld input:not(.sr){min-height:46px}
+  .chat__start .fld small{display:none}
+  .chat__start .fld--w{grid-column:1/-1}
+  .chat__start .fld textarea{min-height:0;height:calc(1.55em * 3 + 20px)}
+  .chat__start .consent{margin-top:12px;padding:8px 12px;font-size:12.5px;line-height:1.45}
+  .chat__start .consent label{min-height:40px;font-size:15px}
+  .chat__start .consent dl{margin:2px 0}
+  .chat__start .err{min-height:0;margin:8px 0 0}.chat__start .err:empty{margin:0}
+  .chat__go{margin-top:10px}
+  .pg--chat .chat__alt{margin-top:8px}.pg--chat .chat__alt a{min-height:42px;font-size:14px}
+}
 
 /* 앱 설치 안내: 하단 메뉴 위에 작은 띠. 펼치면 지금 기기에 맞는 방법(최대 화면 높이의 절반) */
 .ins{position:fixed;z-index:18;left:10px;right:10px;bottom:calc(102px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(18,22,32,.96);box-shadow:0 14px 30px -12px rgba(0,0,0,.8);animation:insin .35s cubic-bezier(.16,1,.3,1)}
@@ -360,6 +380,7 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 .topic-d__next small{color:var(--muted);font-size:12px}
 .topic-d__next .topic__go{top:50%;bottom:auto;right:18px;transform:translateY(-50%)}
 @media(min-width:720px){.topics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:980px) and (max-height:760px){.fp:has(.topics) .pg__head .lead-p{display:none}.fp .topics{gap:8px}.fp .topic{min-height:92px;padding:10px 12px;gap:2px}.fp .topic b{margin-top:6px;font-size:15px}.fp .topic__ic{width:34px;height:34px;border-radius:11px}.fp .topic__ic svg{width:20px;height:20px}}
 /* 상담문의: css/contact.css */
 
 
@@ -427,3 +448,23 @@ body.has-tabbar .chat{height:calc(100dvh - 64px - var(--bar) - 270px)}
 @keyframes pk-fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.pks__p,.pks__bg{animation:none}}
 .fld .pk{border-radius:6px}
+
+/* 화면 단위 넘김(v4.49, 모바일 공통): 한 주제 = 한 화면(.fp). 머리글 아래 ~ 화면 맨 아래를 한 화면으로 쓰고 한 번에 한 화면씩 넘긴다.
+   하단 탭·가운데 솟은 버튼 뒤로 다음 화면 글자가 비치지 않게 각 화면 안쪽 아래를 탭 높이만큼 비운다.
+   작은 휴대폰에서 한 화면보다 긴 주제는 그 화면 안에서만 이어서 내려간다(브라우저 기본 동작) */
+@media (max-width:980px){
+  html:has(.fp){scroll-snap-type:y mandatory;scroll-padding-top:calc(64px + var(--bar,0px))}
+  body:has(.fp){--fp-clr:28px}
+  body.has-tabbar:has(.fp){--fp-clr:calc(96px + env(safe-area-inset-bottom,0px));padding-bottom:0}
+  body:has(.fp) main{min-height:0}
+  .fp{display:flex;flex-direction:column;min-width:0;scroll-margin-top:0;min-height:calc(100svh - 64px - var(--bar,0px));padding-top:8px;padding-bottom:var(--fp-clr);scroll-snap-align:start;scroll-snap-stop:always}
+  .fp>.pg__head{padding-top:0}
+  .pg:has(.fp){padding-block:0}
+  .fp>.pg__head:first-child{margin-bottom:12px}
+  .fp--mid{justify-content:center}
+  /* 마지막 행동 상자(차량 보기 등)는 앞 화면 끝에 붙여 하단 탭 바로 위에 멈춘다 */
+  .fp-end{scroll-snap-align:end;scroll-margin-bottom:var(--fp-clr);margin-bottom:var(--fp-clr)}
+  .fp+.fp-end,.fp-end{margin-top:0}
+  .fp>.gsec:first-of-type,.gsec.fp{margin-top:0}
+}
+@media (max-width:980px) and (prefers-reduced-motion:reduce){html:has(.fp){scroll-behavior:auto}}

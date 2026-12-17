@@ -16,11 +16,12 @@ export function proposalView(p, cars, { dealer, home, preview }) {
   const img = (v, eager) => v.cover ? html`<img src="${v._pic || api.urls(v.id, v.cover.mid).m}" alt="${fullName(v)}" ${eager ? '' : html`loading="lazy"`} width="1080" height="810">` : html`<span class="noimg">사진 준비 중</span>`;
   const item = (r, big) => { const v = r.v, sold = v.status === 'sold'; const inner = html`<div class="fcar__img">${img(v, big)}${big && !sold ? html`<span class="fcar__tag">대표 PICK</span>` : ''}</div><div class="fcar__b"><span class="st st--${v.status}">${STATUS[v.status]}</span><h2>${fullName(v)}</h2><p class="muted">${[`${v.year}년`, km(v.km), v.extColor].filter(Boolean).join(', ')}</p>${sold ? html`<p>판매가 완료된 차량입니다.</p>` : html`<p class="fcar__p">${man(v.price)}</p>`}${r.reason ? html`<div class="fcar__why">${paras(r.reason)}</div>` : ''}</div>`;
     return sold ? html`<article class="fcar is-sold">${inner}</article>` : html`<a class="fcar ${big ? 'fcar--main' : ''}" href="${to('car/?id=' + v.id)}">${inner}</a>`; };
-  return html`<section class="pg pg--for"><div class="pg__head"><h1>${p.title || '고객님을 위해 고른 차량'}</h1>${p.message ? html`<div class="fmsg">${paras(p.message)}</div>` : ''}</div>
-    ${rows.length ? html`<div class="fcars">${main ? item(main, true) : ''}${list.map(r => item(r))}</div>` : html`<div class="empty"><b>골라 드린 차량의 판매가 끝났습니다</b>다른 차량을 다시 추천받아 보세요.</div>`}
+  return html`<section class="pg pg--for"><div class="fp"><div class="pg__head"><h1>${p.title || '고객님을 위해 고른 차량'}</h1>${p.message ? html`<div class="fmsg">${paras(p.message)}</div>` : ''}</div>
+    ${rows.length ? html`<div class="fcars">${main ? item(main, true) : ''}</div>` : html`<div class="empty"><b>골라 드린 차량의 판매가 끝났습니다</b>다른 차량을 다시 추천받아 보세요.</div>`}</div>
+    ${list.length ? html`<div class="fcars fcars--rest">${list.map(r => html`<div class="fp fp--mid">${item(r)}</div>`)}</div>` : ''}
     ${gone > 0 ? html`<p class="muted">골라 드린 차량 중 ${gone}대는 판매 목록에서 내려갔습니다.</p>` : ''}
-    <div class="fact">${open.length > 1 ? html`<a class="btn btn--line" href="${to('compare/?ids=' + open.slice(0, 3).map(r => r.vid).join(','))}">고른 차량 비교</a>` : ''}<button class="btn btn--line" type="button" id="fshare">가족에게 공유</button></div>
-    ${dealer?.name ? dealerBlock(dealer, home) : ''}</section>
+    <div class="fp-end fend"><div class="fact">${open.length > 1 ? html`<a class="btn btn--line" href="${to('compare/?ids=' + open.slice(0, 3).map(r => r.vid).join(','))}">고른 차량 비교</a>` : ''}<button class="btn btn--line" type="button" id="fshare">가족에게 공유</button></div>
+    ${dealer?.name ? dealerBlock(dealer, home) : ''}</div></section>
     ${c.tel || c.kakao || form ? html`<div class="fbar">${c.kakao ? html`<a class="btn btn--light" href="${c.kakao}" target="_blank" rel="noopener">카카오톡 상담</a>` : ''}${form ? html`<a class="btn btn--red" href="${to('contact/?type=visit' + (main ? '&v=' + main.vid : ''))}">실차 확인 예약</a>` : c.tel ? html`<a class="btn btn--red" href="${c.tel}">전화 상담</a>` : ''}</div>` : ''}`;
 }
 export default async function (root, ctx) {
