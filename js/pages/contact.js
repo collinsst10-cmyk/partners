@@ -20,7 +20,8 @@ import { track } from '../core/track.js';
 const T = { buy: '구매 상담', visit: '실차 확인 예약', intent: '구매 의사 전달', want: '희망 매물' };
 const svg = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
 const I = {
-  car: svg('<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2M19 18v2"/>'),
+  // 맞춤 차량 상담: 조건(예산·모델·용도)을 고르는 슬라이더 모양. 자동차 모양 아이콘은 쓰지 않는다
+  tune: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
   cal: svg('<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>'),
   wallet: svg('<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'),
   swap: svg('<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>'),
@@ -37,7 +38,7 @@ const I = {
 };
 // 상담 목적: 아이콘, 이름, 문자 기본 문구. 가격·할부·내 차 판매는 여기서 뺐다(차량 상세·하단 전용 메뉴)
 const GOALS = {
-  pick: [I.car, '맞춤 차량 상담', '안녕하세요. 테슬라 구매를 고민 중인데 조건에 맞는 차량을 상담받고 싶습니다.'],
+  pick: [I.tune, '맞춤 차량 상담', '안녕하세요. 테슬라 구매를 고민 중인데 조건에 맞는 차량을 상담받고 싶습니다.'],
   visit: [I.cal, '방문·시승 예약', '안녕하세요. 실제 차량을 확인하고 싶습니다. 방문 가능한 시간이 궁금합니다.'],
   ask: [I.spark, '대표에게 질문하기', '안녕하세요. 궁금한 점이 있어 문의드립니다.']
 };
@@ -134,12 +135,26 @@ export default async function (root, ctx) {
      높이가 낮은 기기는 CSS가 간격·캐릭터·버튼 높이를 줄여 맞춘다. 상담 신청서를 화면에 바로 펼치는 경우만 아래로 이어진다 */
   const s1 = $('.cx__s1', root), s2 = $('.cx__s2', root), moving = [$('.cx__ask', root), $('.cx__foot', root)];
   const fixedForm = legacy || (form && !(c.tel || c.kakao));
+  // 실제 높이를 재서 맞춘다: 캐릭터를 먼저 줄이고(150→88px), 하단 메뉴 위로 20px 여백을 남긴다, 그래도 넘치면 단계별로 촘촘하게(c1 ASK 두 줄 카드 → c2 목적별 상담 한 줄형 → c3 더 촘촘)
+  const LV = ['is-c1', 'is-c2', 'is-c3'], over = () => { const r = s1.getBoundingClientRect(), last = s1.lastElementChild?.getBoundingClientRect(); return last ? Math.ceil(last.bottom + 20 - (r.bottom - parseFloat(getComputedStyle(s1).paddingBottom))) : 0; };
   const place = () => {
     if (fixedForm || !s1.isConnected) return;
     const one = matchMedia('(max-width:980px)').matches;
     if (one) s1.append(...moving); else s2.prepend(...moving);
-    s1.classList.toggle('is-one', one);
+    s1.classList.remove('is-one', ...LV); s1.style.removeProperty('--cx-m'); s1.style.removeProperty('row-gap');
     s2.hidden = !s2.querySelector('.cx__ask,.cx__foot,.cx__form') && !$('#lf', root)?.childElementCount;
+    if (!one) return;
+    s1.classList.add('is-one');
+    for (let i = 0; ; i++) {
+      const o = over(); if (o <= 0) break;
+      const m = $('.cx__mascot', s1), mh = m?.offsetHeight || 0;
+      if (mh > 88) { s1.style.setProperty('--cx-m', `${Math.max(88, mh - o)}px`); if (over() <= 0) break; }
+      if (i >= LV.length) break;
+      s1.classList.add(LV[i]); s1.style.removeProperty('--cx-m');
+    }
+    // 남는 높이는 아래에 몰지 않고 항목 사이 간격으로 고르게 나눈다(줄 간격만, 최대 32px). 아래에는 20px만 남긴다
+    const spare = -over(), n = [...s1.children].filter(e => e.offsetParent).length - 1;
+    if (spare > 0 && n > 0) { const g = parseFloat(getComputedStyle(s1).rowGap) || 0; s1.style.rowGap = `${Math.min(32, g + Math.floor(spare / n))}px`; }
   };
   place(); document.fonts?.ready.then(place);
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(place, 120); });
