@@ -292,3 +292,9 @@
 /* 가입 안내 한 줄(v4.38, club.js joinNote) */
 .wsh .club__pv{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted);text-align:center}
 .wsh .club__pv a{color:var(--text);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+/* 화면 단위 넘김(v4.49): 관심차량 목록 → 함께 볼 만한 차량, 한 번에 한 화면 */
+@media (max-width:980px){
+  html:has(.wv:not(.is-edit) .wv__more){scroll-snap-type:y mandatory}
+  .wv:not(.is-edit) .wv__main,.wv:not(.is-edit) .wv__more{scroll-snap-align:start;scroll-snap-stop:always;scroll-margin-top:var(--bar,0px)}
+  .wv:not(.is-edit) .wv__more{min-height:calc(100svh - 64px - var(--bar,0px) - 104px - env(safe-area-inset-bottom,0px))}
+}
