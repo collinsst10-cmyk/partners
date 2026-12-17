@@ -298,7 +298,7 @@ export default async function (root, { home, dealer, st, signOut }) {
         <p class="mgl">알림</p><ul class="mlist"><li><label class="mtog"><span><b>관리 일정 알림</b><small>점검 7일 전·하루 전에 알려 드립니다</small></span><input type="checkbox" data-notify ${me.notify ? 'checked' : ''}></label></li></ul>
         ${login ? html`<p class="mgl">계정</p><ul class="mlist"><li><div class="mkv"><b>로그인</b><em>${login}</em></div></li></ul>` : ''}
         <p class="mgl">PARTNERS</p><ul class="mlist"><li><a href="${to('')}"><span><b>PARTNERS 메인으로</b></span>${I.next}</a></li><li><button type="button" data-info><span><b>사업자 정보</b></span>${I.next}</button></li><li><a href="${to('privacy/')}"><span><b>개인정보 처리방침</b></span>${I.next}</a></li></ul>
-        <button type="button" class="mout" data-out>로그아웃</button>`;
+        <div class="mouts"><button type="button" class="mout" data-out>로그아웃</button>${st.user.id ? '' : html`<button type="button" class="mout mout--leave" data-leave>회원 탈퇴</button>`}</div>`;
     }
     else body = html`<div class="mme"><b>${me.name || ''}</b><span>${(st.user.phone || st.user.id || '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3')}${me.memberNo ? html` · <em>${me.memberNo}</em>` : ''}</span></div>
       <p class="mk2">내 차량</p><ul class="mlist">${cars.map(c => html`<li><button type="button" data-car="${c.id}" aria-pressed="${c === car()}">${carImg(c) ? html`<img src="${carImg(c)}" alt="">` : ''}<span><b>${c.name}</b><small>${[c.purchasedAt && `구매 ${dstr(ymd(c.purchasedAt))}`, c.deliveredAt && `출고 ${dstr(ymd(c.deliveredAt))}`].filter(Boolean).join(' · ') || c.stockNo || ''}</small></span>${c === car() ? I.check : ''}</button></li>`)}</ul>
@@ -359,6 +359,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     const dn = t.closest('[data-down]'); if (dn) return dn.closest('.mpg')?.nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
     if (t.closest('[data-bell]')) return bell();
     if (t.closest('[data-out]')) { removeEventListener('hashchange', route); nav.remove(); location.hash = ''; return signOut(); }
+    if (t.closest('[data-leave]')) { const { openLeave } = await import('./club.js'); return openLeave(true, () => { removeEventListener('hashchange', route); nav.remove(); location.hash = ''; location.reload(); }); }
     const d = t.closest('[data-doc]'); if (d) {
       const w = window.open('', '_blank');
       try { const u = await M.docUrl(me.docs[+d.dataset.doc].path); if (w) w.location.href = u; else location.href = u; } catch (x) { console.error(x); w?.close(); toast('서류를 열지 못했습니다', 'bad'); }

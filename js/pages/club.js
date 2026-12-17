@@ -9,6 +9,23 @@ import { redrawMember, to, setNavBack, navLeave } from '../core/site.js';
 import { onBack } from '../core/back.js';
 import { demo } from '../core/firebase.js';
 
+// 가입 안내(v4.38): 회원 서비스에 꼭 필요한 정보만 쓴다는 한 줄과 처리방침. 체크 칸을 더하지 않아 가입은 그대로 가볍다
+export const joinNote = () => html`<p class="club__fine club__pv">가입하면 휴대전화 번호·로그인 정보·관심차량을 회원 서비스에만 써요. 만 14세 이상 가입할 수 있어요. <a href="${to('privacy/')}">개인정보 처리방침</a></p>`;
+/* 회원 탈퇴 확인 창(v4.38). 오너 회원은 지워지는 것과 남는 것을 함께 알린다. done: 탈퇴 뒤 화면 정리 */
+export async function openLeave(verified, done) {
+  const { sheet } = await import('../core/asksheet.js');
+  let busy = false;
+  sheet('회원 탈퇴', b => set(b, html`<div class="cl-leave"><p>탈퇴하면 계정에 저장한 관심차량, 입고 알림, 알림 설정이 바로 지워져요.${verified ? ' MY TESLA와 오너 혜택도 더는 볼 수 없어요.' : ''}</p>
+    <p class="cl-leave__s">${verified ? '구매·정비 기록과 지난 상담·예약 기록은 사후관리와 법령에 따른 기간 동안 대표가 보관해요. 지우고 싶으면 대표에게 말씀해 주세요.' : '지난 상담·예약 기록은 처리방침의 보관 기간이 지나면 지워져요.'} 이 기기에 담아 둔 관심차량은 그대로 남아요.</p>
+    <p class="club__err" role="alert"></p>
+    <div class="cl-leave__go"><button type="button" class="club__ghost" data-x>취소</button><button type="button" class="club__go cl-leave__ok" data-leave-ok>탈퇴하기</button></div></div>`),
+  async (e, { d, close }) => {
+    const ok = e.target.closest('[data-leave-ok]'); if (!ok || busy) return;
+    busy = true; ok.disabled = true; ok.textContent = '처리 중';
+    try { await M.leave(); close(); toast('탈퇴했어요. 그동안 고마웠어요.'); done?.(); }
+    catch (x) { console.error(x); busy = false; ok.disabled = false; ok.textContent = '탈퇴하기'; $('.club__err', d).textContent = '지금은 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'; }
+  });
+}
 const svg = d => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`);
 export const I = {
   lock: svg('<rect x="4" y="10.500" width="16" height="10.500" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/>'),
@@ -125,6 +142,7 @@ export default async function (root, ctx) {
         <p class="club__err" role="alert"></p>
         <button type="button" class="club__ghost" data-mode="phone">휴대전화 번호로 ${join ? '인증' : '로그인'}</button>
       </div>
+      ${joinNote()}
       ${join ? '' : html`<button type="button" class="club__lk club__alt" data-mode="id">직원·개발자 ID로 로그인</button>`}`);
     const err = $('.club__err', root);
     root.querySelectorAll('[data-sso]').forEach(b => b.onclick = async () => {
@@ -146,7 +164,7 @@ export default async function (root, ctx) {
         <label class="club__in"><span>휴대전화 번호</span><input name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></label>
         <p class="club__err" role="alert"></p>
         <button class="club__go" data-send>인증번호 받기</button>
-        ${link ? html`<button type="button" class="club__lk club__alt" data-out>다른 방법으로 로그인</button>` : ''}
+        ${link ? html`<button type="button" class="club__lk club__alt" data-out>다른 방법으로 로그인</button>` : joinNote()}
       </form><div class="club__shbox"></div>`);
     const f = $('.club__form', root), box = $('.club__shbox', root), send = $('[data-send]', f);
     const err = t => { const e = $('.club-sh .club__err', root) || $('.club__err', f); if (e) e.textContent = t; };
@@ -255,6 +273,7 @@ export default async function (root, ctx) {
     if (e.target.closest('[data-demo-member]')) { M.demoMember(true); scrollTo(0, 0); return load(); }
     const m = e.target.closest('[data-mode]'); if (m) { scrollTo(0, 0); if (m.dataset.mode === 'join') toVerify = true; return goMode(m.dataset.mode); }
     if (e.target.closest('[data-out]')) return signOut();
+    if (e.target.closest('[data-leave]')) return openLeave(false, () => { scrollTo(0, 0); load(); });
   });
   if (ss.get() && !demo) mode = 'join';
   // club/#login: 바로 로그인 화면(헤더·안내 링크, 기기 점검용)
