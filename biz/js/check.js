@@ -35,7 +35,7 @@ export default async function (box, { alive }, id) {
       <form id="cf" class="pager" autocomplete="off">
         <section class="page" data-p="check">
           <div class="hrow"><b>점검일</b><input name="checkedAt" type="date" value="${R.checkedAt}" aria-label="점검일"></div>
-          <p class="pg__h">항목별 상태 <small>확인한 항목만 누르세요 · ${done}/8</small></p>
+          <p class="pg__h ck__h"><span>항목별 상태 <small>확인한 항목만 누르세요 · ${done}/8</small></span>${aiOk ? html`<button type="button" class="ck__say" id="say">${ic('mic')}말로 채우기</button>` : ''}</p>
           ${ITEMS.map(([k, n]) => { const it = R.items[k] || { s: 'unknown', note: '' }; return html`<div class="hrow"><b>${n}</b><div class="segs segs--3 segs--sm">${ST.map(([s, l]) => html`<label><input type="radio" name="i_${k}" value="${s}" ${it.s === s || (s === 'note' && it.s === 'check') ? 'checked' : ''}><span>${l}</span></label>`)}</div></div>
             ${['note', 'check'].includes(it.s) ? html`<input name="n_${k}" value="${it.note || ''}" maxlength="60" placeholder="${n} 특이사항 (고객에게 보여요)" class="mt8">` : ''}`; })}
         </section>
@@ -72,6 +72,7 @@ export default async function (box, { alive }, id) {
     $('#aiSum', box)?.addEventListener('click', e => { read(); const items = ITEMS.filter(([k]) => R.items[k]?.s && R.items[k].s !== 'unknown').map(([k, n]) => ({ n, s: (ST.find(x => x[0] === R.items[k].s) || ST[2])[1], note: R.items[k].note || '' }));
       if (!items.length) return toast('점검 화면에서 확인한 항목을 먼저 눌러 주세요', 'bad');
       busy(e.currentTarget, '작성 중', async () => { try { const m = await import('../../admin/js/ai-service.js'); const t = await m.ask({ vid: id, task: 'checksum', data: { car: fullName(v), items: items.map(x => ({ ...x, note: m.scrub(x.note) })) } }); f.summary.value = t.replace(/!/g, '.').replace(/추천/g, '').trim().slice(0, 200); dirty = true; } catch (err) { toast(err.message || 'AI 초안을 만들지 못했습니다', 'bad'); } }); });
+    $('#say', box)?.addEventListener('click', () => { read(); saySheet(); });
     f.addEventListener('change', ev => { const x = ev.target; if (x.type === 'file') return; dirty = true; read(); if (x.type === 'radio') draw(); });
     const save = async () => {
       read();
@@ -90,6 +91,34 @@ export default async function (box, { alive }, id) {
       const d = docs.find(x => x.id === b.dataset.del); if (!d || !await ask('자료 삭제', `${d.title || d.kind}을(를) 삭제할까요? 되돌릴 수 없어요.`, '삭제', true)) return;
       try { read(); await S.removeDoc(id, d); docs = docs.filter(x => x.id !== d.id); toast('삭제했어요', 'good'); draw(); } catch (e) { console.error(e); toast('삭제하지 못했습니다', 'bad'); }
     });
+  };
+  // 말로 채우기(v4.43): 점검하며 말하거나 적은 메모를 AI가 8칸(상태·특이사항)으로 정리해 바로 넣는다. 메모는 저장하지 않는다
+  const saySheet = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const d = sheet(html`<h2>말로 채우기</h2><p class="muted small">점검하면서 본 것을 편하게 말하거나 적어 주세요. 말한 항목만 채워요.</p>
+      <textarea class="say__tx" id="memo" rows="5" maxlength="800" placeholder="예: 배터리 92% 좋고, 앞 타이어 두 개는 교체가 필요해요. 실내 깨끗하고 소프트웨어 최신이에요."></textarea>
+      ${SR ? html`<button class="btn btn--block say__mic" type="button" id="mic" aria-pressed="false">${ic('mic')}<span>눌러서 말하기</span></button>` : html`<p class="muted small">휴대폰 키보드의 마이크 버튼으로 말해도 돼요.</p>`}
+      <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" id="parse">8칸에 넣기</button></div>`);
+    const tx = $('#memo', d); let rec = null, base = '';
+    const stop = () => { try { rec?.stop(); } catch {} rec = null; const b = $('#mic', d); if (b) { b.setAttribute('aria-pressed', 'false'); $('span', b).textContent = '눌러서 말하기'; } };
+    d.addEventListener('close', stop);
+    $('#mic', d)?.addEventListener('click', e => {
+      if (rec) return stop();
+      rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true; base = tx.value ? tx.value.trimEnd() + ' ' : '';
+      rec.onresult = ev => { let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; tx.value = (base + t).slice(0, 800); };
+      rec.onerror = ev => { if (ev.error !== 'aborted') toast(ev.error === 'not-allowed' ? '마이크 사용을 허용해 주세요' : '음성을 듣지 못했어요. 적어서 넣어도 돼요', 'bad'); stop(); };
+      rec.onend = () => { if (rec) stop(); };
+      try { rec.start(); e.currentTarget.setAttribute('aria-pressed', 'true'); $('span', e.currentTarget).textContent = '듣는 중 · 눌러서 멈추기'; } catch { stop(); }
+    });
+    $('#parse', d).onclick = e => { stop(); const memo = tx.value.trim(); if (memo.length < 4) return toast('점검한 내용을 말하거나 적어 주세요', 'bad');
+      busy(e.currentTarget, '정리하는 중', async () => {
+        try {
+          const m = await import('../../admin/js/ai-service.js'), r = await m.call('run', { vid: id, task: 'checkparse', data: { memo: m.scrub(memo) } }), items = r.text?.items || [];
+          if (!items.length) return toast('말한 내용에서 점검 항목을 찾지 못했어요', 'bad');
+          for (const x of items) R.items[x.k] = { s: x.s, note: x.s === 'note' ? x.note || '' : '' };
+          dirty = true; d.close(); draw(); toast(`${items.length}칸을 채웠어요. 확인하고 저장해 주세요`, 'good');
+        } catch (err) { toast(err.message || '정리하지 못했어요', 'bad'); }
+      }); };
   };
   const readable = (kind, masked) => kind === '성능점검기록부' || (kind === '차량 등록 자료' && masked);
   const autoDoc = async (kind, blob, did) => {

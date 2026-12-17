@@ -48,6 +48,19 @@ TASKS.checksum = {
   build: d => ({ instructions: `중고 테슬라 판매점 대표가 직접 점검한 결과(data.items: 항목, 상태, 메모)로 고객 화면에 보일 종합 의견을 대표 말투(존댓말, 담백하게)로 1~2문장, 80자 이내로 쓴다. 확인한 항목만 근거로 쓰고, 특이사항이 있으면 숨기지 말고 짧게 함께 적는다. 자료에 없는 정비·교체·보증 내용은 쓰지 않는다. '추천'이라는 말과 느낌표는 쓰지 않는다. 문장만 쓴다. ${GUARD}`,
     data: { car: str(d?.car, 80), items: (Array.isArray(d?.items) ? d.items.slice(0, 8) : []).map(x => ({ n: str(x?.n, 20), s: str(x?.s, 10), note: str(x?.note, 60) })).filter(x => x.n && x.s) } }),
 };
+// 대표 점검 메모·음성 → 8칸(v4.43). 대표가 말하거나 적은 점검 메모에서 언급한 항목만 상태와 고객용 특이사항을 뽑는다
+export const CHECK_KEYS = { battery: '배터리', charging: '충전', exterior: '외관', interior: '실내', driving: '주행', electronics: '전자장치', tire: '소모품(타이어·브레이크 등)', software: '소프트웨어' };
+TASKS.checkparse = {
+  budget: 'admin', maxIn: 1200, maxOut: 600, cacheSec: 0,
+  build: d => ({ instructions: `중고 테슬라 판매점 대표가 차를 직접 점검하며 말하거나 적은 메모(data.memo)다. data.keys의 항목 가운데 메모에서 언급한 항목만 items에 넣는다. s는 ok(문제없음·좋음·깨끗함), fair(사용감·보통·생활 흠집 정도), note(수리·교체가 필요하거나 고객이 알아야 할 흠·이상) 중 하나. note는 s가 note이거나 fair일 때 고객 화면에 보일 짧은 문장(40자 이내, 존댓말 없이 명사형, 메모에 있는 사실만), ok이면 빈 문자열. 언급하지 않은 항목은 넣지 않는다. 메모에 없는 정비·교체·보증 내용은 만들지 않는다. ${GUARD}`,
+    data: { memo: str(d?.memo, 800), keys: CHECK_KEYS } }),
+  json: { name: 'checkparse', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['k', 's', 'note'], properties: { k: { type: 'string', enum: Object.keys(CHECK_KEYS) }, s: { type: 'string', enum: ['ok', 'fair', 'note'] }, note: { type: 'string' } } } } } } },
+  check(o) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const seen = new Set();
+    return { items: o.items.flatMap(x => Object.hasOwn(CHECK_KEYS, x?.k) && ['ok', 'fair', 'note'].includes(x.s) && !seen.has(x.k) ? (seen.add(x.k), [{ k: x.k, s: x.s, note: x.s === 'ok' ? '' : str(x.note, 60).replace(/!/g, '.').replace(/추천/g, '').trim() }]) : []) };
+  },
+};
 export const taskOf = id => Object.hasOwn(TASKS, id) ? TASKS[id] : null;
 
 // 고객 추천 설명(P1-A). 브라우저는 고른 조건(선택지 값)과 규칙 추천 차량 id(최대 3)만 보낸다
