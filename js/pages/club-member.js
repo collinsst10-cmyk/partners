@@ -20,7 +20,8 @@ const DAY = 864e5;
 const ymd = s => { const t = Date.parse(s); return Number.isFinite(t) ? t : 0; };
 const dstr = t => { const d = new Date(t); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`; };
 const won = n => `${num(n)}만원`;
-const carImg = c => c.img || (LINEUP[c.model] ? to(`assets/lineup/${LINEUP[c.model]}.webp?v=2`) : '');
+// 스튜디오 사진(AI로 배경만 바꾼 사진)이 있으면 그것을, 없으면 대표 사진을 쓴다
+const carImg = c => c.studio || c.img || (LINEUP[c.model] ? to(`assets/lineup/${LINEUP[c.model]}.webp?v=2`) : '');
 const KEY = 'pc.mycar';
 
 // CARE 화면 촬영: 사진은 긴 변 1600px JPEG로 줄여 보낸다(서버 한도 장당 1.5MB)
@@ -112,7 +113,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     const img = carImg(c), fr = c.ft >= 0 && c.fb <= 100 && c.fb > c.ft ? [c.ft, c.fb] : c.img ? [20, 88] : [30, 80];
     set(box, html`${stage([
       ['', html`<div class="mhero">
-        ${top()}<div class="mph" data-ft="${fr[0]}" data-fb="${fr[1]}">${img ? html`<img src="${img}" alt="${c.name}" decoding="async">` : ''}
+        ${top()}<div class="mph ${c.studio ? 'is-studio' : ''}" data-ft="${fr[0]}" data-fb="${fr[1]}">${img ? html`<img src="${img}" alt="${c.name}" decoding="async">` : ''}
           <div class="mph__tx"><p class="mhero__k">MY TESLA <em>${I.check}VERIFIED</em></p><h2 class="mhero__m">${c.model || c.name}</h2>${c.trim || since ? html`<p class="mhero__t"><span>${c.trim || ''}</span>${since ? html`<i>SINCE ${new Date(since).getFullYear()}</i>` : ''}</p>` : ''}</div></div>
         ${carChips()}
         ${stats.length ? html`<dl class="mfig">${stats.map(([v, l]) => html`<div><dt>${l}</dt><dd>${v}</dd></div>`)}</dl>` : ''}

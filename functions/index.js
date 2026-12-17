@@ -21,6 +21,7 @@ import { createNotify, NotifyError } from './lib/notify-service.js';
 import { freshMsg } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
 import { collect as collectNews } from './lib/tesla-news.js';
+import { studioPhoto } from './lib/studio.js';
 import { createShopService, ShopError } from './lib/shop-service.js';
 
 const db = getFirestore(initializeApp());
@@ -141,6 +142,25 @@ export const memberScan = onCall({ region: 'asia-northeast3', maxInstances: 2, c
     return { ok: true, at };
   }
   throw new HttpsError('invalid-argument', '지원하지 않는 요청입니다.');
+});
+
+// 회원 차 스튜디오 사진(v4.27): 관리자(업무앱)만. 대표 사진을 받아 배경만 어두운 스튜디오로 바꿔 돌려준다(저장은 업무앱이 한다).
+// 차 한 대당 한 번만 부르고, 실수로 여러 번 불러도 하루 30장까지만(서버 전용 studioUse/{날짜})
+const STUDIO_DAY = 30;
+export const carStudio = onCall({ region: 'asia-northeast3', maxInstances: 1, concurrency: 4, memory: '512MiB', timeoutSeconds: 120, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
+  if (!req.auth || req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (!(u?.role === 'admin' && u.active === true)) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const image = req.data?.image;
+  if (typeof image !== 'string' || image.length < 1000 || image.length > 8e6) throw new HttpsError('invalid-argument', '사진을 다시 골라 주세요.');
+  const ref = db.doc(`studioUse/${kst().slice(0, 10)}`);
+  const ok = await db.runTransaction(async t => { const n = (await t.get(ref)).data()?.n || 0; if (n >= STUDIO_DAY) return false; t.set(ref, { n: n + 1 }, { merge: true }); return true; });
+  if (!ok) throw new HttpsError('resource-exhausted', '오늘은 더 만들 수 없어요. 내일 다시 시도해 주세요.');
+  try { return await studioPhoto({ project: process.env.GCLOUD_PROJECT, image }); }
+  catch (e) {
+    logger.error('carStudio 실패', { msg: e?.message, status: e?.status, body: e?.body });
+    throw new HttpsError('unavailable', '지금은 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
+  }
 });
 
 // 계약금 결제(토스페이먼츠, 지금은 테스트 키만). 개발(에뮬레이터)은 모의 결제사(PAY_MOCK_URL)만 부른다. PAY_LIVE=1이면 토스 테스트 서버로

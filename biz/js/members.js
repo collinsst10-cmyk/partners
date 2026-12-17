@@ -51,6 +51,17 @@ export default async function (box, ctx) {
       }
       if (ch) await save('members', m.id, { cars }).then(() => { m.cars = cars; }).catch(e => console.warn('회원 차량 사진 맞춤 실패', m.id, e));
     }
+    // 스튜디오 사진(v4.27): 대표 사진마다 한 번만 AI로 배경을 어두운 스튜디오로 바꾼다. 실패하면 원래 사진을 쓰고 하루 뒤에 다시 시도한다
+    const want = c => c.imgMid && c.studioMid !== c.imgMid && !(c.studioTry === c.imgMid && Date.now() - (c.studioAt || 0) < 864e5);
+    for (const m of M.filter(x => x.status === 'verified' && x.cars?.some(want))) {
+      const cars = [];
+      for (const c of m.cars) {
+        if (!want(c)) { cars.push(c); continue; }
+        try { cars.push({ ...c, studio: await api.studioPhoto(c.id, c.imgMid), studioMid: c.imgMid }); }
+        catch (e) { console.warn('스튜디오 사진 실패', c.id, e); cars.push({ ...c, studioTry: c.imgMid, studioAt: Date.now() }); }
+      }
+      await save('members', m.id, { cars }).then(() => { m.cars = cars; }).catch(e => console.warn('회원 차량 사진 저장 실패', m.id, e));
+    }
   }
   // 회원 번호는 구매 고객(OC-)만 센다. 개발자·직원 ID(DEV-)는 번호를 차지하지 않는다
   const isOC = x => /^OC-/.test(x.memberNo || '');
