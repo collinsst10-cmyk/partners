@@ -830,6 +830,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .rgd__miss{list-style:none;margin:10px 0 0;padding:0}.rgd__miss li+li{border-top:1px solid var(--line)}
 .rgd__miss a,.rgd__miss p{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;margin:0;font-size:15px;font-weight:600}.rgd__miss .ic{width:18px;height:18px;color:var(--muted)}
 .rgd__ok .bad{color:var(--bad);font-weight:600}
+.rgd__rv{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;text-align:left;color:inherit;cursor:pointer}.rgd__ok>i.is-bad{background:var(--bad);color:#fff}.rgd__rv em{font-style:normal}
+.rv__h{margin:16px 0 0;font-size:14px;font-weight:700;color:var(--muted)}.rv__h.bad{color:var(--bad)}
+.rv__ai{list-style:none;margin:6px 0 0;padding:0}.rv__ai li{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.rv__ai b{text-align:right}.rv__ai small{grid-column:1/-1}
 @media (min-height:760px){.rgd{gap:16px}.rgd__ok{min-height:74px}.rgd__sw{min-height:90px}.rgd__two .btn{min-height:58px}.rgd__end{min-height:54px}}
 @media (max-height:620px){.rgd{gap:8px;padding-top:2px}.rgd__img{min-height:84px}.rgd__ok{min-height:52px;padding:4px 0}.rgd__sw{min-height:56px;padding:5px 0}.rgd__two .btn,.rgd__end{min-height:46px}}
 /* 고객 화면 미리보기 창(admin/js/ui.js 재사용) */

@@ -96,24 +96,35 @@ async function done(box, { alive }, id) {
   const fixUrl = p => p.tab === 'photo' ? `#/car/${id}/photos` : PAGE_OF[p.key] ? `#/car/${id}/edit/${PAGES.findIndex(x => x[0] === PAGE_OF[p.key])}` : p.tab === 'dealer' ? '../admin/#/dealer' : '';
   const showMissing = list => sheet(html`<h2>공개 전에 채워 주세요</h2><p class="muted">누르면 입력 화면으로 이동합니다.</p>
     <ul class="rgd__miss">${list.map(p => { const u = fixUrl(p); return html`<li>${u ? html`<a href="${u}" data-close><span>${p.label}${p.tab === 'dealer' ? html` <small class="muted">딜러 정보</small>` : ''}</span>${ic('chev')}</a>` : html`<p>${p.label}</p>`}</li>`; })}</ul>`);
+  // 공개 전 확인(v4.40): 값 불일치·사고 내용·빠진 사진 등을 규칙으로 모아 한 줄로 보여 주고, 누르면 고칠 화면으로 간다
+  const { review } = await import('./review-calc.js'); if (!alive()) return;
+  const goUrl = g => g === 'photos' ? `#/car/${id}/photos` : g === 'check' ? `#/car/${id}/check` : `#/car/${id}/edit/${Math.max(0, PAGES.findIndex(x => x[0] === g))}`;
+  const rvRow = x => html`<li><a href="${goUrl(x.go)}" data-close><span>${x.t}${x.d ? html`<small class="muted">${x.d}</small>` : ''}</span>${ic('chev')}</a></li>`;
+  const showReview = R => sheet(html`<h2>공개 전 확인</h2>
+    ${R.need.length ? html`<p class="rv__h bad">확인 필요 ${R.need.length}</p><ul class="rgd__miss">${R.need.map(rvRow)}</ul>` : html`<p class="muted">값이 서로 다른 항목은 없어요.</p>`}
+    ${R.warn.length ? html`<p class="rv__h">알아 두기 ${R.warn.length}</p><ul class="rgd__miss">${R.warn.map(rvRow)}</ul>` : ''}
+    ${R.filled.length ? html`<p class="rv__h">AI가 넣은 값 ${R.filled.length}</p><ul class="rv__ai">${R.filled.map(x => html`<li><span>${x.name}</span><b>${x.value}</b><small class="muted">${x.src}</small></li>`)}</ul>` : ''}`);
   const draw = () => {
-    const v = r.vehicle, left = missing(), basic = !basicProblems(v).length;
+    const v = r.vehicle, left = missing(), basic = !basicProblems(v).length, R = review(v, r.priv, r.media);
     set(box, html`${top}<section class="pad rgd">
       <div class="rgd__img">${coverImg(v)}</div>
       <div class="rgd__sum"><h2>${fullName(v)}</h2><p class="muted">${v.stockNo} · ${v.year ? `${v.year}년식` : '연식 미입력'} · 사진 ${v.photoCount || 0}장</p></div>
       <div class="card rgd__card">
         <div class="rgd__ok"><i class="${basic ? '' : 'is-left'}">${ic(basic ? 'check' : 'alert')}</i><span><b>${basic ? '매물등록 완료' : '차량 정보 입력 중'}</b>${left.length ? html`<small class="bad">공개 필수 정보 ${left.length}개 남음</small>` : html`<small class="muted">공개 필수 정보 입력 완료</small>`}</span>
           ${left.length ? html`<button class="rgd__see" type="button" id="miss">항목 보기</button>` : ''}</div>
+        <button class="rgd__ok rgd__rv" type="button" id="rv"><i class="${R.need.length ? 'is-bad' : 'is-left'}">${ic(R.need.length ? 'alert' : 'check')}</i><span><b>공개 전 확인</b><small class="${R.need.length ? 'bad' : 'muted'}">${R.need.length ? `확인할 것 ${R.need.length}개` : R.warn.length ? `알아 두면 좋은 것 ${R.warn.length}개` : '확인할 것이 없어요'}${R.filled.length ? ` · AI가 넣은 값 ${R.filled.length}개` : ''}</small></span><em class="rgd__see">보기</em></button>
         <label class="sw rgd__sw ${v.published ? 'is-on' : ''}"><span><b>홈페이지 공개</b><small role="status">${v.published ? '고객에게 공개 중' : '현재 비공개 상태'}</small></span><input type="checkbox" role="switch" id="pub" ${v.published ? 'checked' : ''}></label>
       </div>
       <div class="rgd__two"><a class="btn" href="#/car/${id}/edit">${ic('edit')}매물 정보 수정</a><button class="btn" type="button" id="pv">${ic('eye')}고객 화면 미리보기</button></div>
       <a class="btn btn--main btn--block rgd__end" href="#/reg">완료</a></section>`);
     fillCovers(box, [v]);
     const ms = $('#miss', box); if (ms) ms.onclick = () => showMissing(left);
+    $('#rv', box).onclick = () => showReview(R);
     const sw = $('#pub', box);
     sw.onchange = async () => {
       const on = sw.checked;
       if (on && left.length) { sw.checked = false; return showMissing(left); }
+      if (on && R.need.length && !await ask('확인할 것이 있어요', `${R.need.map(x => x.t).join(', ')}. 그대로 공개할까요?`, '그대로 공개')) { sw.checked = false; return showReview(R); }
       sw.disabled = true; $('.rgd__sw small', box).textContent = '저장 중…';
       try {
         await api.quick(id, { published: on, ...(on && v.status === 'preparing' ? { status: 'available' } : {}) });

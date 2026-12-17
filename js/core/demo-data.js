@@ -47,7 +47,9 @@ function cars(D) {
     if (n === 3) v.condition.options = '글래스 루프\n팔콘윙 도어';
     if (n === 5) Object.assign(v, { priceWas: 4120, priceDropAt: ago(8), showDrop: true, priceWhy: '타이어 4개를 새로 교체했고, 정비 기록이 모두 있어요' });
     if (n === 0) Object.assign(v, { videoUrl: 'https://youtu.be/demo0000001', videoTitle: '이 차를 함께 살펴봅니다', videoKind: 'car', videoMore: '실내 영상 | https://youtu.be/demo0000002\n주행 영상 | https://youtu.be/demo0000003\n충전 영상 | https://youtu.be/demo0000004' });
-    D[`vehicles/${vid}`] = v; D[`vehicles/${vid}/private/data`] = { plate, memo: '매입 때 앞 타이어 2개 교체. 고객에게 보이지 않는 메모예요.' };
+    // AI가 읽어 둔 값(v4.40 공개 전 확인 예시): 기록부·소프트웨어 화면. 두 번째 차는 기록부 최초 등록일이 달라 '확인 필요'로 보인다
+    const aiRead = { insp: { items: [{ field: 'firstReg', value: n === 1 ? `${year}.${p2(month % 12 + 1)}.02` : `${year}.${p2(month)}.15` }, { field: 'km', value: String(km - 300) }, { field: 'accident', value: n === 6 ? '있음' : '없음' }, ...(done ? [{ field: 'inspectionNo', value: `2026-${52000 + n}` }] : [])], at: Date.now(), doc: '' }, soft: { items: [{ field: 'model', value: model }, { field: 'km', value: String(km) }], ids: '', at: Date.now() } };
+    D[`vehicles/${vid}`] = v; D[`vehicles/${vid}/private/data`] = { plate, memo: '매입 때 앞 타이어 2개 교체. 고객에게 보이지 않는 메모예요.', aiRead };
     PICS.forEach((shot, i) => { D[`vehicles/${vid}/vehicleMedia/${mid(n, i)}`] = { order: i, category: SHOTS[shot].cat, shot, note: shot === 'scratch' ? '앞 범퍼 하단 생활 흠집' : '', hash: '', orig: '', actual: true, checked: true, w: 1080, h: 810 }; });
     if (done) D[`vehicleStatusHistory/demo0hist${p2(n)}`] = { vehicleId: vid, stockNo: stock(n), from: 'preparing', to: status === 'sold' ? 'available' : status, at: ago(days), by: 'demo' };
     if (status === 'sold') D[`vehicleStatusHistory/demo0sold${p2(n)}`] = { vehicleId: vid, stockNo: stock(n), from: 'available', to: 'sold', at: ago(days - 28), by: 'demo' };
