@@ -398,10 +398,12 @@ TASKS.tnews = {
 - items: 오너에게 쓸모 있는 것(FSD, 소프트웨어 업데이트, 한국 출시·규제·충전, 신차·신기능, 회사 큰 소식)만 최대 6개, 중요한 것 먼저. 같은 사건을 다룬 기사는 하나로 묶고 i에 대표 기사 번호 하나. 주가·투자·루머·광고·중고차 시세·사고 사건 기사는 뺀다.
   t: 무슨 일인지 한 줄(22자 이내, 마침표 없이). s: 오너에게 무엇이 달라지는지 쉬운 문장 1~2개(70자 이내). 제목·요약문에 있는 사실만 쓴다. 기사 문장을 그대로 옮기지 않고 새로 쓴다. 날짜·버전·숫자는 자료 그대로. pts: 회원이 눌렀을 때 앱 안에서 읽는 핵심 정리 2~3줄(한 줄 45자 이내, 한 줄에 사실 하나: 무슨 일인지 → 어떤 차·누구에게 → 언제·다음 단계). 같은 사건을 다룬 다른 기사의 제목·요약문에 있는 사실도 모아 쓰되 자료에 없는 내용은 쓰지 않는다. s와 같은 문장을 되풀이하지 않는다. own: 한국 테슬라 오너에게 어떤 의미인지 한 줄(45자 이내), 자료만으로 말할 수 없으면 빈 문자열. tag: ${NEWS_TAGS.join(', ')} 중 하나.
 - tl: FSD 발전 과정에 넣을 새 이정표. 새 FSD 주 버전(예: v16)이 고객에게 처음 배포됐거나, 한국에서 FSD를 쓸 수 있는 차가 새로 생긴 경우만. data.known에 이미 있는 것은 넣지 않는다. 계획·전망·예정은 넣지 않는다. d: 'YYYY.MM', v: 버전(없으면 빈 문자열), t: 한 줄(20자 이내), kr: 한국 일이면 true, i: 같은 사실을 말한 기사 번호들. 없으면 빈 배열.
+- kr: 중국산 모델 3·Y의 한국 FSD 승인 절차에 새 진전이 있을 때만(v4.33). data.krSteps(이미 화면에 있는 단계)와 data.krNote(지금 현황 문장)를 보고, 기사가 확정해 말한 새 단계만 steps에 넣는다(t: 단계 이름 8자 이내, 예: 추가 보완·실도로 검증·조건부 승인, d: 'YYYY.MM'). 이미 있는 단계·전망·예정은 넣지 않는다. note: 지금 상황을 오너가 알기 쉽게 한 문장(45자 이내, 날짜·기관은 자료 그대로), 새로 알려진 것이 없으면 빈 문자열. i: 근거 기사 번호들. 진전이 없으면 steps는 빈 배열, note는 빈 문자열, i는 빈 배열.
 - krcn: 중국산 모델 3·Y의 FSD를 한국에서 쓸 수 있게 됐다(승인·출시)고 기사가 확정해 말하면 그 기사 번호들. 신청·검토·전망이면 빈 배열.
 짧은 한국어, 느낌표·과장 없이, '추천'이라는 단어를 쓰지 않는다. ${GUARD}`,
-    data: { items: (Array.isArray(d?.items) ? d.items.slice(0, 40) : []).map((x, i) => ({ i, t: str(x?.t, 160), d: str(x?.d, 220), s: str(x?.s, 40), at: str(x?.at, 10) })), known: list(d?.known, 30, 40) } }),
-  json: { name: 'tnews', schema: { type: 'object', additionalProperties: false, required: ['items', 'tl', 'krcn'], properties: {
+    data: { items: (Array.isArray(d?.items) ? d.items.slice(0, 40) : []).map((x, i) => ({ i, t: str(x?.t, 160), d: str(x?.d, 220), s: str(x?.s, 40), at: str(x?.at, 10) })), known: list(d?.known, 30, 40), krSteps: list(d?.krSteps, 8, 30), krNote: str(d?.krNote, 80) } }),
+  json: { name: 'tnews', schema: { type: 'object', additionalProperties: false, required: ['items', 'tl', 'kr', 'krcn'], properties: {
+    kr: { type: 'object', additionalProperties: false, required: ['steps', 'note', 'i'], properties: { steps: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['t', 'd'], properties: { t: { type: 'string' }, d: { type: 'string' } } } }, note: { type: 'string' }, i: { type: 'array', items: { type: 'integer' } } } },
     items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 't', 's', 'pts', 'own', 'tag'], properties: { i: { type: 'integer' }, t: { type: 'string' }, s: { type: 'string' }, pts: { type: 'array', items: { type: 'string' } }, own: { type: 'string' }, tag: { type: 'string', enum: NEWS_TAGS } } } },
     tl: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['d', 'v', 't', 'kr', 'i'], properties: { d: { type: 'string' }, v: { type: 'string' }, t: { type: 'string' }, kr: { type: 'boolean' }, i: { type: 'array', items: { type: 'integer' } } } } },
     krcn: { type: 'array', items: { type: 'integer' } } } } },
@@ -413,6 +415,9 @@ TASKS.tnews = {
       .filter(x => Number.isInteger(x.i) && x.i >= 0 && x.i < n && x.t && x.s && !seen.has(x.i) && seen.add(x.i));
     const tl = (Array.isArray(o?.tl) ? o.tl : []).slice(0, 3).map(x => ({ d: str(x?.d, 7).trim(), v: str(x?.v, 8).trim(), t: clean(x?.t, 30).replace(/\n/g, ' '), kr: x?.kr === true, i: two(x?.i) }))
       .filter(x => /^20\d\d\.(0[1-9]|1[0-2])$/.test(x.d) && (!x.v || /^v\d{1,2}(\.\d{1,2})?( Lite)?$/.test(x.v)) && x.t && x.i);
-    return { items, tl, krcn: two(o?.krcn) || [] };
+    // 한국 승인 절차의 새 단계·현황 문장도 서로 다른 매체 2곳 이상일 때만
+    const ki = two(o?.kr?.i), ks = ki ? (Array.isArray(o.kr.steps) ? o.kr.steps : []).slice(0, 2).map(x => ({ t: clean(x?.t, 12).replace(/\n/g, ' '), d: str(x?.d, 7).trim() })).filter(x => x.t && /^20\d\d\.(0[1-9]|1[0-2])$/.test(x.d)) : [];
+    const kn = ki ? clean(o.kr.note, 70).replace(/\n/g, ' ') : '';
+    return { items, tl, krcn: two(o?.krcn) || [], kr: ks.length || kn ? { steps: ks, note: kn, i: ki } : null };
   },
 };
