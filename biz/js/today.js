@@ -132,7 +132,10 @@ function visitCard(stats, status, label, live) {
 }
 
 // 예시 미리보기: 지어낸 채널 수치(실제 채널을 부르지 않는다)
-const DEMO_YT = { youtube: { subscribers: 12400, views: 186000, publicStatus: 'ok' } };
+const DEMO_V = [['demo0000001', 'Model 3 롱레인지, 1만km대 차를 구석구석', 48200, 'model-3'], ['demo0000002', 'Model Y, 아이 둘 가족이 타 보면', 39100, 'model-y'], ['demo0000003', '새 주인을 찾은 Model Y 퍼포먼스', 27600, 'model-y'], ['demo0000004', 'Model S 플래드, 중고로 사도 될까', 8400, 'model-s']]
+  .map(([id, title, views, img]) => ({ id, title, views, thumb: new URL(`../assets/lineup/${img}.webp`, location.href).href }));
+const DEMO_YT = { youtube: { subscribers: 12400, views: 186000, hours: 6120, subscriberChange: 640, subscriberTrend: [0, 80, 150, 260, 330, 410, 520, 640], publicStatus: 'ok', privateStatus: 'ok',
+  popular: DEMO_V.slice(0, 3), popularStatus: 'ok', latest: [DEMO_V[3]], latestStatus: 'ok' } };
 async function external() {
   if (demo) return DEMO_YT;
   try { return await businessHome(); }
@@ -205,7 +208,7 @@ export default function (box, { me, alive }) {
     const inv = stock ? inventoryPage(stock) : html`<div class="bh-card iv-card">${message(status('vehicles'))}</div>`;
     if (String(inv) !== lastInv) { lastInv = String(inv); set(contents[1], inv); }
     renderAudience();
-    const videos = (list, failure, top = false) => list?.length ? html`<div class="bh-videos ${top ? 'bh-videos--top' : ''}">${list.map(v => html`<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" width="80" height="45" loading="lazy"><b>${v.title}</b><small>${v.views == null ? '—' : num(v.views) + '회'}</small></a>`)}</div>` : message(list ? '영상 0개' : STATUS[failure] || ytStatus);
+    const videos = (list, failure, top = false) => list?.length ? html`<div class="bh-videos ${top ? 'bh-videos--top' : ''}">${list.map(v => html`<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer"><img src="${v.thumb || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}" alt="" width="80" height="45" loading="lazy"><b>${v.title}</b><small>${v.views == null ? '—' : num(v.views) + '회'}</small></a>`)}</div>` : message(list ? '영상 0개' : STATUS[failure] || ytStatus);
     const month = stats.get(30);
     set(contents[3], html`
       ${card(html`<div class="bh-visit-head"><b>중고차파트너강대표</b>${youtubeMark}</div><div class="bh-visit-main">${info('전체 구독자', yt.subscribers, '명')}${chart(yt.subscriberTrend, '누적 구독자 증감 추이')}</div>
