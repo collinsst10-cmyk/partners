@@ -28,8 +28,9 @@ const swLead = x => html`<button type="button" class="swl" data-sw="${x.v}"><spa
 const swRow = x => html`<li><button type="button" class="swr" data-sw="${x.v}"><i class="swv swv--g">${x.v}</i><b>${x.t}</b></button></li>`;
 function readSw(x) {
   sheet('SOFTWARE UPDATE', b => set(b, html`<article class="nart nart--sw"><span class="swl__h"><i class="swv">${x.v}</i><time>${x.d}${x.kr ? ' · 한국' : ''}</time></span>
-    <h3 class="nart__t">${x.t}</h3>
-    ${x.pts?.length ? html`<p class="nart__k">달라지는 점</p><ul class="swp">${x.pts.map(p => html`<li>${p}</li>`)}</ul>` : ''}
+    <h3 class="nart__t">${x.t}</h3>${x.sum ? html`<p class="nart__s">${x.sum}</p>` : ''}
+    ${x.more?.length ? html`<p class="nart__k">달라지는 점</p><ul class="swm">${x.more.map(m => html`<li><b>${m.t}</b><span>${m.d}</span></li>`)}</ul>`
+      : x.pts?.length ? html`<p class="nart__k">달라지는 점</p><ul class="swp">${x.pts.map(p => html`<li>${p}</li>`)}</ul>` : ''}
     ${x.cars?.length ? html`<p class="nart__k">받는 차</p>${chips(x)}` : ''}
     ${x.own ? html`<p class="nart__own"><b>오너에게는</b>${x.own}</p>` : ''}
     ${x.terms?.length ? html`<dl class="swd">${x.terms.map(m => html`<div><dt>${m.k}</dt><dd>${m.d}</dd></div>`)}</dl>` : ''}
