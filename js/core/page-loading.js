@@ -1,9 +1,9 @@
 import "./press.js";
 const SHOW_DELAY = 200;
 const LOAD_TIMEOUT = 20000;
-// 고객 화면: 빨리 열리면 아무것도 안 보이고(200ms 안), 한 번 보이면 최소 0.6초는 보인 뒤 부드럽게 사라진다(깜빡임 방지)
+// MEMBERS(/club/) 화면: 빨리 열리면 아무것도 안 보이고(200ms 안), 한 번 보이면 최소 0.6초는 보인 뒤 부드럽게 사라진다(깜빡임 방지)
 const MIN_SHOWN = 600, FADE = 260;
-const BRAND = l => l === 'customer' || l === 'detail';
+const BRAND = l => l === 'member'; // 화면 안 로딩(MEMBERS 회원 확인)만. 첫 화면 로딩(customer·detail)은 예전 모양 그대로(사용자 2026-12-17)
 
 class PageLoading extends HTMLElement {
   #show;
