@@ -13,6 +13,28 @@ import { mount as mountInsight, newInsight } from './insight.js';
 import * as MT from './match.js';
 import { open as openOptions, loadCheck, syncOptions, forgetCheck, countYes } from './smartopt.js';
 
+
+// 추가 정보(PC 관리자에만 있던 항목): 배터리 진단 방법·보증·충전 특이사항, 보험처리·이력 조회, 차량가 외 별도 비용.
+// 확인한 값만 넣는다. 보험 이력 자료를 올리면 AI가 읽은 값이 여기에 먼저 채워진다
+const MORE = [['ev', 'sohMethod', '배터리 진단 방법', '예: 서비스센터 진단'], ['ev', 'warranty', '배터리 보증', '예: 2031-05까지 또는 192,000km'], ['ev', 'charging', '충전 특이사항', '예: 완속·급속 정상'],
+  ['legal', 'insCount', '보험처리 건수', '0', '건'], ['legal', 'insAmount', '보험처리 금액', '0', '만원'], ['legal', 'histSrc', '이력 조회 출처', '예: 카히스토리'], ['legal', 'histAt', '이력 조회일', '', '', 'date']];
+const moreN = F => MORE.filter(([g, k]) => F[g]?.[k] != null && F[g][k] !== '').length + ((F.fees || []).length ? 1 : 0);
+function openMore(F, done) {
+  const fees = (F.fees || []).map(x => ({ ...x }));
+  const feeRows = () => fees.map((x, i) => html`<div class="mfee"><input data-fi="${i}" data-n="name" value="${x.name}" placeholder="항목 (예: 매도비)" aria-label="비용 항목"><span class="unit"><input data-fi="${i}" data-n="amount" inputmode="numeric" value="${x.amount ?? ''}" aria-label="금액"><i>만원</i></span><button type="button" class="btn btn--icon" data-fdel="${i}" aria-label="비용 삭제">✕</button></div>`);
+  const d = sheet(html`<h2>추가 정보</h2><p class="muted">확인한 값만 넣어 주세요. 비워 두면 고객 화면에 나오지 않아요.</p>
+    <form class="more" id="mf">${[[0, 1], [2], [3, 4], [5, 6]].map(ix => html`<div class="${ix.length > 1 ? 'grid2' : ''}">${ix.map(i => { const [g, k, n, ph, u, t] = MORE[i], v = F[g]?.[k] ?? ''; const inp = html`<input name="${g}.${k}" ${t ? raw(`type="${t}"`) : ''} ${u ? raw('inputmode="numeric"') : ''} value="${v}" placeholder="${ph}">`; return html`<label class="f"><span>${n}</span>${u ? html`<span class="unit">${inp}<i>${u}</i></span>` : inp}</label>`; })}</div>`)}
+      <p class="pg__h">차량가 외 별도 비용</p><div id="mfees">${feeRows()}</div><button class="btn" type="button" id="mfAdd">비용 추가</button></form>
+    <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main" type="button" id="mfOk">넣기</button></div>`);
+  const f = $('#mf', d), redraw = () => set($('#mfees', d), feeRows());
+  f.addEventListener('input', e => { const x = e.target; if (x.dataset.fi) fees[x.dataset.fi][x.dataset.n] = x.dataset.n === 'amount' ? (x.value.replace(/\D/g, '') === '' ? null : +x.value.replace(/\D/g, '')) : x.value; });
+  f.addEventListener('click', e => { const b = e.target.closest('[data-fdel]'); if (b) { fees.splice(+b.dataset.fdel, 1); redraw(); } if (e.target.id === 'mfAdd') { fees.push({ name: '', amount: null }); redraw(); $$('#mfees [data-n=name]', d).at(-1)?.focus(); } });
+  $('#mfOk', d).onclick = () => {
+    for (const [g, k, , , u] of MORE) { const v = f.elements[`${g}.${k}`].value.trim(); F[g][k] = u ? (v.replace(/\D/g, '') === '' ? null : +v.replace(/\D/g, '')) : v; }
+    F.fees = fees.filter(x => x.name.trim()).map(x => ({ name: x.name.trim(), amount: x.amount })); d.close(); done();
+  };
+}
+
 export default async function (box, ctx) {
   const [name, id, sub] = ctx.parts;
   if (name === 'reg') return id ? done(box, ctx, id) : regHome(box, ctx);
@@ -96,24 +118,35 @@ async function done(box, { alive }, id) {
   const fixUrl = p => p.tab === 'photo' ? `#/car/${id}/photos` : PAGE_OF[p.key] ? `#/car/${id}/edit/${PAGES.findIndex(x => x[0] === PAGE_OF[p.key])}` : p.tab === 'dealer' ? '../admin/#/dealer' : '';
   const showMissing = list => sheet(html`<h2>공개 전에 채워 주세요</h2><p class="muted">누르면 입력 화면으로 이동합니다.</p>
     <ul class="rgd__miss">${list.map(p => { const u = fixUrl(p); return html`<li>${u ? html`<a href="${u}" data-close><span>${p.label}${p.tab === 'dealer' ? html` <small class="muted">딜러 정보</small>` : ''}</span>${ic('chev')}</a>` : html`<p>${p.label}</p>`}</li>`; })}</ul>`);
+  // 공개 전 확인(v4.40): 값 불일치·사고 내용·빠진 사진 등을 규칙으로 모아 한 줄로 보여 주고, 누르면 고칠 화면으로 간다
+  const { review } = await import('./review-calc.js'); if (!alive()) return;
+  const goUrl = g => g === 'photos' ? `#/car/${id}/photos` : g === 'check' ? `#/car/${id}/check` : `#/car/${id}/edit/${Math.max(0, PAGES.findIndex(x => x[0] === g))}`;
+  const rvRow = x => html`<li><a href="${goUrl(x.go)}" data-close><span>${x.t}${x.d ? html`<small class="muted">${x.d}</small>` : ''}</span>${ic('chev')}</a></li>`;
+  const showReview = R => sheet(html`<h2>공개 전 확인</h2>
+    ${R.need.length ? html`<p class="rv__h bad">확인 필요 ${R.need.length}</p><ul class="rgd__miss">${R.need.map(rvRow)}</ul>` : html`<p class="muted">값이 서로 다른 항목은 없어요.</p>`}
+    ${R.warn.length ? html`<p class="rv__h">알아 두기 ${R.warn.length}</p><ul class="rgd__miss">${R.warn.map(rvRow)}</ul>` : ''}
+    ${R.filled.length ? html`<p class="rv__h">AI가 넣은 값 ${R.filled.length}</p><ul class="rv__ai">${R.filled.map(x => html`<li><span>${x.name}</span><b>${x.value}</b><small class="muted">${x.src}</small></li>`)}</ul>` : ''}`);
   const draw = () => {
-    const v = r.vehicle, left = missing(), basic = !basicProblems(v).length;
+    const v = r.vehicle, left = missing(), basic = !basicProblems(v).length, R = review(v, r.priv, r.media);
     set(box, html`${top}<section class="pad rgd">
       <div class="rgd__img">${coverImg(v)}</div>
       <div class="rgd__sum"><h2>${fullName(v)}</h2><p class="muted">${v.stockNo} · ${v.year ? `${v.year}년식` : '연식 미입력'} · 사진 ${v.photoCount || 0}장</p></div>
       <div class="card rgd__card">
         <div class="rgd__ok"><i class="${basic ? '' : 'is-left'}">${ic(basic ? 'check' : 'alert')}</i><span><b>${basic ? '매물등록 완료' : '차량 정보 입력 중'}</b>${left.length ? html`<small class="bad">공개 필수 정보 ${left.length}개 남음</small>` : html`<small class="muted">공개 필수 정보 입력 완료</small>`}</span>
           ${left.length ? html`<button class="rgd__see" type="button" id="miss">항목 보기</button>` : ''}</div>
+        <button class="rgd__ok rgd__rv" type="button" id="rv"><i class="${R.need.length ? 'is-bad' : 'is-left'}">${ic(R.need.length ? 'alert' : 'check')}</i><span><b>공개 전 확인</b><small class="${R.need.length ? 'bad' : 'muted'}">${R.need.length ? `확인할 것 ${R.need.length}개` : R.warn.length ? `알아 두면 좋은 것 ${R.warn.length}개` : '확인할 것이 없어요'}${R.filled.length ? ` · AI가 넣은 값 ${R.filled.length}개` : ''}</small></span><em class="rgd__see">보기</em></button>
         <label class="sw rgd__sw ${v.published ? 'is-on' : ''}"><span><b>홈페이지 공개</b><small role="status">${v.published ? '고객에게 공개 중' : '현재 비공개 상태'}</small></span><input type="checkbox" role="switch" id="pub" ${v.published ? 'checked' : ''}></label>
       </div>
       <div class="rgd__two"><a class="btn" href="#/car/${id}/edit">${ic('edit')}매물 정보 수정</a><button class="btn" type="button" id="pv">${ic('eye')}고객 화면 미리보기</button></div>
       <a class="btn btn--main btn--block rgd__end" href="#/reg">완료</a></section>`);
     fillCovers(box, [v]);
     const ms = $('#miss', box); if (ms) ms.onclick = () => showMissing(left);
+    $('#rv', box).onclick = () => showReview(R);
     const sw = $('#pub', box);
     sw.onchange = async () => {
       const on = sw.checked;
       if (on && left.length) { sw.checked = false; return showMissing(left); }
+      if (on && R.need.length && !await ask('확인할 것이 있어요', `${R.need.map(x => x.t).join(', ')}. 그대로 공개할까요?`, '그대로 공개')) { sw.checked = false; return showReview(R); }
       sw.disabled = true; $('.rgd__sw small', box).textContent = '저장 중…';
       try {
         await api.quick(id, { published: on, ...(on && v.status === 'preparing' ? { status: 'available' } : {}) });
@@ -300,7 +333,7 @@ const row = (name, label, list, cur) => html`<div class="hrow"><b>${label}</b>${
 const lastLegal = F => { try { const d = JSON.parse(localStorage.getItem(LAST) || 'null'); if (d) { F.legal.saleType ||= d.saleType || ''; if (d.lien && d.lien !== 'yes') F.legal.lien = d.lien; if (typeof d.showPlate === 'boolean') F.legal.showPlate = d.showPlate; } } catch {} return F; };
 // 차량 등록 첫 화면 = 사진. 사진을 고르면 준비 중 차량을 만들고 사진 화면으로 넘긴다. 사진 없이 정보부터 넣어도 된다
 // AI 설정 확인은 화면을 먼저 그린 뒤 결과가 오면 안내만 덧붙인다(설정 읽기를 기다리느라 첫 화면이 늦지 않게)
-const aiReady = () => demo ? Promise.resolve(false) : import('../../admin/js/ai-service.js').then(async m => m.ready(await m.settings())).catch(() => false);
+const aiReady = () => import('../../admin/js/ai-service.js').then(async m => m.ready(await m.settings())).catch(() => false);
 async function newStart(box, { alive }) {
   setCarHome('reg');
   const aiP = aiReady();
@@ -348,6 +381,9 @@ async function editor(box, { alive, parts }, id) {
   loadCheck(F, P, id);
   // 자동 읽기: 올린 사진(디스플레이·배터리 화면·번호판 외관)을 고르지 않아도 읽어 두고, 버튼에 읽은 개수를 보여 준다. 넣기 확인은 그대로
   const AUTO = {}; let snapM = null, readNow = () => {}, introTried = false;
+  // 증빙자료에서 읽어 둔 서류(v4.39): 기록부·등록 자료 결과를 '등록증·기록부' 버튼의 읽은 값으로 쓴다
+  const paperAuto = () => { const a = P.aiRead || {}; AUTO.paper = [...(a.insp?.items || []), ...(a.reg?.items || [])]; };
+  paperAuto();
   const autoMark = () => { if (snapM) $$('[data-snap]', box).forEach(b => { const n = snapM.freshCount(AUTO[b.dataset.snap], F, P), e = $('em', b); if (e) { e.hidden = !n; e.textContent = n; e.title = `AI가 ${n}개 읽음`; } }); const g = $('#optGo span', box), n = snapM ? snapM.freshCount((AUTO.soft || []).filter(x => x.field === 'mcu' || x.field === 'opts'), F, P) : 0; if (g && n) g.textContent = `AI가 ${n}개 읽음`;
     const ab = $('#aiRead', box); if (!ab || !snapM) return;
     const per = ['soft', 'charge', 'car'].map(k => [k, snapM.freshCount(AUTO[k], F, P)]), tot = per.reduce((a, x) => a + x[1], 0), go = per.find(x => x[1]);
@@ -359,7 +395,14 @@ async function editor(box, { alive, parts }, id) {
   };
   // 읽는 중·읽은 결과를 차량 단계 맨 위 한 줄로 알린다(넣기 확인은 그대로)
   let autoWait = 0, autoNone = false;
-  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }).then(items => { if (!items?.length) return; AUTO[k] = items; if (!alive()) return; readNow(); const got = m.autoApply(items, F, P); if (got.length) { dirty = true; draw(); toast(`AI가 사진에서 ${got.length}칸을 채웠어요. 저장하면 반영돼요`); } }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
+  if (aiOk && id && r.media?.length) import('./snap.js').then(m => { snapM = m; const ks = ['soft', 'charge', 'car']; autoNone = !m.hasCands('soft', { media: r.media }) && !m.hasCands('charge', { media: r.media }); for (const k of ks) { if (!m.hasCands(k, { media: r.media })) continue; autoWait++; m.autoRead(k, { vid: id, media: r.media }, P.aiRead?.[k]).then(x => { if (!x) return; if (P.aiRead?.[k]?.ids !== x.ids) { P.aiRead = { ...(P.aiRead || {}), [k]: { items: x.items, ids: x.ids, at: Date.now() } }; dirty = true; } const items = x.items; if (!items?.length) return; AUTO[k] = items; if (!alive()) return; readNow(); const got = m.autoApply(items, F, P); if (got.length) { dirty = true; draw(); toast(`AI가 사진에서 ${got.length}칸을 채웠어요. 저장하면 반영돼요`); } }).catch(e => console.warn('자동 읽기 실패', k, e)).finally(() => { autoWait--; if (alive()) autoMark(); }); } if (alive()) autoMark(); }).catch(() => {});
+  // v4.39 전에 증빙자료에 올린 기록부 사진은 이 화면을 열 때 한 번 읽는다(결과는 저장 때 함께 남는다)
+  if (aiOk && id && !P.aiRead?.insp) import('../../admin/js/suite.js').then(S => S.listDocs(id)).then(async ds => {
+    const d = ds.find(x => x.kind === '성능점검기록부' && !x.pdf); if (!d) return;
+    const m = await import('./snap.js'), items = await m.readDoc(id, await m.docBlob(d), 'insp');
+    P.aiRead = { ...(P.aiRead || {}), insp: { items, at: Date.now(), doc: d.id } }; dirty = true; paperAuto(); if (!alive()) return;
+    readNow(); const got = m.autoApply(items, F, P); if (got.length) { draw(); toast(`AI가 기록부에서 ${got.length}칸을 채웠어요. 저장하면 반영돼요`); } else autoMark();
+  }).catch(e => console.warn('기록부 읽기 실패', e));
   let iv = F.intro || F.dealerNote ? 'copy' : 'think', fxOpen = false;
   const draw = () => {
     if (F.model && !F.trim && TESLA[F.model]?.length === 1) F.trim = TESLA[F.model][0];
@@ -401,6 +444,7 @@ async function editor(box, { alive, parts }, id) {
         <p class="pg__h">소유 이력</p><div class="grid2"><label class="f"><span>이전 소유자 수</span><input name="owners" inputmode="numeric" value="${l.owners ?? ''}" placeholder="1"></label>
           <label class="f"><span>등록 지역</span><input name="region" value="${l.region || ''}" placeholder="경기 부천"></label></div>
         <label class="f"><span>최초 등록일 <small class="muted">운행 기간으로 보여요</small></span><input name="firstReg" type="date" value="${F.firstReg || ''}"></label>
+        <button class="optgo" type="button" id="moreGo"><b>추가 정보</b><span>${moreN(F) ? `${moreN(F)}개 입력` : '보증·보험이력·별도 비용'}</span><i aria-hidden="true">›</i></button>
       </section>
       <section class="page" data-p="legal"><h2 class="pgh">법정 게재${stepTag(5)}</h2>
         ${aiOk ? html`<div class="snap2">${snapBtn('paper', '등록증·기록부')}${snapBtn('car', '번호판 사진')}</div>` : ''}
@@ -472,7 +516,8 @@ async function editor(box, { alive, parts }, id) {
     const optSnap = () => import('./snap.js').then(m => m.open('soft', F, P, () => { dirty = true; draw(); $('#optGo', box).click(); }, id ? { vid: id, media: r.media } : null, AUTO.soft));
     const openOpt = () => { read(); const o = openOptions(F, P, { id, aiOk, snap: optSnap, onChange: () => { dirty = true; } }); o.addEventListener('close', () => draw()); };
     $('#optGo', box).onclick = openOpt;
-    if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
+    $('#moreGo', box).onclick = () => { read(); openMore(F, () => { dirty = true; draw(); }); };
+    if (aiOk) mountInsight($('#ivThink', box), CE, { aiOk, vid: id || '', onChange: keep, current: () => { read(); return { intro: F.intro, dealerNote: F.dealerNote }; },
       payload: () => { read(); return { name: fullName(F), price: F.price ? man(F.price) : '', facts: aiFacts ? aiFacts(F).f : [], options: F.condition.options, flaws: F.condition.flaws }; },
       onApply: o => { F.intro = f.intro.value = o.intro; F.dealerNote = f.dealerNote.value = o.dealerNote; showIv('copy'); } });
     const save = (btn, to) => {
@@ -484,8 +529,8 @@ async function editor(box, { alive, parts }, id) {
       busy(btn, '저장 중…', async () => {
         try {
           if (!id) { const vid = uid(); await api.saveVehicle({ id: vid, isNew: true, data: { ...F, status: 'preparing', published: false }, priv: { ...P }, media: [], look: null, removed: [], baseRev: 0 }); forget(); forgetCheck(null); toast('차량을 만들었습니다. 사진을 찍어 주세요'); location.hash = `#/car/${vid}/photos`; return; }
-          const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote', 'priceWhy'];
-          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
+          const keys = ['model', 'trim', 'year', 'km', 'price', 'extColor', 'extColorCode', 'ev', 'tesla', 'condition', 'legal', 'intro', 'dealerNote', 'priceWhy', 'fees'];
+          await api.quick(id, Object.fromEntries(keys.map(k => [k, F[k]])), undefined, F.price !== r.vehicle.price ? '모바일에서 수정' : '', { plate: P.plate, ...(P.optCheck ? { optCheck: P.optCheck } : {}), ...(P.aiRead ? { aiRead: P.aiRead } : {}), ...(P.ceoInsight ? { ceoInsight: P.ceoInsight } : {}), ...(P.ceoCopy ? { ceoCopy: P.ceoCopy } : {}) }); forget(); forgetCheck(id);
           toast('저장했습니다'); location.hash = to || carHome(id);
         } catch (err) {
           if (err instanceof api.PublishError) toast(`공개 중인 차량이라 먼저 채워야 합니다: ${err.problems.map(p => p.label).join(', ')}`, 'bad');
@@ -510,7 +555,7 @@ async function editor(box, { alive, parts }, id) {
       busy(ai, 'AI가 쓰는 중…', async () => {
         try {
           const [A, { facts }] = await Promise.all([import('../../admin/js/ai-service.js'), import('../../admin/js/ai.js')]);
-          const t = (await A.ask({ task: 'copy', data: { kind: 'detail', name: fullName(F), price: F.price ? man(F.price) : '', facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
+          const t = (await A.ask({ vid: id || '', task: 'copy', data: { kind: 'detail', name: fullName(F), price: F.price ? man(F.price) : '', facts: facts(F).f, options: F.condition.options, flaws: F.condition.flaws, emphasis: '' } })).trim();
           if (!t) return toast('AI가 문구를 만들지 못했습니다', 'bad');
           if (F.intro && !await ask('차량 소개 바꾸기', '지금 쓴 소개를 AI 초안으로 바꿀까요?', '바꾸기')) return;
           F.intro = t; f.intro.value = t; toast('초안을 넣었습니다. 사실과 맞는지 확인해 주세요');

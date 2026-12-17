@@ -21,6 +21,12 @@ export function toField(f, v) {
     case 'ap': { const k = /완전\s*자율|fsd|full\s*self/i.test(s) ? 'fsd' : /향상|enhanced|eap/i.test(s) ? 'eap' : /기본|basic|오토파일럿|autopilot/i.test(s) ? 'basic' : null; return k ? ['tesla.ap', k] : null; }
     case 'rangeNow': { const n = +digits(s); return n > 0 && n < 1000 ? ['X.rangeNow', n] : null; }
     case 'battPct': { const n = parseFloat(s); return n > 0 && n <= 100 ? ['X.battPct', n] : null; }
+    // 보험이력 조회 자료(v4.44). 금액은 원 → 만원(글에 '만'이 있으면 이미 만원)
+    case 'insCount': { const n = +digits(s); return s && /\d/.test(s) && n < 100 ? ['legal.insCount', n] : null; }
+    case 'insAmount': { const n = +digits(s); return /\d/.test(s) && n < 1e10 ? ['legal.insAmount', /만/.test(s) ? n : Math.round(n / 10000)] : null; }
+    case 'histAt': { const m = /(20\d{2})\D{0,3}(\d{1,2})\D{0,3}(\d{1,2})/.exec(s); return m ? ['legal.histAt', `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`] : null; }
+    case 'histSrc': return s ? ['legal.histSrc', s.slice(0, 30)] : null;
+    case 'total': case 'usage': { const k = /없음|무|none/i.test(s) ? 'none' : /있음|유|yes/i.test(s) ? 'yes' : null; return k ? [`condition.${f}.v`, k] : null; }
     case 'soh': { const n = parseFloat(s); return n > 0 && n <= 100 ? ['ev.soh', n] : null; }
   }
   return null;

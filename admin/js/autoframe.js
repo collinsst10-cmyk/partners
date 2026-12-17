@@ -25,7 +25,7 @@ async function run() {
       try {
         const images = await Promise.all(part.map(async m => shrink(await (await fetch(await api.adminUrl(mediaPath(v.id, m.id, 's')))).blob())));
         calls++;
-        const r = await call('run', { task: 'photos', data: { count: part.length }, images }), got = new Map((r.text?.items || []).map(x => [x.i, x]));
+        const r = await call('run', { vid: v.id, task: 'photos', data: { count: part.length }, images }), got = new Map((r.text?.items || []).map(x => [x.i, x]));
         // 못 정한 사진은 fa(시도함)만 남겨 다시 보내지 않는다(고객 화면은 가운데 기준)
         await Promise.all(part.map((m, i) => { const x = got.get(i); return f.updateDoc(f.doc(f.db, 'vehicles', v.id, 'vehicleMedia', m.id), x?.t != null ? { ft: x.t, fb: x.b } : { fa: true }).then(() => { if (x?.t != null) n++; }); }));
       } catch (e) { console.warn('사진 구도 자동 맞춤 실패', v.id, e); ok = false; break; }

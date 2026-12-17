@@ -48,6 +48,19 @@ TASKS.checksum = {
   build: d => ({ instructions: `중고 테슬라 판매점 대표가 직접 점검한 결과(data.items: 항목, 상태, 메모)로 고객 화면에 보일 종합 의견을 대표 말투(존댓말, 담백하게)로 1~2문장, 80자 이내로 쓴다. 확인한 항목만 근거로 쓰고, 특이사항이 있으면 숨기지 말고 짧게 함께 적는다. 자료에 없는 정비·교체·보증 내용은 쓰지 않는다. '추천'이라는 말과 느낌표는 쓰지 않는다. 문장만 쓴다. ${GUARD}`,
     data: { car: str(d?.car, 80), items: (Array.isArray(d?.items) ? d.items.slice(0, 8) : []).map(x => ({ n: str(x?.n, 20), s: str(x?.s, 10), note: str(x?.note, 60) })).filter(x => x.n && x.s) } }),
 };
+// 대표 점검 메모·음성 → 8칸(v4.43). 대표가 말하거나 적은 점검 메모에서 언급한 항목만 상태와 고객용 특이사항을 뽑는다
+export const CHECK_KEYS = { battery: '배터리', charging: '충전', exterior: '외관', interior: '실내', driving: '주행', electronics: '전자장치', tire: '소모품(타이어·브레이크 등)', software: '소프트웨어' };
+TASKS.checkparse = {
+  budget: 'admin', maxIn: 1200, maxOut: 600, cacheSec: 0,
+  build: d => ({ instructions: `중고 테슬라 판매점 대표가 차를 직접 점검하며 말하거나 적은 메모(data.memo)다. data.keys의 항목 가운데 메모에서 언급한 항목만 items에 넣는다. s는 ok(문제없음·좋음·깨끗함), fair(사용감·보통·생활 흠집 정도), note(수리·교체가 필요하거나 고객이 알아야 할 흠·이상) 중 하나. note는 s가 note이거나 fair일 때 고객 화면에 보일 짧은 문장(40자 이내, 존댓말 없이 명사형, 메모에 있는 사실만), ok이면 빈 문자열. 언급하지 않은 항목은 넣지 않는다. 메모에 없는 정비·교체·보증 내용은 만들지 않는다. ${GUARD}`,
+    data: { memo: str(d?.memo, 800), keys: CHECK_KEYS } }),
+  json: { name: 'checkparse', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['k', 's', 'note'], properties: { k: { type: 'string', enum: Object.keys(CHECK_KEYS) }, s: { type: 'string', enum: ['ok', 'fair', 'note'] }, note: { type: 'string' } } } } } } },
+  check(o) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const seen = new Set();
+    return { items: o.items.flatMap(x => Object.hasOwn(CHECK_KEYS, x?.k) && ['ok', 'fair', 'note'].includes(x.s) && !seen.has(x.k) ? (seen.add(x.k), [{ k: x.k, s: x.s, note: x.s === 'ok' ? '' : str(x.note, 60).replace(/!/g, '.').replace(/추천/g, '').trim() }]) : []) };
+  },
+};
 export const taskOf = id => Object.hasOwn(TASKS, id) ? TASKS[id] : null;
 
 // 고객 추천 설명(P1-A). 브라우저는 고른 조건(선택지 값)과 규칙 추천 차량 id(최대 3)만 보낸다
@@ -117,12 +130,13 @@ TASKS.story = {
 // 관리자 서류 분석(P1-B). 자동차등록증·성능점검기록부·계기판 사진(최대 3장)에서 차량 필드 초안만 뽑는다
 // 사진은 관리자가 화면에서 개인정보(소유자 이름·주민번호·주소)를 가린 뒤 보낸다. 결과는 초안이며 저장·공개는 관리자가 한다
 // 휴대폰 등록(soft·charge·car): 서류가 없을 때 차량 터치스크린 화면과 외관 사진에서 읽는다(개인정보 없음). 종류마다 읽을 항목이 다르다
-export const DOC_KIND = { reg: '자동차등록증', insp: '성능·상태점검기록부', dash: '계기판', soft: "테슬라 터치스크린 '소프트웨어' 화면", charge: "테슬라 터치스크린 '충전' 화면(또는 테슬라 앱 배터리 화면)", car: '차량 외관(번호판이 보이는 사진)' };
+export const DOC_KIND = { reg: '자동차등록증', insp: '성능·상태점검기록부', dash: '계기판', soft: "테슬라 터치스크린 '소프트웨어' 화면", charge: "테슬라 터치스크린 '충전' 화면(또는 테슬라 앱 배터리 화면)", car: '차량 외관(번호판이 보이는 사진)', hist: '보험이력 조회 자료(카히스토리 등 자동차 이력 조회 결과)' };
 export const DOC_FIELDS = { model: '모델명', trim: '세부 등급', year: '연식', firstReg: '최초 등록일(YYYY-MM-DD)', km: '주행거리(km, 숫자)', plate: '차량번호', extColor: '외장 색상', inspectionNo: '성능·상태점검기록부 번호', accident: '사고 이력(none 없음, yes 있음, unknown)', flood: '침수 이력(none, yes, unknown)', soh: '배터리 건강도(%, 숫자)',
   vin: '차대번호(VIN, 17자)', hw: '오토파일럿 컴퓨터(화면 글자 그대로. 예: 완전 자율 주행 컴퓨터, HW3, HW4)', ap: '포함된 주행 보조 패키지(화면 글자 그대로. 예: 완전 자율 주행 구현 기능, 향상된 오토파일럿)', rangeNow: '지금 표시된 주행가능거리(km, 숫자)', battPct: '지금 배터리 잔량(%, 숫자)',
+  insCount: '내 차 피해 보험처리 건수(숫자. 상대 차 피해는 넣지 않는다)', insAmount: '내 차 피해 보험처리 금액 합계(원 단위 숫자)', histAt: '이력 조회일(YYYY-MM-DD)', histSrc: '이력 조회 서비스 이름(예: 카히스토리)', total: '전손 이력(none, yes, unknown)', usage: '렌트·영업용 사용 이력(none, yes, unknown)',
   mcu: '인포테인먼트 프로세서(화면 글자 그대로. 예: AMD Ryzen, Intel Atom, NVIDIA Tegra)', opts: '화면에 포함·구매한 것으로 적힌 업그레이드와 혜택 이름을 쉼표로 나열(예: 가속 부스트, 프리미엄 커넥티비티, 무료 슈퍼차징). 구독·체험 중이거나 구매 가능하다고만 나온 것은 넣지 않는다' };
 const PAPER = ['model', 'trim', 'year', 'firstReg', 'km', 'plate', 'extColor', 'inspectionNo', 'accident', 'flood', 'soh'];
-const KIND_FIELDS = { reg: PAPER, insp: PAPER, dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor', 'model'] };
+const KIND_FIELDS = { reg: [...PAPER, 'vin'], insp: [...PAPER, 'vin'], dash: PAPER, soft: ['model', 'trim', 'km', 'vin', 'hw', 'ap', 'mcu', 'opts'], charge: ['rangeNow', 'battPct'], car: ['plate', 'extColor', 'model'], hist: ['insCount', 'insAmount', 'histAt', 'histSrc', 'flood', 'total', 'usage'] };
 const docFields = d => { const ks = Array.isArray(d?.kinds) && d.kinds.length ? d.kinds.slice(0, 3) : ['reg']; return [...new Set(ks.flatMap(k => Object.hasOwn(KIND_FIELDS, k) ? KIND_FIELDS[k] : PAPER))]; };
 const PERSONAL = /\d{6}\s*-?\s*[1-4]\d{6}|01[016789]-?\d{3,4}-?\d{4}/;
 const IMG_MAX = 2_000_000;
@@ -161,21 +175,23 @@ TASKS.docs = {
 // 결과는 분류 초안이며 관리자가 화면에서 고칠 수 있다. 구도 코드는 js/core/shots.js 의 SHOTS 키와 같다
 export const PHOTO_SHOTS = { f45: '전면 45도(앞과 옆이 함께)', front: '정면', left: '좌측면', right: '우측면', r45: '후면 45도', rear: '후면', wheel: '휠·타이어 근접', dash: '운전석·대시보드', steer: '스티어링 휠', display: '센터 디스플레이(일반 화면)', battery: '배터리·주행가능거리 화면', seatf: '앞좌석', seatr: '뒷좌석', roof: '글래스 루프(실내에서 위)', trunk: '트렁크', frunk: '프렁크(앞 트렁크)', charge: '충전 포트', option: '기타 옵션·기능', scratch: '스크래치 근접', dent: '찍힘 근접', intdmg: '실내 오염·손상', misc: '판단 어려움' };
 const THUMB_MAX = 400_000;
+// 번호판 상자(%, v4.42). 사진 밖이거나 너무 크면 버린다(잘못 가리면 차가 가려진다)
+const plate = x => { const [a, b, w, h] = ['px', 'py', 'pw', 'ph'].map(k => Math.round(+x?.[k])); return w > 0 && h > 0 && a >= 0 && b >= 0 && a + w <= 100 && b + h <= 100 && w <= 50 && h <= 30 ? { p: { x: a, y: b, w, h } } : {}; };
 // 지킬 영역(위 t·아래 b, %). 이상한 값은 버려 고객 화면이 가운데 기준을 쓰게 한다
 const frame = x => { const t = Math.round(+x?.t), b = Math.round(+x?.b); return t >= 0 && b <= 100 && b - t >= 20 ? { t, b } : {}; };
 TASKS.photos = {
-  budget: 'admin', maxIn: 300, maxOut: 700, cacheSec: 0,
+  budget: 'admin', maxIn: 300, maxOut: 1000, cacheSec: 0,
   images(v) {
     const a = Array.isArray(v) ? v : [];
     if (!a.length || a.length > 8 || a.some(s => typeof s !== 'string' || s.length > THUMB_MAX)) throw new AiError('bad-request', '사진은 한 번에 1~8장, 작은 크기로 보내 주세요.');
     return a;
   },
-  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라 판매용 사진이다. 사진마다 data.shots 중 가장 맞는 구도 코드 하나를 고른다. 좌·우는 차량 기준(운전석이 왼쪽)이다. 애매하면 misc. 또 고객 화면은 사진을 가로로 더 넓은 박스에 맞춰 위아래를 조금 자른다. 잘리면 안 되는 영역(차량 전체 또는 찍은 대상 전체, 사진에 합성된 글씨·옵션 문구 전부)의 위쪽 경계 t와 아래쪽 경계 b를 사진 높이 대비 %(0=맨 위, 100=맨 아래)로 답한다. 하늘·천장·바닥처럼 잘려도 되는 부분은 넣지 않는다. 모든 사진에 대해 하나씩 답한다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), shots: PHOTO_SHOTS } }),
-  json: { name: 'photos', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'shot', 't', 'b'], properties: { i: { type: 'integer' }, shot: { type: 'string', enum: Object.keys(PHOTO_SHOTS) }, t: { type: 'integer' }, b: { type: 'integer' } } } } } } },
+  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 중고 테슬라 판매용 사진이다. 사진마다 data.shots 중 가장 맞는 구도 코드 하나를 고른다. 좌·우는 차량 기준(운전석이 왼쪽)이다. 애매하면 misc. 또 고객 화면은 사진을 가로로 더 넓은 박스에 맞춰 위아래를 조금 자른다. 잘리면 안 되는 영역(차량 전체 또는 찍은 대상 전체, 사진에 합성된 글씨·옵션 문구 전부)의 위쪽 경계 t와 아래쪽 경계 b를 사진 높이 대비 %(0=맨 위, 100=맨 아래)로 답한다. 하늘·천장·바닥처럼 잘려도 되는 부분은 넣지 않는다. 또 번호판(글자가 있는 차량 번호판)이 보이면 번호판 전체를 감싸는 상자를 사진 크기 대비 %로 답한다(px·py 왼쪽 위, pw 너비, ph 높이). 번호판이 없거나 이미 가려져 있으면 네 값 모두 0. 사람(얼굴이나 몸)이 보이면 person을 true로 한다. 모든 사진에 대해 하나씩 답한다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), shots: PHOTO_SHOTS } }),
+  json: { name: 'photos', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'shot', 't', 'b', 'px', 'py', 'pw', 'ph', 'person'], properties: { i: { type: 'integer' }, shot: { type: 'string', enum: Object.keys(PHOTO_SHOTS) }, t: { type: 'integer' }, b: { type: 'integer' }, px: { type: 'integer' }, py: { type: 'integer' }, pw: { type: 'integer' }, ph: { type: 'integer' }, person: { type: 'boolean' } } } } } } },
   check(o, d) {
     if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
     const n = Math.min(8, Math.max(1, d?.count | 0)), seen = new Set();
-    return { items: o.items.flatMap(x => Number.isInteger(x?.i) && x.i >= 0 && x.i < n && !seen.has(x.i) && Object.hasOwn(PHOTO_SHOTS, x.shot) ? (seen.add(x.i), [{ i: x.i, shot: x.shot, ...frame(x) }]) : []) };
+    return { items: o.items.flatMap(x => Number.isInteger(x?.i) && x.i >= 0 && x.i < n && !seen.has(x.i) && Object.hasOwn(PHOTO_SHOTS, x.shot) ? (seen.add(x.i), [{ i: x.i, shot: x.shot, ...frame(x), ...plate(x), person: x.person === true }]) : []) };
   },
 };
 

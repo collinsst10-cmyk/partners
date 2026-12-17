@@ -1,8 +1,8 @@
 // 촬영: 구도 안내에 맞춰 휴대폰 카메라로 찍고, 순서·대표 사진·구도·삭제를 정리한다.
 // 새 사진은 PC와 같은 자동 보정(차량 스타일)을 거쳐 저장할 때 올라간다. 원본은 관리자 전용 저장소에 보관된다. 세밀한 보정은 PC의 PHOTO STUDIO에서.
 // 사진 문구: 찍을 때 구도·차량 정보로 하단 문구를 자동으로 넣고(끌 수 있음), 사진을 누르면 고치거나 지운다(admin/js/caption.js).
+import { plateMask, autoChecked, dhash, near, missingShots, badPhotos } from './review-calc.js';
 import { html, set, $, man, toast, uid } from '../../js/core/util.js';
-import { demo } from '../../js/core/firebase.js';
 import { fullName } from '../../js/core/model.js';
 import { SHOTS, SHOT_GROUPS, recommended } from '../../js/core/shots.js';
 import * as api from '../../admin/js/api.js';
@@ -32,9 +32,9 @@ export const stash = (vid, files) => { pend = { vid, files }; };
 export async function photos(box, { alive }, vid) {
   let r = await api.loadVehicle(vid); if (!alive()) return;
   if (!r) return set(box, html`${bar('사진', { back: '#/shoot' })}<section class="pad">${empty('삭제된 차량입니다')}</section>`);
-  const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list', grp: '', sel: null };
+  const S = { media: await api.mediaWithUrls(vid, r.media), removed: [], dirty: false, adding: 0, saving: false, sorting: '', tab: 'list', grp: '', sel: null, ai: { mask: 0, person: 0, ok: 0 } };
   let aiOk = false;
-  if (!demo) try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
+  try { const m = await import('../../admin/js/ai-service.js'); aiOk = m.ready(await m.settings()); } catch {}
   if (!alive()) return;
   let studio = null, styleP = null, mk = null, onKit = null;
   const kit = () => studio ??= Promise.all([import('../../admin/js/studio-media.js'), import('../../admin/js/image.js'), import('../../admin/js/caption.js'), import('../../admin/js/studio-text.js')]).then(([s, i, c, t]) => {
@@ -55,7 +55,7 @@ export async function photos(box, { alive }, vid) {
     const { c, i } = await kit(), k = mk.key(m0); S.adding++; if (alive()) draw();
     try {
       const src = m0.file || (await mk.sourceBlob(m0)).blob, url = await toUrl(await i.single(src, 1024));
-      const r = (await a.call('run', { task: 'caption', data: { id: vid, shot: m0.shot || '', label: SHOTS[m0.shot]?.label || '기타 사진' }, images: [url] }))?.text;
+      const r = (await a.call('run', { vid, task: 'caption', data: { id: vid, shot: m0.shot || '', label: SHOTS[m0.shot]?.label || '기타 사진' }, images: [url] }))?.text;
       const m = byKey(k); if (!m) return '';
       if (!r?.title) return '사진에서 따로 알릴 기능을 찾지 못해 지금 문구를 그대로 둡니다.';
       const cap = c.capOf(m.ed); if (!force && cap.has && !cap.auto) return ''; // 직접 고친 문구는 건드리지 않는다
@@ -83,10 +83,10 @@ export async function photos(box, { alive }, vid) {
       <p class="sub phsub"><span><b>${fullName(v)}</b> <span class="muted">${v.stockNo}</span>${S.adding ? html` <span class="muted small">· 사진 준비 중 ${S.adding}장</span>` : ''}</span><button type="button" class="phvid" data-video><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l11 6.5-11 6.5z"/></svg>영상 ${videosOf(v).length}</button></p>
       ${tab === 'list' ? html`
       <div class="phtop"><label class="btn btn--main"><input type="file" accept="image/*" multiple data-shot="" data-bulk="1" hidden>${ic('plus')} 한 번에 올리기</label><label class="phsw"><input type="checkbox" id="capon" ${capOn ? 'checked' : ''}><i></i>문구 넣기</label></div>
-      ${S.sorting ? html`<p class="note small"><span class="spin spin--sm" aria-hidden="true"></span> ${S.sorting}</p>` : ''}
+      ${S.sorting ? html`<p class="note small"><span class="spin spin--sm" aria-hidden="true"></span> ${S.sorting}</p>` : phCheck()}
       ${S.media.length ? html`${S.sel ? html`<div class="phrow phrow--sel"><b>${S.sel.size}장 선택</b><button type="button" class="phsel" data-sel="all">전체 선택</button><button type="button" class="phsel" data-sel="off">취소</button></div>`
         : html`<div class="phrow"><nav class="phpills" aria-label="사진 구역">${[['', '전체', S.media.length], ...groups.map(([g, gl, n]) => [g, gl, n])].map(([g, gl, n]) => html`<button type="button" data-g="${g}" aria-pressed="${S.grp === g}">${gl} <em>${n}</em></button>`)}</nav><button type="button" class="phsel" data-sel="on">선택</button></div>`}
-      <div class="${S.sel ? 'is-selecting' : ''}">${shown.map(([g, gl, n, list]) => html`${S.grp ? '' : html`<p class="gl">${gl} <span class="muted">${n}</span></p>`}<ol class="grid grid--3">${list.map(([m, i]) => html`<li><button type="button" data-m="${i}" ${S.sel ? html`aria-pressed="${S.sel.has(m)}"` : ''} aria-label="${SHOTS[m.shot]?.label || m.category || '기타'}"><span class="grid__img"><img src="${m.local?.s || m.s || m.local?.m || m.m || ''}" alt="" loading="lazy">${i === 0 ? html`<b class="badge">대표</b>` : ''}${S.sel ? html`<i class="phck">${ic('check')}</i>` : ''}${m.blobs ? html`<b class="phdot phdot--new" title="새 사진"></b>` : !m.checked ? html`<b class="phdot phdot--warn" title="확인 필요"></b>` : ''}</span><small>${SHOTS[m.shot]?.label || m.category || '기타'}</small></button></li>`)}</ol>`)}</div>
+      <div class="${S.sel ? 'is-selecting' : ''}">${shown.map(([g, gl, n, list]) => html`${S.grp ? '' : html`<p class="gl">${gl} <span class="muted">${n}</span></p>`}<ol class="grid grid--3">${list.map(([m, i]) => html`<li><button type="button" data-m="${i}" ${S.sel ? html`aria-pressed="${S.sel.has(m)}"` : ''} aria-label="${SHOTS[m.shot]?.label || m.category || '기타'}"><span class="grid__img"><img src="${m.local?.s || m.s || m.local?.m || m.m || ''}" alt="" loading="lazy">${i === 0 ? html`<b class="badge">대표</b>` : ''}${S.sel ? html`<i class="phck">${ic('check')}</i>` : ''}${m.blobs ? html`<b class="phdot phdot--new" title="새 사진"></b>` : !m.checked ? html`<b class="phdot phdot--warn" title="확인 필요"></b>` : ''}${(m.ed?.q || []).some(k => ['blur', 'under', 'over'].includes(k)) || m.near ? html`<b class="phq" title="${m.near ? '비슷한 사진' : '흔들림·어두움'}">${m.near ? '비슷함' : '흐림'}</b>` : ''}</span><small>${SHOTS[m.shot]?.label || m.category || '기타'}</small></button></li>`)}</ol>`)}</div>
       ${S.media.some(m => !m.blobs && !m.checked) ? html`<p class="muted small phkey"><b class="phdot phdot--warn"></b> 개인정보 확인 필요</p>` : ''}`
       : empty('아직 사진이 없습니다', '사진을 한 번에 올리거나, 구도별 촬영에서 찍어 주세요.')}`
       : html`
@@ -110,7 +110,7 @@ export async function photos(box, { alive }, vid) {
           const cap = capOn && !bulk ? c.autoCaption({ shot, category: SHOTS[shot]?.cat || '기타' }, r.vehicle, !S.media.length) : ''; if (cap) await c.capFonts(cap);
           const x = await s.freshPhoto(file, style, shot, cap ? ed => c.setCaption(ed, cap, true) : null, t.varsOf(r.vehicle));
           const nm = { id: uid(), category: SHOTS[shot]?.cat || '기타', shot: shot || '', note: '', actual: true, checked: false, w: x.w, h: x.h, hash, orig: uid(), file, blobs: x.blobs, local: i.localUrls(x.blobs), ed: x.ed };
-          S.media.push(nm); added.push(nm); if (capOn && !bulk) aiQ = aiQ.then(() => aiCap(nm));
+          S.media.push(nm); added.push(nm); nearOf(nm); if (capOn && !bulk) aiQ = aiQ.then(() => aiCap(nm));
           S.dirty = true;
         }
       } catch (e) { console.error(e); toast('사진을 열지 못했습니다', 'bad'); }
@@ -119,6 +119,20 @@ export async function photos(box, { alive }, vid) {
     return added;
   }
 
+  // 번호판 자동 가림·개인정보 확인(v4.42): AI가 찾은 번호판 상자를 모자이크로 가리고(원본은 그대로), 사람이 없고 번호판을 가렸거나 번호판이 없는 구도면 확인으로 표시한다
+  // 회전·자르기를 한 사진은 상자 위치가 달라 손대지 않는다. 사람이 보이면 대표가 직접 확인한다
+  function privacy(m, x) {
+    let masked = !!m.ed?.masks?.length;
+    if (x.p && !masked && !m.ed?.crop && !m.ed?.rot && !m.ed?.tilt) { const e = mk.edit(m); e.masks = [plateMask(x.p)]; masked = true; S.ai.mask++; S.dirty = true; mk.queue(m); }
+    if (x.person) S.ai.person++;
+    if (!m.checked && autoChecked(m.shot || x.shot, masked, x.person)) { m.checked = true; S.ai.ok++; S.dirty = true; }
+  }
+  // 비슷한 사진(v4.42): 새로 올린 사진만 작은 사진으로 비교한다(같은 장면을 여러 번 찍은 것)
+  const nearOf = m => new Promise(ok => { const src = m.local?.s; if (!src) return ok(); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 9; c.height = 8; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 9, 8); const d = x.getImageData(0, 0, 9, 8).data, g = []; for (let i = 0; i < d.length; i += 4) g.push(d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); m.dh = dhash(g); const o = S.media.find(o => o !== m && near(o.dh, m.dh)); if (o) { m.near = o.near = true; if (alive()) draw(); } ok(); }; im.onerror = ok; im.src = src; });
+  // 사진 상태 한 줄: AI가 한 일과 다시 볼 사진
+  const phCheck = () => { const bad = badPhotos(S.media).length, dup = S.media.filter(m => m.near).length, miss = missingShots(S.media), a = S.ai;
+    const t = [a.mask && `AI가 번호판 ${a.mask}장 가림`, a.person && `사람이 보이는 사진 ${a.person}장은 직접 확인`, bad && `흔들림·어두움 ${bad}장`, dup && `비슷한 사진 ${dup}장`, miss.length && `빠진 구도: ${miss.join('·')}`].filter(Boolean);
+    return t.length ? html`<p class="note small phchk">${t.join(' · ')}</p>` : ''; };
   // 일괄 올리기 AI 분류: 작은 사진(긴 변 512px)을 8장씩 보내 구도만 받는다. 틀리면 사진을 눌러 고친다
   const thumb = src => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .7)); }; im.onerror = no; im.src = src; });
   // 분류가 끝나기 전에 저장하면 구도가 비어 저장돼 다음 단계 AI 자동 읽기가 사진을 못 찾는다. 저장은 분류를 기다린다
@@ -133,8 +147,8 @@ export async function photos(box, { alive }, vid) {
       const part = items.slice(k, k + 8); S.sorting = `AI가 사진 구도를 ${only ? '맞추는' : '분류하는'} 중 ${k}/${items.length}`; if (alive()) draw();
       try {
         const images = await Promise.all(part.map(m => thumb(m.local?.s || m.local?.m)));
-        const r = await call('run', { task: 'photos', data: { count: part.length }, images });
-        for (const x of r.text?.items || []) { const m = part[x.i]; if (m && x.t != null) { m.ft = x.t; m.fb = x.b; } if (!only && m && x.shot !== 'misc' && SHOTS[x.shot] && !m.shot) { m.shot = x.shot; m.category = SHOTS[x.shot].cat; n++; } }
+        const r = await call('run', { vid, task: 'photos', data: { count: part.length }, images });
+        for (const x of r.text?.items || []) { const m = part[x.i]; if (m && x.t != null) { m.ft = x.t; m.fb = x.b; } if (!only && m && x.shot !== 'misc' && SHOTS[x.shot] && !m.shot) { m.shot = x.shot; m.category = SHOTS[x.shot].cat; n++; } if (m) privacy(m, x); }
         done += part.length;
       } catch (e) { console.error(e); if (!only) toast(`AI 분류를 하지 못했습니다: ${api.errText(e)}`, 'bad'); break; }
     }
