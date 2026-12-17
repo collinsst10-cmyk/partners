@@ -19,7 +19,7 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
   .cx__s2[hidden]{display:none}
   /* 한 화면(v4.20·v4.23): 위에 빈 띠 없이 위에서부터 채운다. 캐릭터는 글 묶음과 비슷한 높이(최대 150px), 남는 높이는 하단 메뉴 위 여백으로(최소 20px).
      오시는 길·사업자 정보는 한 줄 */
-  .cx__s1.is-one{--cx-gap:clamp(8px,1.5svh,14px);min-height:0;height:calc(100svh - 64px - var(--bar));padding-top:4px}
+  .cx__s1.is-one{--cx-gap:clamp(8px,1.5svh,14px);min-height:0;height:calc(100svh - 64px - var(--bar));padding-top:10px}
   .cx__s1.is-one>.cx__me{flex:none}
   .cx__s1.is-one .cx__mascot{height:var(--cx-m,150px)}
   .cx__s1.is-one .cx__foot{display:flex;align-items:center;justify-content:center;gap:6px}
