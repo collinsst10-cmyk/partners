@@ -476,7 +476,8 @@ export function renderSnap(root, data, opt = {}) {
   }); }
 
   // 한 화면에 들어가도록: 목록은 뒤에서부터 숨기고 '+N'으로 나머지를 연다
-  const fit = () => secs.forEach(s => {
+  // 첫 화면이 빨리 뜨게(v4.57): 처음엔 보고 있는 화면만 맞추고 나머지는 쉬는 틈에. 사진이 늦게 오면 그 사진이 있는 화면만 다시 맞춘다
+  const fit = only => (only ? [only] : secs).forEach(s => {
     const b = $('.sx__b', s); if (!b) return; s.classList.remove('is-tight');
     if (s.dataset.k === 'why') {
       const lead = $('.why2__lead', s), full = $('.why2__full', s);
@@ -515,8 +516,8 @@ export function renderSnap(root, data, opt = {}) {
     const hid = (items.length - vis) + (+more.dataset.extra || 0);
     more.hidden = !hid; $('em', more).textContent = hid ? `+${hid}` : '';
   };
-  fitTags(root); fit(); requestAnimationFrame(fit); document.fonts?.ready.then(() => { fitTags(root); fit(); });
-  $$('img', root).forEach(im => im.complete || im.addEventListener('load', () => fit(), { once: true }));
+  fitTags(root); fit(secs[cur]); requestAnimationFrame(() => fit(secs[cur])); (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => fit(), { timeout: 400 }); document.fonts?.ready.then(() => { fitTags(root); fit(); });
+  $$('img', root).forEach(im => im.complete || im.addEventListener('load', () => { const s = im.closest('.sx'); if (s) fit(s); }, { once: true }));
   let rz; new ResizeObserver(() => { clearTimeout(rz); place(false); rz = setTimeout(() => { fitTags(root); fit(); }, 80); }).observe(vp);
 
   /* 사진 */
