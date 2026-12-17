@@ -1,5 +1,5 @@
 // 매물: 목록, 빠른 수정(상태·공개·가격·주행거리·메모), 등록·정보 채우기(공개에 필요한 정보 전부). 세밀한 사진 보정·딜러 정보는 PC 관리자에서.
-import { html, raw, set, $, $$, man, km, num, uid, toast, copyText, toMs } from '../../js/core/util.js';
+import { html, raw, set, $, $$, man, km, num, uid, toast, toMs } from '../../js/core/util.js';
 import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, isListed, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, INT_COLORS, OTHER_COLOR, colorsFor } from '../../js/core/colors.js';
@@ -205,10 +205,10 @@ const held = v => { if (!['available', 'contract'].includes(v.status) || !toMs(v
 /* ---------- 빠른 수정 ---------- */
 const publicUrl = id => new URL(`../car/?id=${encodeURIComponent(id)}`, location.href).href;
 // 고객에게 차량 링크 보내기(차량 화면·HOME 차량 추천이 함께 쓴다)
+// 보낼 곳(카카오톡·문자·유튜브 등)을 고르면 출처 표시가 붙은 링크로 보낸다(v4.36 biz/js/sharelink.js)
 export async function shareCar(v) {
-  const url = publicUrl(v.id), text = `${fullName(v)} ${man(v.price)}${v.ev?.soh != null ? ` · 배터리 SOH ${v.ev.soh}%` : ''}`;
-  if (navigator.share) { try { await navigator.share({ title: fullName(v), text, url }); } catch {} }
-  else { await copyText(`${text}\n${url}`); toast('링크를 복사했습니다'); }
+  const text = `${fullName(v)} ${man(v.price)}${v.ev?.soh != null ? ` · 배터리 SOH ${v.ev.soh}%` : ''}`;
+  (await import('./sharelink.js')).shareLink({ path: `car/?id=${encodeURIComponent(v.id)}`, title: fullName(v), text });
 }
 
 async function detail(box, { alive }, id) {

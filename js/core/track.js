@@ -12,18 +12,39 @@ export const adminHint = () => { try { return localStorage.getItem(ADMIN_HINT) =
 const framed = window.parent !== window;
 
 export const sid = (() => { let s = ss.get('sid'); if (!s) ss.set('sid', s = uid(16)); return s; })();
-// 처음 들어온 경로를 세션 동안 유지한다
-export const src = (() => {
-  const q = new URLSearchParams(location.search), g = (k, n) => (q.get(k) || '').slice(0, n), o = {};
+// 처음 들어온 경로를 세션 동안 유지한다.
+// 출처가 없는 방문(직접 재방문)은 이 기기에 남긴 마지막 출처를 30일 동안 다시 쓴다(소개 링크 포함, 이름·연락처 없음)
+const SRC_KEEP = 30 * 864e5;
+// 대표용 짧은 출처 표시(?s=kakao 등). 업무앱 '출처 링크'가 붙인다
+export const SHARE_SRC = { kakao: '카카오톡', sms: '문자', youtube: '유튜브', instagram: '인스타그램', blog: '블로그', etc: '기타' };
+// 앱 안 브라우저는 이전 주소를 넘기지 않는 경우가 많아 기기 정보로 구분한다
+export function inApp(ua = navigator.userAgent) {
+  return /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/.test(ua) ? 'instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'facebook'
+    : /NAVER\(inapp/i.test(ua) ? 'naver' : /DaumApps/i.test(ua) ? 'daum' : /\bBAND\//.test(ua) ? 'band' : /YouTube/i.test(ua) ? 'youtube' : '';
+}
+export function readSrc(search = location.search, referrer = document.referrer, ua = navigator.userAgent, host = location.hostname) {
+  const q = new URLSearchParams(search), g = (k, n) => (q.get(k) || '').slice(0, n), o = {};
   // 회원 지인 추천 링크(?ref=회원 추천 코드): 이번 방문의 상담·계약에 추천 회원을 남긴다(관리자 '지인 추천'에서 확인)
   const rc = (q.get('ref') || '').toUpperCase();
-  if (/^[A-Z0-9]{6,10}$/.test(rc)) { const o2 = { source: 'referral', medium: 'member', content: rc }; ss.set('src', o2); return o2; }
+  if (/^[A-Z0-9]{6,10}$/.test(rc)) return { source: 'referral', medium: 'member', content: rc };
   if (q.get('utm_source')) {
     for (const [k, n] of [['source', 60], ['medium', 60], ['campaign', 80], ['content', 80]]) { const v = g('utm_' + k, n); if (v) o[k] = v; }
-    ss.set('src', o); return o;
+    return o;
   }
-  const saved = ss.get('src'); if (saved) return saved;
-  try { const r = document.referrer && new URL(document.referrer).hostname; if (r && r !== location.hostname) o.ref = r.slice(0, 80); } catch {}
+  const s = g('s', 20).toLowerCase();
+  if (SHARE_SRC[s]) { o.source = s; o.medium = 'share'; const c = g('c', 40); if (c) o.campaign = c; return o; }
+  try { const r = referrer && new URL(referrer).hostname; if (r && r !== host) o.ref = r.slice(0, 80); } catch {}
+  if (!o.ref) { const a = inApp(ua); if (a) { o.source = a; o.medium = 'inapp'; } }
+  return o;
+}
+export const src = (() => {
+  // 같은 세션 안에서는 처음 경로를 유지한다(출처 표시가 붙은 링크로 다시 들어온 경우만 바꾼다)
+  const saved = ss.get('src'); if (saved && !/[?&](ref|utm_source|s)=/.test(location.search)) return saved;
+  let o = readSrc(); const has = Object.keys(o).length;
+  try {
+    if (has) localStorage.setItem('psrc', JSON.stringify({ o, at: Date.now() }));
+    else { const l = JSON.parse(localStorage.getItem('psrc')); if (l?.o && Date.now() - l.at < SRC_KEEP) o = l.o; }
+  } catch {}
   ss.set('src', o); return o;
 })();
 
