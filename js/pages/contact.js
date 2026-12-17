@@ -153,9 +153,12 @@ export default async function (root, ctx) {
       s1.classList.add(LV[i]); s1.style.removeProperty('--cx-m');
     }
     // 남는 높이는 아래에 몰지 않고 항목 사이 간격으로 고르게 나눈다(줄 간격만, 최대 32px). 아래에는 20px만 남긴다
-    const spare = -over(), n = [...s1.children].filter(e => e.offsetParent).length - 1;
-    // v4.48: 남는 높이는 먼저 머리글 아래 여백(최대 +20px)으로, 나머지를 줄 간격으로(최대 32px)
-    if (spare > 0) { const top = Math.min(20, Math.floor(spare / 3)), pt = parseFloat(getComputedStyle(s1).paddingTop) || 0; s1.style.paddingTop = `${pt + top}px`;
+    const n = [...s1.children].filter(e => e.offsetParent).length - 1;
+    // v4.48: 남는 높이는 먼저 캐릭터를 키우고(최대 210px, 위쪽으로 자람), 다음 머리글 아래 여백(최대 +12px), 나머지는 줄 간격(최대 32px)
+    let spare = -over();
+    const m = $('.cx__mascot', s1), mh = m?.offsetHeight || 0;
+    if (spare > 0 && m && mh < 210) { s1.style.setProperty('--cx-m', `${Math.min(210, mh + Math.floor(spare * 0.6))}px`); spare = -over(); }
+    if (spare > 0) { const top = Math.min(12, Math.floor(spare / 3)), pt = parseFloat(getComputedStyle(s1).paddingTop) || 0; s1.style.paddingTop = `${pt + top}px`;
       if (n > 0) { const g = parseFloat(getComputedStyle(s1).rowGap) || 0; s1.style.rowGap = `${Math.min(32, g + Math.floor((spare - top) / n))}px`; } }
   };
   place(); document.fonts?.ready.then(place);
