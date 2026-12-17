@@ -442,3 +442,17 @@
 .nart__f{display:flex;align-items:center;justify-content:space-between;margin-top:4px;font-size:12px;color:#7D828B}
 .nart__f a{display:inline-flex;align-items:center;min-height:40px;color:#A1A5AD;text-decoration:underline;text-underline-offset:3px}
 @media (max-height:680px),(max-width:340px){.nart{gap:7px}.nart__p{height:84px}.nart__t{font-size:19px}.nart__s,.nart__pts li{font-size:14px;line-height:1.45}.nart__pts{gap:6px}.nart__own{padding:9px 12px;font-size:13.5px}.nart__k{margin-top:2px}.wsh--news{max-height:96dvh}}
+/* 제휴 매장 예약 창(v4.29, js/core/shop-booking.js): 방문예약 창 모양 + 회원 금색 버튼 */
+.wsh.visit-sheet.sb-sheet{--visit-cta:#CBB58A;--visit-accent:#F2F3F5}
+.sb-sheet .visit-primary{color:#17150F!important}
+.sb-list{display:grid;gap:8px}
+.sb-sheet .sb-shop{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border:1px solid #35373A;border-radius:14px;background:#1B1D21;text-align:left}
+.sb-sheet .sb-shop[aria-pressed="true"]{border-color:#CBB58A;background:#24221E;color:#F2F3F5;font-weight:400}
+.sb-shop__i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#24221E;color:#CBB58A}
+.sb-shop__m{display:grid;gap:2px;min-width:0}.sb-shop__m b{font-size:15px}.sb-shop__m small{color:#A1A5AD;font-size:12.5px;overflow-wrap:anywhere}
+.visit-content .sb-note{margin:2px 0 0;color:#7D828B;font-size:12.5px}
+.visit-content .sb-at{display:flex;align-items:center;gap:6px;margin:-2px 0 0;color:#CBB58A;font-size:14px}.sb-at svg{flex:none;width:15px;height:15px}.visit-content .sb-at small{color:#A1A5AD;font-size:13px}
+.sb-sum{margin:0;border:1px solid #35373A;border-radius:14px;padding:4px 14px}
+.sb-sum>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:baseline;padding:10px 0;font-size:14px}.sb-sum>div+div{border-top:1px solid #2A2C30}
+.sb-sum dt{color:#7D828B;font-size:13px}.sb-sum dd{margin:0;display:grid;gap:2px;overflow-wrap:anywhere}.sb-sum dd small{color:#A1A5AD;font-size:12.5px}
+.visit-content .sb-in span{font-size:14px}.sb-in small{color:#7D828B;margin-left:4px;font-size:12.5px}
