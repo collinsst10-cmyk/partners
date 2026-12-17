@@ -79,6 +79,7 @@ a.row:active{background:var(--card)}
 .row__m{flex:1;min-width:0;display:flex;flex-direction:column}
 .row__m b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row__m small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.row__m small.sw-why{white-space:normal}
 .row__r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .row .ic:last-child{color:var(--muted);width:18px}
 .tag{flex:none;padding:3px 9px;border-radius:12px;font-size:12px;font-weight:700;background:var(--card)}

@@ -236,6 +236,8 @@ export const shop = onCall({ ...nOpt, concurrency: 20, cors: emulator ? true : o
     throw new HttpsError('internal', '잠시 후 다시 시도해 주세요.');
   }
 });
+// 중국산 FSD 국내 승인 표시가 처음 생기면 알림을 켠 회원에게 한 번(v4.33)
+export const notifyFsd = onDocumentUpdated({ ...nOpt, maxInstances: 1, document: 'teslaNews/feed' }, quiet('fsd', ev => !ev.data?.before?.data()?.krcn && !!ev.data?.after?.data()?.krcn && notify.fsdApproved()));
 export const notifyAdmin = onCall({ ...nOpt, maxInstances: 1, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
