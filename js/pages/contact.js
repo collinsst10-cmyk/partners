@@ -135,8 +135,8 @@ export default async function (root, ctx) {
      높이가 낮은 기기는 CSS가 간격·캐릭터·버튼 높이를 줄여 맞춘다. 상담 신청서를 화면에 바로 펼치는 경우만 아래로 이어진다 */
   const s1 = $('.cx__s1', root), s2 = $('.cx__s2', root), moving = [$('.cx__ask', root), $('.cx__foot', root)];
   const fixedForm = legacy || (form && !(c.tel || c.kakao));
-  // 실제 높이를 재서 맞춘다: 캐릭터를 먼저 줄이고(220→88px), 그래도 넘치면 단계별로 촘촘하게(c1 ASK 두 줄 카드 → c2 목적별 상담 한 줄형 → c3 더 촘촘)
-  const LV = ['is-c1', 'is-c2', 'is-c3'], over = () => { const r = s1.getBoundingClientRect(), last = s1.lastElementChild?.getBoundingClientRect(); return last ? Math.ceil(last.bottom - (r.bottom - parseFloat(getComputedStyle(s1).paddingBottom))) : 0; };
+  // 실제 높이를 재서 맞춘다: 캐릭터를 먼저 줄이고(150→88px), 하단 메뉴 위로 20px 여백을 남긴다, 그래도 넘치면 단계별로 촘촘하게(c1 ASK 두 줄 카드 → c2 목적별 상담 한 줄형 → c3 더 촘촘)
+  const LV = ['is-c1', 'is-c2', 'is-c3'], over = () => { const r = s1.getBoundingClientRect(), last = s1.lastElementChild?.getBoundingClientRect(); return last ? Math.ceil(last.bottom + 20 - (r.bottom - parseFloat(getComputedStyle(s1).paddingBottom))) : 0; };
   const place = () => {
     if (fixedForm || !s1.isConnected) return;
     const one = matchMedia('(max-width:980px)').matches;

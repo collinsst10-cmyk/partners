@@ -17,12 +17,12 @@ body[data-page="contact"]{--cx-bg:#111214;--cx-card:#1D1F22;--cx-line:#34373C;--
   .cx__s1,.cx__s2{display:flex;flex-direction:column;gap:var(--cx-gap);min-width:0;min-height:calc(100svh - 64px - var(--bar));padding:4px 0 var(--cx-clearance);scroll-snap-align:start}
   .cx__s1>.cx__me{flex:1 0 auto}
   .cx__s2[hidden]{display:none}
-  /* 한 화면(v4.20): 위에 빈 띠 없이 위에서부터 채우고, 남는 높이는 캐릭터·간격이 나눠 쓰고 나머지는 오시는 길 위에 둔다.
+  /* 한 화면(v4.20·v4.23): 위에 빈 띠 없이 위에서부터 채운다. 캐릭터는 글 묶음과 비슷한 높이(최대 150px), 남는 높이는 하단 메뉴 위 여백으로(최소 20px).
      오시는 길·사업자 정보는 한 줄 */
-  .cx__s1.is-one{--cx-gap:clamp(8px,1.5svh,14px);min-height:0;height:calc(100svh - 64px - var(--bar));padding-top:clamp(4px,1.5svh,16px)}
+  .cx__s1.is-one{--cx-gap:clamp(8px,1.5svh,14px);min-height:0;height:calc(100svh - 64px - var(--bar));padding-top:4px}
   .cx__s1.is-one>.cx__me{flex:none}
-  .cx__s1.is-one .cx__mascot{height:var(--cx-m,220px)}
-  .cx__s1.is-one .cx__foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto}
+  .cx__s1.is-one .cx__mascot{height:var(--cx-m,150px)}
+  .cx__s1.is-one .cx__foot{display:flex;align-items:center;justify-content:center;gap:6px}
   .cx__s1.is-one .cx__map{flex:1;min-width:0;min-height:48px}
   .cx__s1.is-one .infolink{flex:none;min-height:48px;padding:0 4px 0 8px}
   /* 높이가 모자라면(높이는 상담문의 화면이 직접 재서 단계 c1~c3을 붙인다) ASK PARTNERS를 두 줄 카드로(제목·한 줄 안내 + 화살표) */
