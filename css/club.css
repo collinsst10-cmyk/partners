@@ -603,10 +603,11 @@ ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-re
 .club__sub--c{text-align:center;font-size:12.5px;line-height:1.6;color:#8A8E96;max-width:340px;margin-left:auto;margin-right:auto}
 .club__h--c{text-align:center}
 /* 개발자·직원 ID 화면 전환(v4.38): 일반 ↔ 오너. 헤더 아래 오른쪽 작은 알약 */
-.club-dev{position:fixed;z-index:60;bottom:calc(env(safe-area-inset-bottom) + 96px);right:12px;opacity:.8;display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #303236;border-radius:10px;background:rgba(18,19,22,.92);backdrop-filter:blur(8px)}
-.club-dev small{padding:0 6px 0 7px;font-size:11px;color:#7D828B}
-.club-dev button{min-width:44px;height:30px;padding:0 10px;border:0;border-radius:7px;background:none;color:#9DA1A9;font:inherit;font-size:12px}
+.club-dev{display:flex;align-items:center;gap:2px;margin-right:6px;padding:2px;border:1px solid #303236;border-radius:9px;opacity:.85}
+.club-dev button{position:relative;min-width:38px;height:28px;padding:0 8px;border:0;border-radius:7px;background:none;color:#8E929A;font:inherit;font-size:11.5px}
+.club-dev button::before{content:'';position:absolute;inset:-8px -1px}
 .club-dev button[aria-pressed="true"]{background:#2A2C31;color:#F2F3F5}
+.mtop__end .club-dev{align-self:center;margin-right:2px}
 /* 일반 회원 MY PAGE 화면 단위 넘김(v4.55): 1 = 내 관심(관심차량·알림·소식), 2 = OWNERS CLUB 소개 + 오너 인증(화면을 채우는 카드) + 계정 줄 */
 @media (max-width:980px){
   .club--general{padding-top:0;padding-bottom:0}
