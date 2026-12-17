@@ -2,7 +2,6 @@
 import { html, set, $, $$, telHref, man, num, toast, toMs } from '../../js/core/util.js';
 import { fullName, LEAD_TYPES, LEAD_STATUS } from '../../js/core/model.js';
 import * as chat from '../../js/core/chat.js';
-import { demo } from '../../js/core/firebase.js';
 import * as api from '../../admin/js/api.js';
 import { listLeads, updateLead } from '../../admin/js/data.js';
 import { hydrate } from '../../admin/js/ui.js';
@@ -97,7 +96,7 @@ function keyboard(root) {
 async function room(box, { me, alive }, cid) {
   if (!me.owner) { set(box, html`${bar('채팅', { back: '#/talk/leads' })}<section class="pad">${empty('대표 계정만 볼 수 있습니다', '상담 채팅은 대표 계정만 읽고 답할 수 있습니다.')}</section>`); return; }
   let C = null, M = [], car = null, first = true, aiOk = false, tag = '', tagAsk = false;
-  if (!demo) import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); quick(); autoDraft(); }).catch(() => {});
+  import('../../admin/js/ai-service.js').then(async m => { aiOk = !!m.ready(await m.settings()); quick(); autoDraft(); }).catch(() => {});
   // 고객 이름·전화·문자를 상단 한 줄에 둔다(별도 고객 줄 없이)
   set(box, html`<header class="bar chatbar"><a class="bar__btn" href="#/talk" aria-label="뒤로">${ic('back')}</a><div class="chatbar__who" id="ch"><b>채팅</b></div><span class="chatbar__acts" id="cha"></span><button class="bar__btn" type="button" id="menu" aria-label="메뉴">${ic('more')}</button></header>
     <div class="chatcar" id="cc" hidden></div><ol class="msgs" id="msgs" aria-live="polite"></ol>

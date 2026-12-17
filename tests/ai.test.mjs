@@ -58,6 +58,11 @@ await t('최대 비용을 예약하고 실제 비용으로 정산', async () => 
   assert.ok(Object.values(seen.held)[0].won >= r.cost); assert.equal(r.cost, 0.42); assert.deepEqual(q.held, {}); assert.equal(q.monthWon, 0.42); assert.equal(q.dayCount, 1);
   assert.equal(m.store.logs[0].won, 0.42); assert.equal(m.store.logs[0].budget, 'admin');
 });
+await t('관리자 작업은 차량 id·처리 시간을 기록, 고객·잘못된 id는 남기지 않음(v4.41)', async () => {
+  const m = await make(); await m.run('run', { ...copy(), vid: 'demo0car01' }); await m.run('run', { ...copy({ name: 'b' }), vid: '../x y' });
+  assert.equal(m.store.logs[0].vid, 'demo0car01'); assert.equal(typeof m.store.logs[0].ms, 'number'); assert.equal(m.store.logs[1].vid, undefined);
+  await m.run('run', { task: 'fit', data: { cond: 'x' }, vid: 'demo0car01' }, CUST()); assert.equal(m.store.logs[2].vid, undefined);
+});
 await t('요청별 최대 비용은 서버가 자료 길이와 출력 상한으로 계산', async () => { const s = B.normalize(SET); const a = B.estimate(s, 100, 0, 700), b = B.estimate(s, 1000, 0, 700), c = B.estimate(s, 100, 2, 700); assert.ok(a < b && a < c); assert.equal(a, 4.62); });
 await t('관리자·고객 예산 분리: 한쪽이 바닥나도 다른 쪽은 사용', async () => {
   const m = await make({ settings: { ...SET, admin: { day: 1, monthWon: 1000, userDay: 5 } } }); await m.run('run', copy()); await code(m.run('run', copy({ name: 'b' })), 'quota');
@@ -172,12 +177,15 @@ await t('Claude 사용 시 차량 상세 소개만 Opus로, 다른 문구는 설
 console.log('[관리자 사진 자동 분류]');
 const pho = (n, o = {}) => ({ task: 'photos', data: { count: n }, images: Array(n).fill(IMG), ...o }), phoJson = items => res(200, body(JSON.stringify({ items })));
 await t('고객 불가, 0장·9장·큰 사진은 호출 없이 거절', async () => { const m = await make(); await code(m.run('run', pho(2), CUST()), 'denied'); for (const images of [[], Array(9).fill(IMG), ['data:image/jpeg;base64,' + 'A'.repeat(400_001)]]) await code(m.run('run', pho(1, { images })), 'bad-request'); assert.equal(m.calls.length, 0); });
-await t('정해진 구도 코드만, 사진 번호 범위·중복 확인', async () => { const m = await make({ handler: () => phoJson([{ i: 0, shot: 'f45' }, { i: 0, shot: 'rear' }, { i: 1, shot: 'zzz' }, { i: 5, shot: 'dash' }, { i: 2, shot: 'battery' }]) }); const r = await m.run('run', pho(3)); assert.deepEqual(r.text.items, [{ i: 0, shot: 'f45' }, { i: 2, shot: 'battery' }]); assert.equal(m.calls[0].b.input[0].content.filter(c => c.type === 'input_image').length, 3); });
+await t('정해진 구도 코드만, 사진 번호 범위·중복 확인', async () => { const m = await make({ handler: () => phoJson([{ i: 0, shot: 'f45' }, { i: 0, shot: 'rear' }, { i: 1, shot: 'zzz' }, { i: 5, shot: 'dash' }, { i: 2, shot: 'battery' }]) }); const r = await m.run('run', pho(3)); assert.deepEqual(r.text.items, [{ i: 0, shot: 'f45', person: false }, { i: 2, shot: 'battery', person: false }]); assert.equal(m.calls[0].b.input[0].content.filter(c => c.type === 'input_image').length, 3); });
+await t('번호판 상자·사람(v4.42): 사진 안 작은 상자만, 이상한 상자는 버림', async () => { const m = await make({ handler: () => phoJson([{ i: 0, shot: 'front', px: 40, py: 70, pw: 20, ph: 8, person: false }, { i: 1, shot: 'f45', px: 90, py: 10, pw: 20, ph: 8, person: true }, { i: 2, shot: 'rear', px: 0, py: 0, pw: 0, ph: 0 }]) }); const r = await m.run('run', pho(3)); assert.deepEqual(r.text.items, [{ i: 0, shot: 'front', p: { x: 40, y: 70, w: 20, h: 8 }, person: false }, { i: 1, shot: 'f45', person: true }, { i: 2, shot: 'rear', person: false }]); });
+await t('점검 메모 → 8칸(v4.43): 정해진 항목·상태만, 중복·양호 메모 정리', async () => { const m = await make({ handler: () => res(200, body(JSON.stringify({ items: [{ k: 'tire', s: 'note', note: '앞 타이어 교체 필요!' }, { k: 'tire', s: 'ok', note: '' }, { k: 'battery', s: 'ok', note: '좋음' }, { k: 'roof', s: 'ok', note: '' }, { k: 'exterior', s: 'bad', note: '' }] }))) }); const r = await m.run('run', { task: 'checkparse', data: { memo: '배터리 좋고 앞 타이어 갈아야 함' } }); assert.deepEqual(r.text.items, [{ k: 'tire', s: 'note', note: '앞 타이어 교체 필요.' }, { k: 'battery', s: 'ok', note: '' }]); });
 await t('사진 문구: sub가 title을 되풀이하면 버림', async () => { const CARS2 = { a: { id: 'a', model: 'Model 3', trim: 'RWD', year: 2022, km: 1000, price: 3000, status: 'available', published: true } }; const m = await make({ cars: CARS2, handler: () => res(200, body(JSON.stringify({ title: '자동 주차 가능', sub: '자동 주차 가능 차량' }))) }); const r = await m.run('run', { task: 'caption', data: { id: 'a', shot: 'display', label: 'x' }, images: [IMG] }); assert.equal(r.text.title, '자동 주차 가능'); assert.equal(r.text.sub, ''); });
 const { toField } = await import('../admin/js/docmap.js');
 await t('서류 값 → 저장 형식(모델·주행거리·날짜·번호판·이력·배터리), 이상한 값은 적용 안 함', async () => {
   assert.deepEqual(toField('model', 'Model Y Long Range'), ['model', 'Model Y']); assert.deepEqual(toField('model', '모델S'), ['model', 'Model S']); assert.deepEqual(toField('km', '45,210 km'), ['km', 45210]); assert.deepEqual(toField('firstReg', '2022년 3월 5일'), ['firstReg', '2022-03-05']);
   assert.deepEqual(toField('plate', '12가 3456'), ['P.plate', '12가3456']); assert.deepEqual(toField('accident', '없음'), ['condition.accident.v', 'none']); assert.deepEqual(toField('flood', '있음'), ['condition.flood.v', 'yes']); assert.deepEqual(toField('soh', '92.5%'), ['ev.soh', 92.5]);
+  assert.deepEqual(toField('insCount', '2건'), ['legal.insCount', 2]); assert.deepEqual(toField('insAmount', '1,234,000원'), ['legal.insAmount', 123]); assert.deepEqual(toField('insAmount', '82만원'), ['legal.insAmount', 82]); assert.deepEqual(toField('histAt', '2026.12.01'), ['legal.histAt', '2026-12-01']); assert.deepEqual(toField('total', '없음'), ['condition.total.v', 'none']);
   for (const [f, v] of [['model', 'Modelo'], ['year', '1999'], ['plate', '홍길동'], ['soh', '150'], ['accident', '확인 필요'], ['x', '1']]) assert.equal(toField(f, v), null);
 });
 
