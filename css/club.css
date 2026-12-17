@@ -378,7 +378,7 @@
 .mck li>b{white-space:nowrap}
 @media (max-height:760px){.mscan{min-height:44px;padding:8px 12px}.mscan small{display:none}.mck li{padding:8px 0}.mwar>small,.mbat__fr{display:none}.mbat{padding:12px 14px}.mbat b{font-size:36px}.mtips div{padding:8px 4px}}
 /* NEWS(v4.13): 오늘의 소식(큰 사진) · 소식 줄(작은 사진) · 한국 FSD 현황 · FSD 발전 과정(금색 = 한국) */
-.nlead{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;color:inherit}
+.nlead{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .nlead__p{position:relative;flex:1;min-height:120px;margin:0 -18px 6px;overflow:hidden;background:#000}
 .nlead__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
 .nlead__p::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,var(--bg))}
@@ -388,7 +388,7 @@
 .nw__m{font-size:11.5px;color:var(--ti)}.nw__m em{margin-right:6px;font-style:normal;font-weight:600;color:var(--gold)}
 .nrows{display:grid;border-top:1px solid var(--line)}
 .nrows li+li{border-top:1px solid var(--line)}
-.nrow{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;min-height:76px;padding:9px 0;color:inherit}
+.nrow{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;width:100%;min-height:76px;padding:9px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .nrow img{width:76px;height:57px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:#000}
 .nrow span{display:grid;gap:4px}
 .nrow b{font-size:15px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -429,3 +429,23 @@
 .mview--solo .mstage{--nav:calc(10px + env(safe-area-inset-bottom))}
 .mview--solo .mtop__b{border:0;background:none}
 .mview--solo .mtop__t{margin-right:44px}
+/* NEWS 정리된 내용(v4.25): 아래에서 올라오는 한 화면. 사진 → 제목 → 요약 → 핵심 정리 → 오너에게는 → 출처·원문 */
+.wsh--news{--gold:#CBB58A;--gold-bg:#24221E;--gold-line:#71654D;background:#141517;max-height:92dvh}
+.wsh--news .wsh__top h2{font:600 12px var(--brand);letter-spacing:.24em;color:var(--gold)}
+.wsh--news .wsh__body{overflow-y:auto;padding:0 0 calc(18px + env(safe-area-inset-bottom))}
+.nart{display:grid;gap:10px;padding:0 20px}
+.nart__p{position:relative;height:clamp(110px,24dvh,200px);margin:0 -20px 2px;overflow:hidden;background:#000}
+.nart__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.nart__p::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,#141517)}
+.nart__p em{position:absolute;left:20px;bottom:8px;z-index:1;padding:4px 10px;border-radius:6px;background:var(--gold);color:#16140F;font:600 11.5px var(--sans);font-style:normal}
+.nart__t{font-size:22px;font-weight:700;line-height:1.32;letter-spacing:-.02em}
+.nart__s{font-size:15px;line-height:1.6;color:#D5D7DC}
+.nart__k{margin-top:6px;font-size:12px;font-weight:600;color:var(--gold)}
+.nart__pts{display:grid;gap:9px}
+.nart__pts li{position:relative;padding-left:16px;font-size:15px;line-height:1.5}
+.nart__pts li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.nart__own{display:grid;gap:3px;margin-top:4px;padding:12px 14px;border:1px solid var(--gold-line);border-radius:12px;background:var(--gold-bg);font-size:14.5px;line-height:1.5}
+.nart__own b{font-size:11.5px;font-weight:600;color:var(--gold)}
+.nart__f{display:flex;align-items:center;justify-content:space-between;margin-top:4px;font-size:12px;color:#7D828B}
+.nart__f a{display:inline-flex;align-items:center;min-height:40px;color:#A1A5AD;text-decoration:underline;text-underline-offset:3px}
+@media (max-height:680px),(max-width:340px){.nart{gap:7px}.nart__p{height:84px}.nart__t{font-size:19px}.nart__s,.nart__pts li{font-size:14px;line-height:1.45}.nart__pts{gap:6px}.nart__own{padding:9px 12px;font-size:13.5px}.nart__k{margin-top:2px}.wsh--news{max-height:96dvh}}
