@@ -30,6 +30,7 @@
 .mtop__home::before{content:'';position:absolute;inset:-6px -4px}
 .mtop__home svg{width:15px;height:15px;color:#9A9EA5}
 .mtop__home b{font:600 12px var(--brand);letter-spacing:.2em}
+.mtop__home span{margin-left:-1px;font-size:11px;color:#9A9EA5}
 .mtop__t{flex:1;font:600 15px var(--brand);letter-spacing:.16em;text-align:center;margin-right:-44px}
 .mtop__end{margin-left:auto;display:flex}
 .mtop__i{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--text)}
@@ -41,8 +42,6 @@
 .mpg+.mpg{padding-top:14px;border-top:1px solid var(--line)}
 .mfoot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
 .mfoot>*{flex:1 1 0;min-width:0}.mfoot>.mlink{flex-basis:100%}
-.mdown{align-self:center;display:grid;place-items:center;width:44px;height:24px;margin:-6px 0 -8px;border:0;background:none;color:var(--ti)}
-.mdown svg{width:20px;height:20px}
 .mnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;max-width:536px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:62px;border:1px solid var(--line);border-radius:20px;background:#17191C}
 .mnav a{display:grid;place-items:center;align-content:center;gap:3px;min-height:44px;color:var(--ti);font:600 10px var(--en);letter-spacing:.03em}
 .mnav svg{width:23px;height:23px}
@@ -55,18 +54,24 @@
 .mhero__m{margin-top:-6px;font:600 30px/1.1 var(--en);letter-spacing:-.01em}
 .mhero__t{margin-top:-8px;font-size:14px;color:var(--muted)}
 /* v4.8 시네마틱: 사진이 위쪽을 채우고 머리줄·차 이름이 사진 위에 얹힌다. 사진 위치·크기는 AI 구도(ft·fb)로 JS가 맞춘다(fitPhoto) */
-.mph{position:relative;flex:1 1 0;min-height:190px;margin:-4px -18px 0;overflow:hidden}
+/* 멤버십 카드(v4.24 사용자 선택): 사진을 금빛 테두리 카드에 어둡게 담아 번호판·배경이 묻히게. BENEFITS 메탈 카드와 같은 결 */
+.mhero>.mtop{margin:-4px -18px 0;background:none}
+.mph{position:relative;flex:1 1 0;min-height:190px;overflow:hidden;isolation:isolate;border:1px solid transparent;border-radius:18px;background:linear-gradient(#0c0d0f,#0c0d0f) padding-box,linear-gradient(130deg,#f3e3bd88,#71654D33 35%,#e9d6a855 65%,#71654D33) border-box}
+.mph img{filter:brightness(.66) contrast(1.08) saturate(.72)}
+.mph.is-studio img{filter:none}
+.mph::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 60% 45%,#0000 55%,#0c0d0f 100%),linear-gradient(#0000 55%,#0c0d0fd9 92%),linear-gradient(115deg,#0000 35%,#E8D7B014 48%,#0000 60%)}
+.mhero__t{display:flex;align-items:baseline;gap:10px}.mhero__t span{flex:1;min-width:0}
+.mhero__t i{flex:none;font:500 10px var(--brand);font-style:normal;letter-spacing:.24em;color:#8a7650}
 .mph img{position:absolute;left:0;top:0;width:100%;max-width:none;opacity:0;transition:opacity .35s;-webkit-mask-image:linear-gradient(#0000 var(--a,0%),#000 var(--b,18%),#000 var(--c,80%),#0000 var(--d,96%));mask-image:linear-gradient(#0000 var(--a,0%),#000 var(--b,18%),#000 var(--c,80%),#0000 var(--d,96%))}
 .mph.is-fit img{opacity:1}
 .mph.is-small img{-webkit-mask-image:linear-gradient(#0000 var(--a),#000 var(--b),#000 var(--c),#0000 var(--d)),linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(#0000 var(--a),#000 var(--b),#000 var(--c),#0000 var(--d)),linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask-composite:intersect}
-.mph .mtop{position:absolute;top:0;left:0;right:0;z-index:2;background:none}
-.mph__tx{position:absolute;left:18px;right:18px;bottom:0;z-index:1;display:grid;gap:6px}
+.mph__tx{position:absolute;left:20px;right:20px;bottom:16px;z-index:1;display:grid;gap:6px}
 .mph__tx .mhero__m{margin:0;font-size:38px;line-height:1}
 .mph__tx .mhero__t{margin:0}
-.mfig{display:flex;align-items:flex-end;padding:2px 0 0}
-.mfig div{display:flex;flex-direction:column-reverse;gap:6px;padding:0 18px}
+.mfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));align-items:end;padding:2px 0 0}
+.mfig div{display:flex;flex-direction:column-reverse;gap:6px;padding:0 0 0 14px}
 .mfig div:first-child{padding-left:0}
-.mfig div+div{border-left:1px solid var(--line)}
+.mfig div+div{border-left:1px solid #CBB58A33}
 .mfig dt{font-size:11px;color:var(--muted)}
 .mfig dd{font:600 17px/1 var(--en);letter-spacing:-.01em}
 .mfig div:first-child dd{font-size:30px;color:var(--gold)}
@@ -77,10 +82,11 @@
 .mstats dd{font:600 17px var(--en);letter-spacing:-.01em}
 .mstats .is-down{color:#E0A07A}
 /* 주요 서비스: 누르는 버튼으로 보이게 같은 크기 타일(배경·얇은 테두리·누름 반응) */
-.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.mgrid a,.mgrid button{display:grid;justify-items:center;align-content:center;gap:7px;min-height:74px;border:1px solid #26282C;border-radius:14px;background:#15171A;color:var(--text);font-size:12px;font-family:inherit;transition:transform .12s,background .12s}
-.mgrid a:active,.mgrid button:active{transform:scale(.96);background:#1E2024}
-.mgrid svg{width:23px;height:23px;color:var(--gold);stroke-width:1.5}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #CBB58A33;border-bottom:1px solid #CBB58A33}
+.mgrid a,.mgrid button{display:grid;justify-items:center;align-content:center;gap:7px;min-height:74px;border:0;background:none;color:#C9CCD3;font-size:12px;font-family:inherit;transition:transform .12s,background .12s}
+.mgrid a:active,.mgrid button:active{background:#15171A}
+.mgrid :is(a,button)+:is(a,button){border-left:1px solid #1E2023}
+.mgrid svg{width:23px;height:23px;color:#D9C496;stroke-width:1.4}
 /* 설정: 회원 카드 → 묶음별 목록 → 로그아웃(작게) */
 .mpf{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,#202226,#121316 60%,#1A1B1E)}
 .mpf svg{flex:none;width:30px;height:30px;color:var(--gold)}
@@ -371,7 +377,7 @@
 .mck li>b{white-space:nowrap}
 @media (max-height:760px){.mscan{min-height:44px;padding:8px 12px}.mscan small{display:none}.mck li{padding:8px 0}.mwar>small,.mbat__fr{display:none}.mbat{padding:12px 14px}.mbat b{font-size:36px}.mtips div{padding:8px 4px}}
 /* NEWS(v4.13): 오늘의 소식(큰 사진) · 소식 줄(작은 사진) · 한국 FSD 현황 · FSD 발전 과정(금색 = 한국) */
-.nlead{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;color:inherit}
+.nlead{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .nlead__p{position:relative;flex:1;min-height:120px;margin:0 -18px 6px;overflow:hidden;background:#000}
 .nlead__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
 .nlead__p::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,var(--bg))}
@@ -381,7 +387,7 @@
 .nw__m{font-size:11.5px;color:var(--ti)}.nw__m em{margin-right:6px;font-style:normal;font-weight:600;color:var(--gold)}
 .nrows{display:grid;border-top:1px solid var(--line)}
 .nrows li+li{border-top:1px solid var(--line)}
-.nrow{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;min-height:76px;padding:9px 0;color:inherit}
+.nrow{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;width:100%;min-height:76px;padding:9px 0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .nrow img{width:76px;height:57px;border-radius:8px;object-fit:cover;object-position:50% 25%;background:#000}
 .nrow span{display:grid;gap:4px}
 .nrow b{font-size:15px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -422,3 +428,37 @@
 .mview--solo .mstage{--nav:calc(10px + env(safe-area-inset-bottom))}
 .mview--solo .mtop__b{border:0;background:none}
 .mview--solo .mtop__t{margin-right:44px}
+/* NEWS 정리된 내용(v4.25): 아래에서 올라오는 한 화면. 사진 → 제목 → 요약 → 핵심 정리 → 오너에게는 → 출처·원문 */
+.wsh--news{--gold:#CBB58A;--gold-bg:#24221E;--gold-line:#71654D;background:#141517;max-height:92dvh}
+.wsh--news .wsh__top h2{font:600 12px var(--brand);letter-spacing:.24em;color:var(--gold)}
+.wsh--news .wsh__body{overflow-y:auto;padding:0 0 calc(18px + env(safe-area-inset-bottom))}
+.nart{display:grid;gap:10px;padding:0 20px}
+.nart__p{position:relative;height:clamp(110px,24dvh,200px);margin:0 -20px 2px;overflow:hidden;background:#000}
+.nart__p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.nart__p::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(transparent,#141517)}
+.nart__p em{position:absolute;left:20px;bottom:8px;z-index:1;padding:4px 10px;border-radius:6px;background:var(--gold);color:#16140F;font:600 11.5px var(--sans);font-style:normal}
+.nart__t{font-size:22px;font-weight:700;line-height:1.32;letter-spacing:-.02em}
+.nart__s{font-size:15px;line-height:1.6;color:#D5D7DC}
+.nart__k{margin-top:6px;font-size:12px;font-weight:600;color:var(--gold)}
+.nart__pts{display:grid;gap:9px}
+.nart__pts li{position:relative;padding-left:16px;font-size:15px;line-height:1.5}
+.nart__pts li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.nart__own{display:grid;gap:3px;margin-top:4px;padding:12px 14px;border:1px solid var(--gold-line);border-radius:12px;background:var(--gold-bg);font-size:14.5px;line-height:1.5}
+.nart__own b{font-size:11.5px;font-weight:600;color:var(--gold)}
+.nart__f{display:flex;align-items:center;justify-content:space-between;margin-top:4px;font-size:12px;color:#7D828B}
+.nart__f a{display:inline-flex;align-items:center;min-height:40px;color:#A1A5AD;text-decoration:underline;text-underline-offset:3px}
+@media (max-height:680px),(max-width:340px){.nart{gap:7px}.nart__p{height:84px}.nart__t{font-size:19px}.nart__s,.nart__pts li{font-size:14px;line-height:1.45}.nart__pts{gap:6px}.nart__own{padding:9px 12px;font-size:13.5px}.nart__k{margin-top:2px}.wsh--news{max-height:96dvh}}
+/* 제휴 매장 예약 창(v4.29, js/core/shop-booking.js): 방문예약 창 모양 + 회원 금색 버튼 */
+.wsh.visit-sheet.sb-sheet{--visit-cta:#CBB58A;--visit-accent:#F2F3F5}
+.sb-sheet .visit-primary{color:#17150F!important}
+.sb-list{display:grid;gap:8px}
+.sb-sheet .sb-shop{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border:1px solid #35373A;border-radius:14px;background:#1B1D21;text-align:left}
+.sb-sheet .sb-shop[aria-pressed="true"]{border-color:#CBB58A;background:#24221E;color:#F2F3F5;font-weight:400}
+.sb-shop__i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#24221E;color:#CBB58A}
+.sb-shop__m{display:grid;gap:2px;min-width:0}.sb-shop__m b{font-size:15px}.sb-shop__m small{color:#A1A5AD;font-size:12.5px;overflow-wrap:anywhere}
+.visit-content .sb-note{margin:2px 0 0;color:#7D828B;font-size:12.5px}
+.visit-content .sb-at{display:flex;align-items:center;gap:6px;margin:-2px 0 0;color:#CBB58A;font-size:14px}.sb-at svg{flex:none;width:15px;height:15px}.visit-content .sb-at small{color:#A1A5AD;font-size:13px}
+.sb-sum{margin:0;border:1px solid #35373A;border-radius:14px;padding:4px 14px}
+.sb-sum>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:baseline;padding:10px 0;font-size:14px}.sb-sum>div+div{border-top:1px solid #2A2C30}
+.sb-sum dt{color:#7D828B;font-size:13px}.sb-sum dd{margin:0;display:grid;gap:2px;overflow-wrap:anywhere}.sb-sum dd small{color:#A1A5AD;font-size:12.5px}
+.visit-content .sb-in span{font-size:14px}.sb-in small{color:#7D828B;margin-left:4px;font-size:12.5px}

@@ -21,6 +21,8 @@ import { createNotify, NotifyError } from './lib/notify-service.js';
 import { freshMsg } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
 import { collect as collectNews } from './lib/tesla-news.js';
+import { studioPhoto } from './lib/studio.js';
+import { createShopService, ShopError } from './lib/shop-service.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -142,6 +144,25 @@ export const memberScan = onCall({ region: 'asia-northeast3', maxInstances: 2, c
   throw new HttpsError('invalid-argument', '지원하지 않는 요청입니다.');
 });
 
+// 회원 차 스튜디오 사진(v4.27): 관리자(업무앱)만. 대표 사진을 받아 배경만 어두운 스튜디오로 바꿔 돌려준다(저장은 업무앱이 한다).
+// 차 한 대당 한 번만 부르고, 실수로 여러 번 불러도 하루 30장까지만(서버 전용 studioUse/{날짜})
+const STUDIO_DAY = 30;
+export const carStudio = onCall({ region: 'asia-northeast3', maxInstances: 1, concurrency: 4, memory: '512MiB', timeoutSeconds: 120, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
+  if (!req.auth || req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (!(u?.role === 'admin' && u.active === true)) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const image = req.data?.image;
+  if (typeof image !== 'string' || image.length < 1000 || image.length > 8e6) throw new HttpsError('invalid-argument', '사진을 다시 골라 주세요.');
+  const ref = db.doc(`studioUse/${kst().slice(0, 10)}`);
+  const ok = await db.runTransaction(async t => { const n = (await t.get(ref)).data()?.n || 0; if (n >= STUDIO_DAY) return false; t.set(ref, { n: n + 1 }, { merge: true }); return true; });
+  if (!ok) throw new HttpsError('resource-exhausted', '오늘은 더 만들 수 없어요. 내일 다시 시도해 주세요.');
+  try { return await studioPhoto({ project: process.env.GCLOUD_PROJECT, image }); }
+  catch (e) {
+    logger.error('carStudio 실패', { msg: e?.message, status: e?.status, body: e?.body });
+    throw new HttpsError('unavailable', '지금은 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
+  }
+});
+
 // 계약금 결제(토스페이먼츠, 지금은 테스트 키만). 개발(에뮬레이터)은 모의 결제사(PAY_MOCK_URL)만 부른다. PAY_LIVE=1이면 토스 테스트 서버로
 const payService = createPayService({
   db, FieldValue,
@@ -202,6 +223,19 @@ export const notifyConsultMsg = onDocumentUpdated({ ...nOpt, document: 'consults
 export const notifyVehicle = onDocumentUpdated({ ...nOpt, document: 'vehicles/{id}' }, quiet('vehicle', ev => notify.onVehicle(ev.params.id, ev.data?.before?.data(), ev.data?.after?.data())));
 // 회원 관리 일정 알림: 매일 오전 10시(한국) 한 번. 예약(Cloud Scheduler)은 실행 계정 전체 주소만 받는다. 알림 동의 회원 문서만 읽어 7일 전·하루 전 일정을 푸시. 재시도 없음(중복 발송 방지)
 export const notifyCare = onSchedule({ ...nOpt, ...(emulator ? {} : { serviceAccount: 'notify-fn@partners-8333e.iam.gserviceaccount.com' }), maxInstances: 1, schedule: '0 10 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, quiet('care', () => notify.careReminders()));
+// 회원 요청(v4.29): 업무앱에 알리고, 제휴 매장 예약이면 그 매장 휴대폰에도(매장이 /shop/ 링크에서 알림을 켠 경우)
+const shopSvc = createShopService({ db, FieldValue, site: SITE, messaging: emulator ? null : getMessaging(), log: (m, d) => logger.warn(m, d) });
+export const notifyMemberReq = onDocumentCreated({ ...nOpt, document: 'memberRequests/{id}' }, quiet('mreq', async ev => { const d = ev.data?.data() || {}; await Promise.all([notify.push('mreq', d, ev.params.id), shopSvc.onRequest(ev.params.id, d)]); }));
+// 제휴 매장 전용 화면(/shop/?k=): 로그인 없이 링크 key로 그 매장 요청만 보고 확정한다
+export const shop = onCall({ ...nOpt, concurrency: 20, cors: emulator ? true : origins }, async req => {
+  const { action, ...args } = req.data || {};
+  try { return await shopSvc.run(action, args); }
+  catch (e) {
+    if (e instanceof ShopError) throw new HttpsError(e.grpc, e.message);
+    logger.error('shop 처리 실패', { action: String(action).slice(0, 20), name: e?.name, code: e?.code });
+    throw new HttpsError('internal', '잠시 후 다시 시도해 주세요.');
+  }
+});
 export const notifyAdmin = onCall({ ...nOpt, maxInstances: 1, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();

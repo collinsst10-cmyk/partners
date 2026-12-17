@@ -178,7 +178,7 @@ export async function request(doc, r) {
   if (demo) return (await X()).addRequest(r);
   const f = await rt(), u = f.au.currentUser;
   const d = { uid: u.uid, status: 'new', at: f.serverTimestamp(), name: doc.name || '', phone: doc.phone || '' };
-  for (const k of ['kind', 'carId', 'carName', 'itemId', 'itemName', 'note']) if (r[k]) d[k] = String(r[k]).slice(0, k === 'note' ? 300 : 80);
+  for (const k of ['kind', 'carId', 'carName', 'itemId', 'itemName', 'note', 'shopId', 'shopName', 'date', 'time']) if (r[k]) d[k] = String(r[k]).slice(0, k === 'note' ? 300 : k === 'shopName' ? 60 : k === 'shopId' ? 40 : 80);
   await f.addDoc(f.collection(f.db, 'memberRequests'), d);
 }
 export async function setMine(patch) { if (demo) return; const f = await rt(); await f.updateDoc(f.doc(f.db, 'members', f.au.currentUser.uid), patch); }

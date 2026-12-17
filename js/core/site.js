@@ -32,6 +32,8 @@ for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev
 /* 관심 차량, 비교 차량은 이 기기에만 저장한다 */
 const store = name => {
   const key = demo ? 'demo-' + name : name; // 예시 차량이 실제 관심 목록에 섞이지 않게 한다
+  // 예시 미리보기를 처음 열면 관심차량 3대를 담아 둔다(그중 1대는 담은 뒤 가격이 내렸다)
+  if (demo && name === 'wish') try { if (localStorage.getItem(key) === null) { localStorage.setItem(key, '["demo0car05","demo0car01","demo0car00"]'); localStorage.setItem('demo-wish-meta', JSON.stringify({ demo0car05: { p: 4120, t: Date.now() - 12 * 864e5 }, demo0car01: { p: 4680, t: Date.now() - 5 * 864e5 }, demo0car00: { p: 4390, t: Date.now() - 2 * 864e5 } })); } } catch {}
   const read = () => { try { return new Set(JSON.parse(localStorage.getItem(key) || '[]').filter(x => typeof x === 'string')); } catch { return new Set(); } };
   let s = read();
   const save = () => { try { localStorage.setItem(key, JSON.stringify([...s])); } catch {} };
@@ -195,6 +197,9 @@ export async function boot(page) {
   // 기본 화면과 다를 때만 다시 그린다
   if (Object.keys(home.menus || {}).length || home.logoUrl || home.brandName !== DEFAULT_HOME.brandName) draw(home);
   drawFoot(home, dealer, page); drawWishCount(); startTracking(home, page);
+  // 상담문의 첫 화면에 쓰는 대표 프로필을 한가할 때 미리 받아 둔다(이 기기에 없을 때만 1번). 탭을 누르면 '불러오는' 대기 없이 바로 열린다(v4.31)
+  if (configured && page !== 'contact') { let has = true; try { has = !!localStorage.getItem('partners-c:rep'); } catch { /* */ }
+    if (!has) (window.requestIdleCallback || setTimeout)(() => api.getRepresentativeProfile().catch(() => {}), { timeout: 4000 }); }
   // 앱 설치 안내: 상세·리포트(구매 바를 가리지 않게)에서는 저절로 띄우지 않는다. '앱 설치 방법'으로는 어디서든 연다
   import('./install.js').then(m => { if (!['car', 'report'].includes(page)) m.autoInstall(); const l = $('#insLink'); if (!m.phone) l?.closest('.foot__app')?.setAttribute('hidden', ''); const mi = $('[data-ins-open]'); if (mi && m.phone) { mi.hidden = false; mi.onclick = () => m.showInstall(true); } l?.addEventListener('click', () => m.showInstall(true)); }).catch(e => console.error(e));
   return { home, dealer };

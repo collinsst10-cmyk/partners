@@ -1,7 +1,7 @@
 // 상담문의: 대표 소개(좌 텍스트·우 캐릭터) → 문자·전화 → 목적별 상담(맞춤 차량·방문·관심차량) → ASK PARTNERS(일반 상담) → 오시는 길·사업자 정보.
 // 가격·할부는 차량 상세, 내 차 판매는 하단 전용 메뉴에 있다(여기서는 빼고 기능·데이터는 그대로 둔다).
 // 다른 화면에서 상담 종류(type·model)를 담아 들어오면 기존 신청 양식을 아래에 그대로 보인다.
-import { $, $$, set, html, raw, man, num, toast } from '../core/util.js';
+import { $, $$, set, html, raw, man, num, toast, loading } from '../core/util.js';
 import * as api from '../core/public-api.js';
 import { configured } from '../core/firebase.js';
 import { fullName, menuOn } from '../core/model.js';
@@ -191,10 +191,10 @@ const thumb = v => v.img ? html`<img src="${v.img}" alt="" width="64" height="44
           ? html`<div class="cx__fit cx__fit--rng"><p>${l}</p><label class="cx__rng"><output id="cxbo">${budText(fit.budget)}</output><input type="range" min="0" max="${BUD.last}" step="1" value="${bi}" data-budget style="--p:${bp}%" aria-label="예산(만원 이하)" aria-valuetext="${budText(fit.budget)}"></label></div>`
           : html`<div class="cx__fit" role="group" aria-label="${l}"><p>${l}</p><div style="--n:${opts.length}">${opts.map(([val, t]) => html`<button type="button" data-fit="${k}" data-val="${val}" aria-pressed="${fit[k] === val}">${t}</button>`)}</div></div>`)}
         ${fit.purpose === 'etc' ? html`<input class="cx__etc" id="cxetc" type="text" data-etc maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="예: 캠핑, 장거리 출장" aria-label="기타 용도" value="${fit.etc}">` : ''}
-        <p class="cx__fitn" aria-live="polite">${!stock ? '판매 중인 차량을 불러오는 중' : !anyFit ? `지금 판매 중인 차량 ${stock.length}대` : fr.length ? `조건에 맞는 판매 차량 ${fr.length}대` : '조건에 맞는 판매 차량이 없어요. 대표가 찾아 드려요.'}</p>
+        <p class="cx__fitn" aria-live="polite">${!stock ? html`<span class="ld ld--in" role="status" aria-label="불러오는 중"><i></i></span>` : !anyFit ? `지금 판매 중인 차량 ${stock.length}대` : fr.length ? `조건에 맞는 판매 차량 ${fr.length}대` : '조건에 맞는 판매 차량이 없어요. 대표가 찾아 드려요.'}</p>
         ${fr.length && anyFit ? html`<ul class="cx__cars cx__cars--fit">${fr.map(x => html`<li><a href="${to(`car/?id=${x.id}`)}">${thumb({ img: x.cover?.mid && api.urls(x.id, x.cover.mid).s, imgM: x.cover?.mid && api.urls(x.id, x.cover.mid).m })}<span><b>${fullName(x)}</b><small>${[x.year && `${x.year}년식`, x.km != null && `${num(x.km)}km`, man(x.price)].filter(Boolean).join(' · ')}</small></span></a></li>`)}</ul>` : ''}` : ''}
       ${goal === 'ask' && askQ ? html`<p class="cx__q">${askQ}</p><p class="cx__qn">대표가 직접 확인하고 답해 드려요.</p>` : ''}
-      ${goal === 'wish' ? (cars ? html`<ul class="cx__cars" role="radiogroup" aria-label="문의할 차량">${live.map(x => html`<li><button type="button" role="radio" data-car="${x.id}" aria-checked="${x.id === pickId}">${thumb(x)}<span><b>${fullName(x)}</b><small>${man(x.price)}</small></span></button></li>`)}${sold.map(x => html`<li><span class="cx__sold">${thumb(x)}<span><b>${fullName(x)}</b><small>판매 완료</small></span></span></li>`)}</ul>` : html`<p class="cx__wait">불러오는 중</p>`) : ''}
+      ${goal === 'wish' ? (cars ? html`<ul class="cx__cars" role="radiogroup" aria-label="문의할 차량">${live.map(x => html`<li><button type="button" role="radio" data-car="${x.id}" aria-checked="${x.id === pickId}">${thumb(x)}<span><b>${fullName(x)}</b><small>${man(x.price)}</small></span></button></li>`)}${sold.map(x => html`<li><span class="cx__sold">${thumb(x)}<span><b>${fullName(x)}</b><small>판매 완료</small></span></span></li>`)}</ul>` : loading(2)) : ''}
       ${noCar ? '' : digits ? html`<div class="cx__acts">
         <a class="cx__btn cx__btn--sms" href="${C.smsHref(digits, msgFor())}" data-ev="cta" data-v="${v}">${I.sms}<b>문자로 문의하기</b></a>
         <a class="cx__btn cx__btn--tel" href="${c.tel}" data-ev="tel" data-v="${v}">${I.tel}<b>전화로 문의하기</b></a></div>

@@ -50,6 +50,7 @@
 | `functions/lib/ai/budget.js` | 설정 정리, 예산(`admin`·`customer`) 한국 날짜 기준 하루 횟수·사람(세션)당 횟수·월 비용, 예약·정산 |
 | `functions/lib/ai/providers.js` | OpenAI(Responses API, `store:false`), Claude(Messages API 2026-10-21, 기본 공급자, 모의 서버로 검증·실제 키 확인 전) |
 | `admin/js/ai-service.js` `ai.js` | 호출, AI 설정 화면. 실패하면 문구 틀 그대로 |
+- 회원 스튜디오 사진 `carStudio`(v4.27, 관리자만): 업무앱이 회원 차 대표 사진을 보내면 Vertex AI Gemini 이미지 모델(기본 `gemini-2.5-flash-image`, 위치 global, 환경 변수 `STUDIO_MODEL`·`STUDIO_LOCATION`)이 차는 두고 배경을 어두운 스튜디오로 바꾸고 번호판 글자를 지운다. 키 없이 `ai-func` 계정 토큰(roles/aiplatform.user). 하루 30장 한도(`studioUse/{날짜}`, 서버 전용). 결과는 업무앱이 `vehicles/{차}/{사진}_studio.jpg`로 저장, `members.cars[].studio`·`studioMid`(실패 시 `studioTry`·`studioAt`, 하루 뒤 재시도). 장당 비용 미확인.
 - 키: Secret Manager `ai-{공급자}-key`, 전용 계정 `ai-func`. 관리자 화면에서 등록하면 서버로만 간다. 이전 버전은 폐기.
 - 설정 `appSettings/ai`(관리자): 사용, 공급자, 모델, 추론 강도(선택), 단가(USD/100만 토큰), 환율(자동 `fxAuto`: 서버가 공개 환율 open.er-api.com을 12시간마다 받아 `aiCache/fx-usdkrw`에 두고, 실패하면 마지막 값→직접 입력값 순. 기준일이 3일 넘으면 관리 화면에 경고), 관리자·고객 예산, App Check 필수. 단가·환율이 없으면 호출하지 않는다.
 - 비용: 요청 전 `(자료 글자 수 + 400 + 이미지 수×2000) × 입력 단가 + 출력 상한 × 출력 단가`를 예약하고, 응답의 실제 토큰으로 정산. 공급자가 거절(4xx·429·5xx)하면 0원, 응답을 못 받으면 최대 비용. 5분 넘게 정산 안 된 예약은 최대 비용으로 확정.
@@ -66,7 +67,7 @@
 
 ## 회원 NEWS `teslaNews` 예약 함수 (v4.13)
 - 매일 08:00(한국) 공개 RSS(구글 뉴스 한국어·영어 검색, Electrek 테슬라) 제목·요약문·링크만 읽는다. 4일 넘은 기사·이미 본 기사는 뺀다. 새 기사가 없으면 AI를 부르지 않는다.
-- AI 작업 `tnews`(관리자 예산): 최대 6개 소식(22자 제목, 70자 요약, 태그), FSD 새 이정표·중국산 3·Y 국내 승인은 다른 매체 2곳 이상일 때만(서버 검사). 결과는 `teslaNews/feed`. 서비스 계정 ai-func. 피드 하나가 막혀도 계속.
+- AI 작업 `tnews`(관리자 예산): 최대 6개 소식(22자 제목, 70자 요약, 태그, v4.25 앱 안에서 읽는 핵심 정리 pts 2~3줄·오너 한 줄 own), FSD 새 이정표·중국산 3·Y 국내 승인은 다른 매체 2곳 이상일 때만(서버 검사). 결과는 `teslaNews/feed`. 서비스 계정 ai-func. 피드 하나가 막혀도 계속.
 - 기본 타임라인(확인한 날짜)은 `js/core/fsd.js` BASE. 출처: Electrek·Teslaoracle(v15 2026-11-21), TeslaNorth FSD release history(v8~v14), Seoul Economic Daily·EVXL(한국 미국산 3·Y 2026-07-10), 뉴스와 2026-12-16(중국산 특례 신청 10-22·보완 12-07).
 
 ## 회원 화면 촬영 `memberScan` (v4.9)

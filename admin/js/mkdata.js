@@ -50,6 +50,8 @@ export const live = () => (S.snap?.items || []).filter(x => x.active !== false);
 export let lastSync = null;
 function valueSync(r) { import('./mkvalue.js').then(m => m.syncValues(r)).then(x => { if (x) lastSync = x; }).catch(e => console.warn('가격 경쟁력 반영 실패', e)); }
 export async function ensure() {
+  // 예시 미리보기: 서버를 부르지 않고 예시 시세 기록을 쓴다
+  if (demo) { if (!S.snap) { const { marketSnap } = await import('../../js/core/demo-data.js'); S.status = { active: 'demo', providers: [{ id: 'demo', name: '엔카', hasKey: true }] }; S.serverErr = null; S.snap = marketSnap(); } return; }
   const [, saved] = await Promise.all([loadStatus(), list('appSettings').catch(() => [])]);
   conf = { ...DEF, ...saved.find(x => x.id === 'market') };
   try { localStorage.removeItem('mkSnap:v1'); } catch {} // 예전 브라우저 보관분 정리

@@ -9,6 +9,8 @@ export const FEEDS = [
 // 기존 회원 화면 타임라인(js/core/fsd.js BASE)에 있는 이정표. AI가 같은 것을 다시 넣지 않게 알려 준다
 export const KNOWN = ['v8 2020.10', 'v9 2021.07', 'v11 2022.11', 'v12 2024.01', 'v13 2024.11', 'v14 2025.10', '한국 미국산 S·X 2025.11', '한국 미국산 3·Y v14 Lite 2026.07', 'v15 2026.11'];
 const MAX_ITEMS = 24, MAX_SEEN = 300, DAYS = 4, DAY = 864e5;
+// 저장 형식 판: 2 = 소식마다 앱 안 핵심 정리(pts·own). 판이 오르면 예전 소식·본 기사 목록을 버리고 최근 기사로 다시 만든다(이정표·승인 표시는 유지)
+const VER = 2;
 
 const ent = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
 const text = s => ent(ent(String(s || '')).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
@@ -28,7 +30,7 @@ const ym = t => { const d = new Date(t + 9 * 36e5); return `${d.getUTCFullYear()
 
 // run: 새 기사가 없으면 AI를 부르지 않는다(비용). ai(data) → tasks.js tnews 결과({items, tl, krcn})
 export async function collect({ db, fetch, ai, now = Date.now(), log = () => {} }) {
-  const ref = db.doc('teslaNews/feed'), cur = (await ref.get()).data() || {};
+  const ref = db.doc('teslaNews/feed'), was = (await ref.get()).data() || {}, cur = was.v === VER ? was : { ...was, items: [], seen: [] };
   const seen = new Set(cur.seen || []), got = [];
   for (const { url: u, name } of FEEDS) {
     try { const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; news-reader)' }, signal: AbortSignal.timeout(10e3) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); got.push(...parseRss(await r.text(), name)); }
@@ -40,11 +42,11 @@ export async function collect({ db, fetch, ai, now = Date.now(), log = () => {} 
   if (!list.length) { await ref.set({ checkedAt: now }, { merge: true }); return { added: 0 }; }
   const known = [...KNOWN, ...(cur.tl || []).map(x => `${x.v || x.t} ${x.d}`)].slice(-30);
   const o = await ai({ items: list.map(x => ({ t: x.t, d: x.d, s: x.s, at: x.at ? ym(x.at) : '' })), known });
-  const add = (o.items || []).map(x => { const a = list[x.i]; return { id: key(a).slice(0, 20) + (a.at || now).toString(36), t: x.t, s: x.s, tag: x.tag, src: a.s, url: a.url, at: a.at || now }; });
+  const add = (o.items || []).map(x => { const a = list[x.i]; return { id: key(a).slice(0, 20) + (a.at || now).toString(36), t: x.t, s: x.s, pts: x.pts || [], own: x.own || '', tag: x.tag, src: a.s, url: a.url, at: a.at || now }; });
   const items = [...add, ...(cur.items || [])].sort((a, b) => b.at - a.at).slice(0, MAX_ITEMS);
   const tl = [...(cur.tl || [])];
   for (const x of o.tl || []) if (!tl.some(y => (x.v && y.v === x.v) || (y.d === x.d && y.t === x.t))) tl.push({ d: x.d, v: x.v, t: x.t, kr: x.kr, src: [...new Set(x.i.map(i => list[i].url))].slice(0, 3), at: now });
-  const patch = { items, tl: tl.slice(-20), seen: [...seen, ...list.map(key)].slice(-MAX_SEEN), checkedAt: now, updatedAt: now };
+  const patch = { items, tl: tl.slice(-20), seen: [...seen, ...list.map(key)].slice(-MAX_SEEN), checkedAt: now, updatedAt: now, v: VER };
   if (!cur.krcn && o.krcn?.length) patch.krcn = { at: now, src: [...new Set(o.krcn.map(i => list[i].url))].slice(0, 3) };
   await ref.set(patch, { merge: true });
   return { added: add.length, tl: tl.length - (cur.tl || []).length, krcn: !!patch.krcn };

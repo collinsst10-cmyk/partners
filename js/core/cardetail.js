@@ -1,6 +1,6 @@
 // 고객용 차량 상세(모바일 우선): 한 화면 = 한 주제. 위아래로 넘기면 다음 주제로 바뀐다.
 // 상단 헤더와 하단 구매 버튼(상담하기·방문예약·바로구매)은 항상 고정. 넘치는 내용은 아래 창(시트)에서 본다.
-import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs } from './util.js';
+import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs, loading } from './util.js';
 import { HISTORY, HW, AP, YN, LIEN, SALETYPE, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
 import { EXT_COLORS, INT_COLORS } from './colors.js';
 import { ytId, getExtSvc } from './public-api.js';
@@ -715,7 +715,7 @@ function finSheet(kind, c, ctx, opt, calc, S, form, back = false) {
         <p class="ps__fx">보험료는 나이·운전 경력·보장 범위에 따라 달라요. 공식 계산으로 내 조건 그대로 확인하세요.</p>`;
     set(b, html`<div class="ps"><p class="ps__eb">PURCHASE SUPPORT</p>
       <div class="ps__tabs" role="tablist" aria-label="조회 종류">${KINDS.map(([k, l]) => html`<button type="button" role="tab" data-pt="${k}" aria-selected="${st.tab === k}">${l}</button>`)}</div>
-      <div role="tabpanel" class="ps__panel">${top}${list == null ? html`<p class="ps__gs" role="status">불러오는 중</p>`
+      <div role="tabpanel" class="ps__panel">${top}${list == null ? loading(3)
         : list.length ? html`<p class="ps__lt">${L ? '공식 한도 조회' : '공식 보험료 계산'}${pv ? html`<span class="ps__pvb">연결 전 미리보기</span>` : ''}</p><ul class="ps__l">${list.map(s => html`<li><button type="button" data-svc="${s.id}">${psLogo(s, mockOk)}<span><b>${s.name}</b>${s.svc ? html`<small>${s.svc}</small>` : ''}${s.desc ? html`<em>${s.desc}</em>` : ''}</span>${I.ext}</button></li>`)}</ul>`
         : html`<p class="ps__gs">${L ? '공식 한도 조회 연결은 준비 중이에요. 이 조건으로 상담하면 대출 진행을 도와드려요.' : '공식 보험료 계산 연결은 준비 중이에요. 상담 때 함께 알려 드려요.'}</p>`}</div>
       ${note}${foot}</div>`);
@@ -763,7 +763,7 @@ async function visitSheet(ctx, c, form, opt) {
     s.d.classList.add('wsh--cta');
     return;
   }
-  const s = open('방문예약', b => set(b, html`<p role="status">예약 화면을 불러오는 중입니다.</p>`));
+  const s = open('방문예약', b => set(b, loading(3)));
   s.d.classList.add('visit-sheet');
   const { mountVisit } = await import('./visit-open.js');
   mountVisit(s, { ...ctx, contact, summary: askSum(ctx.v.id), consult: () => $('.cta [data-ask="consult"]')?.click() });
@@ -778,7 +778,7 @@ const askSum = id => { const l = askLog(id); return l.length ? `ASK 질문: ${l.
 async function leadIn(box, type, ctx, x = {}) {
   const as = askSum(ctx.v.id);
   if (as) { const e = { ...(x.extra || {}) }; e.summary = (e.summary ? `${e.summary} · ${as}` : as).slice(0, 500); x = { ...x, extra: e }; }
-  set(box, html`<p class="muted">불러오는 중</p>`);
+  set(box, loading(2));
   // 신청 양식 모양은 상담문의 화면과 같은 스타일을 쓴다(필요할 때만 받는다)
   if (!document.querySelector('link[data-lead-css]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../css/pages.css'; l.dataset.leadCss = ''; document.head.append(l); await new Promise(r => { l.onload = l.onerror = r; }); }
   const [{ leadForm }, S] = await Promise.all([import('./leadform.js'), import('./suite-api.js')]);
