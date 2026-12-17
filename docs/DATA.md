@@ -21,10 +21,11 @@
 | `members` | 본인 문서만 읽기(휴대전화 로그인, 예전 이메일 회원도 허용), 인증 요청(이름·인증한 번호·메모, status pending)만 쓰기. 목록·승인·차량 연결은 관리자만 | PARTNERS CLUB 회원. 관리자가 판매 기록 확인 후 `status: verified`, 구매 차량 요약 `cars`(이름·연식·관리번호·사진 주소·최초 등록일), `customerId`(연락처가 같은 고객), `scan.{차량}`(회원이 테슬라 화면을 찍어 확인한 주행거리·공기압·배터리·타이어, 서버만 씀) |
 | `members/{uid}/care` | 본인(인증 회원)만 읽기, 쓰기는 관리자 | 관리·정비·배터리 진단 기록. 회원 문서의 `cars[]`에 구매일·가격·km·타이어 규격·배터리·다음 일정(`next`)·예상 매입가(`tradeEst`)·시세(`value`, 출처 있을 때만), `docs[]`(서류 경로), 본인이 바꾸는 `notify`·`odo`·`pushToken`(관리 일정 알림 기기 토큰, 예약 함수 notifyCare가 7일 전·하루 전 발송) |
 | `memberInvites` | 무작위 24자 ID로만 읽기, 사용은 1회·기한 안·초대받은 번호로 인증한 회원만·회원 문서와 함께 | 구매 인증 초대 |
-| `memberCatalog` | 인증 회원만 읽기, 쓰기는 관리자 | 타이어·서비스·혜택(`on`만 공개), `config`(지인 추천) |
+| `memberCatalog` | 인증 회원만 읽기, 쓰기는 관리자 | 타이어·서비스·혜택·제휴 매장(`kind:'shop'`: 이름·지역·휴대폰·works·closed 요일·from/to, v4.29)(`on`만 공개), `config`(지인 추천) |
+| `shopAccess` | 관리자만(매장 화면은 서버 함수 `shop`이 key로 확인) | 제휴 매장 전용 링크 key·매장 휴대폰 알림 토큰(문서 id = 매장 id, v4.29) |
 | `teslaNews` | 로그인한 회원(일반·오너, v4.19)·관리자 읽기, 쓰기는 서버 함수만 | `feed`: 회원 NEWS 소식(items: 제목·두 줄 요약·핵심 정리 pts·오너 한 줄 own·태그·매체·출처 링크·날짜, 최대 24; v 저장 형식 판), 서버가 더한 FSD 이정표(tl, 출처 2곳 이상), 중국산 FSD 국내 승인 확인(krcn), 이미 본 기사 키(seen). 기사 본문·사진 없음 |
 | `memberScan` | 서버 함수만(브라우저 접근 없음) | 회원 화면 촬영 횟수(하루·한 달)와 확인 대기 중인 읽기 결과(30분). 사진은 저장하지 않음 |
-| `memberRequests` | 인증 회원이 본인 것만 작성·읽기 | 견적·예약·상담. 처리 상태·답변·견적(예상)·금액(확정)은 관리자 |
+| `memberRequests` | 인증 회원이 본인 것만 작성·읽기 | 견적·예약·상담. 제휴 매장 예약은 shopId·shopName·date·time(v4.29), 매장 확정(status booked·shopState·shopReply)은 서버 함수 `shop`. 처리 상태·답변·견적(예상)·금액(확정)은 관리자 |
 | Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |

@@ -32,8 +32,8 @@ export async function newRequests() { return (await safe(list('memberRequests'))
 
 export default async function (box, ctx) {
   let [, kind, id] = ctx.parts;
-  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [];
-  const load = async () => { [M, R, INV, V, F, C, CAT] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog'))]); };
+  let M = [], R = [], INV = [], V = [], F = [], C = [], CAT = [], ACC = [];
+  const load = async () => { [M, R, INV, V, F, C, CAT, ACC] = await Promise.all([list('members'), safe(list('memberRequests')), safe(list('memberInvites')), api.listVehicles(), safe(list('vehicleFinance')), safe(list('customers')), safe(list('memberCatalog')), safe(list('shopAccess'))]); };
   await load();
   fixPhotos().catch(e => console.warn(e));
   // 이미 인증된 회원 차량에 큰 사진·AI 구도(ft·fb)가 없거나 대표 사진이 바뀌었으면 한 번 맞춘다(MY TESLA 첫 화면 배치용). 바뀐 차만 쓴다
@@ -80,7 +80,7 @@ export default async function (box, ctx) {
 
   /* 목록: 새 요청(맨 위) → 인증 대기 → 회원 */
   function home() {
-    const reqs = R.filter(r => r.status === 'new' || r.status === 'doing').sort((a, b) => toMs(b.at) - toMs(a.at));
+    const reqs = R.filter(r => r.status === 'new' || r.status === 'doing' || (r.status === 'booked' && (r.date || '') >= today())).sort((a, b) => toMs(b.at) - toMs(a.at));
     const wait = M.filter(m => m.status === 'pending'), mem = M.filter(m => m.status === 'verified').sort((a, b) => toMs(b.verifiedAt) - toMs(a.verifiedAt));
     const invs = INV.filter(i => !i.used && toMs(i.exp) > Date.now());
     // 일반 회원(v4.10): 누구나 가입. 담을 때 가격보다 지금 가격이 내린 관심차 수(down)로 연락 순서를 정한다
@@ -91,7 +91,7 @@ export default async function (box, ctx) {
     set(box, html`${bar('상담문의')}<section class="pad">${seg('members', ctx.me?.owner)}
       <button class="btn btn--main btn--block" type="button" data-inv>${ic('userplus')} 구매 고객 초대 문자</button>
       <h2 class="ops-h">회원 요청${reqs.length ? ` ${reqs.length}` : ''}</h2>
-      ${reqs.length ? html`<ul class="list">${reqs.map(r => html`<li><button class="row" type="button" data-req="${r.id}"><span class="av">${name(r)[0]}</span><span class="row__m"><b>${name(r)} <span class="tag tag--amber">${KIND[r.kind] || '요청'}</span></b><small class="muted">${[r.carName, r.itemName, r.note].filter(Boolean).join(' · ').slice(0, 60)}</small></span><small class="muted">${r.status === 'doing' ? '진행 중' : ago(r.at)}</small></button></li>`)}</ul>`
+      ${reqs.length ? html`<ul class="list">${reqs.map(r => html`<li><button class="row" type="button" data-req="${r.id}"><span class="av">${name(r)[0]}</span><span class="row__m"><b>${name(r)} <span class="tag tag--amber">${KIND[r.kind] || '요청'}</span></b><small class="muted">${[r.shopName && `${r.shopName} ${when(r)}`, r.carName, r.itemName, r.note].filter(Boolean).join(' · ').slice(0, 70)}</small></span><small class="muted">${r.shopState === 'change' ? '시간 변경 제안' : r.status === 'booked' ? '매장 확정' : r.status === 'doing' ? '진행 중' : ago(r.at)}</small></button></li>`)}</ul>`
         : html`<p class="muted small">새 요청이 없습니다.</p>`}
       ${wait.length ? html`<h2 class="ops-h">인증 대기 ${wait.length}</h2><ul class="list">${wait.map(m => html`<li><button class="row" type="button" data-ok="${m.id}"><span class="av">${(m.name || '고')[0]}</span><span class="row__m"><b>${m.name}</b><small class="muted">${telFmt(m.phone)}${m.note ? ` · ${m.note}` : ''}</small></span><span class="tag">승인</span></button></li>`)}</ul>` : ''}
       <h2 class="ops-h">오너 회원 ${mem.length}</h2>
@@ -102,7 +102,7 @@ export default async function (box, ctx) {
           <small class="muted">${[viaOf(g), `관심 ${(g.wish || []).length}대`, (g.want || []).length ? `입고 ${g.want.join('·')}` : '', ago(g.createdAt)].filter(Boolean).join(' · ')}</small></span>
           ${telHref(g.phone) ? html`<a class="btn btn--sm" href="${telHref(g.phone)}" aria-label="전화">${ic('phone')}</a>` : ''}${smsHref(g.phone) ? html`<a class="btn btn--sm" href="${smsHref(g.phone)}" aria-label="문자">${ic('msg')}</a>` : ''}</div></li>`)}</ul>` : ''}
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li><li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     </section>`);
     if (kind === 'invite') { kind = ''; invite(id); }
   }
@@ -251,7 +251,7 @@ export default async function (box, ctx) {
   /* 회원 요청: 바로 연락 + 상태 한 번에 */
   function request(r) {
     const m = M.find(x => x.id === r.uid) || {}, ph = m.phone || r.phone, tel = telHref(ph), sms = smsHref(ph);
-    const s = sheet(html`<h2>${m.name || r.name || '회원'} · ${KIND[r.kind] || '요청'}</h2><p class="muted">${[r.carName, r.itemName].filter(Boolean).join(' · ')}</p>${r.note ? html`<p>${r.note}</p>` : ''}
+    const s = sheet(html`<h2>${m.name || r.name || '회원'} · ${KIND[r.kind] || '요청'}</h2><p class="muted">${[r.carName, r.itemName].filter(Boolean).join(' · ')}</p>${r.shopName ? html`<p><b>${r.shopName}</b> · ${when(r)} · ${r.status === 'booked' ? '매장 확정' : r.shopState === 'change' ? `매장 제안: ${r.shopReply}` : '매장 확인 대기'}</p>` : ''}${r.note ? html`<p>${r.note}</p>` : ''}
       <div class="sheet__list">${tel ? html`<a class="btn btn--block" href="${tel}">${ic('phone')} 전화</a>` : ''}${sms ? html`<a class="btn btn--block" href="${sms}">${ic('msg')} 문자</a>` : ''}</div>
       <div class="sheet__btns">${r.status === 'new' ? html`<button class="btn" type="button" data-st="doing">진행 중</button>` : ''}<button class="btn btn--main" type="button" data-st="done">처리 완료</button></div>`);
     s.addEventListener('click', async e => {
@@ -259,6 +259,52 @@ export default async function (box, ctx) {
       try { await save('memberRequests', r.id, { status: st }); s.close(); toast('바꿨습니다'); redraw(); } catch (x) { toast(api.errText(x), 'bad'); }
     });
   }
+
+  /* 제휴 매장(v4.29): 회원 CARE 예약에서 고르는 매장. 대표는 이름·지역·전화·가능 작업만 넣고, 전용 링크(key)는 저장할 때 자동으로 만든다.
+     매장은 문자로 받은 링크를 한 번 열어 '알림 켜기'만 하면 이후 예약이 매장 휴대폰으로 간다(서버 함수 notifyMemberReq·shop). 실제 매장 정보만 넣는다 */
+  const shopsAll = () => CAT.filter(c => c.kind === 'shop');
+  const shopSub = () => { const l = shopsAll(); return l.length ? `알림 켠 매장 ${l.filter(x => ACC.find(a => a.id === x.id)?.token).length}곳 · 회원 CARE 예약에 보입니다` : '등록하면 회원이 매장·시간을 골라 바로 예약해요'; };
+  const shopLink = id => { const k = ACC.find(a => a.id === id)?.key; return k ? `${SITE}shop/?k=${k}` : ''; };
+  const shopSms = (sh, link) => `[PARTNERS] ${sh.name} 담당자님, PARTNERS 회원 예약을 받는 전용 링크입니다.\n열어서 '알림 켜기'를 눌러 두시면 새 예약이 휴대폰으로 바로 옵니다.\n${link}`;
+  const WORKS = { tire: '타이어 교체·위치 교환', care: '점검·정비' }, WD = '일월화수목금토';
+  function shops() {
+    const l = shopsAll();
+    const s = sheet(html`<h2>제휴 매장</h2><p class="muted">회원이 CARE에서 매장과 시간을 골라 예약합니다. 매장에는 전용 링크를 한 번 보내 주세요.</p>
+      ${l.length ? html`<ul class="list">${l.map(x => { const a = ACC.find(y => y.id === x.id); return html`<li><div class="row"><span class="row__m"><b>${x.name} ${x.on ? '' : html`<span class="tag">숨김</span>`}</b><small class="muted">${[x.area, (x.works?.length ? x.works : Object.keys(WORKS)).map(k => ({ tire: '타이어', care: '점검·정비' })[k]).join('·'), a?.token ? '알림 켜짐' : '링크 미확인'].filter(Boolean).join(' · ')}</small></span>
+        ${smsHref(x.phone) && shopLink(x.id) ? html`<a class="btn btn--sm" href="${smsHref(x.phone, shopSms(x, shopLink(x.id)))}" aria-label="링크 문자 보내기">${ic('msg')}</a>` : shopLink(x.id) ? html`<button class="btn btn--sm" type="button" data-copy="${shopLink(x.id)}">링크 복사</button>` : ''}<button class="btn btn--sm" type="button" data-shop="${x.id}">수정</button></div></li>`; })}</ul>` : html`<p class="muted small">아직 없습니다. 실제 거래하는 매장만 등록해 주세요.</p>`}
+      <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" data-shop="">매장 추가</button></div>`);
+    s.addEventListener('click', e => { const cp = e.target.closest('[data-copy]'); if (cp) return copyText(cp.dataset.copy).then(() => toast('링크를 복사했습니다'));
+      const b = e.target.closest('[data-shop]'); if (b) { s.close(); shopEdit(shopsAll().find(x => x.id === b.dataset.shop)); } });
+  }
+  function shopEdit(x = {}) {
+    const w = x.works?.length ? x.works : Object.keys(WORKS), cl = new Set((x.closed || []).map(Number));
+    const hrs = Array.from({ length: 15 }, (_, i) => `${String(i + 7).padStart(2, '0')}:00`), sel = (n, v) => html`<select name="${n}">${hrs.map(h => html`<option ${h === v ? 'selected' : ''}>${h}</option>`)}</select>`;
+    const s = sheet(html`<h2>${x.id ? '매장 수정' : '매장 추가'}</h2>
+      <form><label class="f"><span>매장 이름</span><input name="name" maxlength="40" required value="${x.name || ''}"></label>
+        <div class="grid2"><label class="f"><span>지역</span><input name="area" maxlength="30" value="${x.area || ''}" placeholder="예: 성남 분당"></label><label class="f"><span>휴대폰 (예약 알림)</span><input name="phone" type="tel" inputmode="tel" maxlength="13" value="${telFmt(x.phone)}" placeholder="010-0000-0000"></label></div>
+        <p class="f"><span>가능한 작업</span></p><div class="ckg ckg--2">${Object.entries(WORKS).map(([k, t]) => html`<label><input type="checkbox" name="w_${k}" ${w.includes(k) ? 'checked' : ''}><span>${t}</span></label>`)}</div>
+        <p class="f"><span>쉬는 요일</span></p><div class="ckg ckg--7">${[...WD].map((d, i) => html`<label><input type="checkbox" name="c_${i}" ${cl.has(i) ? 'checked' : ''}><span>${d}</span></label>`)}</div>
+        <div class="grid2"><label class="f"><span>예약 시작</span>${sel('from', x.from || '10:00')}</label><label class="f"><span>예약 마감</span>${sel('to', x.to || '18:00')}</label></div>
+        <label class="sw"><input type="checkbox" name="on" ${x.id ? (x.on ? 'checked' : '') : 'checked'}><span><b>회원에게 보이기</b><small class="muted">끄면 예약 목록에서 빠집니다</small></span></label>
+        <div class="sheet__btns">${x.id ? html`<button class="btn btn--bad" type="button" data-del>삭제</button>` : html`<button class="btn" type="button" data-close>취소</button>`}<button class="btn btn--main">저장</button></div></form>`);
+    const f = $('form', s);
+    $('[data-del]', s)?.addEventListener('click', async () => {
+      try { await remove('memberCatalog', x.id); await remove('shopAccess', x.id).catch(() => {}); s.close(); toast('지웠습니다'); await redraw(); shops(); } catch (e) { toast(api.errText(e), 'bad'); }
+    });
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const works = Object.keys(WORKS).filter(k => f[`w_${k}`].checked), closed = [...WD].map((_, i) => i).filter(i => f[`c_${i}`].checked), ph = digits(f.phone.value);
+      if (!works.length) return toast('가능한 작업을 하나 이상 골라 주세요', 'bad');
+      if (ph && !/^01\d{8,9}$/.test(ph)) return toast('휴대폰 번호를 확인해 주세요', 'bad');
+      if (f.from.value >= f.to.value) return toast('예약 시간을 확인해 주세요', 'bad');
+      try {
+        const id = await save('memberCatalog', x.id || null, { kind: 'shop', name: f.name.value.trim(), area: f.area.value.trim(), phone: ph, works, closed, from: f.from.value, to: f.to.value, on: f.on.checked });
+        if (!ACC.find(a => a.id === id)?.key) await save('shopAccess', id, { key: uid(24) });
+        s.close(); toast('저장했습니다'); await redraw(); shops();
+      } catch (x2) { toast(api.errText(x2), 'bad'); }
+    };
+  }
+  const when = r => r.date ? `${Number(r.date.slice(5, 7))}/${Number(r.date.slice(8))}(${WD[new Date(r.date + 'T00:00:00Z').getUTCDay()]}) ${r.time || ''}` : '';
 
   /* 혜택 설정: 회원 BENEFITS에 그대로 보인다. 확정된 조건만 */
   function benefits() {
@@ -281,6 +327,7 @@ export default async function (box, ctx) {
     if (t.closest('[data-inv]')) return invite();
     if (t.closest('[data-staff]')) return staff();
     if (t.closest('[data-ben]')) return benefits();
+    if (t.closest('[data-shops]')) return shops();
     const ok = t.closest('[data-ok]')?.dataset.ok; if (ok) return approve(M.find(m => m.id === ok));
     const rq = t.closest('[data-req]')?.dataset.req; if (rq) return request(R.find(r => r.id === rq));
   });
