@@ -116,7 +116,7 @@ export default async function (root, ctx) {
   async function signOut() { await M.signOut().catch(() => {}); st = { state: 'guest' }; mode = ''; redrawMember(); draw(); scrollTo(0, 0); }
 
   /* 비회원: 혜택 소개가 먼저, 한 화면. 주 버튼은 '회원 로그인'(단골 회원이 먼저, 사용자 결정 2026-12-16), 처음이면 아래 '구매 고객 인증' 링크.
-     직원·개발자 ID 로그인은 로그인 화면 아래 작은 링크로만 */
+     직원·개발자 ID 로그인은 고객 화면에 보이지 않는다. 업무앱이 ID를 발급할 때 보내는 전용 주소(club/#id)로만 연다(v4.38) */
   function intro() {
     const perks = lines(home.clubBenefits), invited = !!ss.get();
     show(html`<div class="club__hero"><img src="${to(HERO)}" alt="" width="480" height="360" fetchpriority="high"></div>
@@ -143,7 +143,7 @@ export default async function (root, ctx) {
         <button type="button" class="club__ghost" data-mode="phone">휴대전화 번호로 ${join ? '인증' : '로그인'}</button>
       </div>
       ${joinNote()}
-      ${join ? '' : html`<button type="button" class="club__lk club__alt" data-mode="id">직원·개발자 ID로 로그인</button>`}`);
+      `);
     const err = $('.club__err', root);
     root.querySelectorAll('[data-sso]').forEach(b => b.onclick = async () => {
       if (b.disabled) return; err.textContent = ''; b.disabled = true;

@@ -194,7 +194,7 @@ export default async function (box, ctx) {
     };
   }
 
-  /* 개발자·직원 ID: 업무앱에서 ID·비밀번호를 만들면 MEMBERS 로그인 › 'ID로 로그인'에서 바로 쓴다(DEV- 번호, 회원 번호를 쓰지 않음).
+  /* 개발자·직원 ID: 업무앱에서 ID·비밀번호를 만들면 직원 전용 주소(club/#id)에서 바로 쓴다(고객 로그인 화면에는 링크 없음, v4.38)(DEV- 번호, 회원 번호를 쓰지 않음).
      계정은 이 탭의 별도 로그인 앱에서 만들고 곧바로 로그아웃한다(대표 로그인은 그대로). 비밀번호는 어디에도 저장하지 않는다 */
   const pwGen = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join(''); };
   async function makeAccount(id, pw) {
@@ -215,7 +215,7 @@ export default async function (box, ctx) {
     : x?.code === 'auth/weak-password' ? '비밀번호는 8자 이상으로 넣어 주세요.' : api.errText(x);
   function staff() {
     const all = V.filter(v => !v.isTest && !v.deletedAt), ids = M.filter(m => m.loginId);
-    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">만든 ID로 MEMBERS › 회원 로그인 › 'ID로 로그인'에서 바로 들어갑니다.</p>
+    const s = sheet(html`<h2>개발자·직원 ID 발급</h2><p class="muted">고객 화면에는 ID 로그인이 보이지 않아요. 아래 안내 문자에 담긴 직원 전용 주소(${SITE}club/#id)로 들어갑니다.</p>
       <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="40" value="${ctx.me?.owner ? '대표' : '개발자'}" required></label><label class="f"><span>ID <small>영문 소문자·숫자 4~20자</small></span><input name="id" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: dev01" required></label></div>
         <div class="grid2"><label class="f"><span>비밀번호 <small>8자 이상</small></span><input name="pw" maxlength="40" value="${pwGen()}" autocomplete="off" required></label><label class="f"><span>확인용 차량</span><select name="vid" required>${all.map((v, i) => html`<option value="${v.id}" ${i === 0 ? 'selected' : ''}>${fullName(v)}${v.stockNo ? ` · ${v.stockNo}` : ''}</option>`)}</select></label></div>
         <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">ID 만들기</button></div></form>
