@@ -78,6 +78,23 @@ export async function coverPhoto(v) {
   const f = await fs(), [img, d] = await Promise.all([adminUrl(mediaPath(v.id, v.cover.mid, 'm')), f.getDoc(f.doc(f.db, 'vehicles', v.id, 'vehicleMedia', v.cover.mid)).catch(() => null)]);
   return { img, mid: v.cover.mid, ...(d?.exists() ? frameOf(d.data()) : {}) };
 }
+// 회원 MY TESLA 스튜디오 사진(v4.27): 대표 사진(m)을 서버 AI(carStudio)로 보내 배경만 어두운 스튜디오로 바꾸고,
+// 결과를 JPEG로 줄여 vehicles/{차}/{사진}_studio.jpg 에 한 번만 올린다. 이미 있으면 AI를 다시 부르지 않는다
+let studioFn;
+export async function studioPhoto(vid, mid) {
+  if (demo) return '';
+  const s = await storage(), path = `vehicles/${vid}/${mid}_studio.jpg`;
+  try { return await s.getDownloadURL(s.ref(s.st, path)); } catch (e) { if (e.code !== 'storage/object-not-found') throw e; }
+  const src = await (await fetch(await adminUrl(mediaPath(vid, mid, 'm')))).blob();
+  const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(src); });
+  studioFn ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), auth()]); const f = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001); return m.httpsCallable(f, 'carStudio', { timeout: 125000 }); })().catch(e => { studioFn = null; throw e; });
+  const { data } = await (await studioFn)({ image: b64 });
+  const img = await createImageBitmap(await (await fetch(`data:${data.mime};base64,${data.data}`)).blob());
+  const k = Math.min(1, 1600 / img.width), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  await upload(path, await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9)), 'private,max-age=2592000,immutable');
+  return s.getDownloadURL(s.ref(s.st, path));
+}
 // 차량 사진은 고칠 때마다 새 번호로 올라가 같은 주소의 내용이 바뀌지 않는다 → 고객 기기에 30일 보관(다시 받지 않아 다운로드 요금 절약)
 async function upload(path, blob, cache = 'public,max-age=3600') {
   const s = await storage();

@@ -129,6 +129,9 @@ AI는 서버 함수 `ai`를 거칩니다. 키는 Secret Manager에만 두고, �
       gcloud secrets add-iam-policy-binding ai-$K-key --project $P --member="serviceAccount:ai-func@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
       gcloud secrets add-iam-policy-binding ai-$K-key --project $P --member="serviceAccount:ai-func@$P.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager"
     done
+    # 회원 스튜디오 사진(carStudio, v4.27): Vertex AI 이미지 모델 사용 권한
+    gcloud services enable aiplatform.googleapis.com --project $P
+    gcloud projects add-iam-policy-binding $P --member="serviceAccount:ai-func@$P.iam.gserviceaccount.com" --role="roles/aiplatform.user" --condition=None
 
 ### 2. 배포 (규칙 → 함수 → 사이트)
 
