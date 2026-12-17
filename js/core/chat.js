@@ -3,6 +3,7 @@
 import { SDK, getApp, namedApp, emulator, demo, demoStore } from './firebase.js';
 import { uid, toMs } from './util.js';
 import { CONSENT } from './model.js';
+import { cached as cachedMember } from './member.js';
 
 export const TOPICS = { buy: '차량 구매', sell: '내 차 판매', other: '기타 문의', wish: '관심차량 문의' };
 const DEMO_UID = 'demo-guest';
@@ -12,8 +13,19 @@ const rtP = {};
 function rt(who) {
   return rtP[who] ??= (async () => {
     if (demo) return { ...(await demoStore()).lite, demo: true };
-    const a = who === 'guest' ? await namedApp('chat') : await getApp();
     const [m, am] = await Promise.all([import(SDK + 'firebase-firestore.js'), import(SDK + 'firebase-auth.js')]);
+    // 회원 연결(v4.46): MEMBERS에 로그인한 고객은 회원 계정(전화·간편 로그인, 'sell' 앱)으로 대화한다.
+    // 대화가 계정에 묶여 다른 기기·브라우저(카카오톡 안 브라우저 ↔ 크롬)에서도 이어진다. 로그인이 풀렸으면 이 기기의 익명 번호로
+    if (who === 'guest' && cachedMember()) {
+      try {
+        const s = await (await import('./sellauth.js')).rt(); await s.au.authStateReady();
+        if (s.au.currentUser && !s.au.currentUser.isAnonymous) {
+          const db = m.getFirestore(s.a); if (emulator) try { m.connectFirestoreEmulator(db, '127.0.0.1', 8080); } catch { /* 이미 연결 */ }
+          return { ...m, db, au: s.au, am, member: true };
+        }
+      } catch (e) { console.warn('chat member', e); }
+    }
+    const a = who === 'guest' ? await namedApp('chat') : await getApp();
     const db = m.getFirestore(a), au = am.getAuth(a);
     if (emulator) {
       m.connectFirestoreEmulator(db, '127.0.0.1', 8080);
@@ -40,6 +52,16 @@ export async function peek() {
   if (f.demo) return DEMO_UID;
   await f.au.authStateReady();
   return f.au.currentUser?.uid || null;
+}
+// 회원으로 대화하는지(이름·연락처 미리 채우기, 안내 문구). phone: 전화 로그인 번호(010…)
+export async function account() {
+  const f = await rt('guest'); if (f.demo || !f.member) return null;
+  return { phone: String(f.au.currentUser?.phoneNumber || '').replace(/^\+82/, '0') };
+}
+// 답장 알림(v4.46): 고객이 '받기'를 누른 경우에만 이 기기의 알림 토큰을 대화에 남긴다(빈 값이면 끈다). 서버 함수가 대표 답장 때 한 번 보낸다
+export async function setPush(cid, token) {
+  const f = await rt('guest');
+  await f.updateDoc(f.doc(f.db, 'consults', cid), { pushToken: token || '' });
 }
 // 이 기기에서 시작한 상담 중 가장 최근 것
 export async function myConsult(me) {
@@ -94,6 +116,12 @@ export async function watchNewLeads(cb) {
   if (f.demo) return () => {};
   return f.onSnapshot(f.query(f.collection(f.db, 'leads'), f.where('status', '==', 'new')), s => cb(rows(s)), e => cb(null, e));
 }
+// 채팅 고객이 회원인지(업무앱 채팅방 머리에 '회원'·'오너' 표시). 익명 고객은 회원 문서가 없다
+export async function memberOf(uid) {
+  const f = await rt('owner'); if (f.demo || !uid) return '';
+  const s = await f.getDoc(f.doc(f.db, 'members', uid)).catch(() => null), st = s?.exists() ? s.data().status : '';
+  return st === 'verified' ? '오너' : st ? '회원' : '';
+}
 export async function setStatus(cid, status) {
   const f = await rt('owner');
   await f.updateDoc(f.doc(f.db, 'consults', cid), { status, ownerNew: false });
@@ -106,7 +134,7 @@ async function demoSeed(f) {
   if ((await f.getDocs(f.collection(f.db, 'consults'))).size) return;
   const t = Date.now(), at = m => new Date(t - m * 60000), id = 'demochat0001';
   await f.setDoc(f.doc(f.db, 'consults', id), { uid: 'demo-other', name: '예시 고객', phone: '01000000000', topic: 'buy', vehicleName: '예시 차량', status: 'open', consent: true, consentVer: CONSENT.ver,
-    createdAt: at(30), lastAt: at(2), lastText: '배터리 상태 자료도 볼 수 있을까요?', lastFrom: 'c', ownerNew: true, custNew: false });
+    createdAt: at(30), lastAt: at(2), lastText: '배터리 상태 자료도 볼 수 있을까요?', lastFrom: 'c', ownerNew: true, custNew: false, pushToken: 'demo-token-' + 'x'.repeat(20) });
   for (const [m, from, text] of [[30, 'c', '안녕하세요. 이 차량 아직 판매 중인가요?'], [25, 'o', '예시 답변입니다. 네, 판매 중입니다. 궁금하신 점 편하게 물어보세요.'], [2, 'c', '배터리 상태 자료도 볼 수 있을까요?']])
     await f.setDoc(f.doc(f.db, 'consults', id, 'messages', `m${m}`), { from, text, at: at(m) });
 }

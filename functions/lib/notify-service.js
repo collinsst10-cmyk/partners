@@ -1,5 +1,5 @@
 // 알림 처리: Firestore 변경(새 문의·상담, 차량 공개·가격 변경)에 반응하고, 업무앱 운영관리의 설정·키·시험 발송을 맡는다
-import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, pushKind, PHONE_RE, careTargets, careMsg, kstDay } from './notify.js';
+import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, pushKind, replyMsg, PHONE_RE, careTargets, careMsg, kstDay } from './notify.js';
 
 export class NotifyError extends Error { constructor(grpc, msg) { super(msg); this.grpc = grpc; } }
 
@@ -125,6 +125,17 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     return r.successCount;
   }
 
+  // 고객 답장 알림(v4.46): 고객이 켠 기기 한 대에. 쓸 수 없는 토큰은 대화에서 지운다(빈 값). 기록은 notifyLogs(내용 없이)
+  async function reply(d, id) {
+    const m = replyMsg(d, await brand(), `${site}chat/`);
+    if (!messaging) { await db.collection('notifyLogs').add({ kind: 'reply', to: '푸시 1대', text: m.title, ref: id, status: 'skipped', err: '테스트 서버', at: FieldValue.serverTimestamp() }); return 0; }
+    let ok = false, err = '';
+    try { await messaging.send({ token: d.pushToken, data: { title: m.title, body: m.body, link: m.link }, webpush: { headers: { Urgency: 'high', TTL: '86400' } } }); ok = true; }
+    catch (e) { err = String(e?.code || e?.message || '').slice(0, 80); if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(err)) await db.doc(`consults/${id}`).update({ pushToken: '' }).catch(() => {}); }
+    await db.collection('notifyLogs').add({ kind: 'reply', to: '푸시 1대', text: m.title, ref: id, status: ok ? 'sent' : 'failed', err, at: FieldValue.serverTimestamp() });
+    return ok ? 1 : 0;
+  }
+
   // 운영관리 화면(대표만): 상태·키 등록/삭제·시험 발송
   const ADMIN = {
     async status() { return { hasKey: !!(await creds()), test }; },
@@ -147,7 +158,7 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     },
   };
   return {
-    onVehicle, push, careReminders, fsdApproved,
+    onVehicle, push, reply, careReminders, fsdApproved,
     async run(action, args, me) {
       if (!me?.owner) throw new NotifyError('permission-denied', '대표 계정만 사용할 수 있습니다.');
       if (!ADMIN[action]) throw new NotifyError('invalid-argument', '지원하지 않는 동작입니다.');

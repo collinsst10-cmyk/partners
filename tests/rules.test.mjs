@@ -159,6 +159,10 @@ await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users/boss')
   await t('상담하기: 대표 메시지 조회', ok(getDocs(collection(B, 'consults/k1/messages'))));
   await t('상담하기: 대표 답변', ok(say(B, 'k1', 'o')));
   await t('상담하기: 고객 읽음 표시', ok(updateDoc(doc(g1, 'consults/k1'), { custNew: false })));
+  await t('상담하기: 고객 답장 알림 켜기', ok(updateDoc(doc(g1, 'consults/k1'), { pushToken: 'tok-' + 'x'.repeat(40) })));
+  await t('상담하기: 고객 답장 알림 끄기', ok(updateDoc(doc(g1, 'consults/k1'), { pushToken: '' })));
+  await t('상담하기: 알림 토큰과 다른 항목 함께 변경 차단', no(updateDoc(doc(g1, 'consults/k1'), { pushToken: 'tok', status: 'closed' })));
+  await t('상담하기: 다른 고객 알림 토큰 변경 차단', no(updateDoc(doc(g2, 'consults/k1'), { pushToken: 'tok' })));
   await t('상담하기: 대표 고객 정보 변조 차단', no(updateDoc(doc(B, 'consults/k1'), { phone: '01099999999' })));
   await t('상담하기: 대표 종료', ok(updateDoc(doc(B, 'consults/k1'), { status: 'closed' })));
   await t('상담하기: 종료 후 고객 글 차단', no(say(g1, 'k1', 'c')));
