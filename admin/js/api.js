@@ -53,7 +53,7 @@ export async function watchUser(cb, { fast = false } = {}) {
   });
 }
 export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
-// 구글·카카오 로그인(v4.63): 고객 MEMBERS와 같은 계정. 업무앱 권한은 대표가 회원 관리 › 업무앱 직원에서 지정한다(users/{uid})
+// 구글·카카오 로그인(v4.64): 고객 MEMBERS와 같은 계정. 업무앱 권한은 대표가 회원 관리 › 업무앱 직원에서 지정한다(users/{uid})
 export async function socialLogin(k) {
   const m = await auth(), p = k === 'google' ? new m.GoogleAuthProvider() : new m.OAuthProvider('oidc.kakao');
   if (k === 'google') p.setCustomParameters({ prompt: 'select_account' }); else p.addScope('openid');
@@ -70,7 +70,7 @@ export function loginErr(e) {
   if (['auth/operation-not-allowed', 'auth/unauthorized-domain', 'auth/configuration-not-found', 'auth/invalid-provider-id'].includes(c)) return '이 로그인 방법은 아직 켜지지 않았습니다.';
   return errText(e);
 }
-// 업무앱 직원 지정·해제(v4.63, 대표만: 보안 규칙이 막는다). 처음이면 만들고, 있으면 사용 여부만 바꾼다
+// 업무앱 직원 지정·해제(v4.64, 대표만: 보안 규칙이 막는다). 처음이면 만들고, 있으면 사용 여부만 바꾼다
 export async function setStaff(uid, on, name = '') {
   const f = await fs(), d = f.doc(f.db, 'users', uid), s = await f.getDoc(d);
   if (s.exists()) await f.updateDoc(d, { active: on });

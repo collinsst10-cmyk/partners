@@ -106,7 +106,7 @@ export async function current() {
 export async function leave() {
   if (demo) return demoMember(false);
   const f = await rt(), u = f.au.currentUser; if (!u) return;
-  // 같은 계정이 업무앱 관리자(대표·직원)이면 로그인 계정은 지우지 않는다(지우면 관리자 권한이 함께 사라진다, v4.63)
+  // 같은 계정이 업무앱 관리자(대표·직원)이면 로그인 계정은 지우지 않는다(지우면 관리자 권한이 함께 사라진다, v4.64)
   const staff = await f.getDoc(f.doc(f.db, 'users', u.uid)).then(s => s.exists() && s.data().role === 'admin').catch(() => false);
   await f.deleteDoc(f.doc(f.db, 'members', u.uid));
   if (staff) { await f.am.signOut(f.au).catch(() => {}); remember(''); return; }

@@ -1,4 +1,4 @@
-// 업무앱 직원 지정(v4.63): 대표가 회원 관리 › 업무앱 직원에서 회원을 직원으로 지정 → 그 계정이 업무앱에 들어온다.
+// 업무앱 직원 지정(v4.64): 대표가 회원 관리 › 업무앱 직원에서 회원을 직원으로 지정 → 그 계정이 업무앱에 들어온다.
 // 관리자 계정은 MEMBERS 회원 탈퇴로 로그인 계정이 지워지지 않는다. 에뮬레이터 데이터를 지운다
 // 실행: 에뮬레이터(auth 9099, firestore 8080) + node tests/serve.cjs 후 FB_DIR=<firebase@13.4.0 설치 폴더> node tests/e2e-biz-staff.cjs
 const { chromium } = require('playwright'); const fs = require('fs');

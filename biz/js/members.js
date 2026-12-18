@@ -365,7 +365,7 @@ export default async function (box, ctx) {
     };
   }
 
-  /* 업무앱 직원(v4.63, 대표만): 고객 MEMBERS와 같은 계정(구글·카카오·휴대폰)을 골라 업무앱 권한을 켜고 끈다.
+  /* 업무앱 직원(v4.64, 대표만): 고객 MEMBERS와 같은 계정(구글·카카오·휴대폰)을 골라 업무앱 권한을 켜고 끈다.
      권한 = users/{uid} role admin + active(보안 규칙이 대표만 허용, 대표 계정·자기 자신은 못 바꿈). 비밀번호·UID 복사가 필요 없다 */
   async function crew() {
     let U = []; try { U = await api.listUsers(); } catch (x) { return toast(api.errText(x), 'bad'); }
