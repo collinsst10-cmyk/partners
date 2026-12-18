@@ -62,7 +62,7 @@ export function planPane(env) {
       ${b && VIDEO(b.k) ? html`<div class="csp-flow" aria-label="전체 흐름">${b.scenes.map((x, i) => html`<button type="button" data-i="${i}" class="csp-v--${x.vis} ${i === st.i ? 'is-on' : ''}" style="flex:${x.dur}" title="${i + 1}. ${C.ROLES[x.role] || ''} ${x.dur}초"></button>`)}</div>` : ''}
       <div class="csp-ready"><div><h3>제작 준비 상태</h3><ul>${R.map(([ok, t]) => html`<li class="${ok ? 'is-ok' : 'is-warn'}">${t}</li>`)}</ul></div>
         <div><h3>필요한 리소스</h3><ul class="csp-res">${C.VIS.filter(v => res.vis[v[0]]).map(([k, l]) => html`<li><span class="csp-v csp-v--${k}">${l}</span><b>${res.vis[k]}</b>${res.secs[k] ? html`<small>${sec(res.secs[k])}</small>` : ''}</li>`)}<li><span>내레이션</span><b>${num(res.sayChars)}자</b></li>${res.imgPrompts ? html`<li><span>이미지 프롬프트</span><b>${res.imgPrompts}</b></li>` : ''}${res.vidPrompts ? html`<li><span>영상 프롬프트</span><b>${res.vidPrompts}</b></li>` : ''}</ul></div>
-        <div class="csp-go"><button type="button" class="btn btn--main" disabled>제작 시작</button><small class="muted">실제 이미지·영상·음성 제작은 비용 계산(PHASE 05)과 제작 연결(PHASE 06~07) 뒤에 열립니다.</small></div></div></div></section>`;
+        <div class="csp-go"><a class="btn btn--main" href="#/cs/create?id=${P.id}&go=1">제작 시작</a><small class="muted">예상 비용을 확인한 뒤 이미지·영상·음성을 만들기 시작해요.</small></div></div></div></section>`;
 }
 function intro(env) {
   const { P } = env, B = boardsOf(P), cap = C.capOf(P.budget, env.set_), vis = C.TIER_VIS[P.budget?.tier] || C.TIER_VIS.standard;
