@@ -89,6 +89,13 @@ export async function runVisual(data) {
   visP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentVisual', { timeout: 545000 }); })().catch(e => { visP = null; throw e; });
   try { return (await (await visP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '이미지를 만들지 못했습니다'); }
 }
+/* MOTION ENGINE(v4.73): 영상은 서버가 장면마다 따로 만든다(앱을 닫아도 계속). action: start|status|cancel|retry. 진행은 contentJobs/m_{pid} */
+let motP;
+export async function runMotion(data) {
+  if (demo) throw new Error('예시 미리보기에서는 실제 영상을 만들지 않아요');
+  motP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentMotion', { timeout: 60000 }); })().catch(e => { motP = null; throw e; });
+  try { return (await (await motP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '영상 작업을 처리하지 못했습니다'); }
+}
 export async function job(pid) { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'contentJobs', pid)); return s.exists() ? s.data() : null; }
 export async function jobs() { const f = await fs(), s = await f.getDocs(f.collection(f.db, 'contentJobs')); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
 export async function assets() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentAssets'), f.orderBy('at', 'desc'), f.limit(200))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }

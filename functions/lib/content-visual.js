@@ -64,6 +64,21 @@ export function geminiImage({ project, model, fetch = globalThis.fetch, loc = 'g
   };
 }
 
+// 비용 원장(하루·한 달, 이미지·영상 공통, v4.73에서 영상과 함께 씀). kind별 합계(img·vid)도 남긴다
+export function ledgerOf({ db, FieldValue, now = Date.now }) {
+  // 한도 안에서 미리 잡아 둔다(트랜잭션). 넘으면 'day'|'month'
+  async function reserve(won, caps, kind = 'img') {
+    const t0 = now(), d = db.doc(`contentLedger/d${ymd(t0)}`), m = db.doc(`contentLedger/m${ym(t0)}`);
+    return db.runTransaction(async t => {
+      const [a, b] = await Promise.all([t.get(d), t.get(m)]), dw = a.data()?.won || 0, mw = b.data()?.won || 0;
+      if (dw + won > caps.day) return 'day'; if (mw + won > caps.month) return 'month';
+      t.set(d, { won: dw + won, [kind]: (a.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); t.set(m, { won: mw + won, [kind]: (b.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); return 'ok';
+    });
+  }
+  const settle = async (diff, kind = 'img') => { if (!diff) return; const t0 = now(), inc = { won: FieldValue.increment(diff), [kind]: FieldValue.increment(diff) }; await Promise.all([db.doc(`contentLedger/d${ymd(t0)}`).set(inc, { merge: true }), db.doc(`contentLedger/m${ym(t0)}`).set(inc, { merge: true })]); };
+  return { reserve, settle };
+}
+
 // db: Firestore(admin), save(path, bytes, mime): Storage 저장, gen(model): 어댑터, fx(): 원/달러
 export function createVisual({ db, FieldValue, save, gen, fx = async () => FX_FALLBACK, now = Date.now, newId = () => randomUUID().replace(/-/g, '').slice(0, 20) }) {
   const conf = async () => (await db.doc('appSettings/contentStudio').get()).data() || {};
@@ -73,16 +88,7 @@ export function createVisual({ db, FieldValue, save, gen, fx = async () => FX_FA
     const usd = ((+usage.candidatesTokenCount || 0) * m.out + (+usage.promptTokenCount || 0) * m.in) / 1e6;
     return { est, won: usd > 0 ? Math.ceil(usd * rate) : est, by: usd > 0 ? 'tokens' : 'est' };
   };
-  // 하루·한 달 한도 안에서 미리 잡아 둔다(트랜잭션). 넘으면 false
-  async function reserve(won, caps) {
-    const t0 = now(), d = db.doc(`contentLedger/d${ymd(t0)}`), m = db.doc(`contentLedger/m${ym(t0)}`);
-    return db.runTransaction(async t => {
-      const [a, b] = await Promise.all([t.get(d), t.get(m)]), dw = a.data()?.won || 0, mw = b.data()?.won || 0;
-      if (dw + won > caps.day) return 'day'; if (mw + won > caps.month) return 'month';
-      t.set(d, { won: dw + won, at: new Date(t0) }, { merge: true }); t.set(m, { won: mw + won, at: new Date(t0) }, { merge: true }); return 'ok';
-    });
-  }
-  const settle = async diff => { if (!diff) return; const t0 = now(); await Promise.all([db.doc(`contentLedger/d${ymd(t0)}`).set({ won: FieldValue.increment(diff) }, { merge: true }), db.doc(`contentLedger/m${ym(t0)}`).set({ won: FieldValue.increment(diff) }, { merge: true })]); };
+  const { reserve, settle } = ledgerOf({ db, FieldValue, now });
 
   // items: [{ id(장면·장), prompt, shot, ratio }], approvedWon: 이 콘텐츠의 이미지 승인액(누적 상한)
   async function run({ pid, items, approvedWon, look = {}, by = '' }) {

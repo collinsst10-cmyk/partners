@@ -58,7 +58,7 @@ service firebase.storage {
         && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
     }
     // CONTENT STUDIO 생성 이미지(v4.72): 서버 함수만 올리고, 관리자만 본다
-    match /content/{pid}/{file} {
+    match /content/{pid}/{file=**} {
       allow get, list: if isAdmin();
       allow write: if false;
     }

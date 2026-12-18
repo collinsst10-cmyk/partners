@@ -33,6 +33,7 @@
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략(`insights/faqAsk-YYYYMM`: 서버가 센 고객 ASK 질문 문장·횟수, `insights/faq`: AI 질문 묶음), 매입 후보 |
 | `contentProjects` | 차단 | CONTENT STUDIO 프로젝트(관리자만 읽기·쓰기): 제목·분류·단계·플랫폼·스타일·예산 상한·비용(예상/승인/실제)·게시 정보. v4.71: 단위별 길이 `lens`, 제작 계획 `plan`(스키마 v1: 대본·장면/장·제작 방식·사실 확인·리소스 수량, `docs/CONTENT_STUDIO.md` §5). `appSettings/contentStudio` 콘텐츠 예산은 대표만 저장. v4.72: `type`·`vis`·`aiMax`·`auto`·`car`(확인된 매물 사실), 장면별 `asset`(src listing/asset/graphic/ai, path·url·need), 설정 `mode`·`dayWon`·`monthWon`·`imgModel` |
 | `contentAssets` | 차단 | CONTENT STUDIO 생성 이미지 보관(v4.72): 서버만 만들고 관리자는 읽기·`reusable`만 수정. 파일 Storage `content/{pid}/` |
+| `contentJobs/m_{pid}` (+`scenes/*`) | 차단 | 영상 제작 작업(v4.73): 장면 목록·상태·임대·외부 작업 이름·완성본. `scenes/*`는 서버가 장면 실행을 내는 트리거 문서(클라이언트 접근 없음). 프로젝트 `video.{vert|long}`(경로·길이·audio·qc), `cost.vidWon`·`cost.renderWon`. `contentAssets.kind` clip·video 추가, Storage `content/{pid}/m/` |
 | `contentJobs` · `contentLedger` | 차단 | 이미지 제작 작업 상태(임대·장면별 상태) · 하루/월 이미지 비용 원장. 관리자 읽기, 쓰기는 서버만 |
 | `contentSources` | 관리자 읽기, 쓰기는 서버 함수(`contentCollect`)만. 관리자는 `verify`(원문 확인 표시)만 바꿀 수 있다 | CONTENT STUDIO 소재: 제목·요약·분류·종류(news·trend·video·listing)·매체·원문 URL·게시일·수집일·키워드·유사 소재(dup)·이미 다룬 프로젝트(made)·확인 상태. 30일 지나면 서버가 지움(확인했거나 다룬 것은 남김). 수집 상태는 `appSettings/contentCollect`(서버만 쓰기) |
 | `contentIdeas` | 차단(관리자만) | AI 아이디어 결과 묶음: 방향·설정·아이디어(제목·Hook·전개·스타일·플랫폼·평가·참고 자료·확인 필요 사실·상태 new/saved/dismissed/used)·비용(예상·실제·캐시). 다시 열 때 AI 비용 없음 |

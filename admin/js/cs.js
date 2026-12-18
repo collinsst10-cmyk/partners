@@ -36,7 +36,7 @@ export default async function (box, ctx) {
 /* ---------- HOME (v4.72 AI 마케팅 직원): 검토할 콘텐츠 → 오늘의 추천 → 만드는 중 → 최근 성과 ---------- */
 async function home(box) {
   const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
-  const live = st.live, rev = live.filter(p => p.stage === 'review'), run = live.filter(p => p.stage === 'producing' || J.some(j => j.id === p.id && j.status === 'running' && j.leaseUntil > Date.now()));
+  const live = st.live, rev = live.filter(p => p.stage === 'review'), run = live.filter(p => p.stage === 'producing' || J.some(j => (j.id === p.id && j.status === 'running' && j.leaseUntil > Date.now()) || (j.id === `m_${p.id}` && ['running', 'assembling'].includes(j.status) && Date.now() - D.ms(j.at) < 20 * 60e3)));
   const R = await recommend(L), I = await info, pub = live.filter(p => p.stage === 'published').length;
   set(box, html`${nav('', newBtn())}
     ${rev.length ? sec(`검토할 콘텐츠 ${rev.length}`, html`<ul class="csh-list">${rev.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.plan?.title || p.title}</b><small>${outs(p).join(' · ')} · 제작비 ${won(p.cost?.actualWon || 0)}</small><span class="btn btn--main">확인하기</span></a></li>`)}</ul>`) : ''}
@@ -234,12 +234,16 @@ async function settings(box) {
   set(box, html`${nav('settings', html`<a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
     <form id="csset">
     ${sec('제작 방식', html`<div class="cs-pick cs-pick--mode" role="radiogroup" aria-label="제작 방식">${C.AUTO.map(([k, l, d, on]) => html`<label class="${on ? '' : 'is-off'}"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''} ${on && boss ? '' : 'disabled'}><b>${l}</b><small>${d}</small></label>`)}</div>`)}
-    ${sec('AI 이미지 예산', html`<div class="cs-use"><div><span>오늘 사용</span><b>${won(U.day)}</b><small>하루 한도 ${won(dayCap)}</small><i style="--v:${Math.min(100, U.day / dayCap * 100)}%"></i></div><div><span>이번 달 사용</span><b>${won(U.month)}</b><small>월 한도 ${won(monCap)}</small><i style="--v:${Math.min(100, U.month / monCap * 100)}%"></i></div></div>
+    ${sec('AI 이미지·영상 예산', html`<div class="cs-use"><div><span>오늘 사용</span><b>${won(U.day)}</b><small>하루 한도 ${won(dayCap)}</small><i style="--v:${Math.min(100, U.day / dayCap * 100)}%"></i></div><div><span>이번 달 사용</span><b>${won(U.month)}</b><small>월 한도 ${won(monCap)}</small><i style="--v:${Math.min(100, U.month / monCap * 100)}%"></i></div></div>
       <div class="cs-grid3"><label class="f"><span>하루 한도</span><span class="unit"><input name="dayWon" inputmode="numeric" value="${s.dayWon ?? ''}" placeholder="${C.IMG_LIMITS.dayWon}" ${dis}><i>원</i></span></label>
       <label class="f"><span>월 한도</span><span class="unit"><input name="monthWon" inputmode="numeric" value="${s.monthWon ?? ''}" placeholder="${C.IMG_LIMITS.monthWon}" ${dis}><i>원</i></span></label>
       <label class="f"><span>콘텐츠 1개 최대</span><span class="unit"><input name="t_signature" inputmode="numeric" value="${s.tiers.signature}" ${dis}><i>원</i></span></label></div>
       <p class="muted small">한도는 서버가 지킵니다. 넘을 것 같으면 만들기 전에 멈추고 물어봐요. AI 글 기획 비용은 AI 서비스 설정의 관리자 한도로 따로 셉니다.</p>`)}
     ${sec('이미지 모델', html`<label class="f"><span>AI 이미지 모델 (Google Vertex AI)</span><select name="imgModel" ${dis}>${Object.entries(C.IMG_PRICE).map(([k, usd]) => html`<option value="${k}" ${model === k ? 'selected' : ''}>${k} · 장당 약 $${usd}</option>`)}</select><small class="hint">공식 가격표 기준(1024px 1장). gemini-2.5-flash-image는 2027-03-15 종료 예정입니다. 실제 매물 사진은 어떤 모델로도 바꾸지 않습니다.</small></label>`)}
+    ${sec('AI 영상 (선택)', html`<label class="cs-check"><input type="checkbox" name="aiVideo" ${s.aiVideo === true ? 'checked' : ''} ${dis}><span><b>꼭 필요한 장면에만 AI 영상 쓰기</b><small>꺼 두면 모든 영상을 사진 움직임과 그래픽으로만 만들어요(추가 비용 없음). 켜도 실제 매물 콘텐츠에는 쓰지 않고, 구매 가이드·관리법 1장면, 브랜드 3장면까지만 써요.</small></span></label>
+      <div class="grid grid--2"><label class="f"><span>AI 영상 모델 (Google Vertex AI)</span><select name="vidModel" ${dis}>${Object.entries(C.VID_PRICE).map(([k, [l, a, b]]) => html`<option value="${k}" ${(C.VID_PRICE[s.vidModel] ? s.vidModel : C.VID_DEFAULT) === k ? 'selected' : ''}>${l} · 1초 $${a}(720p) / $${b}(1080p)</option>`)}</select></label>
+      <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
+      <p class="muted small">공식 요금표 기준(소리 없이 생성, 확인 2026-12-18). 한 장면은 4·6·8초 단위로 과금돼요. 이미지와 같은 하루·월 한도를 함께 써요.</p>`)}
     ${boss ? html`<div class="modal__btns"><button class="btn btn--main">저장</button></div>` : html`<p class="muted small">개발자 계정은 볼 수만 있습니다.</p>`}</form>
     ${sec('다른 도구', html`<div class="cs-links"><a class="btn" href="#/cs/publish">게시 일정</a><a class="btn" href="#/cs/analytics">성과 자세히</a><a class="btn" href="#/video">매물 세로 영상</a><a class="btn" href="#/cs/create?custom=1">단계별로 직접 만들기</a><a class="btn" href="#/settings/ai">AI 서비스 설정</a></div>`)}`);
   const f = $('#csset', box);
@@ -247,6 +251,6 @@ async function settings(box) {
     e.preventDefault(); if (!boss) return;
     const n = k => { const v = f.elements[k].value.replace(/[^0-9]/g, ''); return v ? +v : null; };
     const mode = f.querySelector('[name=mode]:checked')?.value || 'oneclick';
-    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
+    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
   };
 }

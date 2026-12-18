@@ -201,6 +201,12 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 1. (선택) YouTube 인기 영상 소재: 서버 계정 `ai-func@partners-8333e.iam.gserviceaccount.com`에 비밀 `biz-youtube-key`의 '보안 비밀 접근자' 권한을 준다. 없으면 인기 영상만 빠지고 나머지는 모인다.
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:contentCollect,functions:contentCollectDaily,functions:ai` → 사이트.
 
+## CONTENT STUDIO 영상 엔진 (v4.73, v4.71·v4.72와 함께 승인 후 배포)
+순서: `firebase deploy --only firestore:rules,storage` → `firebase deploy --only functions:contentMotion,functions:contentMotionWork,functions:contentVisual,functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.
+- 새 의존성 `@napi-rs/canvas`·`ffmpeg-static`(설치 때 FFmpeg 실행 파일을 받음), 글꼴 `functions/fonts/`(Pretendard, OFL).
+- ai-func 서비스 계정: Storage 버킷 읽기·쓰기('저장소 개체 관리자'), Firestore 트리거 실행용 'Eventarc 이벤트 수신자'(기존 notify 트리거와 같은 설정). 배포 때 오류가 나면 이 두 가지를 먼저 확인.
+- AI 영상은 CONTENT STUDIO 설정에서 대표가 켤 때만 호출된다. 켜기 전에 Vertex AI의 Veo 모델 사용 가능 여부(us-central1)·모델 ID를 확인.
+
 ## CONTENT STUDIO 이미지 엔진 (v4.72, v4.71과 함께 승인 후 배포)
 규칙 변경 있음: `firebase deploy --only firestore:rules,storage` → `firebase deploy --only functions:contentVisual,functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.
 - Vertex AI API 사용 설정(v4.27에서 이미 켰으면 생략), ai-func 서비스 계정에 'Vertex AI 사용자' 역할.

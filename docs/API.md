@@ -88,3 +88,8 @@
 ## CONTENT STUDIO 이미지 `contentVisual` (v4.72)
 - onCall, 관리자만, 512MiB·540초. 입력 `{pid, items:[{id, ratio, prompt, shot}], approvedWon, look}`. Vertex `generateContent`(responseModalities IMAGE, imageConfig.aspectRatio), 서버 서비스 계정 토큰(키 없음). 모델은 `appSettings/contentStudio.imgModel`(기본 gemini-2.5-flash-image).
 - 비용: 장당 공식 단가 × 환율(`aiCache/fx-usdkrw`)로 예약 → 응답 토큰으로 확정. 승인액·하루·월 한도 초과 시 멈추고 `stop` 반환. 같은 키 재사용 0원.
+
+## CONTENT STUDIO 영상 `contentMotion`·`contentMotionWork` (v4.73)
+- `contentMotion` onCall(관리자): `{action: start|status|cancel|retry, pid, board, approvedWon}`. 렌더는 하지 않고 작업만 낸다(60초 안에 응답).
+- `contentMotionWork` Firestore 트리거(`contentJobs/{jid}/scenes/{tid}` 생성, 2GiB·2vCPU·540초): 장면 렌더(@napi-rs/canvas → ffmpeg-static libx264) 또는 최종 합치기. 외부 호출은 AI 영상을 켠 경우의 Vertex Veo(`predictLongRunning`·`fetchPredictOperation`, us-central1, 서비스 계정 토큰)뿐.
+- 사진은 Storage 경로 또는 Firebase Storage 주소(`firebasestorage.googleapis.com`·`storage.googleapis.com`)에서만 읽는다.
