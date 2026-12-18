@@ -1,5 +1,5 @@
 /* 시장분석 화면. 상승은 붉은색, 하락은 푸른색이며 수익과 정상 상태는 녹색을 쓴다 */
-:root[data-theme="navy"]{--up:#B4352F;--down:#2560A8;--flat:#6C7889;--ok:#286B54;--ok-bg:#E8F3EF}
+:root[data-theme="biz"]{--up:#B4352F;--down:#2560A8;--flat:#6C7889;--ok:#286B54;--ok-bg:#E8F3EF}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}.ok{color:var(--ok)}
 .mk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 16px;margin-bottom:var(--gap);border:1px solid var(--line);border-left:3px solid var(--flat);border-radius:var(--r-ctl);background:var(--panel);font-size:14px}
 .mk-bar p{flex:1 1 320px;min-width:0}
