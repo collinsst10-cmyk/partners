@@ -205,7 +205,7 @@ service cloud.firestore {
     }
     match /appSettings/{id} {
       allow read: if isAdmin();
-      allow write: if (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio')) && (id != 'payment' || payOk(request.resource.data))
+      allow write: if id != 'contentCollect' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio')) && (id != 'payment' || payOk(request.resource.data))
         && (id != 'notify' || notifyOk(request.resource.data));
     }
     // 고객 문자·알림톡 설정(대표만, 발송 비용이 드는 사업 결정): 켜기·발신번호·알림톡 채널·템플릿. 키는 서버(Secret Manager)에만
@@ -577,8 +577,16 @@ service cloud.firestore {
     match /expenses/{id} { allow read, write: if isAdmin(); }
     match /marketListings/{id} { allow read, write: if isAdmin(); }
     match /insights/{id} { allow read, write: if isAdmin(); }
-    // CONTENT STUDIO 프로젝트(v4.68): 관리자만. 콘텐츠 예산(appSettings/contentStudio)은 대표만 바꾼다(위 appSettings)
+    // CONTENT STUDIO 프로젝트(v4.68): 관리자만. 콘텐츠 예산(appSettings/contentStudio)은 대표만 바꾼다, 수집 상태(contentCollect)는 서버만(위 appSettings)
     match /contentProjects/{id} { allow read, write: if isAdmin(); }
+    // CONTENT STUDIO AI 아이디어 결과 묶음(v4.69): 관리자만. 소재(contentSources)는 서버 함수(contentCollect)가 쓰고, 관리자는 읽기와 '원문 확인' 표시만
+    match /contentIdeas/{id} { allow read, write: if isAdmin(); }
+    match /contentSources/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verify', 'checkedBy', 'checkedAt'])
+        && request.resource.data.verify in ['link', 'checked'];
+      allow create, delete: if false;
+    }
     // 시장분석 API의 연결 상태와 호출량은 서버 함수만 읽고 쓴다
     match /marketApi/{id} { allow read, write: if false; }
     match /marketQuota/{id} { allow read, write: if false; }

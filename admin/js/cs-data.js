@@ -1,10 +1,11 @@
 // CONTENT STUDIO 데이터(v4.68): contentProjects(관리자 전용)와 appSettings/contentStudio(예산은 대표만 저장, 보안 규칙).
 // 예시 미리보기에서는 fs()가 탭 메모리 저장소로 바뀌어 실제 서버에 쓰지 않는다.
-import { fs } from '../../js/core/firebase.js';
+import { SDK, fs, getApp, demo, emulator } from '../../js/core/firebase.js';
 import { uid, toMs } from '../../js/core/util.js';
 import * as api from './api.js';
 import * as S from './suite.js';
-import { DEFAULTS, capOf } from './cs-config.js';
+import { DEFAULTS, capOf, IDEA_MAX_OUT } from './cs-config.js';
+import * as AI from './ai-service.js';
 
 const C = 'contentProjects';
 const D = (f, id) => f.doc(f.db, C, id);
@@ -44,3 +45,36 @@ export function stats(L, set) {
   return { by, month, total, left: set.monthWon > 0 ? set.monthWon - month : null, live };
 }
 export const cap = (p, set) => capOf(p.budget, set);
+
+/* ---------- 소재(PHASE 02): 서버가 모은 contentSources를 읽기만 한다 ---------- */
+export async function sources() {
+  const f = await fs();
+  return (await f.getDocs(f.collection(f.db, 'contentSources'))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.pubAt || b.at || 0) - (a.pubAt || a.at || 0));
+}
+// 마지막 수집 상태 { at, added, ok{출처:건수}, err{출처:이유} }
+export const collectState = async () => { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'appSettings', 'contentCollect')); return s.exists() ? s.data() : null; };
+// 대표·개발자가 원문을 확인했다고 표시(이 칸만 바꿀 수 있다, 보안 규칙)
+export async function checkSource(id, on) { const f = await fs(); await f.updateDoc(f.doc(f.db, 'contentSources', id), { verify: on ? 'checked' : 'link', checkedBy: on ? api.currentUser()?.uid || '' : '', checkedAt: on ? f.serverTimestamp() : null }); }
+// 지금 모으기(서버 함수, AI 없음·무료). 예시 미리보기에서는 실제 서버를 부르지 않는다
+let colP;
+export async function collectNow() {
+  if (demo) throw new Error('예시 미리보기에서는 실제 소재를 모으지 않아요');
+  colP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentCollect', { timeout: 130000 }); })().catch(e => { colP = null; throw e; });
+  try { return (await (await colP)()).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '소재를 모으지 못했습니다'); }
+}
+
+/* ---------- AI 아이디어(PHASE 03): 결과 묶음은 contentIdeas에 저장해 다시 열 때 비용이 들지 않게 한다 ---------- */
+export async function ideaBatches() {
+  const f = await fs();
+  return (await f.getDocs(f.collection(f.db, 'contentIdeas'))).docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => ms(b.at) - ms(a.at));
+}
+export async function saveBatch(b) { const f = await fs(), id = uid(16); await f.setDoc(f.doc(f.db, 'contentIdeas', id), { ...b, by: api.currentUser()?.uid || '', at: f.serverTimestamp() }); return id; }
+export async function setIdeas(id, ideas) { const f = await fs(); await f.setDoc(f.doc(f.db, 'contentIdeas', id), { ideas }, { merge: true }); }
+// AI 설정·환율·오늘 사용량(무료 확인). 예상 비용 = 서버 budget.estimate와 같은 식(글자 수를 토큰으로 보는 보수적 계산)
+export async function aiInfo() {
+  const [st, s] = await Promise.all([AI.status().catch(e => ({ err: e.message })), AI.settings()]);
+  const set = st.settings || s, m = AI.MODELS[set.model], pin = m ? m[0] : +set.priceIn, pout = m ? m[1] : +set.priceOut, fx = +set.usdKrw;
+  const ok = AI.ready(set) && pin > 0 && pout > 0 && fx > 0;
+  return { ok, err: st.err || '', model: set.model, quota: st.admin || null, est: chars => ok ? Math.ceil(((chars + 400) * pin + IDEA_MAX_OUT * pout) / 1e6 * fx) : null };
+}
+export const runIdeas = data => AI.call('run', { task: 'cs_ideas', data });

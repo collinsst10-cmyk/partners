@@ -7,6 +7,7 @@ import * as api from './api.js';
 import { sec, empty, act } from './kit.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
+import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
 const day = t => { const m = D.ms(t); if (!m) return '-'; const d = new Date(m); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -40,13 +41,12 @@ async function home(box) {
       <a href="#/cs/analytics"><span>이번 달 제작비</span><b>${won(st.month)}</b><small>기록된 실제 비용</small></a>
       <a href="#/cs/settings"><span>월 예산 잔액</span><b>${st.left == null ? '미설정' : won(st.left)}</b><small>${set_.monthWon > 0 ? `월 예산 ${won(set_.monthWon)}` : 'SETTINGS에서 설정'}</small></a>
     </nav>
-    <div class="cs-grid">
-      ${sec('AI INSIGHTS', html`<div class="cs-ai">${later('AI 트렌드·아이디어 추천은 아직 연결 전입니다', '소재 수집 PHASE 02 · AI 기획 PHASE 03. 지금은 직접 주제를 입력해 시작합니다.')}<a class="btn" href="#/cs/create">직접 주제로 시작</a></div>`)}
-      ${sec('제작 현황', html`<div class="cs-stages">${C.STAGES.map(([k, l]) => html`<a href="#/cs/library?stage=${k}" class="${st.by[k] ? '' : 'is-0'}"><span>${l}</span><b>${st.by[k] || 0}</b></a>`)}</div>`)}
-    </div>
+    ${sec('AI INSIGHTS', await insights())}
+    ${sec('제작 현황', html`<div class="cs-stages">${C.STAGES.map(([k, l]) => html`<a href="#/cs/library?stage=${k}" class="${st.by[k] ? '' : 'is-0'}"><span>${l}</span><b>${st.by[k] || 0}</b></a>`)}</div>`)}
     ${sec('최근 프로젝트', recent.length ? html`<ul class="cs-list">${recent.map(p => html`<li>${thumb(p)}<div class="cs-list__t"><b>${p.title || '제목 없음'}</b><small>${[catLabel(p.cat), outs(p).join(' · ')].filter(Boolean).join(' · ')}</small></div>${stageTag(p.stage)}<span class="cs-list__n">${won(p.cost?.actualWon || 0)}</span><span class="cs-list__d">${day(p.updatedAt)}</span><a class="btn" href="#/cs/create?id=${p.id}">이어서 작업</a></li>`)}</ul>`
       : empty('아직 만든 콘텐츠가 없습니다', '첫 콘텐츠의 주제를 정해 보세요.', newBtn()), recent.length ? html`<a class="link" href="#/cs/library">전체 ${st.live.length}개</a>` : '')}
     ${sec('게시 일정', schedule(pub))}`);
+  bindChecks(box, lastSources, () => home(box));
 }
 function publishLists(L) {
   const now = Date.now(), t0 = new Date().setHours(0, 0, 0, 0), t1 = t0 + 864e5, at = p => D.ms(p.publish?.at);
@@ -60,7 +60,10 @@ const schedule = s => html`<div class="cs-cols3">${[['오늘 게시 예정', s.t
 
 /* ---------- CREATE ---------- */
 async function create(box, ctx) {
-  const id = ctx.q.get('id'), set_ = await D.settings();
+  const id = ctx.q.get('id');
+  // 새 콘텐츠는 AI 아이디어 화면부터(직접 입력은 ?custom=1)
+  if (!id && !ctx.q.get('custom')) return ideaScreen(box, ctx, nav);
+  const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
   if (id && !P) return set(box, html`${nav('create')}${empty('프로젝트를 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/library">LIBRARY</a>`)}`);
   const vehicles = (await api.listVehicles().catch(() => [])).filter(v => !v.deletedAt && !v.isTest);
@@ -90,7 +93,7 @@ async function create(box, ctx) {
 
   const body = {
     topic: () => html`<section class="cs-pane"><h2>무엇을 다룰까요?</h2>
-      <p class="muted">지금은 직접 주제를 정합니다. AI 아이디어 추천은 PHASE 03에서 이 자리에 더해집니다.</p>
+      ${P.idea?.hook ? html`<div class="csx-from"><span class="csx-ai">AI</span><div><b>AI 기획</b><p>Hook “${P.idea.hook}”</p>${P.idea.flow?.length ? html`<p class="muted small">전개: ${P.idea.flow.join(' → ')}</p>` : ''}${P.idea.checks?.length ? html`<p class="muted small">사실 확인 필요: ${P.idea.checks.join(' / ')}</p>` : ''}</div></div>` : html`<p class="muted">직접 주제를 정합니다. AI 아이디어는 <a href="#/cs/create">CREATE 첫 화면</a>에서 받을 수 있어요.</p>`}
       <div class="cs-pick cs-pick--cat" role="group" aria-label="소재 분류">${C.CATS.map(([k, l, d]) => html`<button type="button" data-cat="${k}" aria-pressed="${P.cat === k}"><b>${l}</b><small>${d}</small></button>`)}</div>
       ${P.cat === 'partners' ? html`<label class="f"><span>연결할 매물 (선택)</span><select id="csvid"><option value="">매물 없이</option>${vehicles.map(v => html`<option value="${v.id}" ${P.vid === v.id ? 'selected' : ''}>${[v.model, v.trim, v.year && `${v.year}년`].filter(Boolean).join(' ')}</option>`)}</select><small class="hint">매물 콘텐츠는 실제 사진·확인된 정보만 씁니다.</small></label>` : ''}
       <label class="f"><span>콘텐츠 제목</span><input id="cstitle" maxlength="80" value="${P.title}" placeholder="예: 테슬라 배터리, 10년 타면 얼마나 줄까?"></label>
@@ -105,6 +108,7 @@ async function create(box, ctx) {
     plan: () => html`<section class="cs-pane"><h2>제작 계획</h2>
       <dl class="cs-sum">
         <div><dt>제목</dt><dd>${P.title}</dd><button type="button" class="link" data-step="topic">수정</button></div>
+        ${P.idea?.hook ? html`<div><dt>오프닝 Hook</dt><dd>${P.idea.hook}</dd><button type="button" class="link" data-step="topic">보기</button></div>` : ''}
         <div><dt>분류</dt><dd>${catLabel(P.cat)}${P.vid ? html` · <a href="#/vehicles/${P.vid}">연결 매물</a>` : ''}</dd><button type="button" class="link" data-step="topic">수정</button></div>
         <div><dt>플랫폼·유형</dt><dd>${outs(P).join(', ')}</dd><button type="button" class="link" data-step="format">수정</button></div>
         <div><dt>스타일</dt><dd>${C.styleOf(P.style)?.[1]} · ${C.styleOf(P.style)?.[2]}</dd><button type="button" class="link" data-step="style">수정</button></div>

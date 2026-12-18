@@ -21,6 +21,7 @@ import { createNotify, NotifyError } from './lib/notify-service.js';
 import { freshMsg, freshReply } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
 import { collect as collectNews } from './lib/tesla-news.js';
+import { collectSources } from './lib/content-sources.js';
 import { studioPhoto } from './lib/studio.js';
 import { createShopService, ShopError } from './lib/shop-service.js';
 
@@ -264,4 +265,20 @@ export const teslaNews = onSchedule({ region: 'asia-northeast3', memory: '256MiB
       ai: async data => (await aiService.run('run', { task: 'tnews', data }, { role: 'admin', email: 'system', who: 'tnews' })).text });
     logger.info('teslaNews', r);
   } catch (e) { logger.error('teslaNews 실패', { name: e?.name, code: e?.code, msg: String(e?.message || '').slice(0, 120) }); }
+});
+
+// CONTENT STUDIO 소재 수집(v4.69 PHASE 02): AI를 부르지 않는다(무료). 매일 08:20(회원 NEWS 다음) + 관리자가 'CONTENT STUDIO › 소재 새로 모으기'로 직접(10분에 한 번)
+const csOpt = { region: 'asia-northeast3', memory: '256MiB', timeoutSeconds: 120, maxInstances: 1, ...(emulator ? {} : { serviceAccount: 'ai-func@partners-8333e.iam.gserviceaccount.com' }) };
+const csRun = () => collectSources({ db, fetch: globalThis.fetch, ytKey: () => bizSecrets.get('youtube'), log: (m, d) => logger.warn(`contentCollect ${m}`, d) });
+export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const last = (await db.doc('appSettings/contentCollect').get()).data()?.at || 0;
+  if (Date.now() - last < 10 * 60e3) throw new HttpsError('resource-exhausted', '방금 모았습니다. 10분 뒤에 다시 모을 수 있어요.');
+  try { return await csRun(); }
+  catch (e) { logger.error('contentCollect 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); throw new HttpsError('internal', '소재를 모으지 못했습니다.'); }
+});
+export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
+  try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
 });

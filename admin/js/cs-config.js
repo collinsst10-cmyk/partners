@@ -41,3 +41,17 @@ export const styleOf = k => STYLES.find(s => s[0] === k);
 export const tierOf = k => TIERS.find(t => t[0] === k);
 // 프로젝트의 예산 상한(원). CUSTOM은 입력값
 export const capOf = (b, set = DEFAULTS) => !b?.tier ? null : b.tier === 'custom' ? (+b.capWon > 0 ? +b.capWon : null) : (set.tiers?.[b.tier] ?? tierOf(b.tier)?.[2] ?? null);
+
+// AI 아이디어(v4.69 PHASE 03). 서버 functions/lib/ai/tasks.js의 CS와 같은 키를 쓴다
+export const DIRS = [
+  ['auto', 'AI AUTO', '종합 추천'], ['trending', 'TRENDING', '최신 트렌드'], ['viral', 'VIRAL', '대중성·공유'], ['interesting', 'INTERESTING', '흥미로운 이야기'],
+  ['knowledge', 'KNOWLEDGE', '전문 지식·정보'], ['evergreen', 'EVERGREEN', '오래 볼 콘텐츠'], ['partners', 'PARTNERS', '매물·브랜드'], ['custom', 'CUSTOM', '직접 주제 입력'],
+];
+export const AUD = [['all', '일반 대중'], ['owner', '테슬라 오너'], ['buyer', '구매 고려자'], ['fan', '자동차 마니아']];
+// 평가 항목(1~5). 조회수 예측이 아니라 AI의 기획 의견
+export const SCORES = [['pop', '대중성'], ['cur', '호기심'], ['share', '공유 가능성'], ['time', '시의성'], ['ever', '지속성'], ['diff', '차별성'], ['eff', '제작 효율'], ['brand', '브랜드 적합성']];
+export const KINDS = { news: '뉴스', trend: '검색 트렌드', video: '인기 영상', listing: 'PARTNERS 매물' };
+// 수집 출처 이름(서버 functions/lib/content-sources.js FEEDS 키)
+export const FEEDS = { auto: '자동차 뉴스', tech: '자동차 기술', ev: '전기차·미래', used: '중고차 시장', global: '해외 자동차', teslaGlobal: 'Electrek(테슬라)', season: '계절 관리', trends: '구글 트렌드', videos: 'YouTube 인기 영상', teslaNews: '회원 테슬라 소식', listings: 'PARTNERS 매물' };
+export const IDEA_MAX_OUT = 4200; // 서버 cs_ideas maxOut과 같게(예상 비용 계산)
+export const dirOf = k => DIRS.find(d => d[0] === k);
