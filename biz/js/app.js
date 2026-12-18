@@ -44,8 +44,10 @@ async function route() {
     set(old, html`<partners-loading layout="business" route="${started}"></partners-loading>`);
   }
   let box = old;
+  // 화면 파일을 처음 받을 때 0.2초 넘게 걸리면 앞 화면을 그대로 두지 않고 로딩을 띄운다(v4.57)
+  const slow = setTimeout(() => { if (my === token && !old.querySelector('partners-loading')) { try { cleanup?.(); } catch {} cleanup = null; set(old, html`<partners-loading layout="business" route="${started}"></partners-loading>`); } }, 200);
   try {
-    const m = await withPageDeadline(VIEWS[name]());
+    const m = await withPageDeadline(VIEWS[name]()).finally(() => clearTimeout(slow));
     if (my !== token) return;
     try { cleanup?.(); } catch {} cleanup = null;
     box = old.cloneNode(false);
@@ -147,7 +149,7 @@ api.watchUser(me => {
   if (me.denied) return login(`${me.email || '이 계정'}은 아직 업무앱 직원이 아닙니다. 대표가 상담문의 › 회원 › 업무앱 직원에서 지정하면 들어올 수 있어요. 계정 번호: ${me.uid}`);
   if (me.error) return login('계정 정보를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const first = !state.me; state.me = me;
-  if (first) { shell(); watchUnread(); watchLeads(); addEventListener('hashchange', route); setTimeout(() => import('../../admin/js/autoframe.js').then(m => m.autoFrame()).then(n => { if (n) toast(`AI가 사진 ${n}장의 고객 화면 구도를 맞췄어요`); }).catch(e => console.warn('사진 구도 자동 맞춤 실패', e)), 4000); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
+  if (first) { setTimeout(() => (window.requestIdleCallback || setTimeout)(() => new Set(Object.values(VIEWS)).forEach(f => f().catch(() => {}))), 2500); shell(); watchUnread(); watchLeads(); addEventListener('hashchange', route); setTimeout(() => import('../../admin/js/autoframe.js').then(m => m.autoFrame()).then(n => { if (n) toast(`AI가 사진 ${n}장의 고객 화면 구도를 맞췄어요`); }).catch(e => console.warn('사진 구도 자동 맞춤 실패', e)), 4000); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
   else if (me.owner && !stopChat) watchUnread(); // 뒤에서 확인한 대표 여부가 바뀌었으면 상담 알림을 켜거나 끈다
   else if (!me.owner && stopChat) { stopChat(); stopChat = null; state.unread = 0; badge(); }
   route();
