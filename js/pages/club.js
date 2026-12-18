@@ -72,7 +72,7 @@ export default async function (root, ctx) {
   const q = new URLSearchParams(location.search), inv = q.get('invite');
   if (inv && /^[a-z0-9]{20,40}$/.test(inv)) { ss.set(inv); history.replaceState(null, '', location.pathname + location.hash); }
   let st = { state: 'guest' }, mode = '', early = false, toVerify = false; // toVerify: '오너 인증'으로 들어와 로그인하면 바로 인증 요청 화면
-  const show = (h, k = '') => { document.documentElement.classList.remove('club-member'); set(root, html`<section class="club ${k} is-in">${h}<p class="club__info"><button type="button" class="infolink" data-info>사업자 정보</button><button type="button" class="infolink" data-ins hidden>앱 설치 방법</button></p></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in'));
+  const show = (h, k = '') => { document.documentElement.classList.remove('club-member'); document.querySelector('.mnav')?.remove(); set(root, html`<section class="club ${k} is-in">${h}<p class="club__info"><button type="button" class="infolink" data-info>사업자 정보</button><button type="button" class="infolink" data-ins hidden>앱 설치 방법</button></p></section>`); requestAnimationFrame(() => $('.club', root)?.classList.remove('is-in'));
     // 앱 설치 방법은 휴대폰에서만(사업자 정보와 나란히 따로)
     import('../core/install.js').then(m => { const b = $('[data-ins]', root); if (b && m.phone) { b.hidden = false; b.onclick = () => m.showInstall(true); } }).catch(() => {}); };
   const load = async () => {
@@ -92,11 +92,11 @@ export default async function (root, ctx) {
   };
 
   // 로그인 단계는 주소(#login·#join·#id)에 남겨 휴대폰 뒤로 버튼·헤더 뒤로 화살표로 한 단계씩 돌아간다
-  let hops = 0, newsOn = false;
+  let hops = 0;
   const modeBack = () => { if (hops) return history.back(); history.replaceState(history.state, '', location.pathname + location.search); mode = ''; scrollTo(0, 0); draw(); };
   const goMode = m => { if (!m) return modeBack(); if (location.hash !== '#' + m) location.hash = m; else { mode = m; draw(); } };
   addEventListener('hashchange', () => {
-    hops++; if (['member', 'pending'].includes(st.state) && (location.hash === '#/news' || newsOn)) return draw(); // 일반 회원 NEWS(v4.19)
+    hops++; // 일반 회원 앱 안 화면(#/news 등)은 club-general.js가 맡는다(v4.61)
     if (location.hash.startsWith('#/') || !['guest', 'member', 'pending'].includes(st.state)) return;
     const m = (st.state === 'guest' ? ['#login', '#join', '#id', '#phone'] : ['#verify']).includes(location.hash) ? location.hash.slice(1) : '';
     if (m !== mode) { mode = m; scrollTo(0, 0); draw(); }
@@ -111,9 +111,7 @@ export default async function (root, ctx) {
     // 일반 회원(구매 인증 전·확인 중): 회원 HOME, 오너 인증 요청은 #verify
     if (toVerify && st.state === 'member') { toVerify = false; mode = 'verify'; history.replaceState(history.state, '', location.pathname + location.search + '#verify'); }
     if (mode === 'verify' || (st.user?.id && !asGeneral())) return verify();
-    newsOn = location.hash === '#/news';
-    if (newsOn) { setNavBack(() => history.back()); return import('./club-news.js').then(m => m.solo(root, { I, back: () => hops ? history.back() : (location.hash = '') })).catch(e => { console.error(e); location.hash = ''; }); }
-    return import('./club-general.js').then(m => m.default(root, { st: asGeneral() ? { ...st, state: 'member' } : st, show, verify: () => goMode('verify') }))
+    return import('./club-general.js').then(m => m.default(root, { st: asGeneral() ? { ...st, state: 'member' } : st, verify: () => goMode('verify'), dev: devBar }))
       .catch(e => { console.error(e); verify(); });
   }
   /* 개발자·직원 ID(v4.38): 같은 계정으로 일반 회원 화면과 오너(MY TESLA) 화면을 바꿔 본다. 이 탭에만 기억, 서버에는 아무것도 쓰지 않는다 */
