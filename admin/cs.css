@@ -1,5 +1,5 @@
 /* CONTENT STUDIO(v4.68). PC 관리자 테마(업무앱 테마) 토큰만 쓴다. 블랙·차콜·화이트 중심, AI 자리에만 은은한 빛 */
-.cst{--cs-ink:#171717;--cs-glow:0 0 0 1px rgba(216,233,173,.9),0 0 22px rgba(216,233,173,.55)}
+.cst{--cs-ink:#171717;--cs-glow:0 0 0 1px rgba(255,255,255,.9),0 0 22px rgba(255,255,255,.55)}
 .cs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 14px}
 .cs-lead{margin:-4px 0 14px}
 .cs-nav{display:flex;gap:2px;padding:3px;width:max-content;max-width:100%;background:var(--active);border-radius:var(--r-btn)}
@@ -53,7 +53,7 @@
 .cs-steps button,.cs-steps span{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:none;color:#C9C9C0;font-size:14px;text-align:left;cursor:pointer;transition:background var(--ease),color var(--ease)}
 .cs-steps button:hover{background:#2A2A2A;color:#fff}
 .cs-steps i{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid #4A4A4A;font:600 11px/1 Montserrat,sans-serif;font-style:normal}
-.cs-steps .is-done i{background:#D8E9AD;border-color:#D8E9AD;color:#191919}
+.cs-steps .is-done i{background:#191919;border-color:#191919;color:#fff}
 .cs-steps [aria-current]{background:#fff;color:#191919;font-weight:600}
 .cs-steps [aria-current] i{border-color:#191919}
 .cs-steps .is-off{cursor:default;color:#6E6E66;flex-wrap:wrap;row-gap:0}
@@ -85,8 +85,8 @@
 .cs-sw--cinematic{background:linear-gradient(180deg,#000 0 18%,#2B3A44 18% 82%,#000 82%)}
 .cs-sw--documentary{background:#3A3A33}.cs-sw--documentary i{right:20%;height:3px;background:#E8E3D3}
 .cs-sw--viral{background:#191919}.cs-sw--viral i{left:20%;right:20%;top:18px;height:12px;background:#F2E35C}
-.cs-sw--news{background:#F3F2EE}.cs-sw--news i{left:0;right:0;bottom:0;height:12px;border-radius:0;background:#C45A55}
-.cs-sw--infographic{background:#F3F2EE}.cs-sw--infographic i{left:10px;right:auto;width:8px;height:30px;bottom:8px;background:#191919;box-shadow:13px 10px 0 #6E6E66,26px -6px 0 #191919}
+.cs-sw--news{background:#F2F2F2}.cs-sw--news i{left:0;right:0;bottom:0;height:12px;border-radius:0;background:#C45A55}
+.cs-sw--infographic{background:#F2F2F2}.cs-sw--infographic i{left:10px;right:auto;width:8px;height:30px;bottom:8px;background:#191919;box-shadow:13px 10px 0 #6E6E66,26px -6px 0 #191919}
 .cs-sw--magazine{background:#E9E4DA}.cs-sw--magazine i{left:8px;right:auto;top:8px;width:40%;height:8px;background:#191919}
 .cs-sw--story{background:#4A3B2E}.cs-sw--story i{background:#F1E6D6}
 .cs-sw--humor{background:#F2B84B}.cs-sw--humor i{left:30%;right:30%;background:#191919}
@@ -114,15 +114,15 @@
 @media (max-width:860px){.cs-create{grid-template-columns:1fr}.cs-steps{position:static;grid-template-columns:repeat(3,1fr)}.cs-plat,.cs-cols3{grid-template-columns:1fr}.cs-stages{grid-template-columns:repeat(3,1fr)}.cs-pick{grid-template-columns:repeat(2,minmax(0,1fr))!important}.cs-tiers{grid-template-columns:1fr 1fr}.cs-nav{width:auto;flex-wrap:wrap;border-radius:16px}.cs-ai{flex-direction:column;align-items:flex-start}}
 .cst .nodata .btn--main{color:#fff}
 .cs-sum .link{border:0;background:none;padding:0;min-height:0;font-size:13.5px;color:var(--muted-ink);text-decoration:underline;cursor:pointer}
-/* AI IDEA ENGINE(v4.69): AI 표시에만 은은한 연두 빛, 나머지는 블랙·차콜·화이트 */
-.csx-ai{display:inline-grid;place-items:center;min-width:26px;height:20px;padding:0 6px;border-radius:6px;background:#191919;color:#D8E9AD;font:700 10.5px/1 Montserrat,sans-serif;letter-spacing:.08em;box-shadow:0 0 0 1px rgba(216,233,173,.5),0 0 12px rgba(216,233,173,.45)}
-.csx-hero{padding:20px 22px;border-radius:var(--r-card);background:#191919;color:#EDEDE6;margin-bottom:var(--gap);box-shadow:0 0 0 1px rgba(216,233,173,.25),0 0 40px rgba(216,233,173,.12)}
+/* AI IDEA ENGINE(v4.69): 블랙·차콜·화이트, AI 표시에만 은은한 흰 빛 (v4.70 블랙&화이트 테마) */
+.csx-ai{display:inline-grid;place-items:center;min-width:26px;height:20px;padding:0 6px;border-radius:6px;background:#191919;color:#fff;font:700 10.5px/1 Montserrat,sans-serif;letter-spacing:.08em;box-shadow:0 0 0 1px rgba(255,255,255,.5),0 0 12px rgba(255,255,255,.45)}
+.csx-hero{padding:20px 22px;border-radius:var(--r-card);background:#191919;color:#EDEDE6;margin-bottom:var(--gap);box-shadow:0 0 0 1px rgba(255,255,255,.25),0 0 40px rgba(255,255,255,.12)}
 .csx-hero h2{font-size:19px;margin:0 0 12px;color:#fff}
 .csx-dirs{grid-template-columns:repeat(8,minmax(0,1fr))}
 .csx-hero .cs-pick button{background:#232323;border-color:#3A3A3A;color:#EDEDE6}
 .csx-hero .cs-pick button small{color:#9C9C94}
 .csx-hero .cs-pick button:hover{border-color:#8E8E86}
-.csx-hero .cs-pick [aria-pressed=true]{background:#fff;border-color:#fff;color:#191919;box-shadow:0 0 0 1px #D8E9AD,0 0 18px rgba(216,233,173,.5)}
+.csx-hero .cs-pick [aria-pressed=true]{background:#fff;border-color:#fff;color:#191919;box-shadow:0 0 0 1px #fff,0 0 18px rgba(255,255,255,.5)}
 .csx-hero .cs-pick [aria-pressed=true] small{color:#5C5E56}
 .csx-opt{margin-top:12px;border-top:1px solid #2F2F2F;padding-top:10px}
 .csx-opt summary{cursor:pointer;font-size:14px;font-weight:600;color:#fff;list-style:none}
@@ -141,14 +141,14 @@
 .csx-chips button{min-height:32px;border:1px solid #3A3A3A;border-radius:9px;background:none;color:#C9C9C0;font:600 11px Montserrat,Pretendard,sans-serif;letter-spacing:.02em;cursor:pointer}
 .csx-chips [aria-pressed=true]{background:#fff;color:#191919;border-color:#fff}
 .csx-go{display:flex;align-items:center;gap:12px;margin-top:14px}
-.csx-gobtn{background:#fff!important;border-color:#fff!important;color:#191919!important;min-width:170px;box-shadow:0 0 0 1px #D8E9AD,0 0 22px rgba(216,233,173,.55)}
+.csx-gobtn{background:#fff!important;border-color:#fff!important;color:#191919!important;min-width:170px;box-shadow:0 0 0 1px #fff,0 0 22px rgba(255,255,255,.55)}
 .csx-gobtn:disabled{opacity:.7}
 .csx-go .muted{color:#9C9C94}
-.csx-go .muted a{color:#D8E9AD}
+.csx-go .muted a{color:#fff}
 .csx-go .btn:not(.csx-gobtn){color:#EDEDE6;border-color:#3A3A3A;background:none}
 .csx-go .btn--text{border:0}
 .csx-gap{flex:1}
-.csx-stat{margin:10px 0 0;font-size:13.5px;color:#D8E9AD;animation:csx-pulse 1.6s ease-in-out infinite}
+.csx-stat{margin:10px 0 0;font-size:13.5px;color:#fff;animation:csx-pulse 1.6s ease-in-out infinite}
 @keyframes csx-pulse{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.csx-stat{animation:none}}
 .csx-res__h{display:flex;align-items:baseline;gap:12px;margin:4px 0 10px}
@@ -159,7 +159,7 @@
 .csx-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);padding:16px 18px;display:grid;gap:6px;animation:cs-in .25s ease both;transition:border-color var(--ease)}
 .csx-card:hover{border-color:#B4B4AA}
 .csx-card.is-saved{border-color:#191919}
-.csx-card.is-focus{box-shadow:0 0 0 2px #D8E9AD}
+.csx-card.is-focus{box-shadow:0 0 0 2px #191919}
 .csx-card header{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .csx-type{font:700 11px Montserrat,sans-serif;letter-spacing:.08em;color:var(--text)}
 .csx-basis{padding:2px 8px;border-radius:var(--r-btn);background:var(--soft);font-size:11.5px;color:var(--muted-ink)}
