@@ -6,6 +6,7 @@ import * as api from '../core/public-api.js';
 import { fullName } from '../core/model.js';
 import { wish, wishMeta, to } from '../core/site.js';
 import { I } from './club.js';
+import { SHOW } from '../core/show.js';
 
 const OWNER_IMG = 'assets/lineup/owners-card.webp';
 const tel = p => String(p || '').replace(/^(01\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
@@ -33,7 +34,7 @@ export default async function general(root, { st, show, verify }) {
         : html`<a class="cg__empty" href="${to('cars/')}">${failed ? '차량 정보를 불러오지 못했어요' : '아직 담은 차가 없어요'}<span>매물 보러 가기${I.next}</span></a>`}
       <div class="cg__tiles">
         <a href="${to('cars/')}"><small>입고 알림</small><b>${want.length ? want.join(' · ') : '신청 없음'}</b></a>
-        <a href="${to('cars/?wish=1')}"><small>가격 알림</small><b>${al.on ? '받는 중' : '꺼짐'}</b></a>
+        ${SHOW.want ? html`<a href="${to('cars/?wish=1')}"><small>가격 알림</small><b>${al.on ? '받는 중' : '꺼짐'}</b></a>` : ''}
       </div>
       <a class="cg__news" href="#/news" hidden><img alt="" width="64" height="48"><span><small>TESLA NOW</small><b></b></span>${I.next}</a></div>
       <div class="fp cg__p2"><section class="cg__oc" style="--oc:url('${to(OWNER_IMG)}')">
