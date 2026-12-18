@@ -12,6 +12,7 @@ import { bar, ic, sheet, ask, busy } from './ui.js';
 import { fps } from './fps.js';
 import { youtubeSettings } from './youtube.js';
 import { KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
+import { SHOW } from '../../js/core/show.js';
 import { perCar, carsPerDay } from './aiuse-calc.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름
@@ -71,7 +72,7 @@ async function main(box, me, alive) {
       ${row('#/ops/consult', 'msg', '상담 버튼·약속 문구', `${cta} · ${h.ctaLabel || '상담 버튼'}`)}
       ${row('#/ops/trust', 'check', '안심 구매 안내', trustOn ? `${trustOn}개 표시 중` : '표시 중인 항목 없음')}
       ${row('#/ops/pay', 'doc', '계약금 결제', '금액·환불 안내·결제 내역·환불')}
-      ${row('#/ops/ext', 'plug', '구매 준비 외부 조회', '대출한도·보험료 공식 서비스 연결')}
+      ${row('#/ops/ext', 'plug', '구매 준비 외부 조회', SHOW.fin ? '대출한도·보험료 공식 서비스 연결' : '고객 화면에서 숨김 · 설정은 보관 중')}
       ${row('#/ops/loan', 'pct', '할부 금리', `연 ${guessRate(cost || {})}% · ${age == null ? '확인 기록 없음' : `${age}일 전 확인`}`, '')}
     </ul>`)}${scr('알림·AI', html`
     <h2 class="ops-h">알림</h2>
