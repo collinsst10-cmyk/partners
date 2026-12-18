@@ -284,7 +284,8 @@ export default async function page(root, fresh) {
     const a = e.target.closest('.tabbar__buy,.tabbar__wish'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault(); const w = a.classList.contains('tabbar__wish');
     // 같은 화면 안에서 매물조회 ↔ 관심차량을 바꿀 때도 다른 메뉴처럼 은은하게 전환
-    const swap = () => { if (w !== st.wish) { Object.assign(st, blank(), { wish: w, sort: st.sort }); draw(1); } tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'instant' }); };
+    // 매물조회를 누르면 고른 차종·조건을 풀고 첫 화면(전체·NEW ARRIVAL)으로(v4.57)
+    const swap = () => { if (w !== st.wish || (!w && (st.model || st.purpose || active(st).length || st.sort !== 'new'))) { Object.assign(st, blank(), { wish: w, sort: w ? st.sort : 'new' }); draw(1); } tabCurrent(w ? 'wish' : 'buy'); scrollTo({ top: 0, behavior: 'instant' }); };
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap).ready.catch(() => {}); else swap();
   }, { signal });
   drawView(); draw(); restore(); if (!scrollY) landFirst();

@@ -2,6 +2,7 @@
 // 관심 목록은 이 기기에만 있다(비회원). 가격·판매 상태는 늘 지금 서버 값으로 보여 주고, 담을 때 가격과 비교한다
 import { $, set, html, raw, num, man, km, toast, dateText as dt } from './util.js';
 import { configured, demo } from './firebase.js';
+import { SHOW } from './show.js';
 import { cached } from './member.js';
 import * as api from './public-api.js';
 import * as S from './suite-api.js';
@@ -63,7 +64,7 @@ export function wishView(el, listed, { failed } = {}) {
     const { v, st, diff } = r, go = v && st !== 'gone' ? to('car/?id=' + r.id) : '';
     const opt = v ? keyFacts(v).map(f => f[0]).filter(t => !/^배터리|^무사고/.test(t)).concat(v.tesla?.hw && !['unknown', 'other'].includes(v.tesla.hw) ? [v.tesla.hw] : []).filter((x, i, l) => l.indexOf(x) === i).slice(0, 2) : [];
     const meta = v ? [v.year ? `${v.year}년` : '', v.km != null ? km(v.km) : ''].filter(Boolean).join(' · ') : '';
-    const reach = v && st === 'available' && r.want && v.price <= r.want;
+    const reach = SHOW.want && v && st === 'available' && r.want && v.price <= r.want;
     return html`<article class="wc wc--${st} ${edit && picked.has(r.id) ? 'is-picked' : ''}" data-wid="${r.id}">
       ${edit ? html`<button type="button" class="wc__pick" data-wpick="${r.id}" role="checkbox" aria-checked="${picked.has(r.id)}" aria-label="${r.name} 선택">${I.check}</button>` : ''}
       <div class="wc__top">
@@ -90,7 +91,7 @@ export function wishView(el, listed, { failed } = {}) {
     return html`<div class="wt"><p class="wt__l"><span>${m.fill ? `${mdText(m.t)}부터 추적` : `관심 등록 당시 ${num(r.was)}만원`}</span>${t}</p>
       <button type="button" class="wt__tg" data-wph="${id}" aria-expanded="${on}">가격 변동 이력${I.chev}</button></div>
       ${on ? html`<div class="wt__p">${!Array.isArray(h) ? html`<div class="wt__sk" aria-busy="true"></div>` : s ? stepChart(s) : ''}
-        <div class="wt__acts"><button type="button" data-walert1="${id}">${I.bell}가격 변동 알림</button>${Array.isArray(h) && h.length ? html`<button type="button" data-wall1="${id}">전체 이력 ${h.length}건</button>` : ''}</div></div>` : ''}`;
+        <div class="wt__acts">${SHOW.want ? html`<button type="button" data-walert1="${id}">${I.bell}가격 변동 알림</button>` : ''}${Array.isArray(h) && h.length ? html`<button type="button" data-wall1="${id}">전체 이력 ${h.length}건</button>` : ''}</div></div>` : ''}`;
   }
   async function openHist(id) {
     if (opened.has(id)) { opened.delete(id); return draw(); }
@@ -124,9 +125,9 @@ export function wishView(el, listed, { failed } = {}) {
       <div class="wv__head"><h1>관심차량 <b>${n}</b>대</h1>
         ${edit ? '' : html`<button type="button" class="wv__hb ${sort === 'saved' ? '' : 'is-on'}" data-wsort aria-haspopup="dialog" aria-label="정렬: ${SORTS[sort]}">${I.sort}<span>${sort === 'saved' ? '정렬' : SORTS[sort]}</span></button>`}
         <button type="button" class="wv__hb wv__edit ${edit ? 'is-on' : ''}" data-wedit aria-pressed="${edit}">${edit ? '완료' : html`${I.pen}<span>편집</span>`}</button></div>
-      ${!edit && !demo && !cached() ? html`<button type="button" class="wv__join" data-wjoin>${I.bell}<span><b>가격이 내려가면 알려 드릴까요?</b><small>기기를 바꿔도 그대로 남아요</small></span><em>알림 받기</em></button>` : ''}
+      ${SHOW.want && !edit && !demo && !cached() ? html`<button type="button" class="wv__join" data-wjoin>${I.bell}<span><b>가격이 내려가면 알려 드릴까요?</b><small>기기를 바꿔도 그대로 남아요</small></span><em>알림 받기</em></button>` : ''}
       ${flt.length > 1 && !edit ? html`<div class="wv__flt wv__flt--${flt.length}" role="tablist">${flt.map(([k, l]) => html`<button type="button" role="tab" data-wflt="${k}" aria-selected="${k === filter}">${l}<b>${cnt[k]}</b></button>`)}</div>` : ''}
-      <div class="wv__tools ${live.length && !edit ? 'wv__tools--3' : ''}"><button type="button" data-wcmp>${I.cmp}<span>차량 비교</span></button><button type="button" data-walert>${I.bell}<span>희망 가격</span></button>${live.length && !edit ? html`<button type="button" class="wv__askbtn" data-wask aria-label="어떤 차량이 더 좋을까요? 대표에게 물어보기">${I.chat}<span>대표에게 묻기</span></button>` : ''}</div>
+      <div class="wv__tools ${live.length && !edit && SHOW.want ? 'wv__tools--3' : ''}"><button type="button" data-wcmp>${I.cmp}<span>차량 비교</span></button>${SHOW.want ? html`<button type="button" data-walert>${I.bell}<span>희망 가격</span></button>` : ''}${live.length && !edit ? html`<button type="button" class="wv__askbtn" data-wask aria-label="어떤 차량이 더 좋을까요? 대표에게 물어보기">${I.chat}<span>대표에게 묻기</span></button>` : ''}</div>
       <div class="wv__list">${list.map(card)}</div>
       ${live.length && !edit ? html`<div class="wv__ask"><button type="button" class="wv__share" data-wshare>${I.share}관심차량 공유</button></div>` : ''}</div>
       ${more.length && !edit ? html`<section class="wv__more"><h2>함께 볼 만한 차량</h2><ul>${more.slice(0, 4).map(c => html`<li><a href="${to('car/?id=' + c.id)}"><span class="wv__mimg">${pic(c)}</span><b>${c.model}</b><small>${c.trim || ''}</small><em>${man(c.price)}</em></a></li>`)}</ul></section>` : ''}
@@ -219,6 +220,6 @@ export function wishView(el, listed, { failed } = {}) {
     });
   }
   // 로그인하고 돌아왔으면 약속한 가격 알림 신청을 바로 연다
-  try { if (cached() && sessionStorage.getItem('pc.walert')) { sessionStorage.removeItem('pc.walert'); setTimeout(() => alertFlow(), 400); } } catch { /* */ }
+  try { if (SHOW.want && cached() && sessionStorage.getItem('pc.walert')) { sessionStorage.removeItem('pc.walert'); setTimeout(() => alertFlow(), 400); } } catch { /* */ }
   return { draw, reset: () => { edit = false; picked.clear(); } };
 }

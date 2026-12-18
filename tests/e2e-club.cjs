@@ -37,23 +37,31 @@ const req = (tok, method, path, body) => fetch(`${FS}/${path}`, { method, header
   ck('비회원: 소개 먼저(로그인 창 없음)', /구매 이후에도, 함께/.test(await p.textContent('.club')) && !(await p.$('.club__form')) && /MEMBERS/.test(await p.textContent('.nav__member')));
   ck('비회원: 일반 하단 메뉴 유지', await p.isVisible('.tabbar') && !(await p.$('.mnav')));
   await p.screenshot({ path: OUT + '/guest-390.png' });
-  await p.click('[data-mode=join]'); await p.click('[data-mode=phone]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
+  await p.click('[data-mode=login]'); await p.click('[data-mode=phone]'); await p.waitForSelector('.club__form'); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/phone-390.png' }); await phoneIn(p, '010-3333-4444');
+  // 오너 인증은 로그인한 뒤 회원 메뉴 › 오너 인증에서(2026-12-17 결정, v4.61 메뉴)
+  await p.waitForSelector('.mnav', { timeout: 10000 }); await p.click('.mnav a[href="#/owners"]'); await p.click('.cg__oc [data-verify]');
   await p.waitForSelector('[name=name]', { timeout: 10000 }); await p.waitForTimeout(400);
-  ck('오너 인증으로 가입 후: 바로 인증 요청 화면', /오너 인증 요청/.test(await p.textContent('.club__h')));
+  ck('로그인 후 오너 인증 탭 → 인증 요청 화면', /오너 인증 요청/.test(await p.textContent('.club__h')));
   await p.fill('[name=name]', '이회원'); await p.fill('[name=note]', '12가3456'); await p.click('.club__go');
+  await p.waitForSelector('.mnav', { timeout: 10000 }).catch(() => {}); await p.evaluate(() => { location.hash = '#/owners'; });
   await p.waitForFunction(() => /확인하고 있어요/.test(document.querySelector('.cg__oc')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
-  ck('요청 후: 일반 회원 HOME + 오너 카드에 확인 중', /확인하고 있어요/.test(await p.textContent('.cg__oc')));
+  ck('요청 후: 일반 회원 메뉴 › 오너 인증 카드에 확인 중', /확인하고 있어요/.test(await p.textContent('.cg__oc')));
   /* 2-1) 일반 회원(v4.10): 회원 로그인 → 자동 가입 → 회원 HOME, 이 기기 관심차량이 계정으로 */
   {
     const g = await page(390, 844);
     await g.goto('http://localhost:5520/club/', { waitUntil: 'networkidle' }); await g.evaluate(() => { localStorage.setItem('wish', JSON.stringify(['carW000001'])); localStorage.setItem('wish-meta', JSON.stringify({ carW000001: { p: 5000, t: Date.now(), n: '예시' } })); });
     await g.waitForSelector('.club__acts'); await g.click('[data-mode=login]'); await g.click('[data-mode=phone]'); await phoneIn(g, '010-5555-6666');
     await g.waitForSelector('.cg', { timeout: 10000 }).catch(() => {}); await g.waitForTimeout(1500);
-    ck('일반 회원: 로그인하면 회원 HOME(관심차량 먼저, 오너 카드 아래)', !!(await g.$('.cg__list, .cg__empty')) && !!(await g.$('.cg__oc [data-verify]')), (await g.textContent('.club').catch(() => '')).slice(0, 200));
+    ck('일반 회원(v4.61): 로그인하면 MY PAGE(관심차량) + 회원 메뉴 5칸, 고객 하단 바 숨김', !!(await g.$('.cg__list, .cg__empty')) && (await g.$$('.mnav a')).length === 5 && !(await g.isVisible('.tabbar')), (await g.textContent('.mview').catch(() => '')).slice(0, 200));
+    const fit = await g.evaluate(() => { const s = document.querySelector('.mstage'); return s && s.scrollHeight <= s.clientHeight + 1; }); ck('일반 회원: MY PAGE 한 화면', fit);
     ck('일반 회원: 헤더 MY PAGE', /MY PAGE/.test(await g.textContent('.nav__member').catch(() => '')));
     const l2 = await (await fetch(`${FS}/members`, { headers: owner })).json(), gm = l2.documents.find(d => d.fields.phone?.stringValue === '01055556666');
     ck('일반 회원: 문서 status member + 관심차량 저장', gm?.fields.status.stringValue === 'member' && gm.fields.wish?.arrayValue?.values?.[0]?.mapValue.fields.i.stringValue === 'carW000001', JSON.stringify(gm?.fields || {}).slice(0, 300));
     await g.screenshot({ path: OUT + '/general-390.png' });
+    await g.click('.mnav a[href="#/settings"], .mtop a[href="#/settings"]'); await g.waitForSelector('.cg__set [data-out]', { timeout: 5000 }).catch(() => {});
+    ck('일반 회원: 설정에 로그아웃·탈퇴·사업자 정보', !!(await g.$('.cg__set [data-out]')) && !!(await g.$('.cg__set [data-leave]')) && !!(await g.$('.cg__set [data-info]')));
+    await g.click('.cg__set [data-info]'); await g.waitForTimeout(500); ck('일반 회원: 설정 › 사업자 정보 열림', await g.isVisible('#contact.is-open')); await g.screenshot({ path: OUT + '/general-info-390.png' }); await g.click('#contact .foot__x').catch(() => {});
+    await g.click('.mnav a[href="#/owners"]'); await g.waitForSelector('.cg__oc [data-verify]', { timeout: 5000 }).catch(() => {});
     await g.click('.cg__oc [data-verify]'); await g.waitForSelector('[name=name]', { timeout: 5000 }).catch(() => {});
     ck('일반 회원: 오너 인증 요청 화면 열림', /오너 인증 요청/.test(await g.textContent('.club__h').catch(() => '')));
     await g.close();
