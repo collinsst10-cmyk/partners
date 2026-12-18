@@ -105,7 +105,7 @@
 .vmk__cars button{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:10px;width:100%;padding:6px;border:1px solid transparent;border-radius:8px;background:none;text-align:left;cursor:pointer}
 .vmk__cars button:hover{background:var(--active)}
 .vmk__cars button[aria-pressed=true]{border-color:var(--line);background:var(--active)}
-.vmk__th{grid-row:span 2;width:64px;aspect-ratio:4/3;border-radius:5px;overflow:hidden;background:#EEEDE6}
+.vmk__th{grid-row:span 2;width:64px;aspect-ratio:4/3;border-radius:5px;overflow:hidden;background:#EEEEEE}
 .vmk__th img{width:100%;height:100%;object-fit:cover;display:block}
 .vmk__cars b{font-size:14px;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vmk__cars small{font-size:12px;color:var(--muted)}
@@ -116,7 +116,7 @@
 .vmk__ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .vmk__sc{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .vmk__sc li{display:grid;grid-template-columns:72px 1fr 32px;gap:10px;align-items:center}
-.vmk__sc img{width:72px;aspect-ratio:4/3;object-fit:cover;border-radius:5px;background:#EEEDE6}
+.vmk__sc img{width:72px;aspect-ratio:4/3;object-fit:cover;border-radius:5px;background:#EEEEEE}
 .vmk__sc span{display:grid;gap:4px}
 .vmk__opt .seg{display:inline-flex}
 .vmk__sc input{min-width:0}
