@@ -8,6 +8,7 @@ import * as api from './api.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
 import * as E from './cs-edit.js';
+import { followUps } from './cs-opt.js';
 import { editorBox, bindEditor } from './cs-editor.js';
 import { autoSetup, typeOf, pickSources, imgWon, fromAi, resources, VIDEO, sec, lensFrom } from './cs-board.js';
 
@@ -16,7 +17,7 @@ const days = t => (Date.now() - D.ms(t)) / 864e5;
 const carName = v => [v.year && `${v.year}년식`, v.model, v.trim].filter(Boolean).join(' ');
 
 /* ---------- 오늘의 추천(무료 계산: 매물 이벤트 + 저장된 AI 아이디어) ---------- */
-export async function recommend(L) {
+export async function recommend(L, perfRows = null) {
   const [vs, B] = await Promise.all([api.listVehicles().catch(() => []), D.ideaBatches().catch(() => [])]);
   const used = new Set(L.filter(p => p.vid && p.stage !== 'archived').map(p => `${p.type}:${p.vid}`)), out = [];
   const live = vs.filter(v => !v.deletedAt && !v.isTest && v.published === true && v.status === 'available');
@@ -29,6 +30,8 @@ export async function recommend(L) {
   const ideas = B.flatMap(b => (b.ideas || []).map((i, k) => ({ ...i, bid: b.id, k }))).filter(i => i.state === 'new' || i.state === 'saved');
   const sc = i => Object.values(i.score || {}).reduce((a, b) => a + b, 0) + (i.state === 'saved' ? 5 : 0);
   for (const i of ideas.sort((a, b) => sc(b) - sc(a)).slice(0, 3)) out.push({ k: `idea:${i.bid}.${i.id}`, type: C.TYPE_OF_CAT[i.cat] || 'guide', idea: i, title: i.title, why: i.why || i.interest || 'AI가 고른 주제예요' });
+  // 후속 콘텐츠(v4.78): 실제 성과가 좋았던 콘텐츠의 후속편을 맨 앞에
+  if (perfRows) out.unshift(...followUps(perfRows, L));
   return out.slice(0, 6);
 }
 // 추천 카드 대표 이미지: 매물은 실제 대표 사진, 아이디어는 글자 그래픽
@@ -48,11 +51,11 @@ export function estimate(type, info, set_) {
 /* ---------- 원클릭 제작 ---------- */
 // 추천·요청으로 프로젝트를 만들고(자동 결정) 바로 제작 흐름으로 보낸다
 export async function createFrom(r, set_) {
-  const s = autoSetup({ type: r.type, idea: r.idea }), v = r.v;
+  const s = autoSetup({ type: r.type, idea: r.idea }), v = r.v; if (r.follow && r.style) s.style = r.style;
   const facts = v ? [v.km && `주행 ${num(v.km)}km`, v.price && `판매가 ${num(v.price)}만원`, r.type === 'price_drop' && v.priceWas && `이전 가격 ${num(v.priceWas)}만원`, v.ev?.soh && `배터리 건강도 ${v.ev.soh}%`, v.ev?.range && `완충 주행가능거리 ${v.ev.range}km`, v.extColor && `색상 ${v.extColor}`].filter(Boolean) : [];
   const cat = r.idea?.cat || (v ? 'partners' : r.cat || 'auto_know');
-  const data = { title: r.title, topic: r.idea?.core || (v ? `${carName(v)} 실제 매물. 확인된 정보: ${facts.join(', ')}` : r.text || r.title), cat, type: s.type, vis: s.vis, aiMax: s.aiMax, outs: s.outs, style: s.style, vid: r.vid || null,
-    stage: 'planning', step: 'plan', budget: { tier: set_.tier }, auto: true,
+  const data = { title: r.title, topic: r.idea?.core || (v ? `${carName(v)} 실제 매물. 확인된 정보: ${facts.join(', ')}` : r.follow ? `'${r.base?.title || ''}'의 후속편. 같은 주제를 이어 가되 새로운 내용으로.${r.base?.hook ? ` 앞 콘텐츠 첫 장면: ${r.base.hook}` : ''}` : r.text || r.title), cat, type: s.type, vis: s.vis, aiMax: s.aiMax, outs: s.outs, style: s.style, vid: r.vid || null,
+    stage: 'planning', step: 'plan', budget: { tier: set_.tier }, auto: true, ...(r.follow ? { follow: r.follow } : {}),
     ...(r.idea ? { idea: { core: r.idea.core, type: r.idea.type, why: r.idea.why, aud: r.idea.aud, hook: r.idea.hook, flow: r.idea.flow, diff: r.idea.diff, styleHow: r.idea.styleHow, len: r.idea.len, sources: r.idea.src || [], checks: r.idea.checks || [], score: r.idea.score, outs: r.idea.outs, style: r.idea.style, from: `${r.idea.bid}.${r.idea.id}` } } : {}),
     ...(v ? { car: { name: carName(v), facts, price: v.price || null, priceWas: r.type === 'price_drop' ? v.priceWas || null : null } } : {}) };
   const id = await D.create(data);

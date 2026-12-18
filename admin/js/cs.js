@@ -39,8 +39,8 @@ export default async function (box, ctx) {
 async function home(box) {
   const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
   const live = st.live, rev = live.filter(p => p.stage === 'review'), run = live.filter(p => p.stage === 'producing' || J.some(j => (j.id === p.id && j.status === 'running' && j.leaseUntil > Date.now()) || (j.id === `m_${p.id}` && ['running', 'assembling'].includes(j.status) && Date.now() - D.ms(j.at) < 20 * 60e3)));
-  const R = await recommend(L), I = await info, pub = live.filter(p => p.stage === 'published').length;
-  const perf = pub ? await loadPerf(L).catch(() => null) : null; // 게시한 콘텐츠가 있을 때만 성과를 읽는다(읽기 절약)
+  const pub = live.filter(p => p.stage === 'published').length, perf = pub ? await loadPerf(L).catch(() => null) : null; // 게시한 콘텐츠가 있을 때만 성과를 읽는다(읽기 절약)
+  const R = await recommend(L, perf?.R), I = await info;
   set(box, html`${nav('', newBtn())}
     ${rev.length ? sec(`검토할 콘텐츠 ${rev.length}`, html`<ul class="csh-list">${rev.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.plan?.title || p.title}</b><small>${outs(p).join(' · ')} · 제작비 ${won(p.cost?.actualWon || 0)}</small><span class="btn btn--main">확인하기</span></a></li>`)}</ul>`) : ''}
     ${sec('오늘의 추천', R.length ? html`<div class="csh-recs">${R.map((r, i) => { const e = estimate(r.type, I, set_); return html`<article class="csh-rec"><span class="csh-img ${r.vid ? '' : `csh-img--${r.idea?.style || C.TYPES[r.type]?.style}`}" ${r.vid ? html`data-cover="${r.vid}"` : ''}>${r.vid ? '' : html`<i>${C.TYPES[r.type]?.label || ''}</i>`}</span>

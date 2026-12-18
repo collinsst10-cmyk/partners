@@ -1,5 +1,7 @@
 // CONTENT STUDIO AI IDEA ENGINE(v4.69, PHASE 02+03). CREATE 첫 화면: 기획 방향 → (세부 설정) → 비용 확인 후 AI 아이디어 → 카드 선택 → 프로젝트.
 // 유료 AI는 사람이 예상 비용을 보고 누를 때만 부른다. 결과는 contentIdeas에 저장해 다시 열어도 비용이 없다. 소재는 서버가 모은 실제 자료만 보여 준다.
+import { load as loadPerf } from './cs-statsui.js';
+import { perfBrief } from './cs-opt.js';
 import { $, $$, html, set, num, toast } from '../../js/core/util.js';
 import { fullName, keyFacts } from '../../js/core/model.js';
 import { confirmBox, busy } from './ui.js';
@@ -54,6 +56,8 @@ export async function ideaScreen(box, ctx, nav) {
   const [S0, B0, st0, L, vs, set_] = await Promise.all([D.sources().catch(() => []), D.ideaBatches().catch(() => []), D.collectState().catch(() => null), D.list().catch(() => []), api.listVehicles().catch(() => []), D.settings()]);
   let S = S0, B = B0, st = st0, info = null, cur = B[0]?.id || null, kind = 'all', showSrc = false, focus = ctx.q.get('open');
   const o = { dir: 'auto', cats: [], n: 6, aud: 'all', dedupe: true };
+  // 실제 성과가 충분히 쌓였으면(v4.78) 아이디어 기획에 함께 넘긴다. 없으면 null
+  const perf = L.some(p => p.stage === 'published') ? await loadPerf(L).then(x => perfBrief(x.R, { type: k => C.TYPES[k]?.label || k, style: k => C.styleOf(k)?.[1] || k })).catch(() => null) : null;
   const open = ctx.q.get('open'); if (open) { const [bid] = open.split('.'); if (B.some(b => b.id === bid)) cur = bid; }
   const cars = vs.filter(v => !v.deletedAt && !v.isTest && v.published === true && ['available', 'contract'].includes(v.status));
 
@@ -72,7 +76,7 @@ export async function ideaScreen(box, ctx, nav) {
       made: o.dedupe ? L.filter(p => p.stage !== 'archived').map(p => p.title).filter(Boolean).slice(0, 40) : [],
       avoid: o.dedupe ? [...all.filter(i => i.state === 'dismissed'), ...all.filter(i => i.state !== 'dismissed')].map(i => i.title).slice(0, 30) : [],
       ...(o.dir === 'partners' ? { cars: cars.slice(0, 6).map(v => ({ name: [v.year && `${v.year}년식`, fullName(v)].filter(Boolean).join(' '), price: '', facts: keyFacts(v).map(f => f[0]).filter(Boolean) })) } : {}),
-      ...(base ? { base: { title: base.title, core: base.core, hook: base.hook } } : {}) };
+      ...(base ? { base: { title: base.title, core: base.core, hook: base.hook } } : {}), ...(perf ? { perf } : {}) };
     return { data, src };
   };
   const estOf = p => info?.est(JSON.stringify(p.data).length + 2200);

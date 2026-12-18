@@ -456,19 +456,26 @@ export const CS = {
   score: { pop: '대중성: 자동차에 관심 적은 사람도 이해·흥미(5=누구나)', cur: '호기심: 제목·첫 장면만으로 궁금해짐', share: '공유 가능성: 남에게 보내고 싶음', time: '시의성: 지금 다룰 이유(5=이번 주 이슈, 1=시기 무관)', ever: '지속성: 시간이 지나도 볼 가치', diff: '차별성: 흔한 콘텐츠와 다른 관점', eff: '제작 효율: 적은 자료·비용으로 제작(5=쉬움)', brand: '브랜드 적합성: 테슬라 전문 PARTNERS의 신뢰·전문성과 맞음' },
 };
 const CS_N = (v, a, b) => Math.min(b, Math.max(a, Math.round(Number(v) || a)));
+// 실제 성과 요약(v4.78 PHASE 11, 화면 cs-opt.js perfBrief). 숫자·짧은 글만 통과시킨다
+const csPerf = p => {
+  if (!p || typeof p !== 'object' || !(+p.n >= 1)) return null;
+  const row = x => ({ title: str(x?.title, 60), type: str(x?.type, 20), style: str(x?.style, 20), views: Math.max(0, Math.round(+x?.views || 0)), len: Math.max(0, Math.round(+x?.len || 0)), hook: str(x?.hook, 40) });
+  return { n: Math.round(+p.n), avg: Math.max(0, Math.round(+p.avg || 0)), best: (Array.isArray(p.best) ? p.best.slice(0, 3) : []).map(row), weak: (Array.isArray(p.weak) ? p.weak.slice(0, 3) : []).map(row), notes: list(p.notes, 5, 140) };
+};
 TASKS.cs_ideas = {
   budget: 'admin', maxIn: 12000, maxOut: 4200, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
   build(d) {
     const dir = Object.hasOwn(CS.dirs, d?.dir) ? d.dir : 'auto', mode = ['new', 'similar', 'reframe'].includes(d?.mode) ? d.mode : 'new', n = CS_N(d?.n, 3, 8);
     const base = d?.base && typeof d.base === 'object' ? { title: str(d.base.title, 80), core: str(d.base.core, 200), hook: str(d.base.hook, 120) } : null;
+    const perf = csPerf(d?.perf);
     return { instructions: `너는 테슬라·자동차 전문 미디어(PARTNERS, 한국 테슬라 중고차 전문점이 운영)의 콘텐츠 기획자다. YouTube·Instagram에서 사람들이 스스로 보고 공유하는 자동차 콘텐츠 아이디어를 ${mode === 'new' ? `${n}개` : `${n}개(${mode === 'similar' ? 'data.base와 같은 주제·매력의 비슷한 변형' : 'data.base와 같은 주제를 전혀 다른 관점·형식으로 재기획'})`} 낸다. 매물 홍보보다 시청자가 재미·정보를 얻는 콘텐츠가 먼저다.
 - 기획 방향: ${CS.dirs[dir]}. 관심 분야(data.cats)가 있으면 그 안에서. 대상 시청자: ${CS.aud[d?.aud] || CS.aud.all}.
 - data.sources는 실제로 수집한 자료(i 번호, t 제목, sum 요약, src 매체, at 날짜, kind news·trend·video·listing)다. 최신 소식에 기댄 아이디어는 반드시 근거 자료 번호를 src에 넣고 basis를 'source'로. 자료 없이 일반 지식으로 낸 아이디어는 src를 비우고 basis를 'general'로 한다. 자료에 없는 최신 사실·숫자·날짜를 지어내지 않는다.
 - data.made(이미 만든 콘텐츠)와 data.avoid(이미 받은 아이디어·관심 없음)와 제목·핵심 주제·관점이 겹치는 것은 내지 않는다.
 - 사실이 필요한 주장(숫자·기록·역사·성능)은 checks에 '확인할 사실'로 적는다. 안전·기술 정보는 정확하게. 낚시성 과장, 허위 희소성, 타인 콘텐츠 복제, 실제 매물 상태를 지어내는 것 금지. PARTNERS 매물은 data.cars에 있는 사실만.
 - 각 아이디어: title 제목(28자 이내, 클릭하고 싶되 과장 없이), core 핵심 아이디어 1문장, type 기획 방향 키(${Object.keys(CS.dirs).join('|')}), cat 분류 키(${CS.cats.join('|')}), why 지금 이걸 만들 이유 1문장, interest 사람들이 관심 가질 이유 1문장, aud 예상 타깃 시청자, hook 첫 3초 오프닝 대사·장면 1문장, flow 전개 3~6단계(짧게), diff 차별화 포인트 1문장, style 스타일 키(${CS.styles.join('|')}), styleHow 그 스타일의 구체적 연출 방향 2~4개(예: 빠른 장면 전환, 비교형 그래픽, 다큐멘터리 내레이션), outs 어울리는 유형 키 1~3개(${CS.outs.join('|')}), len 길이(예: 45초, 8분, 카드 7장), level 제작 난이도(쉬움|보통|어려움), score 평가(각 1~5 정수, 기준: ${Object.entries(CS.score).map(([k, v]) => `${k}=${v}`).join('; ')}). 점수는 조회수 예측이 아니다. 아이디어마다 방향이 서로 다르게.
-- 한국어, 느낌표 없이. ${GUARD}`,
-      data: { cats: (Array.isArray(d?.cats) ? d.cats : []).filter(c => CS.cats.includes(c)),
+${perf ? '- data.perf는 우리 채널의 실제 성과 요약이다(best 잘 된 콘텐츠, weak 반응이 낮았던 콘텐츠, notes 비교 결과). 잘 된 주제·스타일·첫 장면 방식·길이를 참고해 기획하고, 반응이 낮았던 방식은 피한다. 잘 된 콘텐츠를 그대로 베끼지 말고, 성과 수치를 조회수 예측이나 보장으로 쓰지 않는다.\n' : ''}- 한국어, 느낌표 없이. ${GUARD}`,
+      data: { ...(perf ? { perf } : {}), cats: (Array.isArray(d?.cats) ? d.cats : []).filter(c => CS.cats.includes(c)),
         sources: (Array.isArray(d?.sources) ? d.sources.slice(0, 30) : []).map((x, i) => ({ i, t: str(x?.t, 120), sum: str(x?.sum, 160), src: str(x?.src, 30), at: str(x?.at, 10), kind: str(x?.kind, 8) })),
         made: list(d?.made, 40, 80), avoid: list(d?.avoid, 30, 60), ...(dir === 'partners' ? { cars: (Array.isArray(d?.cars) ? d.cars.slice(0, 6) : []).map(car) } : {}), ...(base ? { base } : {}) } };
   },

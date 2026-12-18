@@ -177,7 +177,8 @@ CONTENT STUDIO
 | PHASE 08 AUTO EDITOR | v4.75 PR 251(같은 PR). 결과 검토 안 자동 점검·말로 수정·부분 재생성·수정 비용·버전 비교/복원·최종 승인. AI 다시 쓰기는 기존 cs_scene 재사용(실호출 미실행). 미배포 |
 | PHASE 09 PUBLISH | v4.76 PR 251(같은 PR). 게시 준비 화면·게시 글(초안/AI)·썸네일·내려받기 묶음·직접 올린 주소 기록·중복 차단은 실제 동작. YouTube·Instagram API 게시·예약은 어댑터와 모의 테스트까지(계정 연결·검수 전, 실연동 필요). 미배포 |
 | PHASE 10 ANALYTICS | v4.77 PR 251(같은 PR). YouTube 성과 수집(공개 통계 + 채널 분석)·직접 입력·콘텐츠별/주제별/스타일별 집계·PARTNERS 유입 전환·HOME 연동. 실제 API 수집은 배포 후 확인 필요, Instagram 인사이트는 어댑터만. 미배포 |
-| PHASE 11~12 | 예정 |
+| PHASE 11 AI OPTIMIZATION | v4.78 PR 251(같은 PR). 실제 성과 비교(최소 표본)·조언·저성과 개선 제안·후속편 추천·AI 아이디어 요청에 성과 반영. 계산은 무료, 실제 데이터가 쌓여야 동작(지금은 성과 0건). 미배포 |
+| PHASE 12 | 예정 |
 
 ### PHASE 02 출처 (v4.69)
 
@@ -385,3 +386,17 @@ CONTENT STUDIO
 **데이터**: `contentStats/{pid}_{platform}` { extId, src api|manual, views, likes, comments, shares, saves, reach, watchMin, avgViewSec, subs, hist[{d, views}], at }(관리자 읽기, 쓰기는 서버만). `appSettings/contentStats`(마지막 수집 시각·연결 상태, 서버만 씀).
 
 **테스트**: `tests/content-stats.test.mjs`, 규칙 3건. **미확인**: 실제 API 응답·할당량, biz-home 계정의 Firestore 쓰기 권한, Shorts의 시청 분석 지표 범위, Instagram 인사이트 실연동.
+
+### PHASE 11 AI OPTIMIZATION (v4.78)
+
+**목표**: PHASE 10의 실제 성과를 다음 기획에 되돌린다. 숫자를 예측하지 않고 "지금까지 이랬다"만 말한다.
+
+**비교**(`admin/js/cs-opt.js` `insights`, 무료 계산): 주제별·스타일별 평균 조회, 첫 장면이 질문·숫자로 시작했는지, 영상 길이 구간(20초 이하·21~40·41~60·60초 넘음), 스타일별 1,000원당 조회(예산 대비), 중앙값의 1.5배 이상(상위)·절반 이하(하위) 콘텐츠.
+
+**표본 규칙**: 비교하는 묶음마다 조회수를 받은 콘텐츠가 3개 이상(`MIN`)이고 차이가 15%를 넘을 때만 조언으로 내보낸다. 그 전에는 아무 말도 하지 않는다. 화면에도 "콘텐츠 수가 적으면 우연일 수 있어요"라고 적는다.
+
+**쓰이는 곳**: ① 성과 화면 '다음 콘텐츠에 반영할 점'(`advise`) ② 저성과 콘텐츠 개선 제안(`fixOf`: 첫 장면을 질문·숫자로, 첫 화면 16자 안, 반응 좋은 길이·스타일, 평균 시청이 길이의 35% 미만이면 앞부분 줄이기) → 콘텐츠로 바로 이동해 PHASE 08 수정 요청으로 고친다 ③ HOME 오늘의 추천 맨 앞 '후속편'(`followUps`, 프로젝트 `follow`로 중복 방지, 원래 스타일 유지) ④ AI IDEA ENGINE(`perfBrief` → `cs_ideas`의 `data.perf`, 서버 `csPerf`가 길이·형식을 다시 거른다).
+
+**AI 지시**: 잘 된 주제·스타일·첫 장면 방식·길이를 참고하되 그대로 베끼지 않고, 성과 수치를 조회수 예측이나 보장으로 쓰지 않는다. `perf`가 없으면 기존과 똑같이 기획한다.
+
+**테스트**: `tests/cs-opt.test.mjs`. **미확인**: 실제 성과가 아직 없어 조언·후속 추천은 화면에 나타나지 않는다(게시·수집 뒤 확인). 성과를 넣은 AI 아이디어의 품질(유료 호출 미실행).
