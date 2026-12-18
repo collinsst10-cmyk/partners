@@ -5,6 +5,7 @@ import { confirmBox } from './ui.js';
 import * as D from './cs-data.js';
 import { VIDEO, resources } from './cs-board.js';
 import * as E from './cs-edit.js';
+import { quality } from './cs-quality.js';
 
 const won = n => `${num(Math.round(n || 0))}원`;
 const LV = { bad: '확인 필요', warn: '개선', tip: '참고' };
@@ -12,7 +13,11 @@ const when = t => { const d = new Date(t); return `${d.getMonth() + 1}.${d.getDa
 
 export function editorBox(P, b, vid) {
   const checks = E.analyze(P, vid).filter(c => !c.bk || c.bk === b?.k), vers = [...(P.vers || [])].reverse();
+  const q = quality(P, b?.k, vid), tag = { ai: 'AI 의견', part: '일부', none: '-' };
   return html`<div class="csv-say cse"><b>AI 점검·수정</b>
+    ${q.max ? html`<details class="csv-aud cse-q"><summary>품질 점검 <b>${q.total}</b> / ${q.max}점<small>${q.max < 100 ? ` · ${q.skipped.length}개 항목은 평가 안 됨` : ''}</small></summary>
+      <ul>${q.items.map(x => html`<li class="${x.score == null ? 'is-off' : ''}"><span>${x.label}${tag[x.basis] ? html`<em>${tag[x.basis]}</em>` : ''}</span><i style="--v:${x.score == null ? 0 : x.score / x.max * 100}%"></i><b>${x.score == null ? '-' : x.score}<small>/${x.max}</small></b>${x.notes.length ? html`<p>${x.notes.map(n => n.t).join(' · ')}</p>` : ''}</li>`)}</ul>
+      <p class="muted small">규칙으로 확인한 내부 점검이에요. 조회수 예측이 아니에요.${q.human.length ? ` 직접 확인: ${q.human.join(' / ')}` : ''}</p></details>` : ''}
     ${checks.length ? html`<ul class="cse-list">${checks.slice(0, 5).map(c => html`<li class="is-${c.lv}"><i>${LV[c.lv]}</i><span>${c.t}</span>${c.fix ? html`<button type="button" data-fix="${c.fix}" title="수정 요청에 넣기">고치기</button>` : ''}</li>`)}</ul>${checks.length > 5 ? html`<p class="muted small">외 ${checks.length - 5}건</p>` : ''}` : html`<p class="muted small">자동 점검에서 걸린 것이 없어요. 내용과 사실은 직접 확인해 주세요.</p>`}
     <textarea class="cse-req" id="csereq" rows="2" maxlength="300" placeholder="예: 첫 장면을 질문으로 · 3번 장면 5초로 · 음악 빼줘"></textarea>
     <div class="csv-swapb"><button class="btn btn--main" type="button" data-e="go">수정하기</button></div>
