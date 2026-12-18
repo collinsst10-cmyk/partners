@@ -376,6 +376,7 @@ ol.msteps,.mstage ol.msteps{list-style:none;margin:18px 0 0;padding:0;counter-re
 /* 일반 회원 앱(v4.61): 오너 화면과 같은 틀(.mview·.mtop·.mstage·.mnav). 화면마다 한 화면, 하단 메뉴 위에서 끝난다 */
 .cg__my{flex:1;display:flex;flex-direction:column;min-height:0}
 .cg__my .cg__tiles{margin-top:auto;padding-top:12px}
+.cg__tiles:has(>:only-child){grid-template-columns:1fr}
 .cg__list li:nth-child(n+6){display:none}
 @container (min-height:620px){.cg__hi{margin-bottom:22px}.cg__h{font-size:24px}.cg__car{gap:14px;padding:13px 0}.cg__th{width:96px;height:64px;border-radius:10px}.cg__nm b,.cg__pr{font-size:15px}.cg__nm small{font-size:12.5px}.cg__tiles a{padding:14px 16px}.cg__tiles b{font-size:15px}}
 @container (max-height:600px){.cg__list li:nth-child(n+5){display:none}}

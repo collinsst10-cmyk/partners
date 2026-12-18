@@ -6,6 +6,7 @@ import * as api from '../core/public-api.js';
 import { fullName } from '../core/model.js';
 import { wish, wishMeta, to } from '../core/site.js';
 import { I } from './club.js';
+import { SHOW } from '../core/show.js';
 
 const OWNER_IMG = 'assets/lineup/owners-card.webp';
 const tel = p => String(p || '').replace(/^\+?82/, '0').replace(/^(01\d)(\d{3,4})(\d{4})$/, '$1-$2-$3');
@@ -53,7 +54,7 @@ export default async function general(root, { st, verify, dev }) {
         : html`<a class="cg__empty" href="${to('cars/')}">${failed ? '차량 정보를 불러오지 못했어요' : '아직 담은 차가 없어요'}<span>매물 보러 가기${I.next}</span></a>`}
       <div class="cg__tiles">
         <a href="${to('cars/')}"><small>입고 알림</small><b>${want.length ? want.join(' · ') : '신청 없음'}</b></a>
-        <a href="${to('cars/?wish=1')}"><small>가격 알림</small><b>${al.on ? '받는 중' : '꺼짐'}</b></a>
+        ${SHOW.want ? html`<a href="${to('cars/?wish=1')}"><small>가격 알림</small><b>${al.on ? '받는 중' : '꺼짐'}</b></a>` : ''}
       </div></div>`]])}`;
   }
 
@@ -71,7 +72,7 @@ export default async function general(root, { st, verify, dev }) {
     const go = (h, t, v = '') => html`<li><a href="${h}"><span><b>${t}</b></span>${v ? html`<em class="cg__v">${v}</em>` : ''}${I.next}</a></li>`;
     return html`${top('설정', '#/')}${stage([['', html`<div class="cg__set">
       ${ph ? html`<p class="mgl">계정</p><ul class="mlist"><li><div class="mkv"><b>로그인</b><em>휴대전화 ${ph}</em></div></li></ul>` : ''}
-      <p class="mgl">알림</p><ul class="mlist">${go(to('cars/'), '입고 알림', want.length ? want.join(' · ') : '신청 없음')}${go(to('cars/?wish=1'), '가격 알림', al.on ? '받는 중' : '꺼짐')}</ul>
+      <p class="mgl">알림</p><ul class="mlist">${go(to('cars/'), '입고 알림', want.length ? want.join(' · ') : '신청 없음')}${SHOW.want ? go(to('cars/?wish=1'), '가격 알림', al.on ? '받는 중' : '꺼짐') : ''}</ul>
       <p class="mgl">PARTNERS</p><ul class="mlist">${ins ? html`<li><button type="button" data-ins><span><b>앱 설치 방법</b></span>${I.next}</button></li>` : ''}<li><button type="button" data-info><span><b>사업자 정보</b></span>${I.next}</button></li>${go(to('privacy/'), '개인정보 처리방침')}</ul>
       <div class="mouts"><button type="button" class="mout" data-out>로그아웃</button><button type="button" class="mout mout--leave" data-leave>회원 탈퇴</button></div></div>`]])}`;
   }
