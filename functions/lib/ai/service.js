@@ -17,9 +17,9 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
   // 자동 환율: 받아 온 값이 있으면 그것을, 없으면 관리자가 넣은 값을 쓴다
   const rate = async s => { const fx = s.fxAuto ? await usdKrw({ store, fetch, now }) : null; return { s: fx ? { ...s, usdKrw: fx.rate } : s, fx }; };
 
-  async function send(p, req) {
+  async function send(p, req, ms = timeout) {
     let r;
-    try { r = await fetch((baseUrl || p.base) + req.path, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), redirect: 'error', signal: AbortSignal.timeout(timeout) }); }
+    try { r = await fetch((baseUrl || p.base) + req.path, { method: 'POST', headers: req.headers, body: JSON.stringify(req.body), redirect: 'error', signal: AbortSignal.timeout(ms) }); }
     catch (e) { throw /timeout|abort/i.test(e?.name) ? new AiError('timeout', 'AI 응답이 늦어 중단했습니다. 잠시 후 다시 시도해 주세요.') : new AiError('upstream', 'AI 서비스에 연결하지 못했습니다.'); }
     if (r.status === 401 || r.status === 403) throw Object.assign(new AiError('bad-key', 'AI 키가 거부되었습니다. 관리자에게 키 확인을 요청해 주세요.'), { free: true });
     if (r.status === 429) throw Object.assign(new AiError('rate-limited', 'AI 서비스 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요.'), { free: true });
@@ -55,7 +55,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
       // vid: 어느 차량 작업인지(관리자 작업만, 1대당 비용 계산용). ms: 공급자 응답까지 걸린 시간
       const base = { task, budget: t.budget, provider: p.id, model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer', ...(me?.role === 'admin' && typeof vid === 'string' && /^[\w-]{4,40}$/.test(vid) ? { vid } : {}) }, t0 = now();
       let j;
-      try { try { j = await send(p, req); } catch (e) { if (!e.retry) throw e; j = await send(p, req); } }
+      try { try { j = await send(p, req, t.timeoutMs); } catch (e) { if (!e.retry) throw e; j = await send(p, req, t.timeoutMs); } } // 긴 출력 작업(콘텐츠 기획)은 작업별 대기 시간
       catch (e) {
         const cost = e.free ? 0 : est; // 응답을 받지 못하면 과금 여부를 알 수 없어 최대 비용으로 정산
         await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, ms: now() - t0, tokens: 0, won: cost, err: e.code || 'error' }); throw e;

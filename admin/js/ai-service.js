@@ -27,7 +27,7 @@ const fn = () => fnP ??= (async () => {
   if (demo) { const au = await liveAuth(); if (!au.currentUser) throw new Error('이 기기에서 업무앱에 로그인해야 예시 미리보기에서 AI를 쓸 수 있어요'); }
   const [a, m] = await Promise.all([demo ? liveApp() : getApp(), import(SDK + 'firebase-functions.js'), demo ? null : api.auth()]);
   const f = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001);
-  return m.httpsCallable(f, 'ai', { timeout: 65000 });
+  return m.httpsCallable(f, 'ai', { timeout: 185000 }); // 서버 ai 함수 180초(긴 콘텐츠 기획)
 })().catch(e => { fnP = null; throw e; });
 export async function call(action, args = {}) {
   // 키 등록·삭제 등은 서버가 설정을 고치므로 읽기 저장본을 비운다(글 생성·상태 확인은 그대로)

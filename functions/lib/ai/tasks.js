@@ -457,7 +457,7 @@ export const CS = {
 };
 const CS_N = (v, a, b) => Math.min(b, Math.max(a, Math.round(Number(v) || a)));
 TASKS.cs_ideas = {
-  budget: 'admin', maxIn: 12000, maxOut: 4200, cacheSec: 6 * 3600,
+  budget: 'admin', maxIn: 12000, maxOut: 4200, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
   build(d) {
     const dir = Object.hasOwn(CS.dirs, d?.dir) ? d.dir : 'auto', mode = ['new', 'similar', 'reframe'].includes(d?.mode) ? d.mode : 'new', n = CS_N(d?.n, 3, 8);
     const base = d?.base && typeof d.base === 'object' ? { title: str(d.base.title, 80), core: str(d.base.core, 200), hook: str(d.base.hook, 120) } : null;
