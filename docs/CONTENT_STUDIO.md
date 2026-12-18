@@ -36,7 +36,7 @@ PC 관리자(PARTNERS BUSINESS PC)에 AI 콘텐츠 기획·제작·편집·배�
 |---|---|---|---|
 | Claude AI 서버 함수·예산·비용 기록 | `functions/lib/ai/*`, `admin/js/ai-service.js`, `aiUsageLogs` | 배포됨 | 기획·대본·수정의 AI 호출. 새 작업(task)만 `tasks.js`에 더한다. 예산은 관리자 AI 예산과 별도 '콘텐츠 예산'으로 센다(PHASE 05) |
 | 업무앱 홍보 만들기 (v4.65, PR 246) | `biz/js/promo.js`, 서버 task `promo`, `functions/lib/voice.js` | PR 미배포 | **흡수**: 매물 카드뉴스(1080×1350) 그리기, 쇼츠 대본 구조 `{title, scenes{p,sub,say}}`, 사실 검사(`check()`), Cloud TTS 음성(`voice`)을 PARTNERS 카테고리·이미지 제작·음성 어댑터로 재사용. 업무앱 화면은 그대로 두고(휴대폰 빠른 홍보) PC에서는 CONTENT STUDIO가 같은 서버 기능을 부른다 |
-| PC 영상 제작 (v4.66, PR 247) | `admin/js/video.js` | PR 미배포 | **흡수**: 사진 슬라이드 9:16 캔버스 렌더·MP4 저장(MediaRecorder)을 브라우저 무료 렌더러로 재사용. 메뉴의 '영상 제작' 자리는 CONTENT STUDIO가 대신하고, 이 화면은 CONTENT STUDIO 안 '매물 사진 영상'으로 남긴다 |
+| PC 매물 세로 영상 (v4.66, PR 247) | `admin/js/video.js` | 배포됨 | **흡수**: 사진 슬라이드 9:16 캔버스 렌더·MP4 저장(MediaRecorder)을 브라우저 무료 렌더러로 재사용. 메뉴의 '영상 제작' 자리는 CONTENT STUDIO가 대신하고, 이 화면은 CONTENT STUDIO 안 '매물 사진 영상'으로 남긴다 |
 | 테슬라 뉴스 수집 | `functions/lib/tesla-news.js`(매일 08시), `teslaNews` | 배포됨 | PHASE 02 소재(TESLA NEWS·FSD)의 첫 출처. 출처·날짜가 이미 있다 |
 | 유튜브 채널 연결·분석 | `functions/lib/youtube-oauth.js`(readonly·analytics 범위), 데이터 분석 › 유튜브 분석 | 배포됨 | ANALYTICS 채널 지표. 게시(업로드)는 범위가 달라 PHASE 09에서 다시 동의 받는다 |
 | 유입 경로 추적 | `?s=` 공유 링크, `members.src`, 데이터 분석 '순환' | 배포됨 | 콘텐츠별 링크(`?s=cs_<id>`)로 홈페이지 유입·가입·상담 전환을 잰다(PHASE 10) |
@@ -56,7 +56,7 @@ CONTENT STUDIO
   ANALYTICS   채널·콘텐츠 성과
   SETTINGS    AI·예산·브랜드·계정
   ─ 도구
-  매물 사진 영상   (v4.66 영상 제작 화면)
+  매물 세로 영상   (v4.66)
 ```
 
 주소: `#/cs`, `#/cs/create`, `#/cs/library`, `#/cs/publish`, `#/cs/analytics`, `#/cs/settings`, 프로젝트 `#/cs/create?id=…`. 예전 `#/video`는 그대로 열린다.

@@ -1,4 +1,4 @@
-// 영상 제작(v4.66, 1단계): 차량을 고르면 등록 사진과 확인된 정보로 세로 영상(9:16, 1080×1920)을 만든다.
+// CONTENT STUDIO › 매물 세로 영상(v4.66): 차량을 고르면 등록 사진과 확인된 정보로 세로 영상(9:16, 1080×1920)을 만든다.
 // 브라우저 캔버스로 그리고 MediaRecorder로 저장하므로 서버 비용이 없다. 재생은 이 화면 안에서 한다(외부 사이트로 보내지 않음).
 // 자막은 입력된 값만 쓴다(빈 값·미확인은 넣지 않음). 번호판·얼굴 확인을 마친 사진만 고를 수 있다. 자동 업로드는 하지 않는다.
 import { $, $$, html, set, toast, num, man } from '../../js/core/util.js';
@@ -31,7 +31,7 @@ export default async function (box) {
   const S = { v: null, media: [], pick: [], len: 15, cap: [], imgs: new Map(), raf: 0, rec: null };
   const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
 
-  set(box, html`${head('영상 제작', '차량을 고르면 등록한 사진과 확인된 정보로 릴스·쇼츠·당근용 세로 영상을 만듭니다. 화면에서 바로 재생해 보고 파일로 저장해 올리세요.')}
+  set(box, html`${head('매물 세로 영상', '차량을 고르면 등록한 사진과 확인된 정보로 릴스·쇼츠·당근용 세로 영상을 만듭니다. 화면에서 바로 재생해 보고 파일로 저장해 올리세요.')}
     ${cars.length ? html`<div class="vmk">
       <aside class="vmk__cars" aria-label="차량 선택"><ul>${cars.map(v => html`<li><button type="button" data-v="${v.id}"><span class="vmk__th">${v.cover ? html`<img data-path="${mediaPath(v.id, v.cover.mid, 's')}" alt="">` : ''}</span><b>${fullName(v)}</b><small>${[v.year && `${v.year}년`, STATUS[v.status]].filter(Boolean).join(' · ')}</small></button></li>`)}</ul></aside>
       <section class="vmk__stage"><div class="vmk__frame"><canvas id="vcv" width="${W}" height="${H}" aria-label="영상 미리보기"></canvas><p class="vmk__msg" id="vmsg">왼쪽에서 차량을 고르세요</p></div>
