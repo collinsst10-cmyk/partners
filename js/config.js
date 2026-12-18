@@ -7,6 +7,8 @@ export const firebaseConfig = {
   projectId: 'partners-8333e',
   storageBucket: 'partners-8333e.firebasestorage.app',
   appId: '1:957653512159:web:8af844394efc70f4e31e6a',
+  // 휴대폰 알림(FCM)에 꼭 필요하다(없으면 알림 켜기가 missing-app-config-values로 실패). 프로젝트 번호 = appId 가운데 숫자
+  messagingSenderId: '957653512159',
 };
 
 // 공개 키(브라우저에 있어도 되는 값). 비어 있으면 그 기능은 꺼진다.
