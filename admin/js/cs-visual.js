@@ -7,6 +7,8 @@ import { confirmBox } from './ui.js';
 import * as api from './api.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
+import * as E from './cs-edit.js';
+import { editorBox, bindEditor } from './cs-editor.js';
 import { autoSetup, typeOf, pickSources, imgWon, fromAi, resources, VIDEO, sec, lensFrom } from './cs-board.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -195,13 +197,20 @@ export async function review(box, P, O) {
           ${capUrl.srt ? html`<p class="muted small csv-files">자막 파일 <a href="${capUrl.srt}" download target="_blank" rel="noopener">SRT</a> · <a href="${capUrl.vtt}" download target="_blank" rel="noopener">VTT</a></p>` : ''}
           ${audioBox(P, music, mrun)}</div>` : ''}
         ${x ? html`<div class="csv-say">${VIDEO(b.k) ? html`<b>내레이션</b><p>${x.say || '-'}</p>${P.style === 'ceo' && x.say ? html`<label class="csv-rec"><input type="checkbox" data-recok> 제가 직접 녹음했고 사용에 동의해요</label><label class="btn csv-recb">대표 녹음 넣기<input type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a" data-rec="${x.id}" hidden></label>` : ''}` : html`<b>${x.head || ''}</b><p>${x.sub || ''}</p>`}</div>
-        <div class="csv-swap"><b>이미지 바꾸기</b>${swapBtns(P, x)}</div>${!VIDEO(b.k) ? html`<button class="btn" type="button" data-v="png">이 장 이미지 저장</button>` : ''}` : ''}</div></div>
+        <div class="csv-swap"><b>이미지 바꾸기</b>${swapBtns(P, x)}</div>${!VIDEO(b.k) ? html`<button class="btn" type="button" data-v="png">이 장 이미지 저장</button>` : ''}` : ''}
+        ${editorBox(P, b, vid)}</div></div>
       <ol class="csv-strip">${isV && (vid || mrun) ? html`<li><button type="button" data-vi="-1" aria-current="${s.i < 0}" class="csv-all"><span>▶</span>전체 영상</button></li>` : ''}${L.map((z, i) => html`<li><button type="button" data-vi="${i}" aria-current="${i === s.i}">${frame(b, z, P, urls)}</button></li>`)}</ol>` : ''}</div>`);
   $$('[data-vb]', box).forEach(t => t.onclick = () => { s.b = t.dataset.vb; s.i = 0; review(box, P, O); });
   $$('[data-vi]', box).forEach(t => t.onclick = () => { s.i = +t.dataset.vi; review(box, P, O); });
   const again = () => review(box, P, O);
   const on = (k, fn) => { const el = $(`[data-v="${k}"]`, box); if (el) el.onclick = () => fn(el); };
-  on('ok', async () => { await D.save(P.id, { stage: 'ready', reviewedAt: Date.now() }); P.stage = 'ready'; toast(P.plan.boards.some(z => VIDEO(z.k)) ? '검토를 마쳤어요. 영상은 게시 연결(PHASE 09) 전까지는 MP4를 저장해 직접 올려 주세요' : '검토를 마쳤어요. 게시 연결(PHASE 09) 전까지는 이미지를 저장해 직접 올려 주세요', 'good'); again(); });
+  // 최종 검수 승인(v4.75): 확인이 남은 항목이 있으면 한 번 더 묻는다. 승인 뒤 수정하면 승인이 풀린다
+  on('ok', async () => {
+    const bad = E.analyze(P, vid).filter(c => c.lv === 'bad');
+    if (bad.length && !await confirmBox('확인이 남은 항목이 있어요', `${bad.slice(0, 3).map(c => c.t).join(' / ')}. 그래도 검토를 마칠까요?`, '검토 완료')) return;
+    const patch = { stage: 'ready', reviewedAt: Date.now(), approved: { at: Date.now(), by: D.me(), vers: (P.vers || []).length } };
+    await D.save(P.id, patch); Object.assign(P, patch); toast('검토를 마쳤어요. LIBRARY에서 게시 준비를 할 수 있어요', 'good'); again();
+  });
   // 영상: 서버 작업 시작·실패 장면만 다시·취소. 진행 중이면 5초마다 상태를 다시 읽는다(서버가 끊긴 장면을 스스로 복구)
   const mest = estimate(typeOf(P), null, set_);
   on('motion', el => confirmBox(vid ? '영상을 다시 만들까요?' : '영상을 만들까요?', `바뀐 장면만 새로 만들어요. 서버 계산·음성 최대 약 ${won(mest.render + mest.tts)}${mest.vid ? ` + AI 영상 최대 ${won(mest.vid)}` : ''}. 실제 매물 사진은 바꾸지 않고 움직임만 줘요.`, '만들기').then(async ok => { if (!ok) return; el.disabled = true; try { await D.runMotion({ action: 'start', pid: P.id, board: b.k, approvedWon: mest.vid + mest.tts }); s.i = -1; } catch (e) { toast(e.message, 'bad'); } again(); }));
@@ -221,6 +230,7 @@ export async function review(box, P, O) {
   on('mretry', async el => { el.disabled = true; try { await D.runMotion({ action: 'retry', pid: P.id }); s.i = -1; } catch (e) { toast(e.message, 'bad'); } again(); });
   on('mcancel', async el => { el.disabled = true; try { await D.runMotion({ action: 'cancel', pid: P.id }); } catch (e) { toast(e.message, 'bad'); } again(); });
   if (mrun) { const h = location.hash; clearTimeout(st.timer); st.timer = setTimeout(async () => { if (location.hash !== h || !box.isConnected) return; await D.runMotion({ action: 'status', pid: P.id }).catch(() => {}); if (location.hash === h) review(box, P, O); }, 5000); }
+  if (b) bindEditor(box, { P, b, cur: s.i, info, mest, again });
   on('redo', async () => make(P, { box, set_, info: await info, redo: true, onDone: reload }));
   on('png', async () => { try { const a = document.createElement('a'); a.href = await png(b, x, P, urls); a.download = `${(P.plan.title || 'partners').slice(0, 20)}-${s.i + 1}.png`; a.click(); } catch { toast('이미지를 저장하지 못했어요', 'bad'); } });
   $$('[data-swap]', box).forEach(t => t.onclick = async () => {

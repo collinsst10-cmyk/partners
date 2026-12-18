@@ -443,3 +443,20 @@ button.csx-flag{cursor:pointer}
 .cs-mlist li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;border-radius:12px;background:#F6F6F4}
 .cs-mform{margin-top:10px}
 .cs-mform .cs-check{margin-top:10px}
+
+/* v4.75 AUTO EDITOR: 결과 검토의 'AI 점검·수정' */
+.cse-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.cse-list li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.86)}
+.cse-list i{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.28);white-space:nowrap}
+.cse-list .is-bad i{background:#fff;color:#111;border-color:#fff}
+.cse-list .is-tip i{opacity:.6}
+.cse-list button,.cse-ver button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:0 0 0 6px;opacity:.8}
+.cse-req{width:100%;margin-top:8px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b1b1b;color:#fff;padding:9px 11px;font:inherit;font-size:13px;resize:vertical}
+.cse-req::placeholder{color:rgba(255,255,255,.4)}
+.cse .csv-swapb{margin-top:8px}
+.cse-ver ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.cse-ver li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:12.5px}
+.cse-ver li small{display:block;opacity:.6}
+.cse-diff{flex-basis:100%;font-size:12px}
+.cse-diff ul{margin:4px 0 0;padding-left:16px;list-style:disc;display:block}
+.cse-diff li{display:list-item}

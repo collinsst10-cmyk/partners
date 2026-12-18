@@ -101,3 +101,4 @@ export async function jobs() { const f = await fs(), s = await f.getDocs(f.colle
 export async function assets() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentAssets'), f.orderBy('at', 'desc'), f.limit(200))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
 export async function ledger() { const f = await fs(), t = new Date(Date.now() + 9 * 3600e3).toISOString(), [d, m] = await Promise.all([`d${t.slice(0, 10).replace(/-/g, '')}`, `m${t.slice(0, 7).replace('-', '')}`].map(id => f.getDoc(f.doc(f.db, 'contentLedger', id)).catch(() => null))); return { day: d?.exists() ? d.data().won || 0 : 0, month: m?.exists() ? m.data().won || 0 : 0 }; }
 export const fileUrl = path => api.adminUrl(path);
+export const me = () => api.currentUser()?.uid || '';
