@@ -40,6 +40,8 @@
 | `contentIdeas` | 차단(관리자만) | AI 아이디어 결과 묶음: 방향·설정·아이디어(제목·Hook·전개·스타일·플랫폼·평가·참고 자료·확인 필요 사실·상태 new/saved/dismissed/used)·비용(예상·실제·캐시). 다시 열 때 AI 비용 없음 |
 | `contentPublish/{pid}_{platform}` | 차단 | 게시 기록(v4.76): 방식(api·manual)·상태·예약 시각·게시 글·주소. 관리자 읽기, 쓰기는 서버 함수만(중복 게시 차단). `appSettings/contentPublish`(자동 게시 켜기 `live`)는 대표만 저장. 프로젝트 `pub`(게시 글 초안)·`publish`(상태 요약)·`approved`(최종 검수)·`vers[]`(이전 버전) |
 | `contentStats/{pid}_{platform}` | 차단 | 콘텐츠 성과(v4.77): 조회·좋아요·댓글·공유·저장·도달·시청 분·평균 시청·구독 증가(받지 못하면 null), `src` api·manual, 일별 조회 기록. 관리자 읽기, 쓰기는 서버 함수만. `appSettings/contentStats`(수집 상태)는 서버만 |
+`contentPilot/{YYYYMMDD}` | 자동 운영이 예약한 오늘의 제작 작업(주제·소재·한도·상태 proposed/made/dismissed) | 관리자 읽기, 서버만 쓰기
+`appSettings/contentPilot` · `contentPilotState` | 자동 운영 방향(대표만 저장) · 실행 기록·이번 달 제작 수(서버만 쓰기) | 관리자 읽기
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
 | `priceAlerts` | 접수가 켜진 동안 작성만(휴대폰·동의 필수) | (지금 화면에서 쓰지 않음, 문자 알림용) 관심차량 가격 인하 알림 신청(차량·번호·희망 가격). 발송 횟수·마지막 가격은 서버만, 관리자는 중지(`active`)만 |
 | `pushAlerts` | 작성만(이름·연락처 없음) | 고객 휴대폰 알림 신청: `kind` price(차량·희망 가격)·stock(모델), 기기 토큰. 발송 횟수·마지막 가격은 서버만, 입고는 보내면 삭제 |

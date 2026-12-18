@@ -20,6 +20,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
 import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
 import { createPublish, PublishError } from './lib/content-publish.js';
+import { createPilot, PilotError } from './lib/content-pilot.js';
 import { createStats, youtubePublic, youtubePrivate, StatsError } from './lib/content-stats.js';
 import { googleTts } from './lib/content-audio.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -290,6 +291,8 @@ export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins
 });
 export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
+  // AUTO PILOT(v4.79): 같은 스케줄러에서 하루 한 번(새 스케줄러·새 비용 없음). 유료 호출 없이 게시 예약 처리·성과 수집·오늘 작업 예약만 한다
+  try { const r = await pilot().tick(); logger.info('contentPilot', { day: r.day, task: r.task?.title || '', why: r.why }); } catch (e) { logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); }
 });
 
 // CONTENT STUDIO VISUAL ENGINE(v4.72): 관리자만. AI 이미지만 서버에서 만들고(승인액·하루·한 달 한도, 같은 조건 재사용, 실패분만 이어서), 진행은 contentJobs/{pid}
@@ -373,6 +376,18 @@ export const contentStats = onCall({ ...bizOptions, timeoutSeconds: 60, cors: em
   const d = req.data || {};
   try { return d.action === 'manual' ? await statsOf().manual({ pid: d.pid, platform: d.platform, values: d.values || {} }) : await statsOf().collect({ force: d.force === true }); }
   catch (e) { if (e instanceof StatsError) throw new HttpsError(e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message); logger.error('contentStats 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '성과를 처리하지 못했습니다.'); }
+});
+// CONTENT STUDIO AUTO PILOT(v4.79): 작업 처리(제작으로 넘김·건너뜀)와 대표의 '지금 실행'. AI 아이디어 자동 생성 어댑터(ideas)는 붙이지 않았다 → 유료 호출 없음
+const pilot = () => createPilot({ db, hooks: { publish: () => publisher.tick(), stats: () => statsOf().collect() }, ideas: null });
+export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {};
+  try {
+    if (d.action === 'run') { if (u.owner !== true) throw new PilotError('forbidden', '대표 계정만 실행할 수 있습니다.'); const r = await pilot().tick(); return { day: r.day, task: r.task ? { title: r.task.title } : null, why: r.why }; }
+    return await pilot().mark({ day: d.day, state: d.action === 'made' ? 'made' : 'dismissed', projectId: d.projectId });
+  } catch (e) { if (e instanceof PilotError) throw new HttpsError(e.code === 'forbidden' ? 'permission-denied' : 'invalid-argument', e.message); logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '자동 운영을 처리하지 못했습니다.'); }
 });
 export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => {
   const jid = ev.params.jid; if (!jid.startsWith('m_')) return;

@@ -106,3 +106,5 @@
 ## CONTENT STUDIO 성과 `contentStats` (v4.77)
 - onCall(관리자, biz-home 서비스 계정): `{action: collect, force}` → 게시 완료 기록의 YouTube 영상 통계 수집(Data API `videos.list` + Analytics `reports`, 6시간 간격). `{action: manual, pid, platform, values}` → 직접 입력.
 - Instagram 인사이트 어댑터는 코드만(미연결).
+
+`contentPilot`(호출, asia-northeast3): 자동 운영 지금 실행(대표)·작업 제작 처리·건너뛰기(관리자). 매일 실행은 `contentCollectDaily`가 함께 돌린다. 외부 API·유료 호출 없음.

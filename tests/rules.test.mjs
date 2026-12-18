@@ -318,6 +318,13 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 성과 읽기', ok(getDoc(doc(D, 'contentStats/p1_youtube'))));
   await t('관리자: 성과 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentStats/p1_youtube'), { views: 999999 })));
   await t('대표: 성과 수집 상태 쓰기 차단(서버만)', no(setDoc(doc(B, 'appSettings/contentStats'), { at: 1 })));
+  // v4.79 AUTO PILOT: 예약 작업·실행 기록은 서버만, 운영 방향은 대표만
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentPilot/20261221'), { state: 'proposed' }); });
+  await t('관리자: 자동 운영 작업 읽기', ok(getDoc(doc(D, 'contentPilot/20261221'))));
+  await t('관리자: 자동 운영 작업 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPilot/20261221'), { state: 'made' })));
+  await t('관리자: 운영 방향 저장 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPilot'), { on: true })));
+  await t('대표: 운영 방향 저장', ok(setDoc(doc(B, 'appSettings/contentPilot'), { on: false })));
+  await t('대표: 자동 운영 실행 기록 쓰기 차단(서버만)', no(setDoc(doc(B, 'appSettings/contentPilotState'), { made: 0 })));
   await t('관리자: 영상 작업 읽기', ok(getDoc(doc(D, 'contentJobs/m_p1'))));
   await t('관리자: 영상 작업 쓰기 차단', no(setDoc(doc(D, 'contentJobs/m_p1'), { status: 'done' })));
   await t('관리자: 장면 작업 만들기 차단(서버만)', no(setDoc(doc(D, 'contentJobs/m_p1/scenes/s2_x'), { sid: 's2' })));

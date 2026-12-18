@@ -10,6 +10,7 @@ import * as D from './cs-data.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
 import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
 import { publishScreen } from './cs-pubui.js';
+import { pilotHome, pilotSettings } from './cs-pilotui.js';
 import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
@@ -41,14 +42,16 @@ async function home(box) {
   const live = st.live, rev = live.filter(p => p.stage === 'review'), run = live.filter(p => p.stage === 'producing' || J.some(j => (j.id === p.id && j.status === 'running' && j.leaseUntil > Date.now()) || (j.id === `m_${p.id}` && ['running', 'assembling'].includes(j.status) && Date.now() - D.ms(j.at) < 20 * 60e3)));
   const pub = live.filter(p => p.stage === 'published').length, perf = pub ? await loadPerf(L).catch(() => null) : null; // 게시한 콘텐츠가 있을 때만 성과를 읽는다(읽기 절약)
   const R = await recommend(L, perf?.R), I = await info;
+  const PH = await pilotHome().catch(() => ({ html: '', bind() {} }));
   set(box, html`${nav('', newBtn())}
-    ${rev.length ? sec(`검토할 콘텐츠 ${rev.length}`, html`<ul class="csh-list">${rev.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.plan?.title || p.title}</b><small>${outs(p).join(' · ')} · 제작비 ${won(p.cost?.actualWon || 0)}</small><span class="btn btn--main">확인하기</span></a></li>`)}</ul>`) : ''}
+    ${PH.html}${rev.length ? sec(`검토할 콘텐츠 ${rev.length}`, html`<ul class="csh-list">${rev.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.plan?.title || p.title}</b><small>${outs(p).join(' · ')} · 제작비 ${won(p.cost?.actualWon || 0)}</small><span class="btn btn--main">확인하기</span></a></li>`)}</ul>`) : ''}
     ${sec('오늘의 추천', R.length ? html`<div class="csh-recs">${R.map((r, i) => { const e = estimate(r.type, I, set_); return html`<article class="csh-rec"><span class="csh-img ${r.vid ? '' : `csh-img--${r.idea?.style || C.TYPES[r.type]?.style}`}" ${r.vid ? html`data-cover="${r.vid}"` : ''}>${r.vid ? '' : html`<i>${C.TYPES[r.type]?.label || ''}</i>`}</span>
         <div><b>${r.title}</b><p>${r.why}</p><small>${e.total == null ? 'AI 설정 확인 필요' : `예상 ${won(e.total)} 이하`}</small></div><button class="btn btn--main" type="button" data-rec="${i}" ${e.total == null ? 'disabled' : ''}>제작</button></article>`; })}</div>`
       : empty('지금 추천할 콘텐츠가 없어요', 'AI 아이디어를 받거나 새 매물을 올리면 여기에 나타나요.', html`<a class="btn" href="#/cs/create?ideas=1">AI 아이디어 받기</a>`))}
     ${run.length ? sec('만드는 중', html`<ul class="csh-list">${run.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.title}</b><small><span class="csv-dot"></span>${C.STAGE[p.stage] || ''}</small></a></li>`)}</ul>`) : ''}
     ${sec('최근 성과', html`<nav class="kpi kpi--auto cs-kpi"><a href="#/cs/library"><span>이번 달 제작비</span><b>${won(st.month)}</b><small>${set_.monthWon > 0 ? `월 예산 ${won(set_.monthWon)}` : '월 예산 미설정'}</small></a><a href="#/cs/library?stage=published"><span>게시 완료</span><b>${pub}</b></a><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>${perf?.T.views != null ? `게시 ${perf.T.n}개 · 성과 자세히` : perf?.T.n ? '성과 받기 전 · 성과 자세히' : '게시 후 표시 · 성과 자세히'}</small></a></nav>`)}`);
   recThumbs(box);
+  PH.bind(box, { set_, reload: () => home(box) });
   $$('[data-rec]', box).forEach(b => b.onclick = () => busy(b, '준비 중', async () => {
     const r = R[+b.dataset.rec]; let id;
     if (!await act(async () => { id = await createFrom(r, set_); })) return;
@@ -230,6 +233,7 @@ async function settings(box) {
   const [s, U] = await Promise.all([D.settings(), D.ledger().catch(() => ({ day: 0, month: 0 }))]), boss = api.isBoss();
   const dis = boss ? '' : 'disabled', cap = (v, d) => +v > 0 ? +v : d, model = C.IMG_PRICE[s.imgModel] ? s.imgModel : C.IMG_DEFAULT;
   const dayCap = cap(s.dayWon, C.IMG_LIMITS.dayWon), monCap = cap(s.monthWon, C.IMG_LIMITS.monthWon);
+  const PS = await pilotSettings(boss);
   set(box, html`${nav('settings', html`<a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
     <form id="csset">
     ${sec('제작 방식', html`<div class="cs-pick cs-pick--mode" role="radiogroup" aria-label="제작 방식">${C.AUTO.map(([k, l, d, on]) => html`<label class="${on ? '' : 'is-off'}"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''} ${on && boss ? '' : 'disabled'}><b>${l}</b><small>${d}</small></label>`)}</div>`)}
@@ -244,6 +248,7 @@ async function settings(box) {
       <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
       <p class="muted small">공식 요금표 기준(소리 없이 생성, 확인 2026-12-18). 한 장면은 4·6·8초 단위로 과금돼요. 이미지와 같은 하루·월 한도를 함께 써요.</p>`)}
     ${boss ? html`<div class="modal__btns"><button class="btn btn--main">저장</button></div>` : html`<p class="muted small">개발자 계정은 볼 수만 있습니다.</p>`}</form>
+    ${PS.html}
     ${sec('배경음악', html`<p class="muted small">사용 권한을 확인한 음악만 영상에 넣어요. 유튜브와 인스타그램 두 곳 모두 쓸 수 있다고 표시한 음악만 자동으로 고르고, 없으면 음악 없이 만들어요. 인터넷 음원을 자동으로 가져오지 않아요.</p>
       <ul class="cs-mlist" id="csmlist"><li class="muted small">불러오는 중</li></ul>
       ${boss ? html`<form id="csmusic" class="cs-mform"><div class="grid grid--2"><label class="f"><span>음악 파일 (MP3·WAV·M4A, 7MB까지)</span><input type="file" name="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a" required></label><label class="f"><span>이름</span><input name="name" maxlength="60" placeholder="예: 차분한 피아노" required></label>
@@ -252,6 +257,7 @@ async function settings(box) {
         <div class="modal__btns"><button class="btn">음악 등록</button></div></form>` : ''}`)}
     ${sec('다른 도구', html`<div class="cs-links"><a class="btn" href="#/cs/publish">게시 일정</a><a class="btn" href="#/cs/analytics">성과 자세히</a><a class="btn" href="#/video">매물 세로 영상</a><a class="btn" href="#/cs/create?custom=1">단계별로 직접 만들기</a><a class="btn" href="#/settings/ai">AI 서비스 설정</a></div>`)}`);
   const f = $('#csset', box);
+  PS.bind(box, () => settings(box));
   // 배경음악(v4.74): 등록은 서버가 받는다(권리 정보 없으면 거절). 목록은 자산 보관함의 music
   const mlist = async () => { const L = (await D.assets().catch(() => [])).filter(a => a.kind === 'music'), el = $('#csmlist', box); if (el) el.innerHTML = String(L.length ? L.map(m => html`<li><b>${m.name}</b><span class="muted small">${[m.rights?.src, m.rights?.youtube ? '유튜브' : '', m.rights?.instagram ? '인스타그램' : ''].filter(Boolean).join(' · ')}${m.rights?.youtube && m.rights?.instagram ? '' : ' · 두 곳 모두 확인되지 않아 자동 선택에서 빠져요'}</span></li>`).join('') : html`<li class="muted small">등록된 음악이 없어요. 지금은 음악 없이 만들어요.</li>`); };
   mlist();

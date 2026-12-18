@@ -126,3 +126,16 @@ export async function perf() { const f = await fs(), s = await f.getDocs(f.query
 export const perfState = () => S.read('appSettings', 'contentStats');
 // 콘텐츠 링크로 들어와 가입한 회원 수만 센다(이름·연락처는 읽은 뒤 쓰지 않는다)
 export async function csMembers() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'members'), f.where('src.campaign', '==', 'cs'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ src: d.data().src })) : []; }
+
+/* AUTO PILOT(v4.79): 운영 방향은 대표만 저장(appSettings/contentPilot), 예약 작업·실행 기록은 서버만 쓴다 */
+let plP;
+export async function runPilot(data) {
+  if (demo) throw new Error('예시 미리보기에서는 자동 운영을 실행하지 않아요');
+  plP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentPilot', { timeout: 120000 }); })().catch(e => { plP = null; throw e; });
+  try { return (await (await plP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '자동 운영을 처리하지 못했습니다'); }
+}
+const raw = async id => { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'appSettings', id)); return s.exists() ? s.data() : null; }; // 저장 직후에도 바로 보이게 캐시 없이 읽는다
+export const pilot = () => raw('contentPilot');
+export const savePilot = s => S.write(['appSettings', 'contentPilot'], s);
+export const pilotState = () => raw('contentPilotState');
+export async function pilotTasks() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentPilot'), f.limit(60))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }

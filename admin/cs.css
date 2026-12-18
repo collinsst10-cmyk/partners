@@ -482,3 +482,29 @@ button.csx-flag{cursor:pointer}
 .cs-tips{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
 .cs-tips li{display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:#F6F6F4}
 .cs-tips span{font-size:12.5px;color:#666}
+
+/* v4.79 AUTO PILOT: HOME 자동 운영 칸, 설정 운영 방향 */
+.csa-line a{margin-left:8px;text-decoration:underline}
+.csa-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.csa-list li{border-radius:14px;background:var(--inset,#F6F5F1)}
+.csa-task b{font-weight:600;font-size:14.5px}
+.csa-task small{font-size:12.5px}
+.csa-task{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:14px 16px}
+.csa-task small{grid-column:1;color:#666}
+.csa-task span{grid-column:2;grid-row:1 / span 2;display:flex;gap:8px;align-items:center}
+.csa-chips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.csa-chips--w{grid-template-columns:repeat(4,1fr)}
+.csa-chips label{position:relative}
+.csa-chips input{position:absolute;opacity:0;inset:0}
+.csa-chips i{display:block;font-style:normal;text-align:center;padding:9px 4px;border-radius:10px;border:1px solid #ddd;font-size:13px;cursor:pointer}
+.csa-chips input:checked + i{background:#111;color:#fff;border-color:#111}
+.csa-chips input:focus-visible + i{outline:2px solid #111;outline-offset:2px}
+.csa-topics{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.csa-topics label{display:grid;gap:4px;font-size:12.5px;color:#666}
+.csa-topics input{width:100%;height:40px;border-radius:10px;border:1px solid #ddd;padding:0 10px;font:inherit}
+.csa-log{margin-top:8px;font-size:12.5px}
+.csa-log summary{cursor:pointer;font-weight:700}
+.csa-log ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.csa-log small{color:#888;margin-right:8px}
+#cspilot .f{margin-top:12px}
+@media (max-width:700px){.csa-topics{grid-template-columns:repeat(3,1fr)}.csa-chips--w{grid-template-columns:repeat(2,1fr)}.csa-task{grid-template-columns:1fr}.csa-task span{grid-column:1;grid-row:auto}}
