@@ -109,7 +109,7 @@ export default async function (box, ctx) {
           <small class="muted">${[viaOf(g), `관심 ${(g.wish || []).length}대`, (g.want || []).length ? `입고 ${g.want.join('·')}` : '', ago(g.createdAt)].filter(Boolean).join(' · ')}</small></span>
           ${telHref(g.phone) ? html`<a class="btn btn--sm" href="${telHref(g.phone)}" aria-label="전화">${ic('phone')}</a>` : ''}${smsHref(g.phone) ? html`<a class="btn btn--sm" href="${smsHref(g.phone)}" aria-label="문자">${ic('msg')}</a>` : ''}</div></li>`)}</ul>`) : ''}${scr('회원 설정', html`
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list"><li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li>${(r => html`<li><button type="button" data-refer>${ic('userplus')}<span>지인 소개 ${r.reduce((n, g) => n + g.n, 0)}명<small>${r.length ? `소개한 회원 ${r.length}명 · 구매 ${r.reduce((n, g) => n + g.bought, 0)}명` : cfg().referOn ? '아직 소개로 들어온 문의가 없습니다' : '꺼짐 · 회원 혜택 설정에서 켜기'}</small></span>${ic('chev')}</button></li>`)(referrals(L, M))}<li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list">${ctx.me?.owner ? html`<li><button type="button" data-crew>${ic('userplus')}<span>업무앱 직원<small>MEMBERS에 가입한 계정을 직원으로 지정</small></span>${ic('chev')}</button></li>` : ''}<li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li>${(r => html`<li><button type="button" data-refer>${ic('userplus')}<span>지인 소개 ${r.reduce((n, g) => n + g.n, 0)}명<small>${r.length ? `소개한 회원 ${r.length}명 · 구매 ${r.reduce((n, g) => n + g.bought, 0)}명` : cfg().referOn ? '아직 소개로 들어온 문의가 없습니다' : '꺼짐 · 회원 혜택 설정에서 켜기'}</small></span>${ic('chev')}</button></li>`)(referrals(L, M))}<li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     `)}</div><nav class="fps__dots" aria-label="화면 이동"></nav></div>`);
     fps($('.mem-fps', box));
     if (kind === 'invite') { kind = ''; invite(id); }
@@ -365,10 +365,33 @@ export default async function (box, ctx) {
     };
   }
 
+  /* 업무앱 직원(v4.64, 대표만): 고객 MEMBERS와 같은 계정(구글·카카오·휴대폰)을 골라 업무앱 권한을 켜고 끈다.
+     권한 = users/{uid} role admin + active(보안 규칙이 대표만 허용, 대표 계정·자기 자신은 못 바꿈). 비밀번호·UID 복사가 필요 없다 */
+  async function crew() {
+    let U = []; try { U = await api.listUsers(); } catch (x) { return toast(api.errText(x), 'bad'); }
+    const me = api.currentUser()?.uid, on = new Map(U.filter(u => u.role === 'admin').map(u => [u.id, u]));
+    const who = m => m.name || telFmt(m.phone) || m.email || '회원';
+    const staffRows = U.filter(u => u.role === 'admin' && u.owner !== true && u.id !== me).map(u => ({ u, m: M.find(x => x.id === u.id) }));
+    const cand = M.filter(m => !m.loginId && !m.isTest && !on.get(m.id)?.active).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
+    const d = sheet(html`<h2>업무앱 직원</h2><p class="muted">직원이 먼저 고객 화면 MEMBERS에 가입하면 아래에 보여요. 지정하면 업무앱에서 같은 방법(구글·카카오 등)으로 로그인해요.</p>
+      ${staffRows.length ? html`<h3 class="ops-h">직원 ${staffRows.filter(x => x.u.active).length}</h3><ul class="list">${staffRows.map(({ u, m }) => html`<li><div class="row"><span class="row__m"><b>${u.name || (m && who(m)) || '이름 없음'}</b><small class="muted">${u.active ? '사용 중' : '중지'}${m ? ` · ${viaOf(m)}` : ''}</small></span><button class="btn btn--sm" type="button" data-crew-set="${u.id}|${u.active ? 0 : 1}">${u.active ? '중지' : '다시 사용'}</button></div></li>`)}</ul>` : ''}
+      <h3 class="ops-h">회원에서 지정</h3>
+      ${cand.length ? html`<ul class="list">${cand.slice(0, 50).map(m => html`<li><div class="row"><span class="row__m"><b>${who(m)}</b><small class="muted">${[viaOf(m), m.status === 'verified' ? '오너' : '일반', ago(m.createdAt)].filter(Boolean).join(' · ')}</small></span><button class="btn btn--sm" type="button" data-crew-set="${m.id}|1">직원으로</button></div></li>`)}</ul>` : html`<p class="muted small">지정할 회원이 없습니다.</p>`}`);
+    d.addEventListener('click', async e => {
+      const b = e.target.closest('[data-crew-set]'); if (!b) return;
+      const [u, v] = b.dataset.crewSet.split('|'), m = M.find(x => x.id === u), next = v === '1';
+      if (!confirm(next ? `${m ? who(m) : '이 계정'}에게 업무앱(매물·고객 정보) 권한을 줄까요?` : '이 직원의 업무앱 권한을 중지할까요?')) return;
+      await busy(b, '저장 중', async () => {
+        try { await api.setStaff(u, next, m?.name || ''); toast(next ? '직원으로 지정했어요' : '중지했어요'); d.close(); crew(); } catch (x) { toast(api.errText(x), 'bad'); }
+      });
+    });
+  }
+
   box.addEventListener('click', e => {
     const t = e.target;
     const sw = t.closest('[data-sw]'); if (sw) return void swLog(sw);
     if (t.closest('[data-inv]')) return invite();
+    if (t.closest('[data-crew]')) return crew();
     if (t.closest('[data-staff]')) return staff();
     if (t.closest('[data-ben]')) return benefits();
     if (t.closest('[data-refer]')) return referSheet();
