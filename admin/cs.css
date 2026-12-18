@@ -53,7 +53,7 @@
 .cs-steps button,.cs-steps span{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:none;color:#C9C9C0;font-size:14px;text-align:left;cursor:pointer;transition:background var(--ease),color var(--ease)}
 .cs-steps button:hover{background:#2A2A2A;color:#fff}
 .cs-steps i{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid #4A4A4A;font:600 11px/1 Montserrat,sans-serif;font-style:normal}
-.cs-steps .is-done i{background:#191919;border-color:#191919;color:#fff}
+.cs-steps .is-done i{background:#fff;border-color:#fff;color:#191919}
 .cs-steps [aria-current]{background:#fff;color:#191919;font-weight:600}
 .cs-steps [aria-current] i{border-color:#191919}
 .cs-steps .is-off{cursor:default;color:#6E6E66;flex-wrap:wrap;row-gap:0}
