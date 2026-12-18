@@ -37,7 +37,7 @@ PC 관리자(PARTNERS BUSINESS PC)에 AI 콘텐츠 기획·제작·편집·배�
 | Claude AI 서버 함수·예산·비용 기록 | `functions/lib/ai/*`, `admin/js/ai-service.js`, `aiUsageLogs` | 배포됨 | 기획·대본·수정의 AI 호출. 새 작업(task)만 `tasks.js`에 더한다. 예산은 관리자 AI 예산과 별도 '콘텐츠 예산'으로 센다(PHASE 05) |
 | 업무앱 홍보 만들기 (v4.65, PR 246) | `biz/js/promo.js`, 서버 task `promo`, `functions/lib/voice.js` | PR 미배포 | **흡수**: 매물 카드뉴스(1080×1350) 그리기, 쇼츠 대본 구조 `{title, scenes{p,sub,say}}`, 사실 검사(`check()`), Cloud TTS 음성(`voice`)을 PARTNERS 카테고리·이미지 제작·음성 어댑터로 재사용. 업무앱 화면은 그대로 두고(휴대폰 빠른 홍보) PC에서는 CONTENT STUDIO가 같은 서버 기능을 부른다 |
 | PC 매물 세로 영상 (v4.66, PR 247) | `admin/js/video.js` | 배포됨 | **흡수**: 사진 슬라이드 9:16 캔버스 렌더·MP4 저장(MediaRecorder)을 브라우저 무료 렌더러로 재사용. 메뉴의 '영상 제작' 자리는 CONTENT STUDIO가 대신하고, 이 화면은 CONTENT STUDIO 안 '매물 사진 영상'으로 남긴다 |
-| 테슬라 뉴스 수집 | `functions/lib/tesla-news.js`(매일 08시), `teslaNews` | 배포됨 | PHASE 02 소재(TESLA NEWS·FSD)의 첫 출처. 출처·날짜가 이미 있다 |
+| 테슬라 뉴스 수집 | `functions/lib/tesla-news.js`(매일 08시), `teslaNews` | 배포됨 | PHASE 02에서 그대로 읽는다(v4.69). RSS 해석 `parseRss`도 재사용 |
 | 유튜브 채널 연결·분석 | `functions/lib/youtube-oauth.js`(readonly·analytics 범위), 데이터 분석 › 유튜브 분석 | 배포됨 | ANALYTICS 채널 지표. 게시(업로드)는 범위가 달라 PHASE 09에서 다시 동의 받는다 |
 | 유입 경로 추적 | `?s=` 공유 링크, `members.src`, 데이터 분석 '순환' | 배포됨 | 콘텐츠별 링크(`?s=cs_<id>`)로 홈페이지 유입·가입·상담 전환을 잰다(PHASE 10) |
 | Vertex 이미지 편집 | `functions/lib/studio.js`(carStudio, Gemini 이미지) | 배포됨 | 이미지 어댑터의 첫 구현 후보. **실제 매물 사진의 차량은 바꾸지 않는다**(배경·연출만) |
@@ -84,7 +84,11 @@ CONTENT STUDIO
 
 **`appSettings/contentStudio`**: 월 예산(`monthWon`), 기본 예산 등급(`tier`), 예산 등급별 상한(`tiers`). 예산은 사업 결정이라 **대표만 바꾼다**(보안 규칙).
 
-나중 단계(만들 때 추가): `contentProjects/{id}/versions`(결과물 버전), `contentJobs`(서버 작업 큐, 서버만 쓰기), `contentLedger`(비용 원장, 서버만 쓰기), `contentSources`(수집 소재·출처). 파일은 Storage `content/{id}/…`.
+**`contentSources/{id}`** (v4.69, 서버만 쓰기): 제목 `t`·요약 `sum`·분류 `cat`·종류 `kind`(news 뉴스·trend 검색 트렌드·video 인기 영상·listing 매물)·매체 `src`·원문 `url`·게시일 `pubAt`·수집일 `at`·키워드 `kw`·유사 소재 `dup`·이미 다룬 프로젝트 `made`·확인 상태 `verify`(link 원문 있음·checked 관리자 확인). 수집 상태 `appSettings/contentCollect`.
+
+**`contentIdeas/{id}`** (v4.69): AI 아이디어 결과 묶음 `{ dir, mode(new·similar·reframe), opts, ideas[], cost{est, actual, cached}, by, at }`. 아이디어 상태 new·saved·dismissed·used(→ `projectId`). 프로젝트로 넘기면 `contentProjects.idea`에 Hook·전개·연출·참고 자료·확인 필요 사실·평가가 들어간다.
+
+나중 단계(만들 때 추가): `contentProjects/{id}/versions`(결과물 버전), `contentJobs`(서버 작업 큐, 서버만 쓰기), `contentLedger`(비용 원장, 서버만 쓰기). 파일은 Storage `content/{id}/…`.
 
 ## 6. 중앙 설정값 (`admin/js/cs-config.js`)
 
@@ -153,6 +157,30 @@ CONTENT STUDIO
 | 단계 | 상태 |
 |---|---|
 | PHASE 01 기반 | v4.68 PR 작성. 메뉴(영상 제작 자리 대체)·HOME·CREATE 단계 틀·LIBRARY·PUBLISH/ANALYTICS 연결 전 화면·SETTINGS 예산·`contentProjects` 규칙. 배포 전 |
-| PHASE 02~12 | 예정. PHASE 01 확인 후 사용자가 다음 단계를 정한다 |
+| PHASE 02 트렌드 | v4.69 PR 249. 서버 함수 `contentCollect`(관리자, 10분 1회)·`contentCollectDaily`(08:20). 출처 아래 표. 같은 기사 건너뜀, 비슷한 제목(낱말 60% 이상 겹침) `dup`, 이미 만든 프로젝트와 50% 이상 겹치면 `made`. 배포 전 — 실제 피드 응답은 배포 후 확인 |
+| PHASE 03 AI 기획 | v4.69 PR 249. CREATE 첫 화면 AI 기획 방향 8개·세부 설정, AI 작업 `cs_ideas`(구조화 JSON), 아이디어 카드·상세·평가 8항목, 제작·저장·유사·다른 관점·수정·관심 없음, HOME AI INSIGHTS. 배포 전 — 실제 AI 품질·비용은 배포 후 1~2회 시험으로 확인 |
+| PHASE 04~12 | 예정 |
 
-다음 작업: PHASE 02 소재 수집(테슬라 뉴스 재사용 + 공식 RSS 후보 조사) 또는 PHASE 03 AI 아이디어 — 사용자 결정. PR 246·247 배포 후 그 서버 기능(`promo`·`voice`·영상 캔버스)을 CREATE 제작 단계에 연결한다.
+### PHASE 02 출처 (v4.69)
+
+| 소재 유형 | 출처 | 방식 |
+|---|---|---|
+| 테슬라 뉴스 | 회원 NEWS `teslaNews/feed`(이미 AI 요약·출처 있음), Electrek 테슬라 RSS | 재사용·공개 RSS |
+| 자동차 뉴스·해외 이슈 | 구글 뉴스 검색 RSS(한국어·영어) | 공개 RSS, 제목·요약문·링크만 |
+| 자동차 기술·전기차·미래 모빌리티·중고차 시장 | 구글 뉴스 검색 RSS(분류별 검색어) | 공개 RSS |
+| 계절별 관리 정보 | 구글 뉴스 검색 RSS(달마다 검색어 변경) | 공개 RSS |
+| 인기 검색 트렌드 | 구글 트렌드 한국 공개 RSS(자동차 관련 검색어만 남김) | 공개 RSS |
+| 인기 영상 | YouTube Data API `videos.list` 인기 차트(대한민국·자동차 분류) | 공식 API, 키(`biz-youtube-key`) 있을 때만 |
+| PARTNERS 매물 | 공개 판매 중 차량(이름만) | 자체 DB |
+| 자동차 역사·문화·상식·엔터테인먼트 | 수집 대상 아님 | AI 일반 지식 아이디어로 내고 '일반 지식 · 사실 확인 필요'로 구분 |
+
+수집하지 못한 출처는 `appSettings/contentCollect.err`에 남기고 화면에 '못 가져온 출처'로 보인다. 인스타그램 인기 콘텐츠·네이버 검색 트렌드는 공식 API 권한·약관 확인 전이라 넣지 않았다.
+
+### PHASE 03 평가 기준 (1~5, 조회수 예측 아님)
+대중성(관심 적은 사람도 흥미) · 호기심(제목·첫 장면만으로 궁금) · 공유 가능성 · 시의성(5=이번 주 이슈) · 지속성 · 차별성 · 제작 효율(5=쉬움) · 브랜드 적합성. 정의 원본은 `functions/lib/ai/tasks.js` `CS.score`.
+
+### 비용 (v4.69)
+- 소재 수집: AI 없음. 서버 함수 실행·YouTube 할당량 1단위/회만.
+- 아이디어: `cs_ideas` 1회 = 입력 최대 12,000자 + 출력 최대 4,200토큰. 화면이 모델 단가·환율로 '최대 약 N원'을 먼저 보여 주고, 확인해야 실행. 관리자 AI 예산(일·월 한도)에서 차감, `aiUsageLogs`에 기록(task `cs_ideas`). 같은 조건은 6시간 캐시(비용 없음), 결과는 `contentIdeas`에 남아 다시 열어도 비용 없음. 다시 받기·유사·다른 관점은 각각 1회 호출.
+
+다음 작업: 배포 후 소재 수집·AI 아이디어를 실제로 1~2회 시험(비용 확인), 그 뒤 PHASE 04 제작 설정(플랫폼 규격·대본·스토리보드). PR 246 배포 후 그 서버 기능(`promo`·`voice`)과 매물 세로 영상을 제작 단계에 연결한다.

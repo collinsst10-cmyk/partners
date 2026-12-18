@@ -10,7 +10,7 @@ import * as D from './cs-data.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
 const when = t => { const m = D.ms(t) || +t || 0; if (!m) return '-'; const d = new Date(m); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const ago = t => { const m = +t || D.ms(t); if (!m) return ''; const h = (Date.now() - m) / 36e5; return h < 1 ? '방금' : h < 24 ? `${Math.floor(h)}시간 전` : `${Math.floor(h / 24)}일 전`; };
+const ago = t => { const m = +t || D.ms(t); if (!m) return ''; const h = (Date.now() - m) / 36e5; return h < 1 / 6 ? '방금' : h < 1 ? `${Math.floor(h * 60)}분 전` : h < 24 ? `${Math.floor(h)}시간 전` : `${Math.floor(h / 24)}일 전`; };
 const total = i => C.SCORES.reduce((s, [k]) => s + (i.score?.[k] || 0), 0);
 const outLabel = k => C.OUT[k]?.label || '';
 const live = i => !['dismissed', 'used'].includes(i.state);
