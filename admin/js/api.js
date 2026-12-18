@@ -53,6 +53,29 @@ export async function watchUser(cb, { fast = false } = {}) {
   });
 }
 export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
+// 구글·카카오 로그인(v4.63): 고객 MEMBERS와 같은 계정. 업무앱 권한은 대표가 회원 관리 › 업무앱 직원에서 지정한다(users/{uid})
+export async function socialLogin(k) {
+  const m = await auth(), p = k === 'google' ? new m.GoogleAuthProvider() : new m.OAuthProvider('oidc.kakao');
+  if (k === 'google') p.setCustomParameters({ prompt: 'select_account' }); else p.addScope('openid');
+  try { await m.signInWithPopup(m.au, p); }
+  catch (e) { if (e?.code !== 'auth/popup-blocked') throw e; await m.signInWithRedirect(m.au, p); }
+}
+export function loginErr(e) {
+  const c = e?.code || '';
+  if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(c)) return '';
+  if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/invalid-login-credentials'].includes(c)) return '이메일 또는 비밀번호가 맞지 않습니다. 구글·카카오로 가입했다면 그 버튼으로 로그인해 주세요.';
+  if (c === 'auth/too-many-requests') return '여러 번 틀려 잠시 막혔습니다. 몇 분 뒤 다시 시도해 주세요.';
+  if (c === 'auth/account-exists-with-different-credential') return '다른 방법으로 가입된 계정입니다. 처음 쓴 방법으로 로그인해 주세요.';
+  if (c === 'auth/network-request-failed') return '인터넷 연결을 확인해 주세요.';
+  if (['auth/operation-not-allowed', 'auth/unauthorized-domain', 'auth/configuration-not-found', 'auth/invalid-provider-id'].includes(c)) return '이 로그인 방법은 아직 켜지지 않았습니다.';
+  return errText(e);
+}
+// 업무앱 직원 지정·해제(v4.63, 대표만: 보안 규칙이 막는다). 처음이면 만들고, 있으면 사용 여부만 바꾼다
+export async function setStaff(uid, on, name = '') {
+  const f = await fs(), d = f.doc(f.db, 'users', uid), s = await f.getDoc(d);
+  if (s.exists()) await f.updateDoc(d, { active: on });
+  else if (on) await f.setDoc(d, { role: 'admin', active: true, ...(name ? { name } : {}) });
+}
 export async function logout() { clearCache(); if (demo) { await (await demoStore()).clear(); location.href = '?demo=0#/'; return; } const m = await auth(); await m.signOut(m.au); }
 export async function resetPassword(email) { const m = await auth(); await m.sendPasswordResetEmail(m.au, email); }
 

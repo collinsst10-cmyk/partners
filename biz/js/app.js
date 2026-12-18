@@ -120,27 +120,31 @@ function login(msg = '') {
   stopChat?.(); stopChat = null; stopLeads?.(); stopLeads = null; state.newLeads = 0;
   set(app, html`<section class="login">
     <img src="../assets/icons/icon-192.png?v=4" alt="" width="64" height="64">
-    <h1>PARTNERS <b>Business</b></h1><p class="muted">대표·직원 전용 업무 앱입니다. PC 관리자와 같은 계정으로 로그인하세요.</p>
+    <h1>PARTNERS <b>Business</b></h1><p class="muted">대표·직원 전용 업무 앱입니다. MEMBERS에 가입한 계정으로 로그인하세요.</p>
     ${msg ? html`<p class="note note--bad">${msg}</p>` : ''}
-    ${configured ? html`<form id="lf" class="card form">
+    ${configured ? html`<div class="login__sso"><button class="btn btn--block" type="button" data-sso="kakao">카카오로 로그인</button><button class="btn btn--block" type="button" data-sso="google">구글로 로그인</button></div>
+    <details class="login__mail"><summary>이메일로 로그인</summary><form id="lf" class="card form">
       <label class="f"><span>이메일</span><input name="email" type="email" autocomplete="username" required inputmode="email"></label>
       <label class="f"><span>비밀번호</span><input name="pw" type="password" autocomplete="current-password" required></label>
       <button class="btn btn--main btn--block" type="submit">로그인</button>
-      <button class="btn btn--text" type="button" id="reset">비밀번호를 잊었어요</button></form>` : html`<p class="note note--bad">서버 설정 전입니다.</p>`}
+      <button class="btn btn--text" type="button" id="reset">비밀번호를 잊었어요</button></form></details>` : html`<p class="note note--bad">서버 설정 전입니다.</p>`}
   </section>`);
   const f = $('#lf'); if (!f) return;
+  app.querySelectorAll('[data-sso]').forEach(b => b.onclick = async () => {
+    b.disabled = true; try { await api.socialLogin(b.dataset.sso); } catch (err) { const t = api.loginErr(err); if (t) toast(t, 'bad'); } b.disabled = false;
+  });
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('button[type=submit]', f); b.disabled = true; b.textContent = '확인 중…';
-    try { await api.login(f.email.value.trim(), f.pw.value); } catch (err) { b.disabled = false; b.textContent = '로그인'; toast(api.errText(err), 'bad'); }
+    try { await api.login(f.email.value.trim(), f.pw.value); } catch (err) { b.disabled = false; b.textContent = '로그인'; toast(api.loginErr(err), 'bad'); }
   };
-  $('#reset').onclick = async () => { const em = f.email.value.trim(); if (!em) return toast('이메일을 먼저 입력해 주세요', 'bad'); try { await api.resetPassword(em); toast('비밀번호 재설정 메일을 보냈습니다'); } catch (err) { toast(api.errText(err), 'bad'); } };
+  $('#reset').onclick = async () => { const em = f.email.value.trim(); if (!em) return toast('이메일을 먼저 입력해 주세요', 'bad'); try { await api.resetPassword(em); toast('비밀번호 재설정 메일을 보냈습니다'); } catch (err) { toast(api.loginErr(err), 'bad'); } };
 }
 
 export async function logout() { stopChat?.(); stopChat = null; stopLeads?.(); stopLeads = null; await api.logout(); }
 
 api.watchUser(me => {
   if (!me) return login();
-  if (me.denied) return login(`${me.email || '이 계정'}에는 관리자 권한이 없습니다. 대표에게 이 계정 번호(UID)를 알려 권한을 요청해 주세요: ${me.uid}`);
+  if (me.denied) return login(`${me.email || '이 계정'}은 아직 업무앱 직원이 아닙니다. 대표가 상담문의 › 회원 › 업무앱 직원에서 지정하면 들어올 수 있어요. 계정 번호: ${me.uid}`);
   if (me.error) return login('계정 정보를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const first = !state.me; state.me = me;
   if (first) { shell(); watchUnread(); watchLeads(); addEventListener('hashchange', route); setTimeout(() => import('../../admin/js/autoframe.js').then(m => m.autoFrame()).then(n => { if (n) toast(`AI가 사진 ${n}장의 고객 화면 구도를 맞췄어요`); }).catch(e => console.warn('사진 구도 자동 맞춤 실패', e)), 4000); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }
