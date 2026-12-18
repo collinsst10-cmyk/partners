@@ -61,6 +61,7 @@ export function parseEdit(text, { b, cur = 0 } = {}) {
       if (/빼|없|끄|삭제|제거/.test(t)) ops.push({ k: 'audio', patch: { music: 'none' }, why: '배경음악 빼기' });
       else if (/크게|키워|올려/.test(t)) ops.push({ k: 'audio', patch: { vol: 1.6 }, why: '음악 크게' });
       else if (/작게|줄여|낮춰|내려/.test(t)) ops.push({ k: 'audio', patch: { vol: 0.5 }, why: '음악 작게' });
+      else if (/자체|합성|분위기/.test(t)) ops.push({ k: 'audio', patch: { music: 'bed' }, why: '자체 배경음 넣기' });
       else ops.push({ k: 'audio', patch: { music: 'auto' }, why: '배경음악 자동' });
       continue;
     }

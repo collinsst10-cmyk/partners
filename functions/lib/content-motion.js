@@ -361,6 +361,9 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
     const lib = aud.music === 'none' ? [] : (await db.collection('contentAssets').where('kind', '==', 'music').limit(50).get()).docs.map(d => ({ id: d.id, ...d.data() }));
     const mu = pickMusic(lib, P.style, aud.music); let music = null;
     if (mu) { const f = tmp('music'); await store.get(mu.path, f); music = { file: f, vol: +(S.musicVol * aud.vol).toFixed(3) }; }
+    // 자체 배경음(v4.82): 등록 음원을 쓰지 않고 '자체 배경음'을 골랐을 때만 코드로 합성한다(권리 문제 없음, 비용 0)
+    const selfBed = !mu && aud.music === 'bed' && typeof render.bed === 'function';
+    if (selfBed) { const f = tmp('bed.wav'); await render.bed(S.mood, total, f); music = { file: f, vol: +(S.musicVol * 0.8 * aud.vol).toFixed(3) }; }
     await render.mix({ video: pic, out, dur: total, narr, fx: plan.map(z => ({ file: fxFiles[z.k], at: z.at, vol: z.vol })), music, lufs: MIX.lufs, peak: MIX.peak });
     const q = await render.probe(out), au = await render.audioStats(out); await render.thumb(out, th, 0.8);
     if (!q.ok) notes.push('재생 검사 실패');
@@ -373,7 +376,8 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
     if (narr.length && au.max != null && au.max > -0.3) notes.push(`오디오 클리핑 위험(최대 ${au.max}dB)`);
     if (narr.length && au.mean != null && (au.mean < -30 || au.mean > -9)) notes.push(`음량 편차(평균 ${au.mean}dB)`);
     if (narr.length && au.silent.some(([a, e]) => e - a > 4)) notes.push('4초 넘는 무음 구간');
-    if (!mu && aud.music !== 'none') notes.push('배경음악 없음(양쪽 플랫폼 권리가 확인된 등록 음원 없음)');
+    if (selfBed) notes.push('배경음: 자체 합성 배경음(등록 음원 아님)');
+    else if (!mu && aud.music !== 'none') notes.push('배경음악 없음(양쪽 플랫폼 권리가 확인된 등록 음원 없음)');
     if (tl.some(x => (J.scenes[x.id].notes || []).some(n => /자막/.test(n)))) notes.push('자막이 길어 글자를 줄인 장면 있음');
     if (J.board === 'vert' && total > 180) notes.push(`길이 ${Math.round(total)}초: YouTube Shorts 3분 초과`);
     const aiUsed = J.order.some(id => J.scenes[id].engine === 'ai_video');

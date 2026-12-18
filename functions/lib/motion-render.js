@@ -285,6 +285,16 @@ const SFX = {
   impact: 'sine=f=62:d=0.7,afade=t=out:st=0.04:d=0.66',
 };
 export const SFX_KINDS = Object.keys(SFX);
+// PARTNERS 자체 배경음(코드로 합성 → 저작권 문제 없음). 등록 음원이 없을 때 고를 수 있는 낮은 화음. 음악이 아니라 '분위기 소리'다
+const CH = { minor: [110, 164.81, 220, 261.63], major: [130.81, 196, 261.63, 329.63], open: [98, 146.83, 196, 293.66] };
+const BEDS = { ambient: ['open', 0], calm: ['major', 0], warm: ['major', 0], lofi: ['minor', 0], news: ['open', 2], light: ['major', 2], beat: ['minor', 2], fun: ['major', 2] };
+export const BED_MOODS = Object.keys(BEDS);
+export async function bed(mood, dur, out) {
+  const k = await kit(), [ch, bps] = BEDS[mood] || BEDS.ambient, f = CH[ch], D = (dur + 0.5).toFixed(2);
+  const tone = f.map((hz, i) => `${[0.2, 0.13, 0.1, 0.06][i]}*sin(2*PI*${hz}*t)*(0.62+0.38*sin(2*PI*${[0.05, 0.11, 0.07, 0.09][i]}*t+${i}))`).join('+');
+  const pulse = bps ? `+0.16*sin(2*PI*${f[0] / 2}*t)*exp(-7*mod(t\\,${(1 / bps).toFixed(3)}))` : '';
+  await run(k.ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=${tone}${pulse}:s=48000:d=${D},lowpass=f=1600,aecho=0.8:0.6:140|260:0.3|0.2`, '-ar', '48000', '-ac', '2', out]);
+}
 export async function sfx(kind, out) { const k = await kit(); if (!SFX[kind]) throw new Error('sfx'); await run(k.ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', SFX[kind], '-ar', '48000', '-ac', '2', out]); }
 // 최종 믹스: 내레이션(장면 시작 + 앞 여유) + 효과음 + 배경음악(반복·페이드·내레이션에 맞춰 자동으로 줄임) → 음량 정규화·피크 제한 → AAC. 영상은 다시 인코딩하지 않는다
 export async function mix({ video, out, dur, narr = [], fx = [], music = null, lufs = -14, peak = -1.5 }) {
