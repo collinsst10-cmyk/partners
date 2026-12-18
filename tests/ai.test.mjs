@@ -275,4 +275,11 @@ await t('회원 화면 촬영: memberScan과 같은 호출 형식(run, 관리자
   const r = await m.run('run', { task: 'mscan', data: { model: 'Model 3' }, images: [IMG] }, { role: 'admin', email: 'member', who: 'm:u1' });
   assert.equal(r.text.odo, 41280); assert.equal(m.calls.length, 1);
 });
+await t('홍보 만들기(promo): 사진 번호는 실제 사진 범위만, 희소성 표현·링크·이모지는 버리고 구도를 이름으로 보낸다', () => {
+  const T = TASKS.promo, d = { name: 'Model Y', facts: ['배터리 건강도 96%'], photos: ['f45', 'dash', ''] };
+  assert.deepEqual(T.build(d).data.photos.map(x => x.shot), ['전면 45도(앞과 옆이 함께)', '운전석·대시보드', '기타 사진']);
+  const o = T.check({ cover: '마지막 한 대', cards: [{ t: '넓은 실내', s: '가족과 여유롭게 https://x.y', p: 1 }, { t: '놓치면 후회', s: '', p: 0 }, { t: '사진 밖', s: '', p: 7 }], caption: '첫 줄\n서두르세요', tags: ['#테슬라중고', '해시없음'], shorts: { title: '제목', desc: '설명', scenes: [{ p: 2, sub: '배터리 96%', say: '배터리 96%예요.' }, { p: 0, sub: '한정 판매', say: '' }] } }, d);
+  assert.equal(o.cover, ''); assert.deepEqual(o.cards.map(c => [c.t, c.s, c.p]), [['넓은 실내', '가족과 여유롭게', 1], ['사진 밖', '', -1]]);
+  assert.equal(o.caption, '첫 줄'); assert.deepEqual(o.tags, ['#테슬라중고']); assert.equal(o.shorts.scenes.length, 1); assert.equal(o.shorts.scenes[0].p, 2);
+});
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);

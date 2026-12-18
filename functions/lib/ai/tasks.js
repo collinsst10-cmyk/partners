@@ -443,3 +443,52 @@ TASKS.tnews = {
     return { items, tl, sw, krcn: two(o?.krcn) || [], kr: ks.length || kn ? { steps: ks, note: kn, i: ki } : null };
   },
 };
+
+// 홍보 만들기 AI 기획(업무앱 v4.65, 사용자 결정 2026-12-18: 유튜브·인스타 중심, AI 기획·문구 + AI 음성).
+// 매물 사실·대표의 생각·사진 목록(구도)으로 인스타 카드뉴스 문구·캡션·해시태그와 30초 쇼츠(장면·자막·내레이션)를 한 번에 쓴다.
+// 사진은 실제 매물 사진 번호만 고른다(이미지 생성 없음). 결과는 초안이고 대표가 확인한 뒤 쓴다
+const SCARCE = /마지막\s*(한|1)\s*대|한정|서두르|곧\s*(판매|팔)|놓치|선착순|오늘만|품절\s*임박|단\s*\d+\s*대/;
+const pclean = (v, n) => clean(v, n).replace(/https?:\/\/\S+/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+TASKS.promo = {
+  budget: 'admin', maxIn: 4200, maxOut: 1600, cacheSec: 0, best: () => true,
+  async load(d, store) {
+    const s = await store.representativeStyle?.();
+    const voice = Object.fromEntries(['tone', 'values', 'prefer', 'avoid', 'sales'].map(k => [k, str(s?.[k], 110).trim()]).filter(([, v]) => v));
+    return { ...d, voice };
+  },
+  build(d) {
+    const i = d?.insight || {}, insight = Object.fromEntries(Object.entries({ reason: str(i.reason, 60), customer: str(i.customer, 40), value: str(i.value, 40), message: str(i.message, 500) }).filter(([, v]) => v.trim()));
+    const photos = (Array.isArray(d?.photos) ? d.photos.slice(0, 12) : []).map((k, n) => ({ i: n, shot: Object.hasOwn(PHOTO_SHOTS, str(k, 12)) ? PHOTO_SHOTS[k] : '기타 사진' })); // 빈 구도도 자리를 지킨다(번호 = 앱의 사진 순서)
+    return {
+      instructions: [
+        '중고 테슬라 전문점 PARTNERS의 유튜브·인스타그램 홍보 콘텐츠를 기획하고 쓴다. 읽거나 본 사람이 이 차를 직접 보고 싶어지고 대표에게 상담하고 싶어지게.',
+        '자료: data.facts(확인된 차량 사실), data.price, data.options, data.flaws, data.insight(대표의 생각: reason 이 차를 권하는 이유, customer 어울리는 고객, value 산 뒤의 만족, message 대표 메모), data.intro(등록된 소개글), data.voice(대표 말투 참고), data.photos(실제 매물 사진 목록: i 번호, shot 구도).',
+        '먼저 이 차만의 구매 가치 하나를 정하고, 모든 결과물이 그 한 가지 이야기로 이어지게 쓴다. 대표 메모가 있으면 그것이 중심 소재다(뜻과 사실은 그대로).',
+        'cards: 인스타 카드뉴스 본문 카드 2~4장(표지·숫자·상담 안내 카드는 앱이 따로 만든다). t는 카드 제목(16자 이내), s는 보조 문장(38자 이내), p는 그 카드에 어울리는 data.photos의 i(사진이 없으면 -1). 같은 사진은 되도록 겹치지 않게. cover는 표지 위에 올릴 한 줄(18자 이내).',
+        'caption: 인스타 캡션 본문(250자 안팎, 짧은 줄 여러 개, 마지막 줄은 "상세 사진과 상담은 프로필 링크에서"). tags: 해시태그 6~10개(#포함, 차종·테슬라중고 등 자료에 맞는 것).',
+        'shorts: 30초 세로 영상. title은 유튜브 제목(40자 이내). scenes 5~7개, 각 장면 p는 사진 번호, sub는 화면 자막(14자 이내), say는 그 장면 내레이션(대표가 말하듯 자연스러운 존댓말, 장면당 1문장 35자 이내, 전체 약 30초 분량). 첫 장면은 2초 안에 관심을 끄는 사실, 마지막 장면은 부담 없는 상담 안내. desc는 영상 설명란 2~4줄.',
+        '숫자(가격·배터리·주행거리 등)는 자료 값 그대로만 쓴다. 자료에 없는 옵션·상태·보증·성능·혜택·시세 비교는 쓰지 않는다. data.flaws나 사고 사실과 모순되게 쓰지 않는다.',
+        '금지: 희소성·압박 표현(마지막 한 대, 한정, 서두르세요, 곧 판매, 놓치면, 선착순), 추천이라는 단어, 이모지, 느낌표, 링크·전화번호, 최고·완벽·유일. 테슬라 공식 판매처처럼 보이는 표현.',
+        GUARD,
+      ].join(' '),
+      data: { ...car(d), options: str(d.options, 400), flaws: str(d.flaws, 400), intro: str(d.intro, 500), ...(Object.keys(insight).length ? { insight } : {}), ...(d.voice && Object.keys(d.voice).length ? { voice: d.voice } : {}), photos },
+    };
+  },
+  json: { name: 'promo', schema: { type: 'object', additionalProperties: false, required: ['cover', 'cards', 'caption', 'tags', 'shorts'], properties: {
+    cover: { type: 'string' },
+    cards: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['t', 's', 'p'], properties: { t: { type: 'string' }, s: { type: 'string' }, p: { type: 'integer' } } } },
+    caption: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } },
+    shorts: { type: 'object', additionalProperties: false, required: ['title', 'scenes', 'desc'], properties: { title: { type: 'string' }, desc: { type: 'string' },
+      scenes: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['p', 'sub', 'say'], properties: { p: { type: 'integer' }, sub: { type: 'string' }, say: { type: 'string' } } } } } } } } },
+  // 길이·사진 번호를 고치고, 희소성 표현이 있는 문장은 버린다
+  check(o, d) {
+    const n = Math.min(12, Array.isArray(d?.photos) ? d.photos.length : 0), pi = p => Number.isInteger(p) && p >= 0 && p < n ? p : -1, ok = t => t && !SCARCE.test(t);
+    const cards = (Array.isArray(o?.cards) ? o.cards : []).slice(0, 4).map(c => ({ t: pclean(c?.t, 24).replace(/\n/g, ' '), s: pclean(c?.s, 60).replace(/\n/g, ' '), p: pi(c?.p) })).filter(c => ok(c.t) && !SCARCE.test(c.s));
+    const sh = o?.shorts || {}, scenes = (Array.isArray(sh.scenes) ? sh.scenes : []).slice(0, 8).map(x => ({ p: pi(x?.p), sub: pclean(x?.sub, 20).replace(/\n/g, ' '), say: pclean(x?.say, 70).replace(/\n/g, ' ') })).filter(x => ok(x.sub) && !SCARCE.test(x.say));
+    const tags = (Array.isArray(o?.tags) ? o.tags : []).slice(0, 12).map(t => str(t, 30).replace(/\s+/g, '')).filter(t => /^#[^#]{1,28}$/.test(t));
+    const caption = pclean(o?.caption, 600).split('\n').filter(l => !SCARCE.test(l)).join('\n');
+    if (!cards.length && !scenes.length && !caption) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const cover = pclean(o?.cover, 30).replace(/\n/g, ' ');
+    return { cover: SCARCE.test(cover) ? '' : cover, cards, caption, tags, shorts: { title: pclean(sh.title, 60).replace(/\n/g, ' '), desc: pclean(sh.desc, 300), scenes } };
+  },
+};

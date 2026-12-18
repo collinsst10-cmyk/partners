@@ -22,6 +22,7 @@ import { freshMsg, freshReply } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
 import { collect as collectNews } from './lib/tesla-news.js';
 import { studioPhoto } from './lib/studio.js';
+import { synth, speakable } from './lib/voice.js';
 import { createShopService, ShopError } from './lib/shop-service.js';
 
 const db = getFirestore(initializeApp());
@@ -160,6 +161,24 @@ export const carStudio = onCall({ region: 'asia-northeast3', maxInstances: 1, co
   catch (e) {
     logger.error('carStudio 실패', { msg: e?.message, status: e?.status, body: e?.body });
     throw new HttpsError('unavailable', '지금은 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
+  }
+});
+
+// 홍보 만들기 AI 음성(v4.65): 관리자(업무앱)만. 쇼츠 내레이션을 한국어 음성 MP3로 돌려준다(저장 안 함). 하루 40번까지(서버 전용 voiceUse/{날짜})
+const VOICE_DAY = 40;
+export const voice = onCall({ region: 'asia-northeast3', maxInstances: 1, concurrency: 8, memory: '256MiB', timeoutSeconds: 60, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
+  if (!req.auth || req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (!(u?.role === 'admin' && u.active === true)) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const text = speakable(req.data?.text), who = req.data?.who === 'f' ? 'f' : 'm';
+  if (text.length < 2) throw new HttpsError('invalid-argument', '읽을 글이 없어요.');
+  const ref = db.doc(`voiceUse/${kst().slice(0, 10)}`);
+  const ok = await db.runTransaction(async t => { const n = (await t.get(ref)).data()?.n || 0; if (n >= VOICE_DAY) return false; t.set(ref, { n: n + 1, chars: FieldValue.increment(text.length) }, { merge: true }); return true; });
+  if (!ok) throw new HttpsError('resource-exhausted', '오늘은 더 만들 수 없어요. 내일 다시 시도해 주세요.');
+  try { return await synth({ project: process.env.GCLOUD_PROJECT, text, who }); }
+  catch (e) {
+    logger.error('voice 실패', { msg: e?.message, status: e?.status, body: e?.body });
+    throw new HttpsError('unavailable', e?.status === 403 ? '음성 기능이 아직 켜지지 않았어요(Text-to-Speech API 사용 설정 필요).' : '지금은 음성을 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
   }
 });
 

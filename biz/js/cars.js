@@ -275,6 +275,7 @@ async function detail(box, { alive }, id) {
         <form class="card form" id="mf"><label class="f"><span>내부 메모(고객에게 보이지 않음)</span><textarea name="memo" rows="3" maxlength="2000" placeholder="예: 앞범퍼 도색 예정, 키 2개">${r.priv.memo || ''}</textarea></label><button class="btn btn--block" type="submit">메모 저장</button></form>
         <div class="acts acts--wrap">
           ${v.published ? html`<button class="btn" type="button" id="share">${ic('share')} 고객에게 링크 보내기</button><a class="btn" href="${publicUrl(id)}" target="_blank" rel="noopener">고객 화면 보기</a>` : ''}
+          ${v.status !== 'sold' ? html`<a class="btn" href="#/ops/promo/${id}">${ic('spark')} 홍보 만들기</a>` : ''}
           <a class="btn" href="../admin/#/vehicles/${id}">PC 관리자에서 열기</a>
         </div>
       </section>`);
