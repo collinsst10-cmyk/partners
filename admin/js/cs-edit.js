@@ -92,7 +92,7 @@ export function applyOps(P, bk, ops) {
     if (o.k === 'audio') { const p = { ...o.patch }; if (p.voice === 'next') p.voice = VOICE_ORDER[(VOICE_ORDER.indexOf(audio.voice) + 1) % VOICE_ORDER.length]; audio = { ...audio, ...p }; audioChanged = true; continue; }
     const x = L[o.i]; if (!x) continue;
     if (o.k === 'text') { if (o.all) plan.boards.forEach(z => items(z).forEach(y => rep(y, o.from, o.to))); else rep(x, o.from, o.to); }
-    else if (o.k === 'dur') { x.dur = o.dur; x.edited = true; changed.add(x.id); }
+    else if (o.k === 'dur') { x.dur = o.dur; x.hold = true; x.edited = true; changed.add(x.id); } // hold: 내레이션이 있어도 대표가 정한 길이를 지킨다(서버 timeline)
     else if (o.k === 'graphic') { x.asset = { src: 'graphic' }; x.vis = 'typo'; changed.add(x.id); }
     else if (o.k === 'del') { changed.add(x.id); L.splice(o.i, 1); }
   }

@@ -119,27 +119,27 @@ export function createVisual({ db, FieldValue, save, gen, fx = async () => FX_FA
       const prompt = promptOf(x, look);
       // 같은 조건으로 만든 이미지가 있으면 다시 쓴다(비용 없음)
       const hit = await db.collection('contentAssets').where('key', '==', it.key).limit(1).get();
-      if (!hit.empty) { const a = hit.docs[0]; Object.assign(it, { state: 'ready', assetId: a.id, path: a.data().path, reused: true, won: 0 }); await write({ [`items.${x.id}`]: it }); continue; }
+      if (!hit.empty) { const a = hit.docs[0]; Object.assign(it, { state: 'ready', assetId: a.id, path: a.data().path, reused: true, won: 0 }); await write({ items: { [x.id]: it } }); continue; }
       const price = wonOf(m, rate).est;
       if (spent + price > approved) { stop = 'approved'; break; }
       const r = await reserve(price, caps); if (r !== 'ok') { stop = r; break; }
-      it.tries = (it.tries || 0) + 1; it.state = 'working'; await write({ [`items.${x.id}`]: it });
+      it.tries = (it.tries || 0) + 1; it.state = 'working'; await write({ items: { [x.id]: it } });
       try {
         const g = await gen(model).generate({ prompt, ratio: x.ratio, seed: parseInt(createHash('sha1').update(pid).digest('hex').slice(0, 7), 16) });
         const q = qc(g.bytes, x.ratio), c = wonOf(m, rate, g.usage);
         await settle(c.won - price); spent += c.won;
-        if (!q.ok) { Object.assign(it, { state: it.tries >= LIMITS.tries ? 'failed' : 'pending', err: q.notes.join(', '), won: (it.won || 0) + c.won }); await write({ [`items.${x.id}`]: it, spentWon: spent }); continue; }
+        if (!q.ok) { Object.assign(it, { state: it.tries >= LIMITS.tries ? 'failed' : 'pending', err: q.notes.join(', '), won: (it.won || 0) + c.won }); await write({ items: { [x.id]: it }, spentWon: spent }); continue; }
         const id = newId(), path = `content/${pid}/${id}.${q.mime === 'image/jpeg' ? 'jpg' : 'png'}`, sha = createHash('sha256').update(g.bytes).digest('hex').slice(0, 32);
         await save(path, g.bytes, q.mime);
         await db.doc(`contentAssets/${id}`).set({ kind: 'image', origin: 'ai', path, key: it.key, sha, pid, scene: x.id, model, prompt, ratio: x.ratio, w: q.w, h: q.h, mime: q.mime, bytes: g.bytes.length,
           estWon: c.est, won: c.won, wonBy: c.by, rights: { src: 'Vertex AI 생성', commercial: '미확인', ai: true }, qc: { notes: q.notes, auto: true }, reusable: true, by, at: new Date(now()) });
         Object.assign(it, { state: 'ready', assetId: id, path, won: (it.won || 0) + c.won, err: null });
-        await write({ [`items.${x.id}`]: it, spentWon: spent });
+        await write({ items: { [x.id]: it }, spentWon: spent });
       } catch (e) {
         if (e.free) await settle(-price); // 거절·한도 응답은 과금 없음 → 잡아 둔 금액 반환
         if (!e.free) spent += price; // 응답을 못 받으면 과금 여부를 몰라 최대 비용으로 셈
         Object.assign(it, { state: it.tries >= LIMITS.tries ? 'failed' : 'pending', err: e.code === 'blocked' ? '안전 필터로 만들지 못함' : '만들지 못함', won: (it.won || 0) + (e.free ? 0 : price) });
-        await write({ [`items.${x.id}`]: it, spentWon: spent });
+        await write({ items: { [x.id]: it }, spentWon: spent });
       }
     }
     const its = (await jref.get()).data().items, left = list.filter(x => its[x.id]?.state !== 'ready').length;

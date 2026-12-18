@@ -70,7 +70,7 @@ export function timeline(P, b, opt = {}) {
   let vidLeft = opt.aiVideo ? (MLIM.vidPer[type] || 0) : 0, t = 0;
   const car = P.car || {}, listing = isListing(P), cta = String(P.plan?.cta || '').slice(0, 22) || (listing ? 'PARTNERS에서 확인하기' : '');
   return L.map((x, i) => {
-    const nv = opt.narr?.[String(x.id)], dur = nv?.dur ? sceneDur(nv.dur, 0) : Math.max(1, Math.min(60, Math.round(+x.dur || 1))); t += dur;
+    const nv = opt.narr?.[String(x.id)], plan = Math.max(1, Math.min(60, Math.round(+x.dur || 1))), dur = nv?.dur ? Math.max(sceneDur(nv.dur, 0), x.hold === true ? plan : 0) : plan; // 내레이션 장면은 말 길이에 맞추되, 대표가 길이를 직접 정했으면(hold) 그보다 짧게 하지 않는다 t += dur;
     const engine = decide(P, x, { aiVideo: opt.aiVideo, vidLeft }); if (engine === 'ai_video') vidLeft--;
     const role = x.role || '', last = i === L.length - 1, text = `${x.sub || ''} ${x.say || ''}`;
     let kind = engine === 'graphic' ? 'kinetic' : 'photo';

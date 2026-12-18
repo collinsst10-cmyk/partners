@@ -2,16 +2,7 @@
 import assert from 'node:assert/strict';
 import { createVisual, promptOf, qc, dims, keyOf, IMG_MODELS, IMG_DEFAULT } from '../functions/lib/content-visual.js';
 
-// 작은 Firestore 흉내(문서·트랜잭션·where==·increment)
-function memDb() {
-  const m = new Map(), inc = Symbol('inc');
-  const merge = (a, b) => { const o = { ...(a || {}) }; for (const [k, v] of Object.entries(b)) { if (k.includes('.')) { const [x, y] = k.split('.'); o[x] = { ...(o[x] || {}), [y]: v }; } else if (v && v[inc] != null) o[k] = (o[k] || 0) + v[inc]; else if (v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date) && o[k] && typeof o[k] === 'object' && Object.values(v).some(z => z && z[inc] != null)) o[k] = merge(o[k], v); else o[k] = v; } return o; };
-  const ref = p => ({ p, get: async () => ({ exists: m.has(p), data: () => m.has(p) ? structuredClone(m.get(p)) : undefined }), set: async (v, o) => { m.set(p, o?.merge ? merge(m.get(p), v) : merge({}, v)); } });
-  return { m, FieldValue: { increment: n => ({ [inc]: n }), serverTimestamp: () => new Date() },
-    doc: ref,
-    collection: c => ({ where: (f, _, v) => ({ limit: () => ({ get: async () => { const docs = [...m].filter(([k, d]) => k.startsWith(c + '/') && d[f] === v).map(([k, d]) => ({ id: k.split('/')[1], data: () => d })); return { empty: !docs.length, docs }; } }) }) }),
-    runTransaction: async fn => fn({ get: r => r.get(), set: (r, v, o) => { m.set(r.p, o?.merge ? merge(m.get(r.p), v) : merge({}, v)); } }) };
-}
+import { memDb } from './helpers/memdb.mjs'; // 실제 Firestore처럼 set(merge)의 점(.) 키를 경로로 풀지 않는다
 const png = (w, h, n = 20000) => { const b = Buffer.alloc(n); b[0] = 0x89; b[1] = 0x50; b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b; };
 
 assert.deepEqual(dims(png(896, 1120)), { w: 896, h: 1120, mime: 'image/png' });
