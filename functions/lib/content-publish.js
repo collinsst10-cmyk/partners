@@ -24,12 +24,12 @@ export const pubId = (pid, platform) => `${String(pid).replace(/[^\w-]/g, '').sl
 /* ---------- 어댑터: post({file, thumb, meta, kind}) → {id, url}. 실패는 e.free=true(올라가지 않음이 확실)일 때만 다시 시도 가능 ---------- */
 // YouTube Data API v3 videos.insert(재개 가능 업로드). youtube.upload 범위 동의와 Google 검수가 필요하다(미검수 앱의 업로드는 비공개로 잠김). 실제 호출 미검증
 export function youtubeAdapter({ fetch = globalThis.fetch, token, read }) {
-  return { name: 'youtube', async post({ file, meta, privacy = 'private' }) {
+  return { name: 'youtube', async post({ file, meta, privacy = 'private', publishAt = '', synthetic = false }) {
     const t = await token(); if (!t) throw Object.assign(new PublishError('not-connected', 'YouTube 업로드 권한이 연결되지 않았습니다.'), { free: true });
     const bytes = await read(file);
     let r; try {
-      r = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(bytes.length) },
-        body: JSON.stringify({ snippet: { title: meta.title, description: [meta.text, meta.link].filter(Boolean).join('\n\n'), tags: meta.tags, categoryId: '2' }, status: { privacyStatus: privacy, selfDeclaredMadeForKids: false } }), signal: AbortSignal.timeout(20000) });
+      r = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status&notifySubscribers=' + (privacy === 'public' && !publishAt), { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(bytes.length) },
+        body: JSON.stringify({ snippet: { title: meta.title, description: [meta.text, meta.link].filter(Boolean).join('\n\n'), tags: meta.tags, categoryId: '2' }, status: { privacyStatus: publishAt ? 'private' : privacy, ...(publishAt ? { publishAt } : {}), selfDeclaredMadeForKids: false, ...(synthetic ? { containsSyntheticMedia: true } : {}) } }), signal: AbortSignal.timeout(20000) });
     } catch { throw Object.assign(new PublishError('unavailable', 'YouTube에 연결하지 못했습니다.'), { free: true }); }
     if (!r.ok) throw Object.assign(new PublishError('unavailable', `YouTube 업로드 시작 실패(${r.status})`), { free: true });
     const up = r.headers.get('location'); if (!up) throw Object.assign(new PublishError('unavailable', 'YouTube 업로드 주소를 받지 못했습니다.'), { free: true });
