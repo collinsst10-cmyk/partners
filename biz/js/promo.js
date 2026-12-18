@@ -11,7 +11,9 @@ import { taggedUrl } from './sharelink.js';
 
 const W = 1080, H = 1350; // 인스타 세로 4:5
 // 채널: [이름, 서버 문구 용도(functions/lib/ai/tasks.js COPY), 링크 출처(track.js SHARE_SRC)]
-const CH = { insta: ['인스타그램', 'insta', 'instagram'], blog: ['블로그', 'blog', 'blog'], daangn: ['당근', 'daangn', 'daangn'], kakao: ['카카오톡', 'kakao', 'kakao'], shorts: ['쇼츠 대본', 'shorts', 'youtube'] };
+const CH = { insta: ['인스타그램', 'insta', 'instagram'], blog: ['블로그', 'blog', 'blog'], daangn: ['당근', 'daangn', 'daangn'], kakao: ['카카오톡', 'kakao', 'kakao'], shorts: ['유튜브 쇼츠', 'shorts', 'youtube'] };
+// 지금 쓰는 채널(사용자 결정 2026-12-18: 유튜브·인스타 중심, 나머지는 숨겨 두고 나중에 켠다). 여기에 넣으면 탭이 다시 보인다
+const ON = ['insta', 'shorts'];
 const SLIDES = { cover: '표지', nums: '핵심 숫자', opts: '옵션', state: '차량 이력', cta: '상담 안내' };
 const css = () => { if (!$('link[href="promo.css"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'promo.css' })); };
 const kmT = n => `${num(n)}km`;
@@ -114,7 +116,7 @@ export default async function (box, { parts, alive }) {
   if (!all.length) return set(box, html`${bar('홍보 만들기', { back: '#/ops' })}<section class="pad">${empty('홍보할 차량이 없어요', '판매 준비 중이거나 판매 중인 차량이 있으면 여기에 보여요.')}</section>`);
   const s = await AI.settings().catch(() => ({})), aiOn = AI.ready(s);
   let id = all.some(v => v.id === parts[2]) ? parts[2] : all[0].id, ch = localStorage.getItem('biz-promo-ch') || 'insta', pick = 0, my = 0;
-  if (!CH[ch]) ch = 'insta';
+  if (!ON.includes(ch)) ch = 'insta';
   const drafts = {}; // 차량·채널별로 고친 글(이 화면에 있는 동안만)
   const host = new URL('../', location.href).href.replace(/^https?:\/\//, '').replace(/\/$/, '');
   set(box, html`${bar('홍보 만들기', { back: '#/ops' })}
@@ -130,7 +132,7 @@ export default async function (box, { parts, alive }) {
         <div class="pm__ph" id="pmPh"></div>
       </section>
       <section class="pm__text" aria-label="채널별 글">
-        <div class="pm__tabs" role="tablist">${Object.entries(CH).map(([k, [t]]) => html`<button type="button" role="tab" data-ch="${k}" aria-selected="${k === ch}">${t}</button>`)}</div>
+        <div class="pm__tabs" role="tablist" style="--n:${ON.length}">${ON.map(k => [k, CH[k]]).map(([k, [t]]) => html`<button type="button" role="tab" data-ch="${k}" aria-selected="${k === ch}">${t}</button>`)}</div>
         <textarea id="pmTx" rows="18" spellcheck="false"></textarea>
         <p class="pm__link"><span id="pmLink"></span><button class="btn btn--text" type="button" id="pmLc">링크 복사</button></p>
         <p class="pm__warn" id="pmWarn" hidden>홈페이지 비공개 차량이라 공개 전까지 고객은 링크를 열 수 없어요.</p>

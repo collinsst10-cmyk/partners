@@ -91,7 +91,7 @@ async function main(box, me, alive) {
     </ul>`)}${scr('앱', html`
     <h2 class="ops-h">홍보</h2>
     <ul class="dh-list">
-      ${row('#/ops/promo', 'spark', '홍보 만들기', '카드뉴스 · 인스타·블로그·당근 글 · 쇼츠 대본 · PC 권장')}
+      ${row('#/ops/promo', 'spark', '홍보 만들기', '인스타 카드뉴스·글 · 유튜브 쇼츠 대본 · PC 권장')}
     </ul>
     <h2 class="ops-h">앱</h2>
     <ul class="dh-list">
