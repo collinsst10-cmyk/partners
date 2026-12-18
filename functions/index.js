@@ -389,7 +389,7 @@ export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }
     return await pilot().mark({ day: d.day, state: d.action === 'made' ? 'made' : 'dismissed', projectId: d.projectId });
   } catch (e) { if (e instanceof PilotError) throw new HttpsError(e.code === 'forbidden' ? 'permission-denied' : 'invalid-argument', e.message); logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '자동 운영을 처리하지 못했습니다.'); }
 });
-export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => {
+export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, concurrency: 1, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => { // concurrency 1: 한 인스턴스가 장면 하나만 그린다(v4.81, 실제 운영에서 9개 동시 렌더로 메모리 초과)
   const jid = ev.params.jid; if (!jid.startsWith('m_')) return;
   const dir = await mkdtemp(pjoin(tmpdir(), 'mv-'));
   try { const R = await import('./lib/motion-render.js'); logger.info('motion', { jid, r: await motionOf(dir, { scene: R.renderScene, probe: R.probe, thumb: R.thumb, concat: R.concat, trimVoice: R.trimVoice, audioDur: R.audioDur, sfx: R.sfx, mix: R.mix, audioStats: R.audioStats }).work(jid.slice(2), ev.data?.data() || {}) }); }

@@ -6,6 +6,7 @@
 | 작업 | 위치 | 상태 |
 |---|---|---|
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
+| CONTENT STUDIO 실제 운영 준비 + CINEMA ENGINE A(v4.80~v4.81) | 브랜치 `claude/content-studio-cinema-1797626603` | PR 251 배포 완료(2026-12-19). 첫 실제 제작: 아이디어·기획·음성 성공, 영상 합성은 메모리 한도로 중단 → 수정(미배포). 연출 층 `cinema.js`·품질 점검·기획 기준. 규칙 변경 없음. 배포: 함수 `contentMotion,contentMotionWork,contentPublish,ai` → 사이트. 남은 것: 렌더 재시도, YouTube·Instagram 실제 연동(인증 승인 필요), CINEMA B~D |
 | CONTENT STUDIO PHASE 12 AUTO PILOT(v4.79) | PR 251 (v4.71~와 함께) | 운영 방향 설정·오늘 만들 콘텐츠 예약·HOME 작업 칸. 규칙 변경 있음(`contentPilot`, `appSettings/contentPilot`·`contentPilotState`). 함수 `contentPilot` 새로 배포, `contentCollectDaily` 재배포. 무인 제작·AI 아이디어 자동 생성은 대표 승인 뒤 별도 작업 |
 | CONTENT STUDIO PHASE 11 AI OPTIMIZATION(v4.78) | PR 251 (v4.71~와 함께) | 성과 비교·조언·후속편 추천·AI 아이디어에 성과 반영. 규칙 변경 없음, 함수 `ai` 재배포에 포함. 실제 성과가 6개 이상 쌓인 뒤 조언 내용 확인 |
 | CONTENT STUDIO PHASE 10 ANALYTICS(v4.77) | PR 251 (v4.71~와 함께) | YouTube 성과 수집(기존 키·동의 재사용)·직접 입력·성과 화면·HOME 연동. 규칙 변경 있음(`contentStats`), 함수 `contentStats` 추가 배포(biz-home 계정). 배포 후 무료 수집 1회로 실제 값 확인. Instagram 인사이트는 계정 연결 후 |

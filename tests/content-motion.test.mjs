@@ -42,7 +42,7 @@ function setup({ veoFail = 0, sceneFail = {}, ttsFail = 0 } = {}) {
     scene: async (s, out) => { log.render.push(s.id); if (sceneFail[s.id] > 0) { sceneFail[s.id]--; throw new Error('boom'); } return { frames: 10, clipped: false, notes: [] }; },
     probe: async f => ({ ok: true, codec: 'h264', pix: 'yuv420p', w: 1080, h: 1920, fps: 30, dur: /final/.test(f) ? log.total : log.durOf?.(f) ?? 0, black: [] }),
     thumb: async () => {}, concat: async () => { log.concat = (log.concat || 0) + 1; },
-    trimVoice: async () => {}, audioDur: async () => log.voiceDur ?? 2.4, sfx: async k => { log.sfx.push(k); }, mix: async o => { log.mix.push(o); },
+    trimVoice: async () => {}, audioDur: async () => log.voiceDur ?? 2.4, sfx: async k => { log.sfx.push(k); }, bed: async (m, d) => { (log.bed ||= []).push([m, d]); }, mix: async o => { log.mix.push(o); },
     audioStats: async () => log.stats || { max: -3, mean: -16, silent: [] } };
   render.probe = (p0 => async f => ({ ...(await p0(f)), acodec: 'aac', arate: 48000 }))(render.probe);
   const tts = () => ({ synth: async ({ ssml }) => { log.tts++; log.ssml = ssml; if (ttsFail === 'hang') throw new Error('timeout'); if (ttsFail === 'reject') throw Object.assign(new Error('x'), { free: true }); return { bytes: Buffer.from('wav'), marks: log.noMarks ? [] : [...ssml.matchAll(/<mark name="(c\d+)"/g)].map((m, i) => ({ name: m[1], t: i * 0.8 })) }; } });
@@ -146,6 +146,10 @@ function setup({ veoFail = 0, sceneFail = {}, ttsFail = 0 } = {}) {
   await M.addAudio({ kind: 'music', name: '유튜브만', b64: Buffer.alloc(3000).toString('base64'), mime: 'audio/mpeg', rights: { src: 'YouTube 오디오 보관함', youtube: true } });
   await db.doc('contentProjects/proj05').set({ audio: { voice: 'auto', cap: 'auto', music: 'auto' } }, { merge: true }); await M.start({ pid: 'proj05', approvedWon: 100 }); await drain();
   assert.equal(log.mix.at(-1).music, null); // 한쪽 권리만 있으면 쓰지 않는다
+  // 자체 배경음(v4.82): 고른 경우에만 합성해서 깐다. 등록 음원으로 기록하지 않는다
+  await db.doc('contentProjects/proj05').set({ audio: { music: 'bed' } }, { merge: true }); await M.start({ pid: 'proj05', approvedWon: 100 }); await drain(); J = await M.status({ pid: 'proj05' });
+  assert.ok(log.bed?.length === 1 && log.mix.at(-1).music?.vol > 0); assert.ok(/자체 합성 배경음/.test(J.final.qc.notes.join())); assert.ok(!J.final.music);
+  await db.doc('contentProjects/proj05').set({ audio: { music: 'auto' } }, { merge: true });
   const m2 = await M.addAudio({ kind: 'music', name: '구매 음원', mood: 'light', b64: Buffer.alloc(3000).toString('base64'), mime: 'audio/mpeg', rights: { src: '구매 라이선스 A-1', youtube: true, instagram: true, won: 12000 } });
   await db.doc('contentProjects/proj05').set({ audio: { vol: 0.5 } }, { merge: true }); await M.start({ pid: 'proj05', approvedWon: 100 }); await drain(); J = await M.status({ pid: 'proj05' });
   assert.ok(log.mix.at(-1).music && log.mix.at(-1).music.vol === 0.09); assert.equal(J.final.music.id, m2.id); assert.ok(!/배경음악 없음/.test(J.final.qc.notes.join()));

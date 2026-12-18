@@ -70,11 +70,11 @@ export function timeline(P, b, opt = {}) {
   let vidLeft = opt.aiVideo ? (MLIM.vidPer[type] || 0) : 0, t = 0;
   const car = P.car || {}, listing = isListing(P), cta = String(P.plan?.cta || '').slice(0, 22) || (listing ? 'PARTNERS에서 확인하기' : '');
   return L.map((x, i) => {
-    const nv = opt.narr?.[String(x.id)], plan = Math.max(1, Math.min(60, Math.round(+x.dur || 1))), dur = nv?.dur ? Math.max(sceneDur(nv.dur, 0), x.hold === true ? plan : 0) : plan; // 내레이션 장면은 말 길이에 맞추되, 대표가 길이를 직접 정했으면(hold) 그보다 짧게 하지 않는다 t += dur;
+    const nv = opt.narr?.[String(x.id)], plan = Math.max(1, Math.min(60, Math.round(+x.dur || 1))), dur = nv?.dur ? Math.max(sceneDur(nv.dur, 0), x.hold === true ? plan : 0) : plan; t += dur; // 내레이션 장면은 말 길이에 맞추되, 대표가 길이를 직접 정했으면(hold) 그보다 짧게 하지 않는다
     const engine = decide(P, x, { aiVideo: opt.aiVideo, vidLeft }); if (engine === 'ai_video') vidLeft--;
     const role = x.role || '', last = i === L.length - 1, text = `${x.sub || ''} ${x.say || ''}`;
     let kind = engine === 'graphic' ? 'kinetic' : 'photo';
-    const o = { id: String(x.id || `s${i}`).replace(/[^\w-]/g, '').slice(0, 40) || `s${i}`, i, dur, engine, ...sz, preset: pre, style: P.style || 'minimal', head: '', sub: String(x.sub || '').slice(0, 80), brand: i === 0 ? 'intro' : '', move: ['in', 'out', 'left', 'right'][i % 4] };
+    const o = { id: String(x.id || `s${i}`).replace(/[^\w-]/g, '').slice(0, 40) || `s${i}`, i, n: L.length, dur, engine, ...sz, preset: pre, style: P.style || 'minimal', head: '', sub: String(x.sub || '').slice(0, 80), brand: i === 0 ? 'intro' : '', move: ['in', 'out', 'left', 'right', 'up', 'down'].includes(x.cam) ? x.cam : ['in', 'left', 'out', 'right', 'up'][i % 5], look: String(P.plan?.look || '').slice(0, 20), kicker: String(x.kick || '').slice(0, 14) };
     if (last && ['ending', 'cta'].includes(role)) { kind = 'cta'; o.cta = cta; }
     else if (type === 'price_drop' && car.priceWas && car.price && (i === 0 || role === 'hook' || role === 'offer')) { kind = 'price'; o.price = { was: +car.priceWas, now: +car.price }; }
     else if (listing && car.facts?.length && ['proof', 'body', 'info'].includes(role) && !L.slice(0, i).some(z => z._specs)) { kind = 'specs'; o.facts = car.facts.slice(0, 5); x._specs = 1; }
@@ -88,7 +88,7 @@ export function timeline(P, b, opt = {}) {
     if (engine === 'ai_video') o.vid = { prompt: String(x.vidP || x.imgP || x.shot || '').slice(0, 600), secs: VID_SECS.find(s => s >= dur) || 8 };
     // 화면 출처 표시(오인 방지): 실제 매물 사진 / AI 생성
     if (o.bg?.ai || engine === 'ai_video') o.tag = 'AI 생성 장면'; else if (o.bg?.src === 'listing') o.tag = '';
-    o.key = keyOf([engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.caps, o.capStyle]);
+    o.key = keyOf(['c1', i, L.length, o.look, o.kicker, engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.caps, o.capStyle]);
     return o;
   });
 }
@@ -361,6 +361,9 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
     const lib = aud.music === 'none' ? [] : (await db.collection('contentAssets').where('kind', '==', 'music').limit(50).get()).docs.map(d => ({ id: d.id, ...d.data() }));
     const mu = pickMusic(lib, P.style, aud.music); let music = null;
     if (mu) { const f = tmp('music'); await store.get(mu.path, f); music = { file: f, vol: +(S.musicVol * aud.vol).toFixed(3) }; }
+    // 자체 배경음(v4.82): 등록 음원을 쓰지 않고 '자체 배경음'을 골랐을 때만 코드로 합성한다(권리 문제 없음, 비용 0)
+    const selfBed = !mu && aud.music === 'bed' && typeof render.bed === 'function';
+    if (selfBed) { const f = tmp('bed.wav'); await render.bed(S.mood, total, f); music = { file: f, vol: +(S.musicVol * 0.8 * aud.vol).toFixed(3) }; }
     await render.mix({ video: pic, out, dur: total, narr, fx: plan.map(z => ({ file: fxFiles[z.k], at: z.at, vol: z.vol })), music, lufs: MIX.lufs, peak: MIX.peak });
     const q = await render.probe(out), au = await render.audioStats(out); await render.thumb(out, th, 0.8);
     if (!q.ok) notes.push('재생 검사 실패');
@@ -373,7 +376,8 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
     if (narr.length && au.max != null && au.max > -0.3) notes.push(`오디오 클리핑 위험(최대 ${au.max}dB)`);
     if (narr.length && au.mean != null && (au.mean < -30 || au.mean > -9)) notes.push(`음량 편차(평균 ${au.mean}dB)`);
     if (narr.length && au.silent.some(([a, e]) => e - a > 4)) notes.push('4초 넘는 무음 구간');
-    if (!mu && aud.music !== 'none') notes.push('배경음악 없음(양쪽 플랫폼 권리가 확인된 등록 음원 없음)');
+    if (selfBed) notes.push('배경음: 자체 합성 배경음(등록 음원 아님)');
+    else if (!mu && aud.music !== 'none') notes.push('배경음악 없음(양쪽 플랫폼 권리가 확인된 등록 음원 없음)');
     if (tl.some(x => (J.scenes[x.id].notes || []).some(n => /자막/.test(n)))) notes.push('자막이 길어 글자를 줄인 장면 있음');
     if (J.board === 'vert' && total > 180) notes.push(`길이 ${Math.round(total)}초: YouTube Shorts 3분 초과`);
     const aiUsed = J.order.some(id => J.scenes[id].engine === 'ai_video');

@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import * as C from './cinema.js';
 const FONT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'fonts');
 let K = null; // 지연 로드(다른 함수의 시작 속도를 늦추지 않게)
 async function kit() {
@@ -47,6 +48,7 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
   const k = await kit(), W = sc.w, H = sc.h, S = SAFE[sc.ratio] || SAFE['9:16'], P = sc.preset, n = Math.max(1, Math.round(sc.dur * fps));
   const c = k.createCanvas(W, H), x = c.getContext('2d'), u = W / 1080; // 1080 폭 기준 비율
   const img = bg ? await k.loadImage(bg) : null;
+  const L = C.lookOf(sc.style, sc.look), grain = C.makeGrain(k.createCanvas), onPhoto = !!(img || video), listingPic = sc.bg?.src === 'listing'; // CINEMA ENGINE(v4.81): 색감 프로필·배경·마감
   const notes = []; let clipped = false;
   // 영상 배경(AI 영상·재사용 영상): FFmpeg로 W×H 원시 프레임을 받는다
   let vproc = null, vbuf = Buffer.alloc(0), vlast = null; const fsz = W * H * 4;
@@ -67,10 +69,12 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
 
   // 정적 요소는 미리 줄바꿈(매 프레임 측정하지 않게)
   const tw = W - (S.l + S.r) * u;
-  const headT = sc.head || (sc.kind === 'kinetic' && sc.caps?.length && CAPS[sc.capStyle] ? sc.sub : ''); // 음성 자막이 아래에 깔리면 화면 글자는 가운데 큰 글자로
-  const head = headT ? wrap(x, headT, '800', (sc.kind === 'kinetic' ? 92 : 72) * u, tw, sc.kind === 'kinetic' ? 4 : 3, 40 * u) : null;
-  const sub = sc.sub ? wrap(x, sc.sub, '600', 54 * u, tw, 3, 30 * u) : null;
-  for (const w of [head, sub]) if (w?.clipped) clipped = true;
+  const headT = sc.head || (sc.kind === 'kinetic' && ((!bg && !video) || (sc.caps?.length && CAPS[sc.capStyle])) ? sc.sub : ''); // 그래픽 장면은 글을 가운데 큰 글자로(아래 작은 글자만 두지 않는다) // 음성 자막이 아래에 깔리면 화면 글자는 가운데 큰 글자로
+  const info = !bg && !video && ['count', 'compare', 'chart'].includes(sc.kind); // 그래픽 정보 장면: 글(sub)을 위쪽 제목으로 올리고 가운데를 그래픽으로 채운다
+  const head = headT ? wrap(x, headT, '800', (sc.kind === 'kinetic' ? 112 : 72) * u, tw, sc.kind === 'kinetic' ? 4 : 3, 40 * u) : null;
+  const title = info && sc.sub ? wrap(x, sc.sub, '700', 62 * u, tw, 2, 36 * u) : null;
+  const sub = sc.sub && !title && headT !== sc.sub ? wrap(x, sc.sub, '600', 54 * u, tw, 3, 30 * u) : null;
+  for (const w of [head, sub, title]) if (w?.clipped) clipped = true;
   // 자막(v4.74): 실제 음성 타이밍 조각. 있으면 고정 자막(sub) 대신 시간에 맞춰 그린다
   const capS = CAPS[sc.capStyle] || null, caps = capS ? (sc.caps || []).map(c => ({ ...c, L: capLayout(x, c, capS, tw, u) })) : [];
   for (const c of caps) if (c.L.clipped) clipped = true;
@@ -80,24 +84,34 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
     const t = f / fps, p = n > 1 ? f / (n - 1) : 1;
     // 1 배경
     if (video) { const fr = await nextVideoFrame(); if (fr) x.putImageData(new k.ImageData(new Uint8ClampedArray(fr.buffer, fr.byteOffset, fr.length), W, H), 0, 0); else { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); } }
-    else if (img) drawPhoto(x, img, W, H, sc.move, E.inOut(p), P);
-    else drawGraphicBg(x, W, H, P, t);
+    else if (img) drawPhoto(x, img, W, H, sc.move, P.words ? 1 - (1 - p) ** 4 : E.inOut(p), P); // 빠른 스타일은 치고 들어가 멈추고, 나머지는 부드럽게
+    else C.drawBg(x, W, H, L, t, sc.i || 0, { low: info });
+    if (img && !listingPic) C.gradePhoto(x, W, H, L); // 실제 매물 사진은 색을 건드리지 않는다
     // 2 읽기용 그림자(아래쪽)
     if (img || video) { const g = x.createLinearGradient(0, H * .45, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${P.shade})`); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+    if (!listingPic) C.finish(x, W, H, L, t, grain, { photo: onPhoto }); // 매물 사진은 비네트·그레인 없이 원본 그대로
+    C.progress(x, W, u, S, L, sc.i || 0, sc.n || 0, p, onPhoto);
     // 3 장면 종류별 연출
     const a = k2 => clamp((t - k2) / P.inSec);
     if (sc.brand === 'intro' && t < 1.6) brandMark(x, W, S.t * u - 40 * u, u, clamp(t / .5) * clamp((1.6 - t) / .4));
-    if (sc.kind === 'count' && sc.num) count(x, W, H, S, u, sc.num, E.out(clamp(t / Math.min(1.4, sc.dur * .6))), P);
+    if (sc.kind === 'count' && sc.num) C.stat(x, { W, H, u, L, n: sc.num, p: E.out(clamp(t / Math.min(1.4, sc.dur * .6))), onPhoto });
     if (sc.kind === 'price' && sc.price) price(x, W, H, S, u, sc.price, t, P);
-    if (sc.kind === 'chart' && sc.data?.length) chart(x, W, H, S, u, sc.data, E.out(clamp(t / 1.2)), P);
+    if (sc.kind === 'chart' && sc.data?.length) C.bars(x, { W, H, u, S, L, data: sc.data, p: clamp((t - .2) / 1.4), onPhoto });
     if (sc.kind === 'specs' && sc.facts?.length) specs(x, W, H, S, u, sc.facts, t, P);
-    if (sc.kind === 'compare' && sc.cmp) compare(x, W, H, S, u, sc.cmp, E.out(clamp(t / 1)), P);
-    if (sc.kind === 'cta') cta(x, W, H, S, u, sc.cta, t, P);
+    if (sc.kind === 'compare' && sc.cmp) C.versus(x, { W, H, u, S, L, cm: sc.cmp, p: clamp((t - .15) / 1.1), onPhoto });
+    if (sc.kind === 'cta') { if (onPhoto) cta(x, W, H, S, u, sc.cta, t, P); else C.outro(x, { W, H, u, S, L, text: sc.cta, t }); }
+    if (title) C.hero(x, title, { W, u, S, L, t: t - .05, inSec: .45, where: L.type, y0: H * .2, weight: '700' });
     // 4 제목·자막(안전 영역 안)
-    if (head) lines(x, head, S, u, W, H, sc.kind === 'kinetic' ? 'center' : 'bottom', a(.05), P, '800', caps.length ? 200 * u : sub ? sub.lines.length * sub.size * 1.35 + 24 * u : 0, sc.kind === 'kinetic' && P.words);
+    if (head) {
+      const below = caps.length ? 200 * u : sub ? sub.lines.length * sub.size * 1.35 + 24 * u : 0, lh = head.size * 1.2, center = sc.kind === 'kinetic';
+      const where = center && !onPhoto ? L.type : center ? 'center' : 'left';
+      const y0 = center ? H * (where === 'left' ? .43 : .45) - (head.lines.length * lh) / 2 + head.size * .8 : H - S.b * u - below - (head.lines.length - 1) * lh;
+      C.hero(x, head, { W, u, S, L, t: t - .05, inSec: Math.max(.3, Math.min(.6, P.inSec)), where, y0, onPhoto, stagger: P.words ? .07 : .11, tail: center });
+    }
     if (caps.length) { const c = caps.find(z => t - lead >= z.s && t - lead < z.e); if (c) drawCap(x, c, capS, S, u, W, H, t - lead - c.s, P); }
     else if (sub && sc.capStyle !== 'none') lines(x, sub, S, u, W, H, 'sub', a(.25), P, '600', 0);
     if (sc.tag) { x.font = `600 ${24 * u}px Pretendard`; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'left'; x.fillText(sc.tag, S.l * u, S.t * u); }
+    else if (sc.kicker) C.kicker(x, sc.kicker, { W, u, S, L, t, where: onPhoto ? 'left' : L.type, y: S.t * u + 6 * u, onPhoto });
     // 5 끝부분 살짝 어둡게(다음 장면과 이어지게)
     await write(c.data());
   }
@@ -151,13 +165,12 @@ function drawCap(x, c, st, S, u, W, H, tt, P) {
 function cover(iw, ih, W, H) { const s = Math.max(W / iw, H / ih); return { w: iw * s, h: ih * s }; }
 // 사진 움직임: 원본 비율 유지, 확대 최대 1.12배. 색·모양을 바꾸지 않는다
 function drawPhoto(x, img, W, H, move = 'in', p, P) {
-  const b = cover(img.width, img.height, W, H), z0 = 1, z1 = 1 + P.zoom;
-  let z = z1, dx = 0;
-  if (move === 'in') z = z0 + (z1 - z0) * p; else if (move === 'out') z = z1 - (z1 - z0) * p;
-  else { z = z1; const room = (b.w * z - W) / 2; dx = (move === 'left' ? 1 - 2 * p : 2 * p - 1) * Math.min(room, W * .06); }
-  const w = b.w * z, h = b.h * z;
+  // 카메라(C04): 다가감·물러남·옆으로·위아래. 원본 비율 유지, 확대 최대 1.12배. 평면 사진의 이동·확대일 뿐 입체 카메라가 아니다
+  const b = cover(img.width, img.height, W, H), z1 = 1 + P.zoom, pan = move === 'left' || move === 'right', tilt = move === 'up' || move === 'down';
+  const z = move === 'in' ? 1 + P.zoom * p : move === 'out' ? z1 - P.zoom * p : z1, w = b.w * z, h = b.h * z, d = move === 'left' || move === 'up' ? 1 - 2 * p : 2 * p - 1;
+  const dx = pan ? d * Math.min((w - W) / 2, W * .16) : 0, dy = tilt ? d * Math.min((h - H) / 2, H * .05) : 0;
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-  x.drawImage(img, (W - w) / 2 + dx, (H - h) / 2, w, h);
+  x.drawImage(img, (W - w) / 2 + dx, (H - h) / 2 + dy, w, h);
 }
 function drawGraphicBg(x, W, H, P, t) {
   const g = x.createLinearGradient(0, 0, W * .4, H); P.bg.forEach((c, i) => g.addColorStop(i / (P.bg.length - 1), c)); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -272,6 +285,16 @@ const SFX = {
   impact: 'sine=f=62:d=0.7,afade=t=out:st=0.04:d=0.66',
 };
 export const SFX_KINDS = Object.keys(SFX);
+// PARTNERS 자체 배경음(코드로 합성 → 저작권 문제 없음). 등록 음원이 없을 때 고를 수 있는 낮은 화음. 음악이 아니라 '분위기 소리'다
+const CH = { minor: [110, 164.81, 220, 261.63], major: [130.81, 196, 261.63, 329.63], open: [98, 146.83, 196, 293.66] };
+const BEDS = { ambient: ['open', 0], calm: ['major', 0], warm: ['major', 0], lofi: ['minor', 0], news: ['open', 2], light: ['major', 2], beat: ['minor', 2], fun: ['major', 2] };
+export const BED_MOODS = Object.keys(BEDS);
+export async function bed(mood, dur, out) {
+  const k = await kit(), [ch, bps] = BEDS[mood] || BEDS.ambient, f = CH[ch], D = (dur + 0.5).toFixed(2);
+  const tone = f.map((hz, i) => `${[0.2, 0.13, 0.1, 0.06][i]}*sin(2*PI*${hz}*t)*(0.62+0.38*sin(2*PI*${[0.05, 0.11, 0.07, 0.09][i]}*t+${i}))`).join('+');
+  const pulse = bps ? `+0.16*sin(2*PI*${f[0] / 2}*t)*exp(-7*mod(t\\,${(1 / bps).toFixed(3)}))` : '';
+  await run(k.ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', `aevalsrc=${tone}${pulse}:s=48000:d=${D},lowpass=f=1600,aecho=0.8:0.6:140|260:0.3|0.2`, '-ar', '48000', '-ac', '2', out]);
+}
 export async function sfx(kind, out) { const k = await kit(); if (!SFX[kind]) throw new Error('sfx'); await run(k.ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', SFX[kind], '-ar', '48000', '-ac', '2', out]); }
 // 최종 믹스: 내레이션(장면 시작 + 앞 여유) + 효과음 + 배경음악(반복·페이드·내레이션에 맞춰 자동으로 줄임) → 음량 정규화·피크 제한 → AAC. 영상은 다시 인코딩하지 않는다
 export async function mix({ video, out, dur, narr = [], fx = [], music = null, lufs = -14, peak = -1.5 }) {

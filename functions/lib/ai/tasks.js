@@ -471,6 +471,9 @@ TASKS.cs_ideas = {
     return { instructions: `너는 테슬라·자동차 전문 미디어(PARTNERS, 한국 테슬라 중고차 전문점이 운영)의 콘텐츠 기획자다. YouTube·Instagram에서 사람들이 스스로 보고 공유하는 자동차 콘텐츠 아이디어를 ${mode === 'new' ? `${n}개` : `${n}개(${mode === 'similar' ? 'data.base와 같은 주제·매력의 비슷한 변형' : 'data.base와 같은 주제를 전혀 다른 관점·형식으로 재기획'})`} 낸다. 매물 홍보보다 시청자가 재미·정보를 얻는 콘텐츠가 먼저다.
 - 기획 방향: ${CS.dirs[dir]}. 관심 분야(data.cats)가 있으면 그 안에서. 대상 시청자: ${CS.aud[d?.aud] || CS.aud.all}.
 - data.sources는 실제로 수집한 자료(i 번호, t 제목, sum 요약, src 매체, at 날짜, kind news·trend·video·listing)다. 최신 소식에 기댄 아이디어는 반드시 근거 자료 번호를 src에 넣고 basis를 'source'로. 자료 없이 일반 지식으로 낸 아이디어는 src를 비우고 basis를 'general'로 한다. 자료에 없는 최신 사실·숫자·날짜를 지어내지 않는다.
+- 기획 기준(v4.80): 뉴스 제목을 바꿔 쓰거나 정보를 나열하지 않는다. 아이디어 하나는 질문·반전·비교·실험·이야기 중 하나로 좁힌 '한 가지 궁금증'이어야 한다. 낼 때마다 스스로 확인한다: 사람들이 실제로 궁금해하는가, 자동차에 관심 없는 사람도 볼 만한가, 흔한 콘텐츠와 다른 관점이 있는가, 첫 장면만으로 멈춰 보게 되는가, 끝까지 볼 이유(답·결과가 뒤에 나옴)가 있는가, 저장·공유할 가치가 있는가, 후속편으로 이어질 수 있는가. 이 기준에 못 미치면 내지 않고 다른 것을 낸다.
+- 관점 다양화: 최신 트렌드, 흥미로운 자동차 상식, 기술의 원리, 테슬라의 역사와 이야기, 자동차 문화, 잘못 알려진 상식 바로잡기, 비교·실험, 미래 자동차, 논쟁(양쪽 근거를 공정하게), 운전자 공감, 매물·구매 가이드 중에서 아이디어마다 서로 다른 관점을 고른다.${dir === 'auto' && mode === 'new' ? ' 종합 방향에서는 지금 화제인 것(자료 근거)과 1년 뒤에도 유효한 것을 절반씩 섞고, 매물·구매 가이드는 1개를 넘기지 않는다.' : ''}
+- hook은 구체적으로: 숫자·질문·대비·의외의 장면 중 하나로 시작하고 '안녕하세요'·채널 소개·뻔한 도입은 쓰지 않는다. flow의 마지막 단계는 답이나 결과를 주고, diff에는 후속편으로 이어질 방향이 있으면 함께 적는다.
 - data.made(이미 만든 콘텐츠)와 data.avoid(이미 받은 아이디어·관심 없음)와 제목·핵심 주제·관점이 겹치는 것은 내지 않는다.
 - 사실이 필요한 주장(숫자·기록·역사·성능)은 checks에 '확인할 사실'로 적는다. 안전·기술 정보는 정확하게. 낚시성 과장, 허위 희소성, 타인 콘텐츠 복제, 실제 매물 상태를 지어내는 것 금지. PARTNERS 매물은 data.cars에 있는 사실만.
 - 각 아이디어: title 제목(28자 이내, 클릭하고 싶되 과장 없이), core 핵심 아이디어 1문장, type 기획 방향 키(${Object.keys(CS.dirs).join('|')}), cat 분류 키(${CS.cats.join('|')}), why 지금 이걸 만들 이유 1문장, interest 사람들이 관심 가질 이유 1문장, aud 예상 타깃 시청자, hook 첫 3초 오프닝 대사·장면 1문장, flow 전개 3~6단계(짧게), diff 차별화 포인트 1문장, style 스타일 키(${CS.styles.join('|')}), styleHow 그 스타일의 구체적 연출 방향 2~4개(예: 빠른 장면 전환, 비교형 그래픽, 다큐멘터리 내레이션), outs 어울리는 유형 키 1~3개(${CS.outs.join('|')}), len 길이(예: 45초, 8분, 카드 7장), level 제작 난이도(쉬움|보통|어려움), score 평가(각 1~5 정수, 기준: ${Object.entries(CS.score).map(([k, v]) => `${k}=${v}`).join('; ')}). 점수는 조회수 예측이 아니다. 아이디어마다 방향이 서로 다르게.
@@ -506,11 +509,14 @@ CS.roles = ['hook', 'intro', 'body', 'turn', 'proof', 'ending', 'cta', 'cover', 
 CS.boards = { vert: '세로 영상(9:16)', long: '가로 영상(16:9)', carousel: '인스타그램 캐러셀(4:5, 장별 이미지)', feed: '인스타그램 피드 한 장(4:5)', story: '인스타그램 스토리(9:16, 장별)', thumb: '유튜브 썸네일(16:9, 1장)', post: '유튜브 커뮤니티 글(+이미지 1장 선택)' };
 const CS_BRAND = 'PARTNERS는 한국의 테슬라 중고차 전문점이 운영하는 자동차 미디어다. 신뢰·전문성·정직이 브랜드다. 과장·낚시·허위 희소성·근거 없는 숫자 금지. 브랜드 로고·색을 모든 콘텐츠에 강제하지 않는다(콘텐츠 스타일이 우선). 판매 문구나 매물 홍보 CTA는 주제가 PARTNERS·매물일 때만, 그 외에는 CTA를 비우거나 구독·저장 정도로.';
 const csItem = (x, i, vis, n) => ({ role: CS.roles.includes(x?.role) ? x.role : i ? 'body' : 'hook', vis: vis.includes(x?.vis) ? x.vis : vis[0], refs: nIdx(x?.refs, n), fact: !!x?.fact });
-const csScene = (x, i, vis, n, one) => ({ ...csItem(x, i, vis, n), dur: Math.min(600, Math.max(1, Math.round(+x?.dur || 5))), shot: one(x?.shot, 160), imgP: one(x?.imgP, 400), vidP: one(x?.vidP, 400), say: clean(x?.say, 600), sub: one(x?.sub, 80), fx: one(x?.fx, 30), sfx: one(x?.sfx, 60) });
+const csScene = (x, i, vis, n, one) => ({ ...csItem(x, i, vis, n), dur: Math.min(600, Math.max(1, Math.round(+x?.dur || 5))), shot: one(x?.shot, 160), imgP: one(x?.imgP, 400), vidP: one(x?.vidP, 400), say: clean(x?.say, 600), sub: one(x?.sub, 80), fx: one(x?.fx, 30), sfx: one(x?.sfx, 60),
+  // CINEMA ENGINE C01(v4.81): 카메라 움직임·머리말·도표 값
+  cam: ['in', 'out', 'left', 'right', 'up', 'down'].includes(x?.cam) ? x.cam : 'auto', kick: one(x?.kick, 14), data: (Array.isArray(x?.data) ? x.data : []).slice(0, 6).map(d => ({ l: one(d?.l, 8), v: Number.isFinite(+d?.v) ? +d.v : 0, t: one(d?.t, 10) })).filter(d => d.l && d.v > 0) });
 const csPage = (x, i, vis, n, one) => ({ ...csItem(x, i, vis, n), head: one(x?.head, 60), sub: clean(x?.sub, 200), layout: one(x?.layout, 80), img: one(x?.img, 200), imgP: one(x?.imgP, 400) });
-const SCENE_P = { role: { type: 'string', enum: CS.roles }, dur: { type: 'integer' }, shot: { type: 'string' }, vis: { type: 'string', enum: Object.keys(CS.vis) }, imgP: { type: 'string' }, vidP: { type: 'string' }, say: { type: 'string' }, sub: { type: 'string' }, fx: { type: 'string' }, sfx: { type: 'string' }, refs: { type: 'array', items: { type: 'integer' } }, fact: { type: 'boolean' } };
-const PAGE_P = { role: { type: 'string', enum: CS.roles }, head: { type: 'string' }, sub: { type: 'string' }, layout: { type: 'string' }, img: { type: 'string' }, imgP: { type: 'string' }, vis: { type: 'string', enum: Object.keys(CS.vis) }, refs: { type: 'array', items: { type: 'integer' } }, fact: { type: 'boolean' } };
 const obj = p => ({ type: 'object', additionalProperties: false, required: Object.keys(p), properties: p });
+const CS_LOOKS = ['auto', 'tesla_minimal', 'luxury_black', 'cinematic_night', 'magazine', 'documentary', 'technology', 'warm_lifestyle'];
+const SCENE_P = { role: { type: 'string', enum: CS.roles }, dur: { type: 'integer' }, shot: { type: 'string' }, vis: { type: 'string', enum: Object.keys(CS.vis) }, imgP: { type: 'string' }, vidP: { type: 'string' }, say: { type: 'string' }, sub: { type: 'string' }, fx: { type: 'string' }, sfx: { type: 'string' }, refs: { type: 'array', items: { type: 'integer' } }, fact: { type: 'boolean' }, cam: { type: 'string', enum: ['auto', 'in', 'out', 'left', 'right', 'up', 'down'] }, kick: { type: 'string' }, data: { type: 'array', items: obj({ l: { type: 'string' }, v: { type: 'number' }, t: { type: 'string' } }) } };
+const PAGE_P = { role: { type: 'string', enum: CS.roles }, head: { type: 'string' }, sub: { type: 'string' }, layout: { type: 'string' }, img: { type: 'string' }, imgP: { type: 'string' }, vis: { type: 'string', enum: Object.keys(CS.vis) }, refs: { type: 'array', items: { type: 'integer' } }, fact: { type: 'boolean' } };
 const csBoards = d => (Array.isArray(d?.boards) ? d.boards : []).filter(b => Object.hasOwn(CS.boards, b?.k)).slice(0, 7).map(b => ({ k: b.k, outs: list(b.outs, 4, 12).filter(o => CS.outs.includes(o)), len: CS_N(b.len, 1, b.k === 'long' ? 1800 : b.k === 'vert' ? 900 : 10) }));
 const csVis = d => { const v = list(d?.vis, 8, 10).filter(k => Object.hasOwn(CS.vis, k)); return v.length ? v : ['typo', 'motion', 'real']; };
 const csCtx = d => ({ title: str(d?.title, 80), core: str(d?.core, 300), hook: str(d?.hook, 160), flow: list(d?.flow, 6, 80), diff: str(d?.diff, 160), aud: str(d?.aud, 60), checks: list(d?.checks, 5, 100), note: str(d?.note, 400) });
@@ -529,13 +535,16 @@ TASKS.cs_plan = {
   · post: text에 커뮤니티 글(3~6문장), pages에 이미지 1장(선택, 없으면 빈 배열).
   · 같은 콘텐츠의 여러 board는 대본·사진·그래픽을 최대한 같이 쓴다. 세로·가로 영상이 같이 있으면 장면 구성을 공유하되 길이에 맞게 줄이거나 늘린다.
 - 장면·장마다 vis 제작 방식을 고른다. 쓸 수 있는 것만: ${vis.map(k => `${k}=${CS.vis[k]}`).join('; ')}. 무료 방식(typo·motion·real·licensed)을 먼저 쓰고, AI 생성은 꼭 필요한 장면에만. 모든 장면을 AI 영상으로 만들지 않는다. 실제 매물이나 실제 차량 상태를 AI 이미지로 꾸미지 않는다. ai_img·img_anim이면 imgP(영문 이미지 생성 프롬프트), ai_vid면 vidP(영문 영상 프롬프트), 아니면 빈 문자열.
+- 연출 설계(영상): 먼저 영상 전체의 색감 look을 하나 고르고(${CS_LOOKS.join('|')}, 스타일에 맡기려면 auto) 모든 장면이 그 분위기를 따른다. 장면마다 화면이 하는 일이 달라야 한다: 같은 vis를 세 장면 연속으로 쓰지 않고, 장면 길이도 내용에 따라 다르게 한다. 첫 장면은 3초 이하로 인사·채널 소개 없이 질문·숫자·대비로 시작한다.
+  · motion·typo 장면의 sub는 화면 그래픽이 된다. 한 숫자를 강조하려면 sub에 '숫자+단위'를 넣는다(예: 20만 km에도 88% 유지 → 숫자가 올라가는 연출). 둘을 비교하려면 '여름 480km vs 겨울 384km' 형식으로 쓴다(비교 막대 연출). 여러 값의 흐름은 data에 이름 l, 값 v, 표시 글자 t를 2~6개 넣는다(막대 도표). data는 data.refs나 확인된 사실의 값만, 없으면 빈 배열.
+  · 사진·이미지 장면은 cam으로 카메라 움직임을 정한다(in 다가감, out 물러남, left·right 옆으로, up·down 위아래, 맡기려면 auto). 연속된 장면에 같은 움직임을 반복하지 않는다. kick은 장면 위에 붙는 짧은 머리말(예: '01 캠프 모드', 6~12자, 필요 없으면 빈 문자열).
 - 사실 확인: 숫자·기록·날짜·성능 주장이 들어간 장면은 fact=true, refs에 근거 자료 번호(data.refs의 i). checks에 확인할 사실 목록. data.refs에 없는 최신 사실·숫자를 지어내지 않는다. 확실하지 않으면 말하지 않는다.
 - 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
 - data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.
 - 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
       data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
   },
-  json: { name: 'cs_plan', schema: obj({ title: { type: 'string' }, goal: { type: 'string' }, message: { type: 'string' }, hook: { type: 'string' }, script: { type: 'string' }, ending: { type: 'string' }, cta: { type: 'string' }, music: { type: 'string' },
+  json: { name: 'cs_plan', schema: obj({ title: { type: 'string' }, goal: { type: 'string' }, message: { type: 'string' }, hook: { type: 'string' }, script: { type: 'string' }, ending: { type: 'string' }, cta: { type: 'string' }, music: { type: 'string' }, look: { type: 'string', enum: CS_LOOKS },
     refs: { type: 'array', items: { type: 'integer' } }, checks: { type: 'array', items: { type: 'string' } },
     boards: { type: 'array', items: obj({ k: { type: 'string', enum: Object.keys(CS.boards) }, scenes: { type: 'array', items: obj(SCENE_P) }, pages: { type: 'array', items: obj(PAGE_P) }, text: { type: 'string' } }) } }) },
   check(o, d) {
@@ -547,7 +556,7 @@ TASKS.cs_plan = {
       return { k: w.k, outs: w.outs, len: w.len, scenes, pages, text: w.k === 'post' ? clean(b.text, 1200) : '' };
     });
     if (!boards.some(b => b.scenes.length || b.pages.length || b.text)) throw new AiError('format', 'AI가 제작 계획을 만들지 못했습니다. 다시 시도해 주세요.');
-    return { title: one(o?.title, 60).replace(/([?.])\.+$/, '$1').replace(/\.$/, ''), goal: one(o?.goal, 200), message: one(o?.message, 200), hook: one(o?.hook, 200), script: clean(o?.script, 6000), ending: one(o?.ending, 200), cta: one(o?.cta, 120), music: one(o?.music, 160),
+    return { title: one(o?.title, 60).replace(/([?.])\.+$/, '$1').replace(/\.$/, ''), goal: one(o?.goal, 200), message: one(o?.message, 200), hook: one(o?.hook, 200), script: clean(o?.script, 6000), ending: one(o?.ending, 200), cta: one(o?.cta, 120), music: one(o?.music, 160), look: CS_LOOKS.includes(o?.look) && o.look !== 'auto' ? o.look : '',
       refs: nIdx(o?.refs, n), checks: (Array.isArray(o?.checks) ? o.checks : []).slice(0, 10).map(v => one(v, 120)).filter(Boolean), boards };
   },
 };
