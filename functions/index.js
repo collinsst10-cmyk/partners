@@ -13,13 +13,14 @@ import { AiError } from './lib/ai/errors.js';
 import { sharePage, listed, ID_RE } from './lib/share.js';
 import { createPayService, PayError } from './lib/pay.js';
 import { createBusinessHome } from './lib/business-home.js';
-import { createYouTubeOAuth } from './lib/youtube-oauth.js';
+import { createYouTubeOAuth, oauthClient, tokenRequest, YOUTUBE_CHANNEL_ID } from './lib/youtube-oauth.js';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
 import { onSchedule } from 'firebase-functions/scheduler';
 import { getStorage } from 'firebase-admin/storage';
 import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
 import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
 import { createPublish, PublishError } from './lib/content-publish.js';
+import { createStats, youtubePublic, youtubePrivate, StatsError } from './lib/content-stats.js';
 import { googleTts } from './lib/content-audio.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -357,6 +358,21 @@ export const contentPublish = onCall({ ...csOpt, cors: emulator ? true : origins
     if (e instanceof PublishError) throw new HttpsError(e.code === 'duplicate' ? 'already-exists' : e.code === 'forbidden' ? 'permission-denied' : e.code === 'bad-request' ? 'invalid-argument' : 'failed-precondition', e.message);
     logger.error('contentPublish 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '게시를 처리하지 못했습니다.');
   }
+});
+// CONTENT STUDIO ANALYTICS(v4.77): 게시한 콘텐츠의 성과 수집(YouTube 공개 통계·채널 분석, 무료 API)과 직접 입력. 기존 유튜브 분석과 같은 키·동의를 쓰므로 그 서비스 계정으로 돈다
+const statsOf = () => createStats({ db,
+  yt: youtubePublic({ key: () => bizSecrets.get('youtube') }),
+  ytPrivate: youtubePrivate({ channel: YOUTUBE_CHANNEL_ID, token: async () => {
+    const raw = await bizSecrets.get('youtube-oauth'); if (!raw) return ''; const st = JSON.parse(raw), cl = await oauthClient(bizSecrets) || { client_id: st.client_id, client_secret: st.client_secret };
+    if (!cl.client_id || !cl.client_secret || !st.refresh_token) return ''; return (await tokenRequest({ ...cl, refresh_token: st.refresh_token, grant_type: 'refresh_token' })).access_token || '';
+  } }) });
+export const contentStats = onCall({ ...bizOptions, timeoutSeconds: 60, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {};
+  try { return d.action === 'manual' ? await statsOf().manual({ pid: d.pid, platform: d.platform, values: d.values || {} }) : await statsOf().collect({ force: d.force === true }); }
+  catch (e) { if (e instanceof StatsError) throw new HttpsError(e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message); logger.error('contentStats 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '성과를 처리하지 못했습니다.'); }
 });
 export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => {
   const jid = ev.params.jid; if (!jid.startsWith('m_')) return;

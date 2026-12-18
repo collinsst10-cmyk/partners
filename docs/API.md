@@ -102,3 +102,7 @@
 - onCall(관리자): `{action: request|cancel|resolve|status, pid, platform: youtube|instagram, mode: manual|api, meta{title,text,tags,link}, url, at}`. `manual`은 직접 올린 주소 기록, `api`는 설정 `live` + 어댑터 연결 + 대표 계정일 때만.
 - 어댑터(코드만, 미연결): YouTube Data API v3 `videos.insert`(재개 업로드), Instagram Graph API `/{ig-user-id}/media` → `media_publish`. 토큰은 Secret Manager에 두고 서버에서만 쓴다(연결 시).
 - AI 작업 `cs_meta`: 계획·대사 → YouTube 제목/설명/태그, Instagram 캡션/해시태그. 링크·이모지·희소성 표현 제거.
+
+## CONTENT STUDIO 성과 `contentStats` (v4.77)
+- onCall(관리자, biz-home 서비스 계정): `{action: collect, force}` → 게시 완료 기록의 YouTube 영상 통계 수집(Data API `videos.list` + Analytics `reports`, 6시간 간격). `{action: manual, pid, platform, values}` → 직접 입력.
+- Instagram 인사이트 어댑터는 코드만(미연결).

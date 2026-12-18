@@ -176,7 +176,8 @@ CONTENT STUDIO
 | PHASE 07 AUDIO ENGINE | v4.74 PR 251(같은 PR). 음성(TTS 어댑터)·발음 사전·음성 길이 동기화·자막 7종·효과음·배경음악(권리 확인 음원만)·믹스·품질 검사. 실제 음성 합성은 미실행(승인 전), 미배포 |
 | PHASE 08 AUTO EDITOR | v4.75 PR 251(같은 PR). 결과 검토 안 자동 점검·말로 수정·부분 재생성·수정 비용·버전 비교/복원·최종 승인. AI 다시 쓰기는 기존 cs_scene 재사용(실호출 미실행). 미배포 |
 | PHASE 09 PUBLISH | v4.76 PR 251(같은 PR). 게시 준비 화면·게시 글(초안/AI)·썸네일·내려받기 묶음·직접 올린 주소 기록·중복 차단은 실제 동작. YouTube·Instagram API 게시·예약은 어댑터와 모의 테스트까지(계정 연결·검수 전, 실연동 필요). 미배포 |
-| PHASE 10~12 | 예정 |
+| PHASE 10 ANALYTICS | v4.77 PR 251(같은 PR). YouTube 성과 수집(공개 통계 + 채널 분석)·직접 입력·콘텐츠별/주제별/스타일별 집계·PARTNERS 유입 전환·HOME 연동. 실제 API 수집은 배포 후 확인 필요, Instagram 인사이트는 어댑터만. 미배포 |
+| PHASE 11~12 | 예정 |
 
 ### PHASE 02 출처 (v4.69)
 
@@ -366,3 +367,21 @@ CONTENT STUDIO
 **데이터**: `contentPublish/{pid}_{platform}` { mode api|manual, state scheduled|queued|posting|posted|failed|unknown|canceled, at, meta, file, thumb, url, extId, note, ver, by }(관리자 읽기, 쓰기는 서버만). 프로젝트 `pub {youtube, instagram, thumb}`(게시 글 초안)·`publish.{platform}`(상태 요약)·`stage` scheduled/published.
 
 **테스트**: `tests/content-publish.test.mjs`(승인 필수, 중복 차단, 자동 게시 꺼짐 기본, 대표만, 예약·취소, 실패/불확실, 어댑터 모의, 게시 글·링크·묶음), 규칙 5건. **미확인**: 실제 업로드·게시 API 동작과 할당량, OAuth 검수, Instagram 영상 공개 주소 방식, AI 게시 글 품질.
+
+### PHASE 10 ANALYTICS (v4.77)
+
+**목표**: 추적한 값만으로 어떤 콘텐츠가 조회·상담에 도움이 됐는지 본다. 새 메뉴 없이 HOME·LIBRARY의 성과 칸과 설정의 '성과 자세히'(`#/cs/analytics`)에 둔다.
+
+**수집**(`functions/lib/content-stats.js`, onCall `contentStats`, 기존 유튜브 분석과 같은 서비스 계정 biz-home): 게시 완료 기록(`contentPublish` state posted)의 주소에서 영상 ID를 찾아 ① YouTube Data API `videos.list`(조회·좋아요·댓글, 기존 `biz-youtube` 키) ② YouTube Analytics `reports`(시청 분·평균 시청 초·공유·구독 증가, 기존 채널 분석 동의)를 받는다. 무료 API이며 화면에서 '성과 새로 받기'를 누를 때만, 6시간 간격으로 돈다(PHASE 12의 주기 작업이 하루 한 번 부른다). 한쪽이 실패해도 받은 쪽은 저장한다.
+
+**원칙**: 받은 값만 저장한다. 받지 못한 지표는 `null`이고 화면은 '연결 전'. 0으로 채우거나 추정하지 않는다. 직접 적은 값은 `src: manual`로 구분해 '직접 입력'이라고 보여 준다.
+
+**Instagram**: `instagramInsights` 어댑터(도달·저장·공유·조회·좋아요·댓글)는 코드와 모의 테스트만 있고 붙이지 않았다(비즈니스 계정·앱 검수 필요). 그 전에는 대표가 앱에서 본 숫자를 '직접 입력'한다. 팔로워 성장·도달률은 연결 뒤에 받는다.
+
+**사업 전환**(`admin/js/cs-stats.js` `convOf`): 기존 `events`(방문·차량 조회·전화/카카오/상담 클릭)·`leads`·`members`의 `src`에서 `campaign === 'cs'`이고 `content === 프로젝트ID`인 기록을 센다. 새 수집 코드나 컬렉션은 없다. 링크를 넣지 않은 게시물은 잡히지 않는다.
+
+**집계**: `rowsOf`(콘텐츠별: 플랫폼 합계·제작비·조회 1회당 제작비·전환·영상 길이·첫 장면 특징), `totals`, `groups`(주제·스타일별 평균 조회·제작비·1,000원당 조회·방문·상담. 조회수를 받은 콘텐츠만 평균에 포함), `byPlatform`, `growth`(최근 7일 증가). PHASE 11이 이 결과를 쓴다.
+
+**데이터**: `contentStats/{pid}_{platform}` { extId, src api|manual, views, likes, comments, shares, saves, reach, watchMin, avgViewSec, subs, hist[{d, views}], at }(관리자 읽기, 쓰기는 서버만). `appSettings/contentStats`(마지막 수집 시각·연결 상태, 서버만 씀).
+
+**테스트**: `tests/content-stats.test.mjs`, 규칙 3건. **미확인**: 실제 API 응답·할당량, biz-home 계정의 Firestore 쓰기 권한, Shorts의 시청 분석 지표 범위, Instagram 인사이트 실연동.

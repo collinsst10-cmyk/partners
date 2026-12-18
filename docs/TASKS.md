@@ -6,6 +6,7 @@
 | 작업 | 위치 | 상태 |
 |---|---|---|
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
+| CONTENT STUDIO PHASE 10 ANALYTICS(v4.77) | PR 251 (v4.71~와 함께) | YouTube 성과 수집(기존 키·동의 재사용)·직접 입력·성과 화면·HOME 연동. 규칙 변경 있음(`contentStats`), 함수 `contentStats` 추가 배포(biz-home 계정). 배포 후 무료 수집 1회로 실제 값 확인. Instagram 인사이트는 계정 연결 후 |
 | CONTENT STUDIO PHASE 09 PUBLISH(v4.76) | PR 251 (v4.71~와 함께) | 게시 준비 화면·직접 올리기 기록(실동작) + YouTube·Instagram 어댑터(모의). 규칙 변경 있음(`contentPublish`), 함수 `contentPublish`·`ai` 추가 배포. 실연동은 YouTube 업로드 범위 동의·Google 검수, Instagram 비즈니스 계정·앱 검수 후 어댑터 연결 + 대표가 자동 게시 켜기 |
 | CONTENT STUDIO PHASE 08 AUTO EDITOR(v4.75) | PR 251 (v4.71~와 함께) | 결과 검토의 AI 점검·말로 수정·버전 비교/복원·최종 승인. 서버·규칙 변경 없음(사이트만). 승인 후 유료 AI 다시 쓰기 1회로 품질 확인 |
 | CONTENT STUDIO PHASE 07 AUDIO ENGINE(v4.74) | PR 251 (v4.71~v4.73과 함께) | 음성(Google Cloud TTS)·발음 사전·음성 길이 동기화·자막 7종·효과음·배경음악(권리 확인 음원만)·믹스. 배포 전 Text-to-Speech API 사용 설정. 배포 순서는 v4.73과 같음. 승인 후 유료 음성 시험(콘텐츠 1개 약 40원 이하)으로 발음·타이밍 확인, 배경음악은 대표가 라이선스 확보 후 설정에서 등록 |

@@ -114,3 +114,15 @@ export async function pubs(pid) { const f = await fs(), out = {}; for (const k o
 export async function allPubs() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentPublish'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
 export async function pubConn() { const r = await S.read('appSettings', 'contentPublish') || {}; return { live: r.live === true, youtube: r.youtube === true, instagram: r.instagram === true }; }
 export const runMeta = data => AI.call('run', { task: 'cs_meta', data });
+
+/* ANALYTICS(v4.77): 성과는 서버(contentStats)만 쓴다. 읽기는 Firestore에서 바로 */
+let stP;
+export async function runStats(data) {
+  if (demo) throw new Error('예시 미리보기에서는 성과를 받지 않아요');
+  stP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentStats', { timeout: 60000 }); })().catch(e => { stP = null; throw e; });
+  try { return (await (await stP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '성과를 처리하지 못했습니다'); }
+}
+export async function perf() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentStats'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+export const perfState = () => S.read('appSettings', 'contentStats');
+// 콘텐츠 링크로 들어와 가입한 회원 수만 센다(이름·연락처는 읽은 뒤 쓰지 않는다)
+export async function csMembers() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'members'), f.where('src.campaign', '==', 'cs'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ src: d.data().src })) : []; }

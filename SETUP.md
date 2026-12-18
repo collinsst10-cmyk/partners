@@ -204,6 +204,9 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 ## CONTENT STUDIO 게시 (v4.76, v4.71~와 함께 승인 후 배포)
 규칙 변경 있음(`contentPublish`). 함수 목록에 `functions:contentPublish` 추가. 실제 자동 게시를 열려면 따로: YouTube OAuth에 `youtube.upload` 범위 추가·재동의·Google 검수, Instagram 비즈니스 계정·Facebook 페이지·Meta 앱 검수 → `functions/index.js`의 `createPublish({adapters})`에 어댑터 연결 → 대표가 `appSettings/contentPublish.live` 켜기.
 
+## CONTENT STUDIO 성과 (v4.77, v4.71~와 함께 승인 후 배포)
+규칙 변경 있음(`contentStats`). 함수 목록에 `functions:contentStats` 추가(서비스 계정 biz-home, 기존 `biz-youtube`·`biz-youtube-oauth` 비밀 값 사용). biz-home 계정에 Firestore 읽기·쓰기 권한이 있는지 배포 때 확인.
+
 ## CONTENT STUDIO 음향 엔진 (v4.74, v4.71~v4.73과 함께 승인 후 배포)
 배포 순서·함수 목록은 아래 v4.73과 같다. 추가로 한 번만:
 - Cloud Text-to-Speech API 사용 설정: https://console.cloud.google.com/apis/library/texttospeech.googleapis.com?project=partners-8333e

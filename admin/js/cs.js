@@ -10,6 +10,7 @@ import * as D from './cs-data.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
 import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
 import { publishScreen } from './cs-pubui.js';
+import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -39,13 +40,14 @@ async function home(box) {
   const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
   const live = st.live, rev = live.filter(p => p.stage === 'review'), run = live.filter(p => p.stage === 'producing' || J.some(j => (j.id === p.id && j.status === 'running' && j.leaseUntil > Date.now()) || (j.id === `m_${p.id}` && ['running', 'assembling'].includes(j.status) && Date.now() - D.ms(j.at) < 20 * 60e3)));
   const R = await recommend(L), I = await info, pub = live.filter(p => p.stage === 'published').length;
+  const perf = pub ? await loadPerf(L).catch(() => null) : null; // 게시한 콘텐츠가 있을 때만 성과를 읽는다(읽기 절약)
   set(box, html`${nav('', newBtn())}
     ${rev.length ? sec(`검토할 콘텐츠 ${rev.length}`, html`<ul class="csh-list">${rev.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.plan?.title || p.title}</b><small>${outs(p).join(' · ')} · 제작비 ${won(p.cost?.actualWon || 0)}</small><span class="btn btn--main">확인하기</span></a></li>`)}</ul>`) : ''}
     ${sec('오늘의 추천', R.length ? html`<div class="csh-recs">${R.map((r, i) => { const e = estimate(r.type, I, set_); return html`<article class="csh-rec"><span class="csh-img ${r.vid ? '' : `csh-img--${r.idea?.style || C.TYPES[r.type]?.style}`}" ${r.vid ? html`data-cover="${r.vid}"` : ''}>${r.vid ? '' : html`<i>${C.TYPES[r.type]?.label || ''}</i>`}</span>
         <div><b>${r.title}</b><p>${r.why}</p><small>${e.total == null ? 'AI 설정 확인 필요' : `예상 ${won(e.total)} 이하`}</small></div><button class="btn btn--main" type="button" data-rec="${i}" ${e.total == null ? 'disabled' : ''}>제작</button></article>`; })}</div>`
       : empty('지금 추천할 콘텐츠가 없어요', 'AI 아이디어를 받거나 새 매물을 올리면 여기에 나타나요.', html`<a class="btn" href="#/cs/create?ideas=1">AI 아이디어 받기</a>`))}
     ${run.length ? sec('만드는 중', html`<ul class="csh-list">${run.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.title}</b><small><span class="csv-dot"></span>${C.STAGE[p.stage] || ''}</small></a></li>`)}</ul>`) : ''}
-    ${sec('최근 성과', html`<nav class="kpi kpi--auto cs-kpi"><a href="#/cs/library"><span>이번 달 제작비</span><b>${won(st.month)}</b><small>${set_.monthWon > 0 ? `월 예산 ${won(set_.monthWon)}` : '월 예산 미설정'}</small></a><a href="#/cs/library?stage=published"><span>게시 완료</span><b>${pub}</b></a><div><span>조회수·구독자</span><b class="cs-off">연결 전</b><small>채널 성과 PHASE 10</small></div></nav>`)}`);
+    ${sec('최근 성과', html`<nav class="kpi kpi--auto cs-kpi"><a href="#/cs/library"><span>이번 달 제작비</span><b>${won(st.month)}</b><small>${set_.monthWon > 0 ? `월 예산 ${won(set_.monthWon)}` : '월 예산 미설정'}</small></a><a href="#/cs/library?stage=published"><span>게시 완료</span><b>${pub}</b></a><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>${perf?.T.views != null ? `게시 ${perf.T.n}개 · 성과 자세히` : perf?.T.n ? '성과 받기 전 · 성과 자세히' : '게시 후 표시 · 성과 자세히'}</small></a></nav>`)}`);
   recThumbs(box);
   $$('[data-rec]', box).forEach(b => b.onclick = () => busy(b, '준비 중', async () => {
     const r = R[+b.dataset.rec]; let id;
@@ -183,8 +185,9 @@ async function library(box, ctx) {
     &&(!q || `${p.title} ${p.topic} ${catLabel(p.cat)}`.toLowerCase().includes(q));
   const rows = () => L.filter(match).sort((a, b) => sort === 'new' ? D.ms(b.createdAt) - D.ms(a.createdAt) : sort === 'title' ? (a.title || '').localeCompare(b.title || '', 'ko') : D.ms(b.updatedAt) - D.ms(a.updatedAt));
   const set_ = await D.settings(), st = D.stats(L, set_), pub = L.filter(p => p.stage === 'published').length;
+  const perf = pub ? await loadPerf(L).catch(() => null) : null;
   set(box, html`${nav('library', newBtn())}
-    <nav class="kpi kpi--auto cs-kpi"><div><span>만든 콘텐츠</span><b>${st.live.length}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><a href="#/cs/analytics"><span>조회수·문의 전환</span><b class="cs-off">연결 전</b><small>성과 자세히</small></a></nav>
+    <nav class="kpi kpi--auto cs-kpi"><div><span>만든 콘텐츠</span><b>${st.live.length}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>성과 자세히</small></a></nav>
     <div class="cs-tools"><input type="search" id="csq" placeholder="제목·주제 검색" aria-label="검색"><div class="seg" role="group" aria-label="상태">${F.map(([k, l]) => html`<button type="button" data-f="${k}" aria-pressed="${f === k}">${l}</button>`)}${C.STAGE[f] && !F.some(x => x[0] === f) ? html`<button type="button" data-f="${f}" aria-pressed="true">${C.STAGE[f]}</button>` : ''}</div>
       <select id="cssort" aria-label="정렬"><option value="upd">최근 수정순</option><option value="new">만든 날순</option><option value="title">제목순</option></select></div>
     <div id="cslib"></div>`);
@@ -220,14 +223,7 @@ async function publish(box) {
 }
 
 /* ---------- ANALYTICS ---------- */
-async function analytics(box) {
-  const [L, set_] = await Promise.all([D.list(), D.settings()]), st = D.stats(L, set_);
-  const pub = L.filter(p => p.stage === 'published').length, made = L.filter(p => ['review', 'revising', 'scheduled', 'published'].includes(p.stage)).length;
-  set(box, html`${nav('analytics')}${lead('추적한 값만 보여 줍니다. 받을 수 없는 SNS 지표는 만들지 않습니다.')}
-    ${sec('제작 효율', html`<nav class="kpi kpi--auto"><div><span>전체 프로젝트</span><b>${st.live.length}</b></div><div><span>제작 완료</span><b>${made}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><div><span>누적 제작비</span><b>${won(st.total)}</b></div></nav><p class="muted small">비용은 실제로 기록된 금액입니다. 유료 제작은 PHASE 05부터 기록됩니다.</p>`)}
-    ${sec('브랜드 성장·콘텐츠 성과', html`${later('YouTube·Instagram 성과 수집은 아직 연결 전입니다', 'PHASE 10에서 조회수·구독자·시청 지속 시간·저장·공유를 공식 API로 받습니다. 채널 전체 지표는 지금도 기존 화면에서 볼 수 있습니다.')}<a class="btn" href="#/marketing/youtube">유튜브 분석 열기</a>`)}
-    ${sec('사업 전환', html`${later('콘텐츠별 홈페이지 유입·가입·상담 전환은 PHASE 10에서 연결합니다', '콘텐츠마다 PARTNERS 링크에 출처 표시(?s=)를 붙여 기존 유입 분석으로 잽니다.')}<a class="btn" href="#/marketing/traffic">홈페이지 유입 분석 열기</a>`)}`);
-}
+const analytics = box => analyticsScreen(box, { nav, lead });
 
 /* ---------- SETTINGS (오른쪽 위 설정 아이콘): 자동화 방식·이미지 예산·모델. 저장은 대표만 ---------- */
 async function settings(box) {

@@ -313,6 +313,11 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('대표: 게시 기록 새로 만들기 차단(서버만)', no(setDoc(doc(B, 'contentPublish/p2_youtube'), { state: 'posted' })));
   await t('관리자: 자동 게시 켜기 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPublish'), { live: true })));
   await t('대표: 자동 게시 설정 저장', ok(setDoc(doc(B, 'appSettings/contentPublish'), { live: false })));
+  // v4.77 ANALYTICS: 성과 기록·수집 상태는 서버만
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentStats/p1_youtube'), { views: 10 }); });
+  await t('관리자: 성과 읽기', ok(getDoc(doc(D, 'contentStats/p1_youtube'))));
+  await t('관리자: 성과 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentStats/p1_youtube'), { views: 999999 })));
+  await t('대표: 성과 수집 상태 쓰기 차단(서버만)', no(setDoc(doc(B, 'appSettings/contentStats'), { at: 1 })));
   await t('관리자: 영상 작업 읽기', ok(getDoc(doc(D, 'contentJobs/m_p1'))));
   await t('관리자: 영상 작업 쓰기 차단', no(setDoc(doc(D, 'contentJobs/m_p1'), { status: 'done' })));
   await t('관리자: 장면 작업 만들기 차단(서버만)', no(setDoc(doc(D, 'contentJobs/m_p1/scenes/s2_x'), { sid: 's2' })));
