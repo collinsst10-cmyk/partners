@@ -4,7 +4,7 @@ import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs, loading
 import { HISTORY, HW, AP, YN, LIEN, SALETYPE, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
 import { EXT_COLORS, INT_COLORS } from './colors.js';
 import { ytId, getExtSvc } from './public-api.js';
-import { KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, readPlan, donePlan } from './extsvc.js';
+import { SHOW, KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, readPlan, donePlan } from './extsvc.js';
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
@@ -123,7 +123,7 @@ function sFirst(c) {
         <p class="gal__count" aria-hidden="true"><b>1</b> / ${media.length}${I.zoom}</p></div>` : html`<p class="gal__empty">사진 준비 중</p>`}</section>
       <div class="f1__p"><div class="f1__pl"><p class="f1__price">${was ? html`<s><span class="sr">이전 가격 </span>${num(was)}</s>` : ''}${v.price ? html`<b>${num(v.price)}</b>만원` : '가격 문의'}</p>${acc ? html`<p class="f1__tags"><span class="f1__acc is-${acc[1]}">${acc[1] === 'ok' ? I.ok : ''}${acc[0]}</span></p>` : ''}</div>${mo ? html`<button type="button" class="f1__mo" data-sh="cost" data-tab="loan"><small>예상 월 납입금</small><span>월 약 <b>${num(mo)}</b>만원${I.next}</span><span class="sr">, 계산 조건 보기</span></button>` : ''}</div>
       ${specs.length ? html`<dl class="f1__s">${specs.map(([x, l, t]) => html`<div class="${t ? `is-${t}` : ''}"><dt>${l}</dt><dd>${x}</dd></div>`)}</dl>` : ''}
-      ${v.price ? html`<div class="f1__a"><button type="button" data-sh="cost">${I.won}구매비용</button><button type="button" data-fin="loan">${I.card}대출한도</button><button type="button" data-fin="ins">${I.shield}보험료 조회</button></div>` : ''}
+      ${v.price ? html`<div class="f1__a ${SHOW.fin ? '' : 'is-one'}"><button type="button" data-sh="cost">${I.won}구매비용</button>${SHOW.fin ? html`<button type="button" data-fin="loan">${I.card}대출한도</button><button type="button" data-fin="ins">${I.shield}보험료 조회</button>` : ''}</div>` : ''}
       ${c.wait ? html`<p class="f1__wait">다른 고객과 계약을 협의 중입니다. 대기 문의만 가능해요.</p>` : ''}
     </div>`;
 }
@@ -358,7 +358,7 @@ function sPrice(c) {
     ${showVal ? html`<div class="pc__val"><p class="pc__en">${T ? T.why : 'KEY VALUE'}</p><h3>${T ? T.title : '확인된 구매 가치'}</h3>
       ${items.length ? html`<ul class="pv" style="--n:${items.length}">${items.map(x => html`<li><p class="pv__l">${I[x.i]}<span>${x.l}</span></p><b>${x.t}</b><small>${x.s}</small></li>`)}</ul>` : ''}
       ${tier === 'premium' && v.priceWhy ? html`<p class="pc__why"><span>대표</span>${v.priceWhy}</p>` : ''}</div>` : ''}
-    <button type="button" class="pc__cmp" data-sh="vcmp">${I.scale}유사 매물 비교하기${I.next}</button></div>`;
+    ${SHOW.vcmp ? html`<button type="button" class="pc__cmp" data-sh="vcmp">${I.scale}유사 매물 비교하기${I.next}</button>` : ''}</div>`;
 }
 /* 구매 가치 최대 3개: 확인된 값만. 순서 = 가격대 항목 → 비교 매물 대비 실제 차이(주행·연식) → 트림·소프트웨어·이력·관리 상태. 예시 문구·추정 없음 */
 function valueItems(c, tier) {
@@ -551,10 +551,10 @@ export function renderSnap(root, data, opt = {}) {
   // 새 탭(또는 카카오톡 밖 브라우저)에서 돌아왔을 때: 화면은 그대로이고, 돌아온 것만 센다(조회 완료 여부는 추정하지 않는다)
   root._vid = v.id;
   if (!opt.preview && !root._psBack) { root._psBack = true; const back = () => { if (document.visibilityState !== 'visible' || !root._vid || !readPlan(root._vid)?.out) return; donePlan(); track('cta', { page: 'purchase_plan_resume', v: root._vid }); }; document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); }
-  if (resumed) setTimeout(() => finSheet(resumed.tab, c, ctx, opt, calc, S, form, true), 250);
+  if (resumed && SHOW.fin) setTimeout(() => finSheet(resumed.tab, c, ctx, opt, calc, S, form, true), 250);
   // 업무앱 '고객 화면 미리보기'에서 바로 구매 준비 창을 연다(예시 모드에서만)
   const psq = demo && !opt.preview && !root._psq && new URLSearchParams(location.search).get('ps');
-  if (psq === 'loan' || psq === 'ins') { root._psq = true; setTimeout(() => finSheet(psq, c, ctx, opt, calc, S, form), 400); }
+  if (SHOW.fin && (psq === 'loan' || psq === 'ins')) { root._psq = true; setTimeout(() => finSheet(psq, c, ctx, opt, calc, S, form), 400); }
   // 계약금 결제창에서 돌아온 경우 결과 화면
   if (!opt.preview) { const r = takeReturn(); if (r) payResult(ctx, c, r, opt, root); }
 }
@@ -654,10 +654,10 @@ function costPage(ctx, c, form, opt, calc, S, D, tab) {
       <div role="tabpanel" aria-label="${T === 'loan' ? '할부' : '구매 비용'}" class="cp__panel">${T === 'loan'
         ? html`${loanChips(S)}
         <dl class="rows"><div><dt>할부 원금</dt><dd>${num(x.principal)}만원</dd></div><div><dt>총 이자(예상)</dt><dd>${num(x.interest)}만원</dd></div><div><dt>총 낼 금액(예상)</dt><dd>${num(dn + x.principal + x.interest)}만원</dd></div></dl>
-        <button type="button" class="cp__lnk" data-fin="loan">내 대출한도 알아보기 ${I.next}</button>
+        ${SHOW.fin ? html`<button type="button" class="cp__lnk" data-fin="loan">내 대출한도 알아보기 ${I.next}</button>` : ''}
         <p class="sx__fine">원리금균등 기준. 금리는 금융사 심사로 정해지며, 위 금액은 확정 비용이 아닌 예상치입니다.</p>`
         : html`<dl class="rows"><div><dt>차량 가격</dt><dd>${num(v.price)}만원</dd></div>${x.items.map(([n, a]) => html`<div><dt>${n}</dt><dd>${num(a)}만원</dd></div>`)}<div class="is-sum"><dt>합계(예상)</dt><dd><b>${num(x.total)}만원</b></dd></div></dl>
-        <h3>별도 비용</h3><ul class="cp__etc"><li><b>탁송비</b><span>받으실 지역에 따라 상담 때 알려 드려요</span></li><li><b>자동차 보험료</b><span>나이·운전 경력에 따라 달라요</span><button type="button" data-fin="ins">보험료 조회</button></li></ul>
+        <h3>별도 비용</h3><ul class="cp__etc"><li><b>탁송비</b><span>받으실 지역에 따라 상담 때 알려 드려요</span></li><li><b>자동차 보험료</b><span>나이·운전 경력에 따라 달라요</span>${SHOW.fin ? html`<button type="button" data-fin="ins">보험료 조회</button>` : ''}</li></ul>
         <p class="sx__fine">${x.full ? `${D?.taxNote || '취득세는 지역·감면에 따라 달라질 수 있어요.'} ` : ''}위 금액은 확정 비용이 아닌 예상치입니다.</p>`}
         <a class="sx__more" href="../cost/?id=${v.id}">직접 자세히 계산하기</a></div>
       <div class="cp__foot"><p class="cp__sum" aria-live="polite"><small>${T === 'loan' ? `할부 ${S.months}개월 · 월 예상` : '일시불 · 총 예상'}</small><b>${num(T === 'loan' ? x.pay : x.total)}<i>만원</i></b></p><button type="button" class="cp__ask" data-ask="cost">이 조건으로 상담</button></div></div>`);

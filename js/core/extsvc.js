@@ -1,6 +1,9 @@
 // 구매 준비(PURCHASE SUPPORT): 금융사·보험사 공식 조회 서비스로 보내는 링크. 제휴·중개가 아니다.
 // 데이터: homepageSettings/extsvc { items: [{ id, kind: 'loan'|'ins', name, svc, logo, desc, url, on, order }] }
 // 문서가 없으면 아래 기본값을 쓴다. 향후 제휴 서비스도 같은 구조에 kind만 추가해 넣는다.
+// 고객 화면 노출 스위치(2026-12-18 대표 요청으로 숨김). 기능·설정·데이터는 그대로 두고, true로 바꾸면 바로 다시 보인다
+// fin: 차량 상세 '대출한도·보험료 조회' 버튼과 구매 준비 창 / vcmp: 시세 화면 '유사 매물 비교하기'
+export const SHOW = { fin: false, vcmp: false };
 export const KINDS = [['loan', '대출한도'], ['ins', '보험료']];
 export const NOTICE = ['금융사·보험사의 공식 서비스로 연결됩니다.', 'PARTNERS는 금융·보험상품을 판매하거나 중개하지 않습니다.'];
 

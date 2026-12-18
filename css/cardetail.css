@@ -70,7 +70,7 @@
 .f1__s .is-none dd{font:500 13.5px/1.55 var(--sans);color:#A7ABB2}
 .f1__s .is-ok dd{color:#5BC5A2}.f1__s .is-warn dd{color:var(--warn)}
 /* 금융 버튼: 균등 3열, 아이콘 위·글자 아래 */
-.f1__a{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}
+.f1__a{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:none}.f1__a.is-one{grid-template-columns:1fr}.f1__a.is-one button{flex-direction:row;gap:8px;font-size:13px}
 .f1__a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;height:54px;padding:0 4px;border:0;border-radius:12px;background:#212327;color:#fff;font-size:12px;font-weight:500;white-space:nowrap;transition:background .2s}
 /* 낮은 화면(iPhone SE Safari·카카오톡 등): 첫 화면의 구매비용·대출한도·보험료 버튼까지 한 화면에 들어오게 사진과 간격을 줄인다 */
 @media(max-height:620px){.f1{gap:8px}.f1__g{min-height:96px}.f1__s{padding:7px 0}.f1__a button{height:46px;gap:3px}}
