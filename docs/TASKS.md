@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| CONTENT STUDIO PHASE 01(v4.68) | 브랜치 `claude/project-thread-x06w7u` (PR 247 위) | 메뉴·HOME·CREATE 단계 틀·LIBRARY·SETTINGS·`contentProjects` 규칙. 계획 `docs/CONTENT_STUDIO.md`. 다음: PHASE 02 소재 수집 또는 03 AI 기획(사용자 결정), PR 246·247 기능 흡수 |
 | PC 관리자 메뉴 6개 정리 + 영상 제작 1단계(v4.66) | 브랜치 `claude/project-thread-aren3z` | 메뉴 숨김(삭제 없음), 9:16 MP4 브라우저 생성. PC 1440 검수. 2단계 후보: 실제 촬영 영상 붙이기, AI 음성·배경음악 |
 | PC 사진 업로드 AI 자동 처리(v4.67) | 브랜치 `claude/project-thread-q0whw8` | 업무앱 v4.42와 같은 처리. 모의 AI로 PC 등록 화면 검사 통과. 사이트만 배포, 배포 승인 대기 |
 | 누를 때 네모 상자 제거·매물 카드 즉시 반응(v4.58) | 브랜치 `claude/project-thread-oc4hol` | 공통 누름 반응 수정(둥근 버튼만 옅은 바탕, 포커스 테두리는 키보드 때만, 카드 전체 반응·스냅 흔들림 취소 방지, 관심차량 카드 이름 포함). 기기 10종 HOME·매물조회 문제 0건. 2026-12-18 배포(사이트만) |

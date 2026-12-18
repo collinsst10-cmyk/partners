@@ -1,0 +1,158 @@
+# PARTNERS | AI CONTENT STUDIO 개발 계획
+
+> 사용자 계획(2026-12-18)을 개발 문서로 정리한 것. 구현된 것과 계획을 구분한다. 진행 현황은 맨 아래 §11에서 갱신한다.
+
+## 1. 목적
+
+PC 관리자(PARTNERS BUSINESS PC)에 AI 콘텐츠 기획·제작·편집·배포 통합 작업공간 `CONTENT STUDIO`를 만든다.
+
+- PARTNERS를 사람들이 즐겨 보는 **테슬라·자동차 전문 미디어 브랜드**로 키워 신규 고객 유입을 맡긴다.
+- 매물 홍보에 한정하지 않는다. 테슬라·자동차 뉴스, 기술, 상식, 문화, 재미를 폭넓게 다룬다.
+- 직접 판매 홍보보다 자발적으로 보고 공유하는 콘텐츠가 먼저다. 쌓인 인지도·전문성·신뢰가 회원 가입과 차량 판매·매입으로 이어지게 한다(`docs/BUSINESS.md` §10).
+- 최종 목표는 자동화 LEVEL 5(월간 예산·운영 방향만 정하면 자동 운영). 처음에는 LEVEL 1(직접 주제 입력 + AI 제작)부터 확장 가능한 기반을 만든다.
+
+| LEVEL | 내용 |
+|---|---|
+| 1 | 직접 주제 입력 후 AI 제작 |
+| 2 | AI 아이디어 중 선택해 제작 |
+| 3 | 아이디어·스타일·예산 선택 후 자동 제작 |
+| 4 | AI가 기획·제작, 사람은 검수 |
+| 5 | 월간 예산·운영 방향만 정하고 자동 운영(게시는 정책에 따라 승인) |
+
+## 2. 원칙
+
+- 기존 PC 관리자 화면·테마(v4.66 업무앱 테마)와 부품(`admin/js/kit.js`, `ui.js`, `suite.js`)을 쓴다. 고객 사이트와 다른 업무 화면에는 손대지 않는다.
+- 기존 인프라 우선: Claude(`ai` 서버 함수·예산·사용 기록), Vertex AI(서비스 계정), Cloud TTS, Firestore, Storage, Firebase Auth.
+- AI 모델·외부 API는 교체 가능한 어댑터로 둔다. 영상·음성 모델은 가격·품질·권한을 확인한 뒤 고른다(지금 고정하지 않는다).
+- 제작 단계는 하나씩 자동 저장하고, 언제든 이전 단계로 돌아가 고칠 수 있다.
+- 작동하지 않는 버튼·가짜 수치 금지. 연결 전인 지표는 '연결 전'으로 둔다.
+- 키·SNS 토큰은 서버(Secret Manager)에만. 브라우저·Firestore·저장소에 두지 않는다.
+- **비용이 드는 AI·미디어 생성과 외부 게시는 사용자 승인 없이 실행하지 않는다.** 승인한 예산을 넘는 작업은 서버가 막는다.
+- 신뢰(§9)를 대중성보다 앞에 둔다.
+
+## 3. 기존 기능 분석과 재사용 (2026-12-18 기준)
+
+| 기존 기능 | 위치 | 상태 | CONTENT STUDIO에서 |
+|---|---|---|---|
+| Claude AI 서버 함수·예산·비용 기록 | `functions/lib/ai/*`, `admin/js/ai-service.js`, `aiUsageLogs` | 배포됨 | 기획·대본·수정의 AI 호출. 새 작업(task)만 `tasks.js`에 더한다. 예산은 관리자 AI 예산과 별도 '콘텐츠 예산'으로 센다(PHASE 05) |
+| 업무앱 홍보 만들기 (v4.65, PR 246) | `biz/js/promo.js`, 서버 task `promo`, `functions/lib/voice.js` | PR 미배포 | **흡수**: 매물 카드뉴스(1080×1350) 그리기, 쇼츠 대본 구조 `{title, scenes{p,sub,say}}`, 사실 검사(`check()`), Cloud TTS 음성(`voice`)을 PARTNERS 카테고리·이미지 제작·음성 어댑터로 재사용. 업무앱 화면은 그대로 두고(휴대폰 빠른 홍보) PC에서는 CONTENT STUDIO가 같은 서버 기능을 부른다 |
+| PC 영상 제작 (v4.66, PR 247) | `admin/js/video.js` | PR 미배포 | **흡수**: 사진 슬라이드 9:16 캔버스 렌더·MP4 저장(MediaRecorder)을 브라우저 무료 렌더러로 재사용. 메뉴의 '영상 제작' 자리는 CONTENT STUDIO가 대신하고, 이 화면은 CONTENT STUDIO 안 '매물 사진 영상'으로 남긴다 |
+| 테슬라 뉴스 수집 | `functions/lib/tesla-news.js`(매일 08시), `teslaNews` | 배포됨 | PHASE 02 소재(TESLA NEWS·FSD)의 첫 출처. 출처·날짜가 이미 있다 |
+| 유튜브 채널 연결·분석 | `functions/lib/youtube-oauth.js`(readonly·analytics 범위), 데이터 분석 › 유튜브 분석 | 배포됨 | ANALYTICS 채널 지표. 게시(업로드)는 범위가 달라 PHASE 09에서 다시 동의 받는다 |
+| 유입 경로 추적 | `?s=` 공유 링크, `members.src`, 데이터 분석 '순환' | 배포됨 | 콘텐츠별 링크(`?s=cs_<id>`)로 홈페이지 유입·가입·상담 전환을 잰다(PHASE 10) |
+| Vertex 이미지 편집 | `functions/lib/studio.js`(carStudio, Gemini 이미지) | 배포됨 | 이미지 어댑터의 첫 구현 후보. **실제 매물 사진의 차량은 바꾸지 않는다**(배경·연출만) |
+| 매물 사진·번호판 가림 | `vehicleMedia`(checked), v4.42 자동 가림 | 배포됨 | PARTNERS 카테고리는 확인된 실제 사진만 쓴다 |
+
+## 4. 메뉴 (제안 · 6개 유지)
+
+사용자가 정한 PC 메뉴 6개(HOME·매물관리·회원관리·데이터 분석·영상 제작·운영 관리)를 늘리지 않는다. **'영상 제작' 자리를 `CONTENT STUDIO`가 대체**한다(사용자 확인 2026-12-18).
+
+```
+CONTENT STUDIO
+  HOME        제작·운영 현황
+  CREATE      기획 → 플랫폼 → 스타일 → 예산 → 계획 → 승인 → 제작 → 수정 → 최종 승인
+  LIBRARY     프로젝트·결과물 보관
+  PUBLISH     게시·예약
+  ANALYTICS   채널·콘텐츠 성과
+  SETTINGS    AI·예산·브랜드·계정
+  ─ 도구
+  매물 사진 영상   (v4.66 영상 제작 화면)
+```
+
+주소: `#/cs`, `#/cs/create`, `#/cs/library`, `#/cs/publish`, `#/cs/analytics`, `#/cs/settings`, 프로젝트 `#/cs/create?id=…`. 예전 `#/video`는 그대로 열린다.
+
+## 5. 데이터 구조
+
+새 컬렉션은 하나만 만든다. 대표·개발자(관리자)만 읽고 쓴다.
+
+**`contentProjects/{id}`** (PHASE 01)
+
+| 필드 | 내용 |
+|---|---|
+| `title`, `topic`, `cat` | 제목, 핵심 주제, 소재 분류(§6 CATEGORIES) |
+| `stage` | `idea` 아이디어 · `planning` 기획 중 · `ready` 제작 대기 · `producing` 제작 중 · `review` 검수 대기 · `revising` 수정 중 · `scheduled` 예약 게시 · `published` 게시 완료 · `failed` 실패 · `archived` 보관 |
+| `step` | CREATE에서 마지막으로 연 단계(이어서 작업) |
+| `idea` | `{ hook, target, outline[], sources[{title,url,at}] }` (PHASE 03부터 AI가 채움) |
+| `outs` | 플랫폼·유형 `['yt_shorts','ig_reels', …]` |
+| `style` | 스타일 키 |
+| `budget` | `{ tier, capWon }` 승인 전 선택값 |
+| `plan` | 제작 계획·스토리보드(PHASE 04) |
+| `cost` | `{ estWon, approvedWon, actualWon }` 예상·승인·실제를 따로 |
+| `publish` | `{ at, channels[], urls{} }` (PHASE 09) |
+| `vid` | PARTNERS 매물과 연결할 때 차량 id |
+| `createdBy`, `createdAt`, `updatedAt` | |
+
+**`appSettings/contentStudio`**: 월 예산(`monthWon`), 기본 예산 등급(`tier`), 예산 등급별 상한(`tiers`). 예산은 사업 결정이라 **대표만 바꾼다**(보안 규칙).
+
+나중 단계(만들 때 추가): `contentProjects/{id}/versions`(결과물 버전), `contentJobs`(서버 작업 큐, 서버만 쓰기), `contentLedger`(비용 원장, 서버만 쓰기), `contentSources`(수집 소재·출처). 파일은 Storage `content/{id}/…`.
+
+## 6. 중앙 설정값 (`admin/js/cs-config.js`)
+
+화면에 흩지 않고 한 파일에서 관리한다. SETTINGS에서 바꿀 수 있는 값은 `appSettings/contentStudio`가 덮어쓴다.
+
+- **소재 분류 13개**: TESLA NEWS·TECH·LIFE·GUIDE, AUTO NEWS·TECH·CULTURE·KNOWLEDGE, COMPARISON, ENTERTAINMENT, MARKET, FUTURE, PARTNERS
+- **플랫폼·유형**: YouTube(Shorts·일반 영상·Community·Thumbnail), Instagram(Reels·Feed·Carousel·Story). 규격·길이 제한은 공식 문서를 PHASE 04에서 확인해 설정값으로 넣는다(지금은 코드에 숫자를 두지 않는다)
+- **제작 스타일 10개**: CINEMATIC, DOCUMENTARY, VIRAL, NEWS, INFOGRAPHIC, MAGAZINE, STORYTELLING, HUMOR, MINIMAL, CEO
+- **예산 등급**: BASIC 500원 · STANDARD 2,000원 · PREMIUM 5,000원 · SIGNATURE 15,000원 · CUSTOM. **UI 가안의 상한**이며 실제 API 가격이 아니다. PHASE 05에서 모델 단가로 예상 비용을 계산해 등급별 구성을 동적으로 만든다
+
+## 7. 로드맵과 완료 기준
+
+각 단계는 PR 하나 이상, 기능 검수 + 기존 관리자 화면 회귀 확인 후 사용자 승인으로 배포한다.
+
+| PHASE | 범위 | 완료 기준 |
+|---|---|---|
+| 01 기반 | 메뉴, HOME, 6개 하위 화면 틀, 프로젝트 데이터·상태, 자동 저장, CREATE 단계 틀(주제 직접 입력·플랫폼·스타일·예산 선택), LIBRARY 검색·복제·보관, 설정 저장, 보안 규칙 | 새 프로젝트를 만들고 단계를 오가며 저장·이어서 작업이 된다. HOME 수치가 실제 프로젝트에서만 나온다(가짜 수치 0). 비용 드는 호출 0. 규칙 테스트 통과. 기존 메뉴·화면 회귀 없음 |
+| 02 트렌드 | `teslaNews` + 허용된 뉴스·공식 발표 RSS/API 수집 서버 함수, 출처·수집 시각·원문 링크 저장(`contentSources`), 중복 소재 검사 | 소재마다 출처·시각·링크가 있다. 같은 소재가 두 번 제안되지 않는다. 수집이 실패해도 화면이 깨지지 않는다 |
+| 03 AI 기획 | Claude task `cs_ideas`·`cs_refine`: 아이디어 카드(제목·Hook·이유·타깃·평가 5항목·구성·추천 플랫폼/유형/스타일/길이·난이도·출처), 저장·삭제·재생성·수정 | 평가는 '조회수 예측'이 아닌 AI 의견으로 표시. 출처 없는 사실은 '미확인'. 호출 1회 비용이 기록된다 |
+| 04 제작 설정 | 플랫폼별 규격(공식 문서 확인값), 길이, Claude task `cs_plan`으로 대본·장면별 스토리보드 | 승인 전 화면에 계획 전체와 예상 비용이 보인다. 계획 수정이 저장된다 |
+| 05 예산 | 모델 단가표(중앙), 예상·최대 비용 계산, 등급별 구성 자동 산출, 월 예산·프로젝트 상한, 서버 비용 원장, 초과 차단, 추가 비용 승인 | 서버가 승인액을 넘는 호출을 거절한다. 예상·실제·수정·재시도 비용이 따로 보인다. 같은 입력 결과를 재사용(캐시) |
+| 06 이미지 | Feed·Carousel·Story·Thumbnail: 카드뉴스 그리기(PR 246 재사용) + 이미지 어댑터(Vertex), 미리보기·수정 | 매물 콘텐츠는 실제 사진만. 생성 이미지에는 생성 표시가 남는다 |
+| 07 영상 | Shorts·Reels·일반 영상, TTS(PR 246 `voice`), 자막, 음악(라이선스 확인된 것만), 서버 합성(FFmpeg, §8), 작업 큐·진행률·재시도 | 브라우저를 닫아도 서버 작업이 이어진다. 실패한 단계만 다시 한다. 같은 작업이 두 번 과금되지 않는다(멱등 키) |
+| 08 편집 | 좌 장면 목록·중 미리보기·우 속성/AI 수정·하 타임라인, 부분 재생성, 버전·복원, 전후 비교 | 원본이 보존되고 이전 버전으로 돌아갈 수 있다. 유료 수정은 비용 확인 후 실행 |
+| 09 배포 | 다운로드·직접 게시 패키지 → YouTube 업로드·Instagram 게시 API(계정·심사 확인 후), 예약, 캘린더, 게시 기록·재시도·중복 방지 | 최종 승인된 결과물만 게시. 초기에는 게시 직전 사람 승인 필수 |
+| 10 성과 | YouTube Analytics(연결됨)·Instagram Insights, `?s=cs_<id>` 유입→가입·상담·판매 신청 | 추적값과 추정치를 구분. 받을 수 없는 지표는 비워 둔다 |
+| 11 최적화 | 성과를 다음 기획의 자료(컨텍스트)로 넣기, 스타일·예산 추천 | 재학습 없이 프롬프트 자료로만 쓴다 |
+| 12 자동화 | 정기 트렌드 분석, 자동 아이디어, 예산 내 자동 제작, 검수 요청, 승인 기반 게시, LEVEL 설정 | 월 예산 안에서만 돈다. 게시 자동화 수준은 사용자가 정한다 |
+
+## 8. 예상 기술 문제
+
+- **장시간 영상 렌더링**: 사이트는 GitHub Pages(정적), 서버는 Firebase Functions(2세대, Cloud Run 기반). 짧은 세로 영상은 브라우저 캔버스(v4.66 방식)로 무료 렌더가 가능하지만 브라우저를 닫으면 멈춘다. 서버 렌더는 Cloud Run Job 또는 2세대 함수 + Cloud Tasks 큐에 FFmpeg를 넣는 안을 PHASE 07에서 비교한다(실행 시간 상한·메모리·비용을 공식 문서로 확인).
+- **작업 큐·멱등성**: `contentJobs/{id}`에 단계별 상태를 두고, 각 유료 호출에 `projectId+단계+입력 해시` 멱등 키를 써서 재시도 때 이중 과금을 막는다. 쓰기는 서버만.
+- **Storage 용량·비용**: 영상 원본·버전이 쌓인다. 보관 기간·정리 규칙 필요.
+- **외부 자료 수집**: 공식 API·RSS·허용된 방식만. 스크래핑 금지 사이트 제외. 수집 시각·출처·링크 기록.
+- **SNS 게시 권한**: YouTube 업로드는 `youtube.upload` 범위 동의가 새로 필요하고, 감사(audit) 전 앱의 업로드는 비공개로 제한될 수 있다. Instagram 게시는 비즈니스/크리에이터 계정 + Meta 앱 검수가 필요하다. 확인 전에는 다운로드·직접 게시로 대신한다.
+- **AI 생성물 표시**: 플랫폼별 AI 생성 콘텐츠 표시 정책을 게시 설정에 반영.
+
+## 9. 신뢰·품질
+
+- 실제 차량 상태·사양을 AI가 만들거나 바꾸지 않는다. 매물 콘텐츠는 실제 사진·영상이 먼저다.
+- 뉴스는 날짜·출처를 확인하고, 확인되지 않은 내용은 사실과 구분해 표시한다.
+- 타인 콘텐츠 무단 복제 금지. 이미지·영상·음원은 사용 권한을 기록한다.
+- 대표 얼굴·목소리 복제는 대표의 명시적 동의가 있어야 한다.
+- 과장된 낚시 제목·허위 희소성 금지. 안전·기술 정보는 검수한다.
+
+## 10. 외부 API 의존성과 비용 구조
+
+금액은 공식 가격표에서 확인해 SETTINGS의 단가표에 넣는다. 확인 전 숫자는 문서·코드에 확정값으로 쓰지 않는다.
+
+| 영역 | 1순위 | 과금 단위 | 확인할 곳 |
+|---|---|---|---|
+| 기획·대본·수정 | Claude(Anthropic API, 기존 `ai` 함수) | 입력·출력 토큰 | 관리자 AI 설정 단가표(`functions/lib/ai/budget.js`) |
+| 이미지 | Vertex AI(Gemini 이미지·Imagen) | 이미지 장 수 | [Vertex AI 가격](https://cloud.google.com/vertex-ai/generative-ai/pricing) |
+| 영상 클립 | Vertex AI Veo 등(어댑터) | 생성 초 | 같은 가격표 — 단가가 커서 SIGNATURE 등급에만 |
+| 음성 | Cloud Text-to-Speech(기존 `voice`) | 글자 수 | Cloud TTS 가격표 |
+| 합성 | 브라우저 캔버스(무료) / Cloud Run FFmpeg | vCPU·메모리·초 | Cloud Run 가격표 |
+| 저장 | Firebase Storage | GB·월, 내려받기 | Firebase 가격표 |
+| YouTube 게시·분석 | YouTube Data API·Analytics API | 일일 할당량(무료) | [할당량 계산](https://developers.google.com/youtube/v3/determine_quota_cost) |
+| Instagram 게시·분석 | Instagram Graph API | 계정별 24시간 게시 한도(무료) | [Content Publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/) |
+
+비용 원칙: 콘텐츠별 비용 추적, 월 예산, API별 사용량, 예상/실제 구분, 수정·재시도 비용 별도, 승인 예산 초과 차단, 추가 유료 작업 승인, 같은 결과 재사용.
+
+## 11. 진행 현황
+
+| 단계 | 상태 |
+|---|---|
+| PHASE 01 기반 | v4.68 PR 작성. 메뉴(영상 제작 자리 대체)·HOME·CREATE 단계 틀·LIBRARY·PUBLISH/ANALYTICS 연결 전 화면·SETTINGS 예산·`contentProjects` 규칙. 배포 전 |
+| PHASE 02~12 | 예정. PHASE 01 확인 후 사용자가 다음 단계를 정한다 |
+
+다음 작업: PHASE 02 소재 수집(테슬라 뉴스 재사용 + 공식 RSS 후보 조사) 또는 PHASE 03 AI 아이디어 — 사용자 결정. PR 246·247 배포 후 그 서버 기능(`promo`·`voice`·영상 캔버스)을 CREATE 제작 단계에 연결한다.
