@@ -70,7 +70,7 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
   // 정적 요소는 미리 줄바꿈(매 프레임 측정하지 않게)
   const tw = W - (S.l + S.r) * u;
   const headT = sc.head || (sc.kind === 'kinetic' && ((!bg && !video) || (sc.caps?.length && CAPS[sc.capStyle])) ? sc.sub : ''); // 그래픽 장면은 글을 가운데 큰 글자로(아래 작은 글자만 두지 않는다) // 음성 자막이 아래에 깔리면 화면 글자는 가운데 큰 글자로
-  const info = !bg && !video && ['count', 'compare', 'chart'].includes(sc.kind); // 그래픽 정보 장면: 글(sub)을 위쪽 제목으로 올리고 가운데를 그래픽으로 채운다
+  const info = !bg && !video && ['count', 'compare', 'chart', 'steps'].includes(sc.kind); // 그래픽 정보 장면: 글(sub)을 위쪽 제목으로 올리고 가운데를 그래픽으로 채운다
   const head = headT ? wrap(x, headT, '800', (sc.kind === 'kinetic' ? 112 : 72) * u, tw, sc.kind === 'kinetic' ? 4 : 3, 40 * u) : null;
   const title = info && sc.sub ? wrap(x, sc.sub, '700', 62 * u, tw, 2, 36 * u) : null;
   const sub = sc.sub && !title && headT !== sc.sub ? wrap(x, sc.sub, '600', 54 * u, tw, 3, 30 * u) : null;
@@ -99,6 +99,7 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
     if (sc.kind === 'chart' && sc.data?.length) C.bars(x, { W, H, u, S, L, data: sc.data, p: clamp((t - .2) / 1.4), onPhoto });
     if (sc.kind === 'specs' && sc.facts?.length) specs(x, W, H, S, u, sc.facts, t, P);
     if (sc.kind === 'compare' && sc.cmp) C.versus(x, { W, H, u, S, L, cm: sc.cmp, p: clamp((t - .15) / 1.1), onPhoto });
+    if (sc.kind === 'steps' && sc.steps?.length) C.steps(x, { W, H, u, S, L, items: sc.steps, p: clamp(t / Math.max(1, sc.dur - .6)), onPhoto });
     if (sc.kind === 'cta') { if (onPhoto) cta(x, W, H, S, u, sc.cta, t, P); else C.outro(x, { W, H, u, S, L, text: sc.cta, t }); }
     if (title) C.hero(x, title, { W, u, S, L, t: t - .05, inSec: .45, where: L.type, y0: H * .2, weight: '700' });
     // 4 제목·자막(안전 영역 안)
@@ -122,11 +123,11 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
 
 // 자막 스타일 7종: 크기·굵기·줄 수·강조(숫자·핵심어 색)·배경 띠·등장 방식
 export const CAPS = {
-  STANDARD: { size: 54, weight: '600', lines: 2, em: false, pop: 0 },
-  DOCUMENTARY: { size: 46, weight: '400', lines: 2, em: false, pop: 0, fade: 0.25 },
-  NEWS: { size: 50, weight: '600', lines: 2, em: true, pop: 0, bar: true },
-  KEYWORD: { size: 56, weight: '600', lines: 2, em: true, pop: 0 },
-  NUMBER: { size: 56, weight: '600', lines: 2, em: true, pop: 0, emScale: 1.18 },
+  STANDARD: { size: 62, weight: '600', lines: 2, em: false, pop: 0 },
+  DOCUMENTARY: { size: 56, weight: '400', lines: 2, em: false, pop: 0, fade: 0.25 },
+  NEWS: { size: 58, weight: '600', lines: 2, em: true, pop: 0, bar: true },
+  KEYWORD: { size: 64, weight: '600', lines: 2, em: true, pop: 0 },
+  NUMBER: { size: 64, weight: '600', lines: 2, em: true, pop: 0, emScale: 1.18 },
   KINETIC: { size: 70, weight: '800', lines: 2, em: true, pop: 0.16, center: true },
   VIRAL: { size: 80, weight: '800', lines: 2, em: true, pop: 0.12, center: true, stroke: true },
 };

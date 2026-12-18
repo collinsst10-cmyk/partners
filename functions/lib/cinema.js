@@ -148,6 +148,20 @@ export function bars(x, { W, H, u, S, L, data, p, onPhoto = false }) {
     if (e > .5) { x.globalAlpha = clamp((e - .5) * 2); x.font = `800 ${36 * u}px Pretendard`; x.fillStyle = last ? acc : ink; x.fillText(String(d.t ?? d.v), bx + w / 2, B - h - 18 * u); x.globalAlpha = 1; }
   });
 }
+// 단계·목록: 항목이 하나씩 나타나고 지금 말하는 항목만 밝게. 긴 장면에서 같은 글자가 멈춰 있지 않게 한다
+export function steps(x, { W, H, u, S, L, items, p, onPhoto = false }) {
+  const ink = onPhoto ? '#FFFFFF' : L.ink, acc = L.accent === L.ink ? ink : L.accent, n = items.length, X0 = S.l * u, R = W - S.r * u;
+  const rh = Math.min(180 * u, (H * .42) / n), top = H * .3, cur = Math.min(n - 1, Math.floor(clamp(p) * n * .999)), fs = Math.min(76, 38 + 180 / n) * u;
+  items.forEach((t, i) => {
+    const a = out5(clamp((p * n - i) * 2.2 + (i === 0 ? 1 : 0))); if (a <= 0) return;
+    const on = i === cur, y = top + i * rh + (1 - a) * 26 * u; x.save(); x.globalAlpha = a * (on ? 1 : .42);
+    x.fillStyle = on ? acc : rgba(ink, .5); x.fillRect(X0, y - rh * .36, 6 * u, rh * .72);
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `800 ${fs * .6}px Pretendard`; x.fillStyle = on ? acc : ink; x.fillText(String(i + 1).padStart(2, '0'), X0 + 30 * u, y);
+    x.font = `${on ? 800 : 600} ${fs}px Pretendard`; x.fillStyle = ink; let s = String(t); while (s.length > 2 && x.measureText(s).width > R - X0 - 120 * u) s = s.slice(0, -1);
+    x.fillText(s, X0 + 120 * u, y); x.restore();
+  });
+  x.textBaseline = 'alphabetic';
+}
 // 마무리: 브랜드 글자가 자간을 좁히며 자리 잡고, 가는 선이 그어진 뒤 버튼이 올라온다
 export function outro(x, { W, H, u, S, L, text, t }) {
   const a = out5(clamp((t - .15) / .7)), cy = H * .44; x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.fillStyle = L.ink; x.font = `800 ${64 * u}px Pretendard`; x.letterSpacing = `${(18 + (1 - a) * 30) * u}px`; x.fillText('PARTNERS', W / 2 + 9 * u, cy); x.letterSpacing = '0px';

@@ -64,6 +64,10 @@ export function decide(P, x, { aiVideo = false, vidLeft = 0 } = {}) {
 }
 
 // 스토리보드 → 장면 렌더 목록. 길이는 스토리보드 그대로(1초 이상 정수), 전체 길이 상한 600초
+// 화면 글 정리(v4.83): 기획 메모 같은 표현(괄호 주석, ≈, '기준' 안내)을 시청자용 글에서 뺀다
+export const screenText = t => String(t || '').replace(/\s*[（(][^)）]{0,40}(기준|표기|참고|출처|확인)[^)）]{0,20}[)）]/g, '').replace(/[※*][^/]*$/, '').replace(/≈\s*/g, '약 ').replace(/\s{2,}/g, ' ').trim();
+// 'A / B / C', 'A → B → C' 처럼 3개 이상 나열이면 단계 화면으로
+export function stepsOf(t) { const m = screenText(t).split(/\s*(?:\/|→|->|▶|·|,)\s*/).map(s => s.trim()).filter(Boolean); return m.length >= 3 && m.length <= 6 && m.every(s => s.length <= 16) ? m : null; }
 export function timeline(P, b, opt = {}) {
   const sz = SIZE[b.k]; if (!sz) throw new MotionError('bad-request', '영상 단위(세로·가로)만 만들 수 있습니다.');
   const pre = presetOf(P.style), L = (b.scenes || []).slice(0, MLIM.scenes), type = P.type || '';
@@ -74,12 +78,13 @@ export function timeline(P, b, opt = {}) {
     const engine = decide(P, x, { aiVideo: opt.aiVideo, vidLeft }); if (engine === 'ai_video') vidLeft--;
     const role = x.role || '', last = i === L.length - 1, text = `${x.sub || ''} ${x.say || ''}`;
     let kind = engine === 'graphic' ? 'kinetic' : 'photo';
-    const o = { id: String(x.id || `s${i}`).replace(/[^\w-]/g, '').slice(0, 40) || `s${i}`, i, n: L.length, dur, engine, ...sz, preset: pre, style: P.style || 'minimal', head: '', sub: String(x.sub || '').slice(0, 80), brand: i === 0 ? 'intro' : '', move: ['in', 'out', 'left', 'right', 'up', 'down'].includes(x.cam) ? x.cam : ['in', 'left', 'out', 'right', 'up'][i % 5], look: String(P.plan?.look || '').slice(0, 20), kicker: String(x.kick || '').slice(0, 14) };
+    const o = { id: String(x.id || `s${i}`).replace(/[^\w-]/g, '').slice(0, 40) || `s${i}`, i, n: L.length, dur, engine, ...sz, preset: pre, style: P.style || 'minimal', head: '', sub: screenText(x.sub).slice(0, 80), brand: i === 0 ? 'intro' : '', move: ['in', 'out', 'left', 'right', 'up', 'down'].includes(x.cam) ? x.cam : ['in', 'left', 'out', 'right', 'up'][i % 5], look: String(P.plan?.look || '').slice(0, 20), kicker: String(x.kick || '').slice(0, 14) };
     if (last && ['ending', 'cta'].includes(role)) { kind = 'cta'; o.cta = cta; }
     else if (type === 'price_drop' && car.priceWas && car.price && (i === 0 || role === 'hook' || role === 'offer')) { kind = 'price'; o.price = { was: +car.priceWas, now: +car.price }; }
     else if (listing && car.facts?.length && ['proof', 'body', 'info'].includes(role) && !L.slice(0, i).some(z => z._specs)) { kind = 'specs'; o.facts = car.facts.slice(0, 5); x._specs = 1; }
     else if (Array.isArray(x.data) && x.data.length >= 2) { kind = 'chart'; o.data = x.data.slice(0, 8).map(d => ({ l: String(d.l || ''), v: +d.v || 0, t: d.t })); }
     else if (cmpOf(text)) { kind = 'compare'; o.cmp = cmpOf(text); }
+    else if (engine === 'graphic' && stepsOf(x.sub)) { kind = 'steps'; o.steps = stepsOf(x.sub); o.sub = o.kicker || ''; o.kicker = ''; }
     else if (engine === 'graphic' && (i === 0 || role === 'hook')) { kind = 'kinetic'; o.head = o.sub; o.sub = ''; } // 첫 1~3초는 큰 글자로 시선을 잡는다
     else if (engine === 'graphic' && numOf(x.sub)) { kind = 'count'; o.num = numOf(x.sub); }
     o.kind = kind; o.say = String(x.say || '').slice(0, 400);
@@ -88,7 +93,7 @@ export function timeline(P, b, opt = {}) {
     if (engine === 'ai_video') o.vid = { prompt: String(x.vidP || x.imgP || x.shot || '').slice(0, 600), secs: VID_SECS.find(s => s >= dur) || 8 };
     // 화면 출처 표시(오인 방지): 실제 매물 사진 / AI 생성
     if (o.bg?.ai || engine === 'ai_video') o.tag = 'AI 생성 장면'; else if (o.bg?.src === 'listing') o.tag = '';
-    o.key = keyOf(['c1', i, L.length, o.look, o.kicker, engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.caps, o.capStyle]);
+    o.key = keyOf(['c2', o.steps, i, L.length, o.look, o.kicker, engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.caps, o.capStyle]);
     return o;
   });
 }
