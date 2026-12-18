@@ -1,6 +1,6 @@
 // CONTENT STUDIO 소재 수집(v4.69) 서버 로직 테스트(외부 통신 없음, 모의 저장소·모의 응답). 실행: node tests/content-sources.test.mjs
 import assert from 'node:assert/strict';
-import { collectSources, words, similar, FEEDS } from '../functions/lib/content-sources.js';
+import { collectSources, words, similar, FEEDS, AD_RE } from '../functions/lib/content-sources.js';
 import { TASKS, CS } from '../functions/lib/ai/tasks.js';
 
 // firebase-admin과 같은 모양의 아주 작은 메모리 저장소
@@ -56,3 +56,6 @@ const o = T.check({ ideas: [idea, idea, { ...idea, title: '', outs: [] }] }, { s
 assert.equal(o.ideas.length, 1, '빈 제목·중복 제목은 뺀다'); assert.equal(o.ideas[0].basis, 'general', '근거 번호가 없으면 일반 지식'); assert.deepEqual([o.ideas[0].score.pop, o.ideas[0].score.cur], [5, 1]);
 assert.throws(() => T.check({ ideas: [] }, {}));
 console.log(`content-sources: 새 소재 ${r.added}개, 출처 오류 ${Object.keys(r.err).length}곳 OK`);
+// 광고·사이트 소개성 제목은 거른다(v4.71)
+for (const t of ['자동차 전문 견적, 가격비교 NO.1 플랫폼', '연말 특가 타이어', '[광고] 신차 할인 혜택']) assert.ok(AD_RE.test(t), t);
+for (const t of ['테슬라 모델 Y, 올해 수입차 1위 가능성', '겨울 전기차 주행거리 감소']) assert.ok(!AD_RE.test(t), t);

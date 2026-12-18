@@ -76,7 +76,8 @@ CONTENT STUDIO
 | `outs` | 플랫폼·유형 `['yt_shorts','ig_reels', …]` |
 | `style` | 스타일 키 |
 | `budget` | `{ tier, capWon }` 승인 전 선택값 |
-| `plan` | 제작 계획·스토리보드(PHASE 04) |
+| `lens` | 단위별 길이 `{ vert: 45(초), carousel: 7(장) }` (v4.71) |
+| `plan` | 제작 계획·스토리보드(v4.71, 아래 스키마 v1) |
 | `cost` | `{ estWon, approvedWon, actualWon }` 예상·승인·실제를 따로 |
 | `publish` | `{ at, channels[], urls{} }` (PHASE 09) |
 | `vid` | PARTNERS 매물과 연결할 때 차량 id |
@@ -88,6 +89,12 @@ CONTENT STUDIO
 
 **`contentIdeas/{id}`** (v4.69): AI 아이디어 결과 묶음 `{ dir, mode(new·similar·reframe), opts, ideas[], cost{est, actual, cached}, by, at }`. 아이디어 상태 new·saved·dismissed·used(→ `projectId`). 프로젝트로 넘기면 `contentProjects.idea`에 Hook·전개·연출·참고 자료·확인 필요 사실·평가가 들어간다.
 
+**`contentProjects.plan` 스키마 v1** (v4.71 PHASE 04): `{ v:1, at, title, goal, message, hook, script, ending, cta, music, src[](참고 자료), refs[](쓴 자료 번호), checks[{t, ok}], cost{est, actual, cached, at}, log[{t:'plan'|'scene', won, cached, at}], manual?, res, boards[] }`.
+- `boards[]` = 같은 스토리보드를 쓰는 묶음 `{ k, outs[], len, scenes[], pages[], text }`. k: `vert` 세로 영상(Shorts·Reels) · `long` 가로 영상 · `carousel` · `feed` · `story` · `thumb` · `post`(커뮤니티 글).
+- 장면 `scenes[]`: `id, role, s(시작초), e(끝초), dur, shot(화면 구성), vis(제작 방식), imgP·vidP(영문 생성 프롬프트), say(내레이션), sub(자막), fx(전환), sfx(음향), refs[], fact(none·need·ok), edited`.
+- 장 `pages[]`: `id, role(cover·info·ending·single…), head, sub, layout, img(이미지 설명), imgP, vis, refs[], fact, edited`.
+- `res` 제작 리소스(PHASE 05 비용 계산 입력): `{ vis{방식: 개수}, secs{방식: 초}, scenes, pages, sayChars, imgPrompts, vidPrompts, ceo, text }`. 저장할 때마다 다시 계산.
+
 나중 단계(만들 때 추가): `contentProjects/{id}/versions`(결과물 버전), `contentJobs`(서버 작업 큐, 서버만 쓰기), `contentLedger`(비용 원장, 서버만 쓰기). 파일은 Storage `content/{id}/…`.
 
 ## 6. 중앙 설정값 (`admin/js/cs-config.js`)
@@ -95,7 +102,8 @@ CONTENT STUDIO
 화면에 흩지 않고 한 파일에서 관리한다. SETTINGS에서 바꿀 수 있는 값은 `appSettings/contentStudio`가 덮어쓴다.
 
 - **소재 분류 13개**: TESLA NEWS·TECH·LIFE·GUIDE, AUTO NEWS·TECH·CULTURE·KNOWLEDGE, COMPARISON, ENTERTAINMENT, MARKET, FUTURE, PARTNERS
-- **플랫폼·유형**: YouTube(Shorts·일반 영상·Community·Thumbnail), Instagram(Reels·Feed·Carousel·Story). 규격·길이 제한은 공식 문서를 PHASE 04에서 확인해 설정값으로 넣는다(지금은 코드에 숫자를 두지 않는다)
+- **플랫폼·유형**: YouTube(Shorts·일반 영상·Community·Thumbnail), Instagram(Reels·Feed·Carousel·Story). 규격은 `FMT`(§11 PHASE 04 표)
+- **스타일 프리셋** `STYLE_SET`, **제작 방식** `VIS` 8종, **예산 등급별 허용 방식** `TIER_VIS`(가안), 장면 역할 `ROLES`, 내레이션 적정 속도 `SAY_CPS`(초당 3~7자, 가안)
 - **제작 스타일 10개**: CINEMATIC, DOCUMENTARY, VIRAL, NEWS, INFOGRAPHIC, MAGAZINE, STORYTELLING, HUMOR, MINIMAL, CEO
 - **예산 등급**: BASIC 500원 · STANDARD 2,000원 · PREMIUM 5,000원 · SIGNATURE 15,000원 · CUSTOM. **UI 가안의 상한**이며 실제 API 가격이 아니다. PHASE 05에서 모델 단가로 예상 비용을 계산해 등급별 구성을 동적으로 만든다
 
@@ -159,7 +167,9 @@ CONTENT STUDIO
 | PHASE 01 기반 | v4.68 PR 작성. 메뉴(영상 제작 자리 대체)·HOME·CREATE 단계 틀·LIBRARY·PUBLISH/ANALYTICS 연결 전 화면·SETTINGS 예산·`contentProjects` 규칙. 배포 전 |
 | PHASE 02 트렌드 | v4.69 PR 249. 서버 함수 `contentCollect`(관리자, 10분 1회)·`contentCollectDaily`(08:20). 출처 아래 표. 같은 기사 건너뜀, 비슷한 제목(낱말 60% 이상 겹침) `dup`, 이미 만든 프로젝트와 50% 이상 겹치면 `made`. 배포 전 — 실제 피드 응답은 배포 후 확인 |
 | PHASE 03 AI 기획 | v4.69 PR 249. CREATE 첫 화면 AI 기획 방향 8개·세부 설정, AI 작업 `cs_ideas`(구조화 JSON), 아이디어 카드·상세·평가 8항목, 제작·저장·유사·다른 관점·수정·관심 없음, HOME AI INSIGHTS. 배포 전 — 실제 AI 품질·비용은 배포 후 1~2회 시험으로 확인 |
-| PHASE 04~12 | 예정 |
+| PHASE 01~03 배포 | 2026-12-18 22:4x KST. 규칙 → 함수(`contentCollect`·`contentCollectDaily`·`ai`) → 사이트(PR 249 squash 1349039). 배포 직전 AI 서버 대기 45초 문제 발견 → 작업별 대기(`timeoutMs`, cs_ideas 150초)·ai 함수 180초·브라우저 185초로 고쳐 재배포 |
+| PHASE 04 AI CREATIVE DIRECTOR | v4.71 PR. FORMAT·STYLE 고도화, `cs_plan`·`cs_scene`, PLAN 작업공간. 미배포 |
+| PHASE 05~12 | 예정 |
 
 ### PHASE 02 출처 (v4.69)
 
@@ -183,4 +193,40 @@ CONTENT STUDIO
 - 소재 수집: AI 없음. 서버 함수 실행·YouTube 할당량 1단위/회만.
 - 아이디어: `cs_ideas` 1회 = 입력 최대 12,000자 + 출력 최대 4,200토큰. 화면이 모델 단가·환율로 '최대 약 N원'을 먼저 보여 주고, 확인해야 실행. 관리자 AI 예산(일·월 한도)에서 차감, `aiUsageLogs`에 기록(task `cs_ideas`). 같은 조건은 6시간 캐시(비용 없음), 결과는 `contentIdeas`에 남아 다시 열어도 비용 없음. 다시 받기·유사·다른 관점은 각각 1회 호출.
 
-다음 작업: 배포 후 소재 수집·AI 아이디어를 실제로 1~2회 시험(비용 확인), 그 뒤 PHASE 04 제작 설정(플랫폼 규격·대본·스토리보드). PR 246 배포 후 그 서버 기능(`promo`·`voice`)과 매물 세로 영상을 제작 단계에 연결한다.
+### 배포 후 첫 실제 수집 (2026-12-18, 무료)
+- 118건(뉴스 97, 매물 21). 118건 모두 매체·게시일·원문 링크 있음. 중복 판정 8건(같은 기사를 여러 매체가 쓴 경우), 제작 표시 0건.
+- 출처별: 회원 테슬라 소식 16, 매물 21, 나머지 RSS 각 12, 검색 트렌드 0(원인 미확정: 자동차 검색어가 없었을 수 있음), YouTube 인기 영상 미수집(함수 계정에 `biz-youtube-key` 권한 없음, 선택 설정).
+- 광고성 글(견적·가격비교 페이지)이 섞여 v4.71에서 제목 필터 `AD_RE` 추가. 관련 약한 해외 글(법률사무소 소식지)은 아직 남음.
+- 실제 Claude 아이디어 생성 2회(신규 1·캐시 1)는 관리자 로그인이 필요해 사용자 실행 대기. 실제 비용·품질은 그 뒤 기록.
+
+### PHASE 04 AI CREATIVE DIRECTOR (v4.71)
+
+**플랫폼 규격** (`FMT`, 공식 문서 확인 2026-12-18. 권장 길이는 PARTNERS 가안)
+
+| 유형 | 비율·크기 | 공식 제한 | 권장(가안) | 함께 만드는 단위 |
+|---|---|---|---|---|
+| YouTube Shorts | 9:16 1080×1920 | 최대 3분, 세로·정사각형 ([도움말](https://support.google.com/youtube/answer/15424877)) | 30초~1분 | 세로 영상 |
+| Instagram Reels | 9:16 1080×1920 | 3초~15분(게시 API) | 15초~1분 | 세로 영상 |
+| YouTube 일반 영상 | 16:9 1920×1080 | 계정 상태에 따름 | 5~10분 | 가로 영상 |
+| YouTube Thumbnail | 16:9 | 가로 640px 이상, 50MB 이하 ([도움말](https://support.google.com/youtube/answer/72431)) | 1장 | 썸네일 |
+| YouTube Community | 1:1 이미지 선택 | - | 글 + 1장 | 커뮤니티 글 |
+| Instagram Feed | 4:5 1080×1350 | 4:5~1.91:1, 가로 최대 1440px ([게시 API](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)) | 1장 | 피드 |
+| Instagram Carousel | 4:5 1080×1350 | 게시 API 최대 10장(앱은 20장) | 5~8장 | 캐러셀 |
+| Instagram Story | 9:16 1080×1920 | 영상 컷 3~60초 | 3~5장 | 스토리 |
+
+**제작 방식** (`VIS`): TYPOGRAPHY·MOTION GRAPHIC·REAL ASSET·CEO RECORDING(무료) · LICENSED ASSET·AI IMAGE·IMAGE ANIMATION(저비용) · AI VIDEO(고비용). 예산 등급별 허용(가안): BASIC 무료 4종, STANDARD +LICENSED·AI IMAGE·IMAGE ANIMATION, PREMIUM +AI VIDEO, SIGNATURE·CUSTOM 전부. 실제 매물·차량 상태는 AI 이미지로 꾸미지 않는다(지시문).
+
+**AI 작업**
+- `cs_plan`: 입력 = 아이디어(제목·핵심·Hook·전개·차별점·타깃·확인 사실·메모), 참고 자료(최대 12), 스타일+프리셋, 단위·길이, 허용 제작 방식, 예산 상한, 브랜드 가이드. 출력 = 구조화 JSON(위 스키마). 서버 `check`가 단위·역할·제작 방식(허용 밖 → 첫 허용 방식)·길이(1~600초)·자료 번호를 걸러 낸다. 입력 9,000자·출력 9,000토큰·대기 170초·캐시 24시간. 기존 성과 데이터는 아직 없어 넣지 않는다(PHASE 10 뒤).
+- `cs_scene`: 장면·장 하나만 재기획(앞뒤 장면·요청 문구 포함). 출력 900토큰·캐시 6시간. 전체 재생성보다 먼저 쓰도록 편집기 아래에 둔다.
+- 둘 다 관리자 AI 예산(`aiUsageLogs` task `cs_plan`·`cs_scene`)에서 차감, 화면이 '최대 약 N원'을 먼저 보여 주고 확인해야 실행. 프로젝트 `cost.actualWon`과 `plan.log`에 기록.
+
+**PLAN 작업공간**: 상단(유형·스타일·단위별 길이·예산 상한(가안)·AI 계획 비용), 단위 탭(개요·세로 영상·캐러셀…), 좌 장면·장 목록(역할·시간·제작 방식·사실 확인 점), 중 정적 미리보기(비율 틀 + 자막·문구, '실제 생성 결과가 아닙니다'), 우 편집(역할·길이·제작 방식·화면 구성·내레이션(초당 글자 수)·자막·전환·음향·프롬프트·사실 확인·참고 자료·이 장면만 재기획), 하단(전체 흐름 막대·준비 상태·필요 리소스·비활성 제작 시작). 개요 탭 = 목표·메시지·Hook·전체 대본·마무리·CTA·음악·사실 확인 체크·참고 자료·AI 기록. AI 없이 '직접 작성'으로 빈 계획을 시작할 수 있다.
+
+**준비 상태 점검**: 영상 길이 합계 = 목표(±1초), 내레이션이 장면 길이보다 긴 장면(초당 7자 초과), 빈 장면, 장 수(최대), 빈 핵심 문구, 남은 사실 확인.
+
+**테스트**: `tests/cs-plan.test.mjs`(규격 묶기, cs_plan·cs_scene 입력·검증, 시간·리소스·준비 상태), `tests/content-sources.test.mjs`(광고 필터 추가), 규칙·AI·업데이트 테스트, PC 1440 화면 검수(예시 미리보기). 실제 AI 계획 품질·비용은 배포 후 사용자 승인으로 1회 시험해 여기에 적는다.
+
+**미확인**: 실제 계획 품질·출력 길이(긴 가로 영상은 9,000토큰 안에 다 들어가지 않을 수 있음 → 장면 수 제한 60), 실제 비용, 내레이션 적정 속도 값(가안), 스타일 프리셋의 실제 연출 반영 정도.
+
+**PHASE 05 연동 계획**: `plan.res`(제작 방식별 개수·초, 내레이션 글자 수, 프롬프트 수)에 모델·서비스 단가표를 곱해 예상·최대 비용과 등급별 구성을 계산한다. 서버 비용 원장에서 승인액을 넘는 호출을 막고, 제작 시작 버튼을 그 승인과 연결한다. PR 246 `voice`(내레이션)·카드뉴스 그리기·매물 세로 영상은 PHASE 06~07에서 이 계획을 입력으로 쓴다.

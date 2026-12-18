@@ -75,6 +75,9 @@ export async function aiInfo() {
   const [st, s] = await Promise.all([AI.status().catch(e => ({ err: e.message })), AI.settings()]);
   const set = st.settings || s, m = AI.MODELS[set.model], pin = m ? m[0] : +set.priceIn, pout = m ? m[1] : +set.priceOut, fx = +set.usdKrw;
   const ok = AI.ready(set) && pin > 0 && pout > 0 && fx > 0;
-  return { ok, err: st.err || '', model: set.model, quota: st.admin || null, est: chars => ok ? Math.ceil(((chars + 400) * pin + IDEA_MAX_OUT * pout) / 1e6 * fx) : null };
+  return { ok, err: st.err || '', model: set.model, quota: st.admin || null, est: (chars, out = IDEA_MAX_OUT) => ok ? Math.ceil(((chars + 400) * pin + out * pout) / 1e6 * fx) : null };
 }
 export const runIdeas = data => AI.call('run', { task: 'cs_ideas', data });
+// 제작 계획(v4.71 PHASE 04): 전체 계획과 장면·장 하나 재기획. 서버 tasks.js cs_plan·cs_scene
+export const runPlan = data => AI.call('run', { task: 'cs_plan', data });
+export const runScene = data => AI.call('run', { task: 'cs_scene', data });

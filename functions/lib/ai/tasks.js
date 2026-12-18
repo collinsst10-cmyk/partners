@@ -492,3 +492,72 @@ TASKS.cs_ideas = {
     return { ideas };
   },
 };
+
+// CONTENT STUDIO 제작 계획(v4.71 PHASE 04 AI CREATIVE DIRECTOR). 관리자 cs-config.js FMT·VIS·STYLE_SET·ROLES와 같은 키
+CS.vis = { typo: '글자 중심 화면(무료, 브라우저)', motion: '도형·도표 모션 그래픽(무료, 브라우저)', real: '실제 차량 사진·PARTNERS 보유 자료(무료)', licensed: '사용 허가된 외부 자료(제조사 보도자료 등)', ai_img: 'AI 이미지 생성(유료)', img_anim: '정지 이미지에 움직임(유료·저가)', ai_vid: 'AI 영상 생성(고비용)', ceo: '대표 직접 촬영(무료, 대표 시간 필요)' };
+CS.roles = ['hook', 'intro', 'body', 'turn', 'proof', 'ending', 'cta', 'cover', 'info', 'single'];
+CS.boards = { vert: '세로 영상(9:16)', long: '가로 영상(16:9)', carousel: '인스타그램 캐러셀(4:5, 장별 이미지)', feed: '인스타그램 피드 한 장(4:5)', story: '인스타그램 스토리(9:16, 장별)', thumb: '유튜브 썸네일(16:9, 1장)', post: '유튜브 커뮤니티 글(+이미지 1장 선택)' };
+const CS_BRAND = 'PARTNERS는 한국의 테슬라 중고차 전문점이 운영하는 자동차 미디어다. 신뢰·전문성·정직이 브랜드다. 과장·낚시·허위 희소성·근거 없는 숫자 금지. 브랜드 로고·색을 모든 콘텐츠에 강제하지 않는다(콘텐츠 스타일이 우선). 판매 문구나 매물 홍보 CTA는 주제가 PARTNERS·매물일 때만, 그 외에는 CTA를 비우거나 구독·저장 정도로.';
+const csItem = (x, i, vis, n) => ({ role: CS.roles.includes(x?.role) ? x.role : i ? 'body' : 'hook', vis: vis.includes(x?.vis) ? x.vis : vis[0], refs: nIdx(x?.refs, n), fact: !!x?.fact });
+const csScene = (x, i, vis, n, one) => ({ ...csItem(x, i, vis, n), dur: Math.min(600, Math.max(1, Math.round(+x?.dur || 5))), shot: one(x?.shot, 160), imgP: one(x?.imgP, 400), vidP: one(x?.vidP, 400), say: clean(x?.say, 600), sub: one(x?.sub, 80), fx: one(x?.fx, 30), sfx: one(x?.sfx, 60) });
+const csPage = (x, i, vis, n, one) => ({ ...csItem(x, i, vis, n), head: one(x?.head, 60), sub: clean(x?.sub, 200), layout: one(x?.layout, 80), img: one(x?.img, 200), imgP: one(x?.imgP, 400) });
+const SCENE_P = { role: { type: 'string', enum: CS.roles }, dur: { type: 'integer' }, shot: { type: 'string' }, vis: { type: 'string', enum: Object.keys(CS.vis) }, imgP: { type: 'string' }, vidP: { type: 'string' }, say: { type: 'string' }, sub: { type: 'string' }, fx: { type: 'string' }, sfx: { type: 'string' }, refs: { type: 'array', items: { type: 'integer' } }, fact: { type: 'boolean' } };
+const PAGE_P = { role: { type: 'string', enum: CS.roles }, head: { type: 'string' }, sub: { type: 'string' }, layout: { type: 'string' }, img: { type: 'string' }, imgP: { type: 'string' }, vis: { type: 'string', enum: Object.keys(CS.vis) }, refs: { type: 'array', items: { type: 'integer' } }, fact: { type: 'boolean' } };
+const obj = p => ({ type: 'object', additionalProperties: false, required: Object.keys(p), properties: p });
+const csBoards = d => (Array.isArray(d?.boards) ? d.boards : []).filter(b => Object.hasOwn(CS.boards, b?.k)).slice(0, 7).map(b => ({ k: b.k, outs: list(b.outs, 4, 12).filter(o => CS.outs.includes(o)), len: CS_N(b.len, 1, b.k === 'long' ? 1800 : b.k === 'vert' ? 900 : 10) }));
+const csVis = d => { const v = list(d?.vis, 8, 10).filter(k => Object.hasOwn(CS.vis, k)); return v.length ? v : ['typo', 'motion', 'real']; };
+const csCtx = d => ({ title: str(d?.title, 80), core: str(d?.core, 300), hook: str(d?.hook, 160), flow: list(d?.flow, 6, 80), diff: str(d?.diff, 160), aud: str(d?.aud, 60), checks: list(d?.checks, 5, 100), note: str(d?.note, 400) });
+const csRefs = d => (Array.isArray(d?.refs) ? d.refs.slice(0, 12) : []).map((x, i) => ({ i, t: str(x?.t, 120), src: str(x?.src, 30), at: str(x?.at, 10) }));
+const csStyle = d => { const k = CS.styles.includes(d?.style) ? d.style : 'documentary', p = d?.preset && typeof d.preset === 'object' ? d.preset : {}; return { k, ...Object.fromEntries(['look', 'color', 'type', 'sub', 'trans', 'pace', 'narr', 'music'].map(x => [x, str(p[x], 60)])) }; };
+TASKS.cs_plan = {
+  budget: 'admin', maxIn: 9000, maxOut: 9000, cacheSec: 24 * 3600, timeoutMs: 170000,
+  build(d) {
+    const boards = csBoards(d), vis = csVis(d);
+    return { instructions: `너는 테슬라·자동차 미디어 PARTNERS의 크리에이티브 디렉터다. 확정된 아이디어(data.idea)를 실제로 만들 수 있는 제작 계획으로 바꾼다. 영상은 장면별 스토리보드, 이미지 콘텐츠는 장별 기획, 커뮤니티는 글로 쓴다.
+- 브랜드 가이드: ${CS_BRAND}
+- 대상 시청자: ${CS.aud[d?.aud] || str(d?.idea?.aud, 60) || CS.aud.all}. 제작 스타일(data.style): 연출·색·자막·전환·편집 속도·내레이션·음악을 이 프리셋에 맞춘다.
+- data.boards의 각 항목마다 boards에 같은 k로 하나씩 만든다. ${Object.entries(CS.boards).map(([k, v]) => `${k}=${v}`).join('; ')}.
+  · 영상(vert·long): scenes만 채운다(pages 빈 배열, text 빈 문자열). 장면 dur(초, 정수) 합계가 len(초)과 같게. 장면당 2~8초가 기본(long은 5~40초). 내레이션 say는 그 장면 dur 동안 읽을 분량(초당 공백 제외 4~6자). sub는 화면 자막(짧게). 첫 장면 role=hook으로 첫 3초 안에 궁금증. 마지막은 ending(필요할 때만 cta).
+  · 이미지(carousel·feed·story·thumb): pages만 채운다. 장 수 = len. carousel은 첫 장 cover(Hook), 중간 info, 마지막 ending. feed·thumb는 한 장 single. head 핵심 문구(짧게), sub 보조 문구, layout 배치, img 이미지 설명.
+  · post: text에 커뮤니티 글(3~6문장), pages에 이미지 1장(선택, 없으면 빈 배열).
+  · 같은 콘텐츠의 여러 board는 대본·사진·그래픽을 최대한 같이 쓴다. 세로·가로 영상이 같이 있으면 장면 구성을 공유하되 길이에 맞게 줄이거나 늘린다.
+- 장면·장마다 vis 제작 방식을 고른다. 쓸 수 있는 것만: ${vis.map(k => `${k}=${CS.vis[k]}`).join('; ')}. 무료 방식(typo·motion·real·licensed)을 먼저 쓰고, AI 생성은 꼭 필요한 장면에만. 모든 장면을 AI 영상으로 만들지 않는다. 실제 매물이나 실제 차량 상태를 AI 이미지로 꾸미지 않는다. ai_img·img_anim이면 imgP(영문 이미지 생성 프롬프트), ai_vid면 vidP(영문 영상 프롬프트), 아니면 빈 문자열.
+- 사실 확인: 숫자·기록·날짜·성능 주장이 들어간 장면은 fact=true, refs에 근거 자료 번호(data.refs의 i). checks에 확인할 사실 목록. data.refs에 없는 최신 사실·숫자를 지어내지 않는다. 확실하지 않으면 말하지 않는다.
+- 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
+- 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
+      data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
+  },
+  json: { name: 'cs_plan', schema: obj({ title: { type: 'string' }, goal: { type: 'string' }, message: { type: 'string' }, hook: { type: 'string' }, script: { type: 'string' }, ending: { type: 'string' }, cta: { type: 'string' }, music: { type: 'string' },
+    refs: { type: 'array', items: { type: 'integer' } }, checks: { type: 'array', items: { type: 'string' } },
+    boards: { type: 'array', items: obj({ k: { type: 'string', enum: Object.keys(CS.boards) }, scenes: { type: 'array', items: obj(SCENE_P) }, pages: { type: 'array', items: obj(PAGE_P) }, text: { type: 'string' } }) } }) },
+  check(o, d) {
+    const want = csBoards(d), vis = csVis(d), n = csRefs(d).length, one = (v, k) => clean(v, k).replace(/\n/g, ' ');
+    const boards = want.map(w => {
+      const b = (Array.isArray(o?.boards) ? o.boards : []).find(x => x?.k === w.k) || {}, video = w.k === 'vert' || w.k === 'long';
+      const scenes = video ? (Array.isArray(b.scenes) ? b.scenes : []).slice(0, 60).map((x, i) => csScene(x, i, vis, n, one)) : [];
+      const pages = video ? [] : (Array.isArray(b.pages) ? b.pages : []).slice(0, 10).map((x, i) => csPage(x, i, vis, n, one));
+      return { k: w.k, outs: w.outs, len: w.len, scenes, pages, text: w.k === 'post' ? clean(b.text, 1200) : '' };
+    });
+    if (!boards.some(b => b.scenes.length || b.pages.length || b.text)) throw new AiError('format', 'AI가 제작 계획을 만들지 못했습니다. 다시 시도해 주세요.');
+    return { title: one(o?.title, 60).replace(/([?.])\.+$/, '$1').replace(/\.$/, ''), goal: one(o?.goal, 200), message: one(o?.message, 200), hook: one(o?.hook, 200), script: clean(o?.script, 6000), ending: one(o?.ending, 200), cta: one(o?.cta, 120), music: one(o?.music, 160),
+      refs: nIdx(o?.refs, n), checks: (Array.isArray(o?.checks) ? o.checks : []).slice(0, 10).map(v => one(v, 120)).filter(Boolean), boards };
+  },
+};
+// 장면·장 하나만 다시 기획(부분 재기획, 전체 재생성보다 우선)
+TASKS.cs_scene = {
+  budget: 'admin', maxIn: 4000, maxOut: 900, cacheSec: 6 * 3600,
+  build(d) {
+    const page = d?.kind === 'page', vis = csVis(d), it = d?.item && typeof d.item === 'object' ? d.item : {};
+    const pick = (x, ks) => Object.fromEntries(ks.map(k => [k, typeof x?.[k] === 'number' ? x[k] : str(x?.[k], 300)]));
+    const ks = page ? ['role', 'head', 'sub', 'layout', 'img', 'vis'] : ['role', 'dur', 'shot', 'vis', 'say', 'sub', 'fx', 'sfx'];
+    return { instructions: `너는 PARTNERS 자동차 미디어의 크리에이티브 디렉터다. 제작 계획 중 ${page ? '이미지 한 장(page)' : '영상 장면 하나(scene)'}만 다시 기획한다. 결과는 ${page ? 'page' : 'scene'}에 넣고, 다른 쪽(${page ? 'scene' : 'page'})은 빈 문자열·0·빈 배열로 채운다. data.plan은 전체 맥락, data.prev·data.next는 앞뒤, data.item은 지금 내용, data.note는 담당자 요청(있으면 우선). 앞뒤와 자연스럽게 이어지게. ${page ? '' : `dur는 data.item.dur를 유지(요청이 없으면). say는 초당 공백 제외 4~6자.`} vis는 ${vis.join('|')} 중에서, 무료 방식 먼저. ai_img·img_anim이면 imgP 영문, ai_vid면 vidP 영문, 아니면 빈 문자열. 숫자·사실 주장이 있으면 fact=true와 refs(data.refs의 i). 브랜드 가이드: ${CS_BRAND} 한국어, 느낌표·이모지 없이. ${GUARD}`,
+      data: { plan: { title: str(d?.plan?.title, 80), message: str(d?.plan?.message, 200), board: str(d?.plan?.board, 10), style: csStyle(d) }, refs: csRefs(d), prev: pick(d?.prev, ks), next: pick(d?.next, ks), item: pick(it, ks), note: str(d?.note, 300), kind: page ? 'page' : 'scene' } };
+  },
+  json: { name: 'cs_scene', schema: obj({ scene: obj(SCENE_P), page: obj(PAGE_P) }) },
+  check(o, d) {
+    const page = d?.kind === 'page', vis = csVis(d), n = csRefs(d).length, one = (v, k) => clean(v, k).replace(/\n/g, ' '), i = +d?.index || 0;
+    const r = page ? csPage(o?.page, i, vis, n, one) : csScene(o?.scene, i, vis, n, one);
+    if (page ? !r.head : !(r.say || r.sub || r.shot)) throw new AiError('format', 'AI가 장면을 만들지 못했습니다. 다시 시도해 주세요.');
+    return page ? { page: r } : { scene: r };
+  },
+};

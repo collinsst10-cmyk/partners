@@ -1,5 +1,5 @@
 // CONTENT STUDIO 중앙 설정값(v4.68). 화면 곳곳에 흩지 않고 여기서만 고친다. 예산 등급 상한은 SETTINGS(appSettings/contentStudio)가 덮어쓴다.
-// 플랫폼 규격·길이 제한은 공식 문서를 확인한 뒤(PHASE 04) 설정값으로 넣는다. 여기에는 숫자를 두지 않는다.
+// 플랫폼 규격(FMT)은 공식 문서에서 확인한 값만 넣고 출처와 확인일을 적는다(v4.71 PHASE 04).
 
 // 소재 분류(사용자 계획 §7)
 export const CATS = [
@@ -14,7 +14,7 @@ export const PLATFORMS = [
   { k: 'ig', label: 'Instagram', items: [['ig_reels', 'Reels', 'video'], ['ig_feed', 'Feed', 'image'], ['ig_carousel', 'Carousel', 'image'], ['ig_story', 'Story', 'image']] },
 ];
 export const OUT = Object.fromEntries(PLATFORMS.flatMap(p => p.items.map(([k, l, kind]) => [k, { label: `${p.label} ${l}`, short: l, kind, p: p.k }])));
-// 제작 스타일(§9). 스타일별 길이·장면·색감 등 자동 구성은 PHASE 04에서 이 표에 더한다
+// 제작 스타일(§9). 스타일별 연출 프리셋은 아래 STYLE_SET(v4.71)
 export const STYLES = [
   ['cinematic', 'CINEMATIC', '영화·자동차 광고'], ['documentary', 'DOCUMENTARY', '전문 다큐멘터리'], ['viral', 'VIRAL', '호기심·빠른 전개'], ['news', 'NEWS', '뉴스 전달'], ['infographic', 'INFOGRAPHIC', '시각적 정보 전달'],
   ['magazine', 'MAGAZINE', '프리미엄 매거진'], ['story', 'STORYTELLING', '이야기 중심'], ['humor', 'HUMOR', '재미와 공감'], ['minimal', 'MINIMAL', '절제된 디자인'], ['ceo', 'CEO', '실제 대표 전문성'],
@@ -55,3 +55,53 @@ export const KINDS = { news: '뉴스', trend: '검색 트렌드', video: '인기
 export const FEEDS = { auto: '자동차 뉴스', tech: '자동차 기술', ev: '전기차·미래', used: '중고차 시장', global: '해외 자동차', teslaGlobal: 'Electrek(테슬라)', season: '계절 관리', trends: '구글 트렌드', videos: 'YouTube 인기 영상', teslaNews: '회원 테슬라 소식', listings: 'PARTNERS 매물' };
 export const IDEA_MAX_OUT = 4200; // 서버 cs_ideas maxOut과 같게(예상 비용 계산)
 export const dirOf = k => DIRS.find(d => d[0] === k);
+
+/* ---------- PHASE 04 AI CREATIVE DIRECTOR (v4.71) ---------- */
+// 플랫폼 규격. max·limit은 공식 문서 값(확인 2026-12-18), rec는 PARTNERS 제작 가안(공식 값 아님).
+// 출처: YouTube Shorts 3분 support.google.com/youtube/answer/15424877 · 썸네일 support.google.com/youtube/answer/72431
+//       Instagram 게시 API developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media (이미지 4:5~1.91:1·가로 최대 1440px, 캐러셀 최대 10개, 릴스 3초~15분, 스토리 영상 3~60초)
+// board: 같은 board의 유형은 하나의 스토리보드·페이지 기획을 같이 쓴다(공통 자원 재사용)
+export const FMT = {
+  yt_shorts: { board: 'vert', ratio: '9:16', px: '1080×1920', rec: [30, 60], max: 180, unit: 's', level: '보통', fit: '한 가지 사실을 빠른 Hook으로', limit: '최대 3분(세로·정사각형)' },
+  ig_reels: { board: 'vert', ratio: '9:16', px: '1080×1920', rec: [15, 60], max: 900, unit: 's', level: '보통', fit: '짧은 반전·비교·팁', limit: '3초~15분(게시 API)' },
+  yt_video: { board: 'long', ratio: '16:9', px: '1920×1080', rec: [300, 600], max: null, unit: 's', level: '어려움', fit: '깊은 설명·비교·다큐', limit: '길이 제한은 계정 상태에 따름' },
+  yt_post: { board: 'post', ratio: '1:1', px: '1080×1080', rec: [1, 1], max: null, unit: 'p', level: '쉬움', fit: '질문·투표·짧은 소식', limit: '글 + 이미지(선택)' },
+  yt_thumb: { board: 'thumb', ratio: '16:9', px: '1920×1080', rec: [1, 1], max: 1, unit: 'p', level: '쉬움', fit: '한 문장 + 강한 이미지', limit: '16:9, 가로 640px 이상, 50MB 이하' },
+  ig_feed: { board: 'feed', ratio: '4:5', px: '1080×1350', rec: [1, 1], max: 1, unit: 'p', level: '쉬움', fit: '한 장으로 끝나는 정보·사진', limit: '비율 4:5~1.91:1, 가로 최대 1440px' },
+  ig_carousel: { board: 'carousel', ratio: '4:5', px: '1080×1350', rec: [5, 8], max: 10, unit: 'p', level: '보통', fit: '단계별 정보·비교·체크리스트', limit: '게시 API 최대 10장' },
+  ig_story: { board: 'story', ratio: '9:16', px: '1080×1920', rec: [3, 5], max: 10, unit: 'p', level: '쉬움', fit: '짧은 소식·투표·링크 안내', limit: '9:16 권장, 영상 컷 3~60초' },
+};
+export const BOARDS = { vert: ['세로 영상', 'video'], long: ['가로 영상', 'video'], carousel: ['캐러셀', 'image'], feed: ['피드 이미지', 'image'], story: ['스토리', 'image'], thumb: ['썸네일', 'image'], post: ['커뮤니티 글', 'text'] };
+// 선택한 유형을 board로 묶는다. len: 영상은 초, 이미지는 장 수(rec 상한)
+export function boardsOf(outs = [], lens = {}) {
+  const by = {};
+  for (const k of outs) { const f = FMT[k]; if (!f) continue; (by[f.board] ||= { k: f.board, outs: [], kind: BOARDS[f.board][1], ratio: f.ratio, rec: [...f.rec], max: f.max, unit: f.unit }).outs.push(k);
+    const b = by[f.board]; b.rec = [Math.max(b.rec[0], f.rec[0]), Math.min(b.rec[1], f.rec[1])]; if (b.rec[0] > b.rec[1]) b.rec = [f.rec[0], f.rec[1]]; b.max = b.max == null ? f.max : f.max == null ? b.max : Math.min(b.max, f.max); }
+  return Object.values(by).map(b => ({ ...b, label: BOARDS[b.k][0], len: +lens[b.k] > 0 ? Math.min(+lens[b.k], b.max || Infinity) : b.rec[1] }));
+}
+// 스타일 연출 프리셋. 브랜드 디자인(검정·골드 등)과 분리해 콘텐츠마다 고른다
+export const STYLE_SET = {
+  cinematic: { look: '와이드 화면, 느린 카메라 이동, 실루엣과 빛', color: '깊은 대비, 따뜻한 하이라이트', type: '얇은 대문자 영문 + 짧은 한글', sub: '최소 자막, 핵심 단어만', trans: '디졸브·매치 컷', pace: '느림', narr: '낮고 차분한 내레이션', music: '앰비언트·오케스트라', fit: '신차·디자인·감성', vis: ['real', 'licensed', 'ai_img', 'img_anim'] },
+  documentary: { look: '자료 화면 + 인터뷰형 구성', color: '자연스러운 색', type: '정돈된 고딕', sub: '전체 자막', trans: '컷·자료 전환', pace: '보통', narr: '설명형 내레이션', music: '잔잔한 피아노·현악', fit: '역사·기술·산업 이야기', vis: ['licensed', 'real', 'motion', 'typo'] },
+  viral: { look: '큰 글자, 확대·흔들림, 화면 가득', color: '선명한 원색 포인트', type: '굵은 고딕', sub: '단어 단위 강조 자막', trans: '빠른 컷·줌', pace: '빠름', narr: '빠르고 짧은 말투', music: '비트 강한 트렌드 음악', fit: '반전·비교·의외의 사실', vis: ['typo', 'motion', 'real', 'ai_img'] },
+  news: { look: '앵커형 화면, 하단 정보 바', color: '흰색·남색·빨강 포인트', type: '뉴스 고딕', sub: '요약 자막 바', trans: '와이프·컷', pace: '보통', narr: '또박또박 전달', music: '짧은 뉴스 효과음', fit: '최신 소식·발표', vis: ['typo', 'motion', 'licensed', 'real'] },
+  infographic: { look: '도표·아이콘·숫자 강조', color: '단색 바탕 + 강조색 1개', type: '숫자 큰 고딕', sub: '핵심 숫자 자막', trans: '도형 모핑·슬라이드', pace: '보통', narr: '명확한 설명', music: '가벼운 일렉트로닉', fit: '비교·수치·구조 설명', vis: ['motion', 'typo'] },
+  magazine: { look: '여백 많은 편집 디자인, 큰 사진', color: '절제된 중성색', type: '세리프 제목 + 고딕 본문', sub: '짧은 캡션', trans: '페이지 넘김·슬라이드', pace: '느림', narr: '에세이형', music: '재즈·로파이', fit: '라이프스타일·디자인', vis: ['real', 'licensed', 'ai_img', 'typo'] },
+  story: { look: '인물·상황 중심 장면', color: '따뜻한 색', type: '부드러운 고딕', sub: '대사형 자막', trans: '시간 흐름 컷', pace: '보통', narr: '이야기하듯', music: '감성 어쿠스틱', fit: '오너 이야기·역사 일화', vis: ['real', 'ai_img', 'img_anim', 'ceo'] },
+  humor: { look: '과장된 표정·밈 구성', color: '밝고 선명', type: '둥근 굵은 글꼴', sub: '말풍선·효과 자막', trans: '점프 컷', pace: '빠름', narr: '친근한 구어체', music: '코믹 효과음', fit: '공감·오해와 진실', vis: ['typo', 'motion', 'ai_img'] },
+  minimal: { look: '여백, 한 화면 한 메시지', color: '흑백 + 포인트 1색', type: '가는 고딕', sub: '한 줄 자막', trans: '페이드', pace: '느림', narr: '짧은 문장 또는 없음', music: '미니멀 앰비언트', fit: '한 가지 메시지·팁', vis: ['typo', 'real', 'motion'] },
+  ceo: { look: '대표 실제 촬영 + 차량 실물', color: '자연스러운 실내·야외 색', type: '정돈된 고딕', sub: '전체 자막', trans: '컷', pace: '보통', narr: '대표 본인 목소리', music: '배경음 작게', fit: '전문가 설명·구매 팁·신뢰', vis: ['ceo', 'real', 'typo'] },
+};
+export const STYLE_KEYS = [['look', '시각 연출'], ['color', '색상'], ['type', '타이포그래피'], ['sub', '자막'], ['trans', '장면 전환'], ['pace', '편집 속도'], ['narr', '내레이션'], ['music', '음악 분위기'], ['fit', '어울리는 소재']];
+// 장면·페이지 시각 자료 제작 방식. cost: 0 무료(브라우저·보유 자료) 1 저비용 2 고비용. 실제 단가는 PHASE 05
+export const VIS = [
+  ['typo', 'TYPOGRAPHY', '글자 중심 화면', 0], ['motion', 'MOTION GRAPHIC', '도형·도표 움직임', 0], ['real', 'REAL ASSET', '실제 차량 사진·보유 자료', 0], ['licensed', 'LICENSED ASSET', '사용 허가된 외부 자료', 1],
+  ['ai_img', 'AI IMAGE', 'AI 이미지 생성', 1], ['img_anim', 'IMAGE ANIMATION', '이미지에 움직임', 1], ['ai_vid', 'AI VIDEO', 'AI 영상 생성', 2], ['ceo', 'CEO RECORDING', '대표 직접 촬영', 0],
+];
+export const visOf = k => VIS.find(v => v[0] === k);
+// 예산 등급별로 쓸 수 있는 제작 방식(가안). AI가 계획을 짤 때 이 안에서 고른다
+export const TIER_VIS = { basic: ['typo', 'motion', 'real', 'ceo'], standard: ['typo', 'motion', 'real', 'ceo', 'licensed', 'ai_img', 'img_anim'], premium: ['typo', 'motion', 'real', 'ceo', 'licensed', 'ai_img', 'img_anim', 'ai_vid'], signature: VIS.map(v => v[0]), custom: VIS.map(v => v[0]) };
+export const ROLES = { hook: 'Hook', intro: '도입', body: '전개', turn: '반전', proof: '근거', ending: '마무리', cta: '행동 안내', cover: '표지', info: '정보', single: '단일' };
+export const PLAN_V = 1; // contentProjects.plan 스키마 버전
+export const PLAN_MAX_OUT = 9000, SCENE_MAX_OUT = 900; // 서버 cs_plan·cs_scene maxOut과 같게
+export const SAY_CPS = [3, 7]; // 내레이션 적정 속도(초당 글자, 공백 제외) 가안

@@ -8,6 +8,7 @@ import { sec, empty, act } from './kit.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
+import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
 const day = t => { const m = D.ms(t); if (!m) return '-'; const d = new Date(m); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -17,7 +18,8 @@ const stageTag = s => html`<span class="cs-st cs-st--${s || 'idea'}">${C.STAGE[s
 const thumb = p => html`<span class="cs-th" aria-hidden="true">${(catLabel(p.cat) || 'P').split(' ')[0].slice(0, 1)}</span>`;
 const go = h => { location.hash = h; };
 const later = (t, ph) => html`<p class="cs-later"><b>${t}</b><span>${ph}</span></p>`;
-const nav = (tab, right = '') => html`<div class="cs-bar"><nav class="cs-nav" aria-label="CONTENT STUDIO">${[['', 'HOME'], ['create', 'CREATE'], ['library', 'LIBRARY'], ['publish', 'PUBLISH'], ['analytics', 'ANALYTICS'], ['settings', 'SETTINGS']].map(([k, l]) => html`<a href="#/cs${k ? `/${k}` : ''}" ${(tab || 'home') === (k || 'home') ? html`aria-current="page"` : ''}>${l}</a>`)}</nav>${right}</div>`;
+// v4.70부터 왼쪽 타일이 HOME·CREATE… 이동을 맡는다. 화면 안에는 오른쪽 행동 버튼만 둔다(겹치는 탭 제거, v4.71)
+const nav = (tab, right = '') => right ? html`<div class="cs-bar cs-bar--end">${right}</div>` : '';
 // 메뉴 이름은 위 탭이 보여 주므로 제목을 반복하지 않고 설명만 둔다
 const lead = t => html`<p class="muted cs-lead">${t}</p>`;
 const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ 새 콘텐츠 제작</a>`;
@@ -98,28 +100,20 @@ async function create(box, ctx) {
       ${P.cat === 'partners' ? html`<label class="f"><span>연결할 매물 (선택)</span><select id="csvid"><option value="">매물 없이</option>${vehicles.map(v => html`<option value="${v.id}" ${P.vid === v.id ? 'selected' : ''}>${[v.model, v.trim, v.year && `${v.year}년`].filter(Boolean).join(' ')}</option>`)}</select><small class="hint">매물 콘텐츠는 실제 사진·확인된 정보만 씁니다.</small></label>` : ''}
       <label class="f"><span>콘텐츠 제목</span><input id="cstitle" maxlength="80" value="${P.title}" placeholder="예: 테슬라 배터리, 10년 타면 얼마나 줄까?"></label>
       <label class="f"><span>핵심 아이디어 (선택)</span><textarea id="cstopic" rows="3" maxlength="600" placeholder="다루고 싶은 내용, 꼭 넣을 사실, 참고 링크">${P.topic || ''}</textarea></label></section>`,
-    format: () => html`<section class="cs-pane"><h2>어디에, 어떤 형식으로?</h2><p class="muted">여러 개를 고를 수 있어요. 대본·이미지·음성은 형식끼리 같이 써서 비용을 줄입니다.</p>
-      <div class="cs-plat">${C.PLATFORMS.map(p => html`<div><h3>${p.label}</h3><div class="cs-pick" role="group" aria-label="${p.label}">${p.items.map(([k, l, kind]) => html`<button type="button" data-out="${k}" aria-pressed="${P.outs.includes(k)}"><b>${l}</b><small>${{ video: '영상', image: '이미지', text: '글' }[kind]}</small></button>`)}</div></div>`)}</div></section>`,
-    style: () => html`<section class="cs-pane"><h2>어떤 느낌으로?</h2><p class="muted">스타일에 따라 길이·장면 수·색감·편집 속도가 정해집니다(자동 구성은 PHASE 04).</p>
-      <div class="cs-pick cs-pick--style" role="group" aria-label="제작 스타일">${C.STYLES.map(([k, l, d]) => html`<button type="button" data-style="${k}" aria-pressed="${P.style === k}"><span class="cs-sw cs-sw--${k}" aria-hidden="true"><i></i></span><b>${l}</b><small>${d}</small></button>`)}</div></section>`,
+    format: () => formatPane(P),
+    style: () => stylePane(P),
     budget: () => html`<section class="cs-pane"><h2>제작 예산 상한</h2><p class="muted">아래 금액은 등급별 <b>상한 가안</b>이며 실제 API 가격이 아닙니다. 실제 예상 비용과 등급별 구성은 PHASE 05에서 모델 단가로 계산합니다.</p>
       <div class="cs-pick cs-pick--tier" role="group" aria-label="예산 등급">${C.TIERS.map(([k, l, , d]) => html`<button type="button" data-tier="${k}" aria-pressed="${P.budget?.tier === k}"><b>${l}</b><em>${k === 'custom' ? '직접 입력' : `최대 ${won(set_.tiers[k])}`}</em><small>${d}</small></button>`)}</div>
+      <p class="muted small">이 등급에서 AI가 고르는 제작 방식: ${(C.TIER_VIS[P.budget?.tier] || []).map(v => C.visOf(v)[1]).join(', ') || '-'}</p>
       ${P.budget?.tier === 'custom' ? html`<label class="f cs-custom"><span>상한 금액</span><span class="unit"><input id="cscap" inputmode="numeric" value="${P.budget.capWon || ''}"><i>원</i></span></label>` : ''}</section>`,
-    plan: () => html`<section class="cs-pane"><h2>제작 계획</h2>
-      <dl class="cs-sum">
-        <div><dt>제목</dt><dd>${P.title}</dd><button type="button" class="link" data-step="topic">수정</button></div>
-        ${P.idea?.hook ? html`<div><dt>오프닝 Hook</dt><dd>${P.idea.hook}</dd><button type="button" class="link" data-step="topic">보기</button></div>` : ''}
-        <div><dt>분류</dt><dd>${catLabel(P.cat)}${P.vid ? html` · <a href="#/vehicles/${P.vid}">연결 매물</a>` : ''}</dd><button type="button" class="link" data-step="topic">수정</button></div>
-        <div><dt>플랫폼·유형</dt><dd>${outs(P).join(', ')}</dd><button type="button" class="link" data-step="format">수정</button></div>
-        <div><dt>스타일</dt><dd>${C.styleOf(P.style)?.[1]} · ${C.styleOf(P.style)?.[2]}</dd><button type="button" class="link" data-step="style">수정</button></div>
-        <div><dt>예산 상한</dt><dd>${C.tierOf(P.budget.tier)?.[1]} · 최대 ${won(C.capOf(P.budget, set_))}</dd><button type="button" class="link" data-step="budget">수정</button></div>
-      </dl>
-      ${later('AI 제작 계획(대본·장면별 스토리보드·사용 모델·예상 비용)은 아직 연결 전입니다', 'PHASE 04~05에서 이 자리에 나타나고, 확인·승인한 뒤에만 유료 제작이 시작됩니다. 지금은 비용이 들지 않습니다.')}</section>`,
+    plan: () => planPane(env),
   };
 
+  const env = { P, put, box, set_, get info() { return infoP ||= D.aiInfo(); }, draw: () => draw() };
+  let infoP = null;
   function draw() {
     set(box, html`${nav('create')}<div class="cs-top"><div><h1>${P.title || '새 콘텐츠'}</h1></div><span class="cs-save muted small" id="cssave" aria-live="polite">${P.id ? (savedAt ? `저장됨 ${day(savedAt)}` : '자동 저장') : '제목과 분류를 정하면 자동 저장을 시작합니다'}</span>${P.id ? stageTag(P.stage) : ''}</div>
-      <div class="cs-create">${stepper()}<div class="cs-work">${body[step]()}
+      <div class="cs-create ${step === 'plan' && P.plan ? 'cs-create--wide' : ''}">${stepper()}<div class="cs-work">${body[step]()}
         <div class="cs-foot">${step !== 'topic' ? html`<button class="btn" type="button" id="csprev">이전</button>` : html`<span></span>`}${step !== 'plan' ? html`<button class="btn btn--main" type="button" id="csnext" ${valid[step]?.() ? '' : 'disabled'}>다음</button>` : html`<a class="btn" href="#/cs/library">LIBRARY로</a>`}</div></div></div>`);
     bind();
   }
@@ -128,8 +122,9 @@ async function create(box, ctx) {
   function bind() {
     $$('[data-step]', box).forEach(b => b.onclick = () => goStep(b.dataset.step));
     $$('[data-cat]', box).forEach(b => b.onclick = () => { put({ cat: b.dataset.cat, ...(b.dataset.cat !== 'partners' && P.vid ? { vid: null } : {}) }, true); draw(); });
-    $$('[data-out]', box).forEach(b => b.onclick = () => { const k = b.dataset.out, o = P.outs.includes(k) ? P.outs.filter(x => x !== k) : [...P.outs, k]; put({ outs: o, ...(o.length && P.stage === 'idea' ? { stage: 'planning' } : {}) }, true); b.setAttribute('aria-pressed', o.includes(k)); refreshNext(); });
-    $$('[data-style]', box).forEach(b => b.onclick = () => { put({ style: b.dataset.style }, true); $$('[data-style]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); refreshNext(); });
+    $$('[data-out]', box).forEach(b => b.onclick = () => { const k = b.dataset.out, o = P.outs.includes(k) ? P.outs.filter(x => x !== k) : [...P.outs, k]; put({ outs: o, ...(o.length && P.stage === 'idea' ? { stage: 'planning' } : {}) }, true); draw(); });
+    $$('[data-len]', box).forEach(i => i.onchange = () => { const v = Math.max(1, Math.round(+i.value || 0)); put({ lens: { ...(P.lens || {}), [i.dataset.len]: v } }, true); draw(); });
+    $$('[data-style]', box).forEach(b => b.onclick = () => { put({ style: b.dataset.style }, true); draw(); });
     $$('[data-tier]', box).forEach(b => b.onclick = () => { put({ budget: { tier: b.dataset.tier, capWon: P.budget?.capWon ?? null } }, true); draw(); });
     const cap = $('#cscap', box); if (cap) cap.oninput = () => { const v = +cap.value.replace(/[^0-9]/g, '') || null; put({ budget: { tier: 'custom', capWon: v } }); refreshNext(); };
     const t = $('#cstitle', box); if (t) t.oninput = () => { put({ title: t.value }); $('.cs-top h1', box).textContent = t.value || '새 콘텐츠'; refreshNext(); };
@@ -143,6 +138,7 @@ async function create(box, ctx) {
       }
       await goStep(C.STEPS[C.STEPS.findIndex(s => s[0] === step) + 1][0]);
     });
+    if (step === 'plan') bindPlan(env);
   }
   draw();
 }
