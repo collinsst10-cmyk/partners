@@ -196,3 +196,7 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 5. 테스트는 실제 문자 대신 **테스트 전화번호**(로그인 방법 › 전화 › 테스트용 전화번호)로 한다. 운영에서 인증을 건너뛰는 설정은 쓰지 않는다. 사용량: https://console.firebase.google.com/project/partners-8333e/authentication/usage
 6. (v3.64) 접수 규칙이 '최근 1시간 안 인증'을 확인하므로 규칙을 먼저 배포한 뒤 사이트를 올린다.
 배포 순서: `firebase deploy --only firestore:rules,storage` → 사이트(PR 병합).
+
+## CONTENT STUDIO 소재 수집·AI 아이디어 (v4.69, 승인 후 배포)
+1. (선택) YouTube 인기 영상 소재: 서버 계정 `ai-func@partners-8333e.iam.gserviceaccount.com`에 비밀 `biz-youtube-key`의 '보안 비밀 접근자' 권한을 준다. 없으면 인기 영상만 빠지고 나머지는 모인다.
+2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:contentCollect,functions:contentCollectDaily,functions:ai` → 사이트.

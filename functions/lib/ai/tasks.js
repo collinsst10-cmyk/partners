@@ -443,3 +443,52 @@ TASKS.tnews = {
     return { items, tl, sw, krcn: two(o?.krcn) || [], kr: ks.length || kn ? { steps: ks, note: kn, i: ki } : null };
   },
 };
+
+// CONTENT STUDIO AI 아이디어(v4.69 PHASE 03). 관리자가 비용을 확인하고 누를 때만 실행(자동 호출 없음). 같은 입력은 6시간 결과 재사용
+// 목록은 admin/js/cs-config.js와 같게 유지한다(분류·방향·스타일·유형·평가 기준)
+export const CS = {
+  cats: ['tesla_news', 'tesla_tech', 'tesla_life', 'tesla_guide', 'auto_news', 'auto_tech', 'auto_culture', 'auto_know', 'compare', 'fun', 'market', 'future', 'partners'],
+  dirs: { auto: '종합: 뉴스·정보·재미·기술·문화가 고르게 섞이게', trending: '최신 트렌드: 지금 수집 자료 중 화제인 것', viral: '대중성·공유: 자동차에 관심 적은 사람도 보고 공유할 만한 것', interesting: '흥미로운 이야기: 의외의 사실·숨은 이야기·역사', knowledge: '전문 지식·정보: 오너·구매자에게 실제로 도움 되는 설명', evergreen: '장기 유효: 1년 뒤에도 검색되고 볼 만한 것', partners: 'PARTNERS 매물·브랜드: data.cars의 실제 매물·대표 전문성(사실만)' },
+  styles: ['cinematic', 'documentary', 'viral', 'news', 'infographic', 'magazine', 'story', 'humor', 'minimal', 'ceo'],
+  outs: ['yt_shorts', 'yt_video', 'yt_post', 'yt_thumb', 'ig_reels', 'ig_feed', 'ig_carousel', 'ig_story'],
+  aud: { all: '자동차에 관심 있는 일반 대중', owner: '테슬라 오너', buyer: '테슬라·전기차 구매를 고민하는 사람', fan: '자동차 마니아' },
+  // 평가 기준(1~5 정수). 조회수 예측이 아니라 기획 관점의 AI 의견
+  score: { pop: '대중성: 자동차에 관심 적은 사람도 이해·흥미(5=누구나)', cur: '호기심: 제목·첫 장면만으로 궁금해짐', share: '공유 가능성: 남에게 보내고 싶음', time: '시의성: 지금 다룰 이유(5=이번 주 이슈, 1=시기 무관)', ever: '지속성: 시간이 지나도 볼 가치', diff: '차별성: 흔한 콘텐츠와 다른 관점', eff: '제작 효율: 적은 자료·비용으로 제작(5=쉬움)', brand: '브랜드 적합성: 테슬라 전문 PARTNERS의 신뢰·전문성과 맞음' },
+};
+const CS_N = (v, a, b) => Math.min(b, Math.max(a, Math.round(Number(v) || a)));
+TASKS.cs_ideas = {
+  budget: 'admin', maxIn: 12000, maxOut: 4200, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
+  build(d) {
+    const dir = Object.hasOwn(CS.dirs, d?.dir) ? d.dir : 'auto', mode = ['new', 'similar', 'reframe'].includes(d?.mode) ? d.mode : 'new', n = CS_N(d?.n, 3, 8);
+    const base = d?.base && typeof d.base === 'object' ? { title: str(d.base.title, 80), core: str(d.base.core, 200), hook: str(d.base.hook, 120) } : null;
+    return { instructions: `너는 테슬라·자동차 전문 미디어(PARTNERS, 한국 테슬라 중고차 전문점이 운영)의 콘텐츠 기획자다. YouTube·Instagram에서 사람들이 스스로 보고 공유하는 자동차 콘텐츠 아이디어를 ${mode === 'new' ? `${n}개` : `${n}개(${mode === 'similar' ? 'data.base와 같은 주제·매력의 비슷한 변형' : 'data.base와 같은 주제를 전혀 다른 관점·형식으로 재기획'})`} 낸다. 매물 홍보보다 시청자가 재미·정보를 얻는 콘텐츠가 먼저다.
+- 기획 방향: ${CS.dirs[dir]}. 관심 분야(data.cats)가 있으면 그 안에서. 대상 시청자: ${CS.aud[d?.aud] || CS.aud.all}.
+- data.sources는 실제로 수집한 자료(i 번호, t 제목, sum 요약, src 매체, at 날짜, kind news·trend·video·listing)다. 최신 소식에 기댄 아이디어는 반드시 근거 자료 번호를 src에 넣고 basis를 'source'로. 자료 없이 일반 지식으로 낸 아이디어는 src를 비우고 basis를 'general'로 한다. 자료에 없는 최신 사실·숫자·날짜를 지어내지 않는다.
+- data.made(이미 만든 콘텐츠)와 data.avoid(이미 받은 아이디어·관심 없음)와 제목·핵심 주제·관점이 겹치는 것은 내지 않는다.
+- 사실이 필요한 주장(숫자·기록·역사·성능)은 checks에 '확인할 사실'로 적는다. 안전·기술 정보는 정확하게. 낚시성 과장, 허위 희소성, 타인 콘텐츠 복제, 실제 매물 상태를 지어내는 것 금지. PARTNERS 매물은 data.cars에 있는 사실만.
+- 각 아이디어: title 제목(28자 이내, 클릭하고 싶되 과장 없이), core 핵심 아이디어 1문장, type 기획 방향 키(${Object.keys(CS.dirs).join('|')}), cat 분류 키(${CS.cats.join('|')}), why 지금 이걸 만들 이유 1문장, interest 사람들이 관심 가질 이유 1문장, aud 예상 타깃 시청자, hook 첫 3초 오프닝 대사·장면 1문장, flow 전개 3~6단계(짧게), diff 차별화 포인트 1문장, style 스타일 키(${CS.styles.join('|')}), styleHow 그 스타일의 구체적 연출 방향 2~4개(예: 빠른 장면 전환, 비교형 그래픽, 다큐멘터리 내레이션), outs 어울리는 유형 키 1~3개(${CS.outs.join('|')}), len 길이(예: 45초, 8분, 카드 7장), level 제작 난이도(쉬움|보통|어려움), score 평가(각 1~5 정수, 기준: ${Object.entries(CS.score).map(([k, v]) => `${k}=${v}`).join('; ')}). 점수는 조회수 예측이 아니다. 아이디어마다 방향이 서로 다르게.
+- 한국어, 느낌표 없이. ${GUARD}`,
+      data: { cats: (Array.isArray(d?.cats) ? d.cats : []).filter(c => CS.cats.includes(c)),
+        sources: (Array.isArray(d?.sources) ? d.sources.slice(0, 30) : []).map((x, i) => ({ i, t: str(x?.t, 120), sum: str(x?.sum, 160), src: str(x?.src, 30), at: str(x?.at, 10), kind: str(x?.kind, 8) })),
+        made: list(d?.made, 40, 80), avoid: list(d?.avoid, 30, 60), ...(dir === 'partners' ? { cars: (Array.isArray(d?.cars) ? d.cars.slice(0, 6) : []).map(car) } : {}), ...(base ? { base } : {}) } };
+  },
+  json: { name: 'cs_ideas', schema: { type: 'object', additionalProperties: false, required: ['ideas'], properties: { ideas: { type: 'array', items: { type: 'object', additionalProperties: false,
+    required: ['title', 'core', 'type', 'cat', 'why', 'interest', 'aud', 'hook', 'flow', 'diff', 'style', 'styleHow', 'outs', 'len', 'level', 'basis', 'src', 'checks', 'score'],
+    properties: { title: { type: 'string' }, core: { type: 'string' }, type: { type: 'string', enum: Object.keys(CS.dirs) }, cat: { type: 'string', enum: CS.cats }, why: { type: 'string' }, interest: { type: 'string' }, aud: { type: 'string' }, hook: { type: 'string' },
+      flow: { type: 'array', items: { type: 'string' } }, diff: { type: 'string' }, style: { type: 'string', enum: CS.styles }, styleHow: { type: 'array', items: { type: 'string' } }, outs: { type: 'array', items: { type: 'string', enum: CS.outs } },
+      len: { type: 'string' }, level: { type: 'string', enum: ['쉬움', '보통', '어려움'] }, basis: { type: 'string', enum: ['source', 'general'] }, src: { type: 'array', items: { type: 'integer' } }, checks: { type: 'array', items: { type: 'string' } },
+      score: { type: 'object', additionalProperties: false, required: Object.keys(CS.score), properties: Object.fromEntries(Object.keys(CS.score).map(k => [k, { type: 'integer' }])) } } } } } } },
+  check(o, d) {
+    const n = Math.min(30, Array.isArray(d?.sources) ? d.sources.length : 0), seen = new Set(), one = (v, k) => clean(v, k).replace(/\n/g, ' ');
+    const ideas = (Array.isArray(o?.ideas) ? o.ideas : []).slice(0, 8).map(x => {
+      const src = nIdx(x?.src, n);
+      return { title: one(x?.title, 60).replace(/\.$/, ''), core: one(x?.core, 200), type: Object.hasOwn(CS.dirs, x?.type) ? x.type : 'auto', cat: CS.cats.includes(x?.cat) ? x.cat : 'auto_know', why: one(x?.why, 160), interest: one(x?.interest, 160), aud: one(x?.aud, 60), hook: one(x?.hook, 160),
+        flow: (Array.isArray(x?.flow) ? x.flow : []).slice(0, 6).map(v => one(v, 80)).filter(Boolean), diff: one(x?.diff, 160), style: CS.styles.includes(x?.style) ? x.style : 'documentary',
+        styleHow: (Array.isArray(x?.styleHow) ? x.styleHow : []).slice(0, 4).map(v => one(v, 40)).filter(Boolean), outs: [...new Set((Array.isArray(x?.outs) ? x.outs : []).filter(k => CS.outs.includes(k)))].slice(0, 3),
+        len: one(x?.len, 20), level: ['쉬움', '보통', '어려움'].includes(x?.level) ? x.level : '보통', basis: src.length ? 'source' : 'general', src, checks: (Array.isArray(x?.checks) ? x.checks : []).slice(0, 5).map(v => one(v, 100)).filter(Boolean),
+        score: Object.fromEntries(Object.keys(CS.score).map(k => [k, CS_N(x?.score?.[k], 1, 5)])) };
+    }).filter(x => x.title && x.core && x.hook && x.outs.length && !seen.has(x.title) && seen.add(x.title));
+    if (!ideas.length) throw new AiError('format', 'AI가 쓸 만한 아이디어를 만들지 못했습니다. 다시 시도해 주세요.');
+    return { ideas };
+  },
+};

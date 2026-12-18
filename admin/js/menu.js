@@ -9,7 +9,7 @@ export const ICON = {
   trend: 'M3 17l6-6 4 4 8-9M15 6h6v6', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2 3 5', bars: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
   inflow: 'M14 4h6v16h-6M3 12h11M10 8l4 4-4 4', won: 'M4 7l3 10 3-10 3 10 3-10M3 11h18', site: 'M4 5h16v14H4zM4 9h16M9 9v10',
-  pages: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4', screen: 'M3 4h18v12H3zM8 20h8M12 16v4', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2 1-2 4-2-.5-2 1.500-.5 2h-5l-.5-2-2-1.500-2 .5-2-4 2-1v-2l-2-1 2-4 2 .5 2-1.500.5-2h5l.5 2 2 1.500 2-.5 2 4-2 1z', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3',
+  pages: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4', screen: 'M3 4h18v12H3zM8 20h8M12 16v4', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2 1-2 4-2-.5-2 1.500-.5 2h-5l-.5-2-2-1.500-2 .5-2-4 2-1v-2l-2-1 2-4 2 .5 2-1.500.5-2h5l.5 2 2 1.500 2-.5 2 4-2 1z', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3', plus: 'M12 5v14M5 12h14', lib: 'M4 4h5v16H4zM11 4h4v16h-4zM17 5l3 .8-3.6 14.5-3-.8z', send: 'M12 19V5M5 12l7-7 7 7',
 };
 export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
@@ -23,8 +23,8 @@ export const MENU = [
     { t: '시장', i: 'bars', kids: [['시장 현황', 'market', 'mkt', { tab: 'overview' }], ['시세', 'market/prices', 'mkt', { tab: 'prices' }], ['경쟁 매물', 'market/rivals', 'mkt', { tab: 'rivals' }], ['재고 경쟁력', 'market/stock', 'mkt', { tab: 'stock' }]] },
     { t: '유입', i: 'inflow', kids: [['홈페이지', 'marketing/traffic', 'marketing', { tab: 'traffic' }], ['유튜브', 'marketing/youtube', 'marketing', { tab: 'youtube' }]] },
     { t: '매출', i: 'won', boss: 1, kids: [['매출 현황', 'finance', 'finance', { tab: 'sales', boss: 1 }], ['차량별 수익', 'finance/vehicles', 'finance', { tab: 'vehicles', boss: 1 }]] }] },
-  // CONTENT STUDIO(docs/CONTENT_STUDIO.md, 별도 작업이 HOME·CREATE·LIBRARY 등을 채운다). 지금은 매물 세로 영상 1개
-  { label: 'CONTENT STUDIO', icon: ICON.video, items: [['매물 세로 영상', 'video', 'video']] },
+  // CONTENT STUDIO(v4.68, docs/CONTENT_STUDIO.md): 모듈 cs에 tab 값을 넘긴다. v4.66 매물 세로 영상은 도구로 남는다
+  { label: 'CONTENT STUDIO', icon: ICON.video, items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib'], ['PUBLISH', 'cs/publish', 'cs', { tab: 'publish' }, 'send'], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics' }, 'trend'], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings' }, 'gear'], ['매물 세로 영상', 'video', 'video', {}, 'video']] },
   { label: '운영 관리', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
     { t: '콘텐츠', i: 'pages', kids: [['대표 소개', 'site/about', 'dealer', { groups: [0, 2] }], ['유튜브', 'site/youtube', 'contents', { type: 'youtube' }], ['고객 후기', 'site/reviews', 'contents', { type: 'review' }], ['자주 묻는 질문', 'site/faq', 'contents', { type: 'faq' }]] },

@@ -31,6 +31,9 @@
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
 | `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략(`insights/faqAsk-YYYYMM`: 서버가 센 고객 ASK 질문 문장·횟수, `insights/faq`: AI 질문 묶음), 매입 후보 |
+| `contentProjects` | 차단 | CONTENT STUDIO 프로젝트(관리자만 읽기·쓰기): 제목·분류·단계·플랫폼·스타일·예산 상한·비용(예상/승인/실제)·게시 정보. `appSettings/contentStudio` 콘텐츠 예산은 대표만 저장 |
+| `contentSources` | 관리자 읽기, 쓰기는 서버 함수(`contentCollect`)만. 관리자는 `verify`(원문 확인 표시)만 바꿀 수 있다 | CONTENT STUDIO 소재: 제목·요약·분류·종류(news·trend·video·listing)·매체·원문 URL·게시일·수집일·키워드·유사 소재(dup)·이미 다룬 프로젝트(made)·확인 상태. 30일 지나면 서버가 지움(확인했거나 다룬 것은 남김). 수집 상태는 `appSettings/contentCollect`(서버만 쓰기) |
+| `contentIdeas` | 차단(관리자만) | AI 아이디어 결과 묶음: 방향·설정·아이디어(제목·Hook·전개·스타일·플랫폼·평가·참고 자료·확인 필요 사실·상태 new/saved/dismissed/used)·비용(예상·실제·캐시). 다시 열 때 AI 비용 없음 |
 | `collectionLogs`, `auditLogs` | 차단 | 추가만 가능한 기록 |
 | `priceAlerts` | 접수가 켜진 동안 작성만(휴대폰·동의 필수) | (지금 화면에서 쓰지 않음, 문자 알림용) 관심차량 가격 인하 알림 신청(차량·번호·희망 가격). 발송 횟수·마지막 가격은 서버만, 관리자는 중지(`active`)만 |
 | `pushAlerts` | 작성만(이름·연락처 없음) | 고객 휴대폰 알림 신청: `kind` price(차량·희망 가격)·stock(모델), 기기 토큰. 발송 횟수·마지막 가격은 서버만, 입고는 보내면 삭제 |

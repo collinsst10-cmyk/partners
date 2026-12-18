@@ -72,5 +72,9 @@
 - v4.51: `tnews`가 새 소프트웨어 업데이트(sw)도 돌려준다(버전 모양 검사, 다른 매체 2곳 이상, 글자 수 제한). 기본 항목은 `js/core/fsd.js` SW_BASE(출처: Teslaoracle·TeslaNorth 2026.44.25, teslacharger.co.kr·windsubok8.kr 한국 v14.2 Lite). 구글 뉴스 소프트웨어 업데이트 검색 피드 2개 추가.
 - 기본 타임라인(확인한 날짜)은 `js/core/fsd.js` BASE. 출처: Electrek·Teslaoracle(v15 2026-11-21), TeslaNorth FSD release history(v8~v14), Seoul Economic Daily·EVXL(한국 미국산 3·Y 2026-07-10), 뉴스와 2026-12-16(중국산 특례 신청 10-22·보완 12-07).
 
+## CONTENT STUDIO 소재 수집 `contentCollect`·`contentCollectDaily`, AI 작업 `cs_ideas` (v4.69)
+- 수집(AI 없음, 무료): 매일 08:20(한국) + 관리자 '새로 모으기'(10분에 1번). 출처 = 회원 NEWS `teslaNews/feed` 재사용, 구글 뉴스 검색 RSS(자동차·기술·전기차·중고차·해외·계절 관리), Electrek, 구글 트렌드 한국 공개 RSS(자동차 검색어만), YouTube Data API `videos.list chart=mostPopular`(대한민국·자동차 분류, 할당량 1단위, `biz-youtube-key` 비밀이 있을 때만), PARTNERS 공개 판매 매물. 제목·요약문·링크만 저장. 코드 `functions/lib/content-sources.js`.
+- `cs_ideas`(관리자 예산, maxIn 12000·maxOut 4200, 같은 입력 6시간 캐시): 기획 방향·관심 분야·개수(5~8)·시청자, 수집 소재(최대 30), 이미 만든 콘텐츠·받은 아이디어(중복 제외)를 보내 구조화 JSON 아이디어를 받는다. 응답 검사: 근거 번호가 없으면 '일반 지식', 점수 1~5, 빈 제목·중복 제거. 사람이 예상 비용을 보고 누를 때만 실행.
+
 ## 회원 화면 촬영 `memberScan` (v4.9)
 - 인증 회원(`members/{uid}.status == verified`)만. `read`: 사진 1~4장(장당 1.5MB 이하)을 AI 작업 `mscan`(관리자 예산)으로 읽고 결과를 `memberScan/{uid}.last`에 30분 보관, 회원별 하루 3·한 달 20회(넘으면 숫자 없이 '잠시 후'). `save`: 보관한 값만 `members/{uid}.scan.{차량}`·`odo.{차량}`에 쓴다. 사진은 저장하지 않는다.
