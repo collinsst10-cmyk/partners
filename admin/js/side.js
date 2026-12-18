@@ -8,7 +8,7 @@ const FOLD_KEY = 'partners-side-fold';
 const EXT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 const ico = d => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const seen = g => !g.hide && (!g.boss || isBoss());
-const tiles = g => g.items.map(tileOf).filter(t => !t.boss || isBoss());
+const tiles = g => g.items.filter(i => !Array.isArray(i) || i[1] != null).map(tileOf).filter(t => !t.boss || isBoss());
 
 export const sideHtml = end => html`<aside class="side" id="side">
   <div class="rail">
