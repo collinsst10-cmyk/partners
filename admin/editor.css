@@ -1,8 +1,8 @@
 /* 차량 등록 화면과 미리보기 창. 색은 theme.css 의 토큰만 쓴다(미리보기 버튼의 블루만 별도) */
 .ed__form{max-width:1320px}
 .grid--ed{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));max-width:1120px}
-.btn--pv{gap:8px;min-width:124px;padding:0 20px;background:#DCE9FB;border-color:#A9C8F2;color:#123F7C;font-weight:600;font-size:15px}
-.btn--pv:hover{background:#CADEF8;border-color:#7FAAE4}
+.btn--pv{gap:8px;min-width:124px;padding:0 20px;background:#D8E9AD;border-color:#B9CF8B;color:#2F3D17;font-weight:600;font-size:15px}
+.btn--pv:hover{background:#CBDF97;border-color:#9DB86A}
 .btn--pv svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #draft{font-weight:400}
 
@@ -13,7 +13,7 @@
 .cchip{width:72px;padding:0;border:0;background:none;font-size:12.5px;line-height:1.35;color:var(--muted-ink);text-align:center}
 .cchip i{position:relative;display:block;height:48px;margin-bottom:5px;border:1px solid #C9D1DB;border-radius:10px;transition:border-color var(--ease)}
 .cchip:hover i{border-color:#8592A3}
-.cchip .is-other{background:repeating-linear-gradient(135deg,#EEF1F5 0 6px,#DFE5EC 6px 12px)}
+.cchip .is-other{background:repeating-linear-gradient(135deg,#EEEDE6 0 6px,#DFE5EC 6px 12px)}
 .cchip svg{position:absolute;right:4px;bottom:4px;width:18px;height:18px;padding:3px;border-radius:5px;background:var(--accent);fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
 .cchip[aria-checked=true]{color:var(--text);font-weight:600}
 .cchip[aria-checked=true] i{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
@@ -123,7 +123,7 @@
 .art{width:94%;fill:none;stroke:#93A0B0;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .art .cone{fill:#C3D3E5;stroke:none}.art .dot{fill:var(--accent);stroke:none}.art .hl{stroke:var(--st-action)}
 
-.ed__form .pht .phead{flex-wrap:wrap;margin:26px 0 10px;padding-top:18px;border-top:1px solid #EDF0F4}
+.ed__form .pht .phead{flex-wrap:wrap;margin:26px 0 10px;padding-top:18px;border-top:1px solid #ECEBE4}
 .phead #prog{flex:1;min-width:0}
 .pht .phead #prog{order:3;flex-basis:100%;margin:0;font-size:13px}.pht .phead #prog:empty{display:none}
 .ed__form .pht .phead{margin:16px 0 8px;padding-top:0;border-top:0}
@@ -134,7 +134,7 @@
 .pht .photos{grid-template-columns:repeat(auto-fill,minmax(212px,1fr));margin-bottom:4px}
 .ph-i.is-sel{border-color:var(--accent);outline:2px solid var(--accent)}
 .ph-i.is-fail{border-color:var(--st-action)}
-.ph-i__img{background:#EEF1F5}
+.ph-i__img{background:#EEEDE6}
 .ph-i__zoom{cursor:grab}
 .ph-i__no,.ph-i__cover,.ph-i__ex{position:absolute;left:8px;bottom:8px;top:auto;padding:1px 8px;border-radius:5px;background:rgba(20,22,26,.74);color:#fff;font-size:12.5px;font-weight:600;pointer-events:none}
 .ph-i__cover{background:var(--accent)}
@@ -174,7 +174,7 @@
 .cpick button:hover,.cpick [aria-pressed=true]{outline:3px solid var(--accent)}
 
 /* 미리보기 창 */
-.pvw{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:#E6EAF0}
+.pvw{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:#EEEDE6}
 .pvw__top{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
 .pvw__top h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pvw__top p{flex:1;min-width:0;color:var(--warn);font-size:13px;line-height:1.3}
@@ -183,7 +183,7 @@
 .pvw__dv{overflow:hidden;background:#101113}
 .pvw__dv--phone{border:10px solid #1B1D21;border-radius:40px;box-shadow:0 6px 24px rgba(35,48,68,.18)}
 .pvw__dv iframe{display:block;max-width:none;border:0;transform-origin:0 0;background:#101113}
-.pvw__msg{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:#E6EAF0;color:var(--muted-ink)}
+.pvw__msg{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:#EEEDE6;color:var(--muted-ink)}
 
 @media(max-width:1180px){.pht__body{grid-template-columns:minmax(0,1fr)}.pht__side{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}.pst__flow{grid-template-columns:repeat(2,minmax(0,1fr))}.pempty ol{grid-template-columns:1fr 1fr}}
 @media(max-width:860px){
@@ -251,7 +251,7 @@
 .is-tried :is(.need-l--reg,.need-l:not(.need-l--reg):nth-child(2)) .need button:first-child{border-color:var(--st-action-ink)!important;background:var(--st-action-ink)!important;color:#fff}
 .ed__nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
 .stg{transition:opacity .2s ease}
-.ed__form .panel .stg+.stg{margin-top:24px;padding-top:20px;border-top:1px solid #EDF0F4}
+.ed__form .panel .stg+.stg{margin-top:24px;padding-top:20px;border-top:1px solid #ECEBE4}
 .ed__form .panel .stg>h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:0;border:0}
 .stg .stg__n{padding:0 8px;border-radius:5px;background:var(--active);color:var(--muted-ink);font-style:normal;font-size:13px;line-height:22px;font-variant-numeric:tabular-nums}
 .stg.is-now .stg__n{background:var(--accent);color:#fff}
@@ -304,7 +304,7 @@
 /* 서류 사진으로 채우기(AI) */
 .docai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}
 .dai__g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
-.dai__s{border:1px solid var(--line,#dde3ec);border-radius:10px;padding:8px;min-width:0}
+.dai__s{border:1px solid var(--line,#E0E0D6);border-radius:10px;padding:8px;min-width:0}
 .dai__h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dai__s canvas{width:100%;margin-top:8px;cursor:crosshair;touch-action:none;border-radius:6px}
 .dai__t td{vertical-align:top}.dai__t tr.is-off{opacity:.55}.dai__t q{font-size:13px}

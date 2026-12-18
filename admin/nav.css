@@ -1,7 +1,7 @@
 /* 관리용 사이드바. 고객용 화면(css/)에는 영향을 주지 않는다.
    펼친 너비 --sw-open, 접은 너비 --sw-fold. 본문은 --sw 만큼 비켜 선다. */
-:root[data-theme="navy"]{
-  --side-bg:#233142;--side-text:#DCE5EF;--side-icon:#A9BACD;--side-sec:#879AAF;--side-on:#40536B;--side-hover:#2C3B4F;--side-line:#3A485A;--side-on-text:#FFFFFF;
+:root[data-theme="biz"]{
+  --side-bg:#191919;--side-text:#E6E6DF;--side-icon:#A3A398;--side-sec:#8A8B82;--side-on:#D8E9AD;--side-hover:#2A2A2A;--side-line:#2F2F2F;--side-on-text:#191919;
   --sw-open:228px;--sw-fold:64px;--sw:var(--sw-open);--side-ease:.18s ease;
 }
 .side-fold{--sw:var(--sw-fold)}
@@ -14,7 +14,7 @@
 .side__top{display:flex;align-items:center;gap:4px;padding-bottom:10px;border-bottom:1px solid var(--side-line)}
 .side__brand{flex:1;min-width:0;display:block;padding:6px 8px;border-radius:7px;line-height:1.3;cursor:pointer;transition:background var(--side-ease),opacity var(--side-ease)}
 .side__brand:hover{background:rgba(255,255,255,.06)}
-.side__brand .wordmark{color:var(--side-on-text)}
+.side__brand .wordmark{color:#fff}
 .side__brand small{display:block;color:var(--side-sec);font-size:11.5px;letter-spacing:.22em}
 .side__mono{display:none}
 .side__fold{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:7px;background:none;color:var(--side-icon);cursor:pointer;transition:background var(--side-ease),color var(--side-ease)}
@@ -35,15 +35,18 @@ button.side__g::after{content:"";margin-left:auto;flex:none;width:5px;height:5px
 button.side__g[aria-expanded=true]::after{transform:translateY(1px) rotate(-135deg)}
 /* 지금 화면: 하위 메뉴가 없으면 바탕으로, 있으면 그룹은 글자만 밝히고 하위 메뉴에 바탕을 준다 */
 a.side__g.is-on{background:var(--side-on);color:var(--side-on-text);font-weight:600}
-button.side__g.is-on{color:var(--side-on-text);font-weight:600}
-button.side__g.is-on::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:#9FB3CA}
+button.side__g.is-on{color:#fff;font-weight:600}
+button.side__g.is-on::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:#D8E9AD}
 
 /* 하위 메뉴 */
+.side__g,.side__sub a,.side__fly a{border-radius:999px}
+a.side__g.is-on svg{color:var(--side-on-text)}
+a.side__g.is-on:hover{background:var(--side-on);color:var(--side-on-text)}
 .side__sub{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--side-ease),visibility var(--side-ease)}
 .side__sub>div{overflow:hidden;min-height:0}
 .side__g[aria-expanded=true]+.side__sub{grid-template-rows:1fr;visibility:visible}
 .side__g[aria-expanded=true]+.side__sub>div{padding:2px 0 6px}
-.side__sub a,.side__fly a{display:flex;align-items:center;min-height:36px;padding:0 10px 0 42px;border-radius:7px;color:#C3CFDC;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background var(--side-ease),color var(--side-ease)}
+.side__sub a,.side__fly a{display:flex;align-items:center;min-height:36px;padding:0 10px 0 42px;border-radius:7px;color:#C9C9C0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background var(--side-ease),color var(--side-ease)}
 .side__h{margin:8px 0 2px;padding:0 10px 0 42px;color:var(--side-sec);font-size:11.5px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
 .side__sub>div>.side__h:first-child{margin-top:2px}
 .side__fly .side__h{padding-left:12px}
@@ -55,12 +58,12 @@ button.side__g.is-on::before{content:"";position:absolute;left:0;top:12px;bottom
 .side__ext{font-size:14px}
 .side__ext svg{width:18px;height:18px}
 .side__end>p,.side__lnk{padding:4px 11px;overflow-wrap:anywhere}
-.side__lnk{color:#C3CFDC}.side__lnk:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
-.side__end .btn{justify-self:start;min-height:32px;padding:0 11px;color:#C3CFDC;background:none}
+.side__lnk{color:#C9C9C0}.side__lnk:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.side__end .btn{justify-self:start;min-height:32px;padding:0 11px;color:#C9C9C0;background:none}
 .side__end .btn:hover{color:#fff;background:none;text-decoration:underline}
 
 /* 접힌 상태에서 띄우는 이름표와 하위 메뉴 */
-.side__fly{position:fixed;z-index:40;max-width:260px;padding:6px 10px;border-radius:7px;background:#1B2735;color:#fff;font-size:13.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(16,24,36,.25);pointer-events:none;animation:flyin .15s ease}
+.side__fly{position:fixed;z-index:40;max-width:260px;padding:6px 10px;border-radius:7px;background:#111;color:#fff;font-size:13.5px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;animation:flyin .15s ease}
 .side__fly.is-menu{min-width:200px;padding:6px;background:var(--side-bg);border:1px solid var(--side-line);pointer-events:auto}
 .side__fly.is-menu a{padding-left:10px}
 .side__fly-t{padding:6px 10px 8px;color:var(--side-sec);font-size:12px;font-weight:600}
@@ -79,7 +82,8 @@ button.side__g.is-on::before{content:"";position:absolute;left:0;top:12px;bottom
   .side-fold .side__g{justify-content:center;padding:0;gap:0}
   .side-fold .side__g>span{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
   .side-fold button.side__g::after{display:none}
-  .side-fold button.side__g.is-on{background:var(--side-on)}
+  .side-fold button.side__g.is-on{background:var(--side-on);color:var(--side-on-text)}
+  .side-fold button.side__g.is-on svg{color:var(--side-on-text)}
   .side-fold button.side__g.is-on::before{display:none}
   .side-fold .side__sub{display:none}
   .side-fold .side__end>p,.side-fold .side__lnk,.side-fold .side__end .btn{display:none}
