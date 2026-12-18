@@ -16,7 +16,7 @@ export function shareLink(car) {
   const seg = (name, rows, cur, n) => html`<div class="segs segs--${n}">${rows.map(([k, l]) => html`<label><input type="radio" name="${name}" value="${k}" ${k === cur ? 'checked' : ''}><span>${l}</span></label>`)}</div>`;
   const d = sheet(html`<h2>${car ? '차량 링크 보내기' : '출처 링크 만들기'}</h2>
     ${car ? html`<p class="muted shl__car">${car.title}</p>` : html`<p class="f-l">보낼 화면</p>${seg('pg', PAGES, path, 2)}`}
-    <p class="f-l">보낼 곳</p>${seg('ch', Object.entries(SHARE_SRC), s, 3)}
+    <p class="f-l">보낼 곳</p>${seg('ch', Object.entries(SHARE_SRC).filter(([k]) => k !== 'daangn'), s, 3)}
     <p class="shl__url" id="shlUrl"></p>
     <p class="muted shl__note">이 링크로 들어온 방문·상담·가입·구매가 고른 곳의 성과로 집계돼요.</p>
     <div class="sheet__btns"><button class="btn" type="button" data-copy>복사</button><button class="btn btn--main" type="button" data-send>보내기</button></div>`);

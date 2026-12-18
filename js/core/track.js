@@ -16,7 +16,7 @@ export const sid = (() => { let s = ss.get('sid'); if (!s) ss.set('sid', s = uid
 // 출처가 없는 방문(직접 재방문)은 이 기기에 남긴 마지막 출처를 30일 동안 다시 쓴다(소개 링크 포함, 이름·연락처 없음)
 const SRC_KEEP = 30 * 864e5;
 // 대표용 짧은 출처 표시(?s=kakao 등). 업무앱 '출처 링크'가 붙인다
-export const SHARE_SRC = { kakao: '카카오톡', sms: '문자', youtube: '유튜브', instagram: '인스타그램', blog: '블로그', etc: '기타' };
+export const SHARE_SRC = { kakao: '카카오톡', sms: '문자', youtube: '유튜브', instagram: '인스타그램', blog: '블로그', daangn: '당근', etc: '기타' }; // daangn: 홍보 만들기(v4.65) 당근 글 링크
 // 앱 안 브라우저는 이전 주소를 넘기지 않는 경우가 많아 기기 정보로 구분한다
 export function inApp(ua = navigator.userAgent) {
   return /KAKAOTALK/i.test(ua) ? 'kakao' : /Instagram/.test(ua) ? 'instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'facebook'

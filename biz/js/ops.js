@@ -34,6 +34,7 @@ export default async function (box, { parts, me, alive }) {
   }
   if (sub === 'profile') return (await import('./profile.js')).profile(box, { parts, me, alive });
   if (sub === 'updates') return (await import('./updates.js')).default(box, { parts, alive });
+  if (sub === 'promo') return (await import('./promo.js')).default(box, { parts, alive });
   if (sub === 'faq') return (await import('./faq.js')).default(box, me, alive);
   if (sub === 'ai') return aiView(box, me, alive);
   if (sub === 'aiset') return aiSet(box, me, alive, parts[2] || 'conn');
@@ -88,6 +89,10 @@ async function main(box, me, alive) {
       ${row('#/ops/aiset', 'edit', 'AI 설정', `${AI.ready(A.s) ? '켜짐' : '꺼짐'} · 고객 AI ${A.s.customer.enabled ? '켜짐' : '꺼짐'} · ASK 자유 질문 ${h.askLive === true ? '켜짐' : '꺼짐'}`)}
       <li><button type="button" id="bk">${ic('doc')}<span>데이터 백업<small>차량·고객·손익·설정 파일 내려받기</small></span>${ic('chev')}</button></li>
     </ul>`)}${scr('앱', html`
+    <h2 class="ops-h">홍보</h2>
+    <ul class="dh-list">
+      ${row('#/ops/promo', 'spark', '홍보 만들기', '카드뉴스 · 인스타·블로그·당근 글 · 쇼츠 대본 · PC 권장')}
+    </ul>
     <h2 class="ops-h">앱</h2>
     <ul class="dh-list">
       ${row('#/ops/updates', 'clock', '업데이트 사항', '버전별로 바뀐 점', html`<b id="updN"></b>`)}
