@@ -35,7 +35,7 @@ const SCR = (() => { const fr = z => `<svg viewBox="0 0 156 78" class="mscr" ari
     charge: fr(`<rect x="62" y="14" width="88" height="50" rx="3" ${g}/><rect x="70" y="28" width="60" height="8" rx="2" fill="#333"/><rect x="70" y="28" width="44" height="8" rx="2" fill="#CBB58A"/><text x="70" y="52" ${t}>78% · 402km</text>`),
     side: `<svg viewBox="0 0 156 78" class="mscr" aria-hidden="true"><rect x="1" y="1" width="154" height="76" rx="6" fill="#0B0C0E" stroke="#3a3c40"/><circle cx="34" cy="39" r="46" fill="#1a1b1e" stroke="#55585e"/><circle cx="34" cy="39" r="26" fill="#0B0C0E" stroke="#55585e"/><rect x="70" y="12" width="80" height="54" rx="3" ${g}/><text x="76" y="28" ${t}>브랜드·제품명</text><text x="76" y="42" ${t}>235/45R18</text><text x="76" y="56" ${t}>DOT ··· 2223</text></svg>` }; })();
 
-export default async function (root, { home, dealer, st, signOut }) {
+export default async function (root, { home, dealer, st, signOut, dev }) {
   const me = st.doc, uid = st.user.uid, cars = me.cars || [];
   let pick = (() => { try { return localStorage.getItem(KEY); } catch { return ''; } })();
   const car = () => cars.find(c => c.id === pick) || cars[0] || null;
@@ -363,6 +363,7 @@ export default async function (root, { home, dealer, st, signOut }) {
     set(root, ''); root.append(box); scrollTo(0, 0);
     try { await ({ '': myTesla, care, news, benefits, my })[tab](box, sub); }
     catch (e) { console.error(e); set(box, html`${top()}${empty('불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')}`); }
+    dev?.(); // 개발자 보기 전환을 새 머리줄에 다시 붙인다
     requestAnimationFrame(() => box.classList.remove('is-in'));
   }
   if (root._mc) removeEventListener('hashchange', root._mc);

@@ -1,11 +1,12 @@
 // 대표와 상담하기(고객): 이름과 첫 질문으로 시작하고, 대표 답장은 이 화면에 실시간으로 도착한다
-import { $, set, html, esc, raw, loading, toast } from '../core/util.js';
+import { $, set, html, esc, raw, loading, toast, toMs } from '../core/util.js';
 import * as api from '../core/public-api.js';
 import { configured, demo } from '../core/firebase.js';
 import { CONSENT, fullName } from '../core/model.js';
 import { contactLinks } from '../core/detail.js';
 import { track, sid } from '../core/track.js';
 import * as C from '../core/chat.js';
+import { to } from '../core/site.js';
 
 const lines = t => raw(esc(t).replace(/\n/g, '<br>'));
 export default async function (root, ctx) {
@@ -70,21 +71,50 @@ export default async function (root, ctx) {
     } catch (x) { console.error(x); err.textContent = '보내지 못했습니다. 잠시 후 다시 시도하거나 문자·전화로 연락해 주세요.'; btn.disabled = false; btn.textContent = cb ? '전화 예약하기' : '대표에게 보내기'; }
   };
 
-  // 대화방: 메시지와 대화 상태를 실시간으로 받는다
+  // 대화방(v4.59 카톡 느낌): 화면 전체를 쓰는 대화방. 위 머리줄(뒤로·대표·전화)과 아래 입력줄은 고정, 가운데 대화만 넘긴다.
+  // 키보드가 열리면 보이는 높이(visualViewport)에 맞춰 줄어들어 머리줄이 밀려 올라가지 않는다. 사이트 머리줄·하단 탭은 숨긴다
   async function room(id) {
-    shell(html`<div class="chat" aria-live="polite"><ol class="chat__log" id="log"><li class="chat__note">${loading(2)}</li></ol>
-      <p class="chat__state" id="cst"></p>
-      <div class="chat__push" id="chp" hidden><span>답장이 오면 휴대폰 알림으로 알려 드릴까요?</span><button type="button" class="btn btn--light" data-push>받기</button><button type="button" class="chat__x" data-nopush aria-label="알림 받지 않기">${raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>')}</button></div>
-      <form class="chat__box" id="box"><label class="sr" for="msg">메시지</label><textarea id="msg" rows="1" maxlength="1000" placeholder="메시지를 입력하세요" enterkeyhint="send"></textarea><button class="btn btn--light" type="submit">보내기</button></form></div>`);
-    scrollTo(0, 0); liveMark();
-    const log = $('#log'), box = $('#box'), msg = $('#msg'), cst = $('#cst');
+    try { localStorage.setItem('pc.chat', id); } catch { /* */ }
+    const prof = await api.getRepresentativeProfile?.().catch(() => null);
+    const ava = prof?.mascotUrl || d?.photoUrl || to('assets/brand/partners-mascot.webp');
+    const avaEl = cls => html`<img class="${cls}" src="${ava}" alt="" width="40" height="40" decoding="async">`;
+    const I = { back: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>'), tel: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>'),
+      send: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'), bell: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>'), x: raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>') };
+    set(root, html`<section class="kt" id="kt" aria-label="대표와 채팅">
+      <header class="kt__top"><a class="kt__ic" href="${to('contact/')}" aria-label="상담문의로">${I.back}</a>${avaEl('kt__ava')}
+        <div class="kt__who"><b>${boss}</b><small id="chlive">${d?.hours ? `상담 시간 ${d.hours}` : '직접 답해요'}<span>지금 상담 가능</span></small></div>
+        ${c.tel ? html`<a class="kt__ic" href="${c.tel}" aria-label="전화 상담">${I.tel}</a>` : ''}</header>
+      <div class="kt__push" id="chp" hidden>${I.bell}<span>답장 오면 알림 받기</span><button type="button" data-push>받기</button><button type="button" class="kt__x" data-nopush aria-label="알림 받지 않기">${I.x}</button></div>
+      <ol class="kt__log" id="log" aria-live="polite"><li class="kt__sys">${loading(2)}</li></ol>
+      <p class="kt__state" id="cst"></p>
+      <form class="kt__box" id="box"><label class="sr" for="msg">메시지</label><textarea id="msg" rows="1" maxlength="1000" placeholder="메시지 입력" enterkeyhint="send"></textarea><button class="kt__send" type="submit" aria-label="보내기" disabled>${I.send}</button></form></section>`);
+    document.documentElement.classList.add('kt-on'); scrollTo(0, 0); liveMark();
+    const kt = $('#kt'), log = $('#log'), box = $('#box'), msg = $('#msg'), cst = $('#cst'), sendB = $('.kt__send', box);
+    // 보이는 높이에 맞춘다(iOS 키보드: 화면 전체가 밀려 올라가지 않게 위치·높이를 함께 고친다)
+    const vv = window.visualViewport, fitV = () => {
+      if (!vv) return; const kb = innerHeight - vv.height > 120;
+      kt.style.top = vv.offsetTop + 'px'; kt.style.height = vv.height + 'px'; kt.classList.toggle('is-kb', kb);
+      if (kb) log.scrollTop = log.scrollHeight;
+    };
+    vv?.addEventListener('resize', fitV); vv?.addEventListener('scroll', fitV); fitV();
     if (quick) msg.value = quick;
     let consult = null, list = [];
+    const day = t => { const m = toMs(t); return m ? new Date(m).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) : ''; };
     const draw = () => {
       const near = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-      set(log, html`${list.length ? '' : html`<li class="chat__note">${loading(2)}</li>`}${list.map(m => html`<li class="msg msg--${m.from === 'c' ? 'me' : 'boss'}">${m.from === 'o' ? html`<b>${boss}</b>` : ''}<p>${lines(m.text)}</p><time>${C.clock(m.at)}</time></li>`)}`);
-      const last = list.at(-1);
-      if (last?.from === 'c' && consult) log.insertAdjacentHTML('beforeend', String(html`<li class="chat__note">${consult.ownerNew ? `${boss}에게 전달했습니다. 확인하면 이 화면으로 답장합니다.` : '대표가 확인했습니다'}</li>`));
+      // 대표가 아직 읽지 않은 내 글에는 '1'(대표가 마지막으로 답한 뒤 보낸 글)
+      const lastO = list.map(m => m.from).lastIndexOf('o'), unread = consult?.ownerNew === true;
+      const rows = []; let pd = '';
+      list.forEach((m, i) => {
+        const dd = day(m.at); if (dd && dd !== pd) { rows.push(html`<li class="kt__day"><span>${dd}</span></li>`); pd = dd; }
+        const me = m.from !== 'o', pv = list[i - 1], nx = list[i + 1], t = C.clock(m.at);
+        const head = !me && (!pv || pv.from !== 'o' || C.clock(pv.at) !== t || day(pv.at) !== dd);
+        const tail = !nx || (nx.from !== 'o') !== me || C.clock(nx.at) !== t;
+        const meta = html`<span class="kt__meta">${me && unread && i > lastO ? html`<i>1</i>` : ''}${tail ? html`<time>${t.replace(/^.*\s(오[전후])/, '$1')}</time>` : ''}</span>`;
+        rows.push(me ? html`<li class="kt__m kt__m--me${tail ? '' : ' is-cont'}">${meta}<p>${lines(m.text)}</p></li>`
+          : html`<li class="kt__m kt__m--o${head ? ' is-head' : ''}${tail ? '' : ' is-cont'}">${head ? avaEl('kt__mava') : html`<span class="kt__mava" aria-hidden="true"></span>`}<div>${head ? html`<b>${boss}</b>` : ''}<div class="kt__row"><p>${lines(m.text)}</p>${meta}</div></div></li>`);
+      });
+      set(log, html`${list.length ? rows : html`<li class="kt__sys">${loading(2)}</li>`}`);
       if (near || !draw.once) log.scrollTop = log.scrollHeight; draw.once = true;
     };
     const closed = () => consult?.status === 'closed';
@@ -97,30 +127,31 @@ export default async function (root, ctx) {
       if (e.target.closest('[data-nopush]')) { try { localStorage.setItem(NO, 'no'); } catch { /* */ } chp.hidden = true; return; }
       const b = e.target.closest('[data-push]'); if (!b) return; b.disabled = true;
       try { const t = await P.deviceToken(); if (!t) throw new Error('이 기기에서는 알림을 받을 수 없어요'); await C.setPush(id, t); toast('대표가 답장하면 알려 드릴게요'); chp.hidden = true; }
-      catch (x) { console.error(x); toast(x?.message && /알림/.test(x.message) ? x.message : '알림을 켜지 못했어요', 'bad'); b.disabled = false; }
+      catch (x) { console.error(x); track('cta', { page: 'push-fail', v: String(x?.code || x?.name || 'err').slice(0, 40) }); toast(P.pushErr(x), 'bad'); b.disabled = false; }
     });
     // 알림을 켠 기기에서 다시 열면 바뀐 토큰만 조용히 고친다(허용 창은 띄우지 않는다)
     let tokFix = false;
     const fixTok = () => { if (tokFix || !consult?.pushToken || !P) return; tokFix = true; P.deviceToken(true).then(t => t && t !== consult.pushToken && C.setPush(id, t)).catch(() => {}); };
     const stUnsub = await C.watchConsult('guest', id, x => {
       consult = x; if (!x) return;
-      set(cst, closed() ? html`대표가 상담을 마쳤습니다. ${home.formsOpen === true ? html`<a class="link" href="?new=1">새로 상담하기</a>` : '더 궁금한 점은 문자나 전화로 연락해 주세요.'}` : demo ? '예시 미리보기: 실제로 보내지 않으며 대표 답장도 예시입니다.' : '');
+      set(cst, closed() ? html`대표가 상담을 마쳤습니다. ${home.formsOpen === true ? html`<a class="link" href="?new=1">새로 상담하기</a>` : '더 궁금한 점은 전화로 연락해 주세요.'}` : demo ? '예시 미리보기: 실제로 보내지 않으며 대표 답장도 예시입니다.' : '');
       box.hidden = closed(); draw(); pushUi(); fixTok();
       if (x.custNew && document.visibilityState === 'visible') C.seen('guest', id).catch(() => {});
     });
     const unsub = await C.watchMessages('guest', id, (m, e) => { if (e) { console.error(e); cst.textContent = '연결이 끊겼습니다. 새로고침해 주세요.'; return; } list = m; draw(); pushUi(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && consult?.custNew) C.seen('guest', id).catch(() => {}); });
     addEventListener('pagehide', () => { unsub?.(); stUnsub?.(); }, { once: true });
-    const grow = () => { msg.style.height = 'auto'; msg.style.height = Math.min(msg.scrollHeight, 140) + 'px'; };
-    msg.addEventListener('input', grow);
+    const grow = () => { msg.style.height = 'auto'; msg.style.height = Math.min(msg.scrollHeight, 120) + 'px'; sendB.disabled = !msg.value.trim(); };
+    msg.addEventListener('input', grow); grow();
     // PC에서는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글 조합 중에는 보내지 않는다
     msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); box.requestSubmit(); } });
+    // 보내기를 눌러도 키보드가 내려가지 않게(입력창 초점 유지)
+    sendB.addEventListener('pointerdown', e => e.preventDefault());
     box.onsubmit = async e => {
       e.preventDefault(); const t = msg.value.trim(); if (!t || closed()) return;
-      const b = $('button', box); b.disabled = true;
-      try { await C.send('guest', id, t); msg.value = ''; grow(); msg.focus(); }
-      catch (x) { console.error(x); cst.textContent = '보내지 못했습니다. 연결을 확인하고 다시 보내 주세요.'; }
-      b.disabled = false;
+      sendB.disabled = true; msg.value = ''; grow();
+      try { await C.send('guest', id, t); log.scrollTop = log.scrollHeight; }
+      catch (x) { console.error(x); msg.value = t; grow(); cst.textContent = '보내지 못했습니다. 연결을 확인하고 다시 보내 주세요.'; }
     };
   }
 }
