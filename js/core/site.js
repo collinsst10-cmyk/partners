@@ -121,6 +121,9 @@ function drawTabbar(page) {
     document.body.append(el); document.body.classList.add('has-tabbar');
   }
   tabCurrent(cur);
+  // 대표 답장이 와 있으면 가운데 상담문의 버튼에 표시(v4.59). 채팅을 연 적 있는 기기만 확인한다
+  if (page !== 'chat') { let has = false; try { has = !!localStorage.getItem('pc.chat'); } catch { /* */ }
+    if (has) import('./chat.js').then(C => C.replyWaiting()).then(on => { const a = $('.tabbar__contact', el); if (!a) return; a.classList.toggle('has-reply', on); on ? a.setAttribute('aria-label', '상담문의, 대표 답장 도착') : a.removeAttribute('aria-label'); }).catch(() => {}); }
   // 누르는 즉시 선택 모양으로 바꿔 반응이 바로 보이게 한다
   // 지금 보고 있는 화면을 다시 누르면 새로 불러오지 않고 맨 위로만 올린다(다시 그리며 버벅이지 않게)
   el.onclick = e => {

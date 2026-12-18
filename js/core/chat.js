@@ -98,8 +98,22 @@ export async function watchConsult(who, cid, cb) {
   const f = await rt(who);
   return f.onSnapshot(f.doc(f.db, 'consults', cid), s => cb(s.exists() ? { ...s.data({ serverTimestamps: 'estimate' }), id: s.id } : null), e => cb(null, e));
 }
+// 하단 상담문의 버튼 표시(v4.59): 이 기기에서 연 대화(pc.chat)에 읽지 않은 대표 답장이 있는지. 대화가 없는 기기는 아무것도 읽지 않는다.
+// 화면을 옮길 때마다 읽지 않게 1분 동안은 이 탭에 기억한 값을 쓴다
+const RW = 'pc.chatnew';
+export async function replyWaiting() {
+  let id = ''; try { id = localStorage.getItem('pc.chat') || ''; } catch { /* */ }
+  if (!id || demo) return false;
+  try { const c = JSON.parse(sessionStorage.getItem(RW) || 'null'); if (c?.id === id && Date.now() - c.t < 60e3) return c.v; } catch { /* */ }
+  const me = await peek(); if (!me) return false;
+  const f = await rt('guest'), s = await f.getDoc(f.doc(f.db, 'consults', id)).catch(() => null), x = s?.exists() ? s.data() : null;
+  const v = !!(x && x.uid === me && x.status === 'open' && x.custNew === true);
+  try { sessionStorage.setItem(RW, JSON.stringify({ id, t: Date.now(), v })); } catch { /* */ }
+  return v;
+}
 // 읽음 표시. 고객은 대표의 새 답장만, 대표는 고객의 새 글만 지운다
 export async function seen(who, cid) {
+  if (who === 'guest') try { sessionStorage.removeItem(RW); } catch { /* */ }
   const f = await rt(who);
   await f.updateDoc(f.doc(f.db, 'consults', cid), who === 'owner' ? { ownerNew: false } : { custNew: false });
 }
