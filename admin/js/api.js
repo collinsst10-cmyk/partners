@@ -103,6 +103,14 @@ export async function coverPhoto(v) {
 }
 // 회원 MY TESLA 스튜디오 사진(v4.27): 대표 사진(m)을 서버 AI(carStudio)로 보내 배경만 어두운 스튜디오로 바꾸고,
 // 결과를 JPEG로 줄여 vehicles/{차}/{사진}_studio.jpg 에 한 번만 올린다. 이미 있으면 AI를 다시 부르지 않는다
+// 홍보 만들기 AI 음성(v4.65): 쇼츠 내레이션 글 → 서버 voice(Text-to-Speech) → MP3 Blob. 저장하지 않는다
+let voiceFn;
+export async function voiceMp3(text, who = 'm') {
+  if (demo) throw new Error('예시 미리보기에서는 음성을 만들지 않아요');
+  voiceFn ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), auth()]); const f = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(f, '127.0.0.1', 5001); return m.httpsCallable(f, 'voice', { timeout: 65000 }); })().catch(e => { voiceFn = null; throw e; });
+  const { data } = await (await voiceFn)({ text, who });
+  return (await fetch(`data:${data.mime};base64,${data.data}`)).blob();
+}
 let studioFn;
 export async function studioPhoto(vid, mid) {
   if (demo) return '';
