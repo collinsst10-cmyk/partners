@@ -137,3 +137,10 @@ export const TRIGGERS = [
   ['listing_new', '신규 매물 등록', 1], ['price_drop', '매물 가격 인하', 1], ['long_stock', '장기 미판매(60일)', 1], ['rare', '희소 매물 입고', 0], ['sold', '판매 완료', 0],
   ['tesla_news', '주요 테슬라 뉴스', 0], ['season', '계절 변화', 0], ['faq', '반복 고객 문의', 0],
 ];
+
+// v4.74 AUDIO ENGINE: 서버 content-audio.js와 같게. 기본은 모두 AI 자동, 바꿀 때만 결과 화면의 접힌 영역에서 고른다
+export const TTS_WON = 40; // 영상 1개 음성(Google Cloud TTS Neural2, 100만 자 $16 · 공식 요금표 2026-12-18) 예상 상한. 1분 분량 약 20원
+export const VOICES = [['auto', 'AI 자동'], ['ko-KR-Neural2-A', '목소리 A'], ['ko-KR-Neural2-B', '목소리 B'], ['ko-KR-Neural2-C', '목소리 C'], ['ko-KR-Wavenet-D', '목소리 D(저비용)'], ['none', '음성 없음']];
+export const CAPS = [['auto', 'AI 자동'], ['STANDARD', '기본'], ['KINETIC', '움직이는 글자'], ['KEYWORD', '핵심 단어 강조'], ['NUMBER', '숫자 강조'], ['DOCUMENTARY', '다큐'], ['VIRAL', '큰 글자'], ['NEWS', '뉴스'], ['none', '자막 없음']];
+export const VOLS = [[0.5, '작게'], [1, '보통'], [1.6, '크게']];
+export const MOODS = [['', '분위기 자동'], ['ambient', '잔잔한 공간감'], ['calm', '차분함'], ['beat', '빠른 비트'], ['news', '뉴스'], ['light', '가벼움'], ['lofi', '로파이'], ['warm', '따뜻함'], ['fun', '유쾌함']];

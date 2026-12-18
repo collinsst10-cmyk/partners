@@ -89,6 +89,10 @@
 - onCall, 관리자만, 512MiB·540초. 입력 `{pid, items:[{id, ratio, prompt, shot}], approvedWon, look}`. Vertex `generateContent`(responseModalities IMAGE, imageConfig.aspectRatio), 서버 서비스 계정 토큰(키 없음). 모델은 `appSettings/contentStudio.imgModel`(기본 gemini-2.5-flash-image).
 - 비용: 장당 공식 단가 × 환율(`aiCache/fx-usdkrw`)로 예약 → 응답 토큰으로 확정. 승인액·하루·월 한도 초과 시 멈추고 `stop` 반환. 같은 키 재사용 0원.
 
+## CONTENT STUDIO 음향 (v4.74)
+- `contentMotion`에 `action: addAudio` 추가: `kind: music`(출처 필수, 7MB까지 MP3·WAV·M4A) · `kind: voice`(대표 녹음, `consent: true` 필수). 시작(`start`)은 프로젝트 `audio` 설정을 읽어 음성 단계(`voicing`)부터 돈다.
+- 음성: Google Cloud Text-to-Speech v1beta1 `text:synthesize`(SSML, LINEAR16 48kHz, `enableTimePointing: SSML_MARK`). 서버 서비스 계정으로만 호출, 키 없음. 승인액·하루/월 한도 안에서만, 결과 불확실 시 재호출 없음.
+
 ## CONTENT STUDIO 영상 `contentMotion`·`contentMotionWork` (v4.73)
 - `contentMotion` onCall(관리자): `{action: start|status|cancel|retry, pid, board, approvedWon}`. 렌더는 하지 않고 작업만 낸다(60초 안에 응답).
 - `contentMotionWork` Firestore 트리거(`contentJobs/{jid}/scenes/{tid}` 생성, 2GiB·2vCPU·540초): 장면 렌더(@napi-rs/canvas → ffmpeg-static libx264) 또는 최종 합치기. 외부 호출은 AI 영상을 켠 경우의 Vertex Veo(`predictLongRunning`·`fetchPredictOperation`, us-central1, 서비스 계정 토큰)뿐.

@@ -9,7 +9,7 @@ import * as C from './cs-config.js';
 import * as D from './cs-data.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
 import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
-import { recommend, recThumbs, estimate, createFrom, make, review, applyJob } from './cs-visual.js';
+import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
 const day = t => { const m = D.ms(t); if (!m) return '-'; const d = new Date(m); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -245,8 +245,23 @@ async function settings(box) {
       <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
       <p class="muted small">공식 요금표 기준(소리 없이 생성, 확인 2026-12-18). 한 장면은 4·6·8초 단위로 과금돼요. 이미지와 같은 하루·월 한도를 함께 써요.</p>`)}
     ${boss ? html`<div class="modal__btns"><button class="btn btn--main">저장</button></div>` : html`<p class="muted small">개발자 계정은 볼 수만 있습니다.</p>`}</form>
+    ${sec('배경음악', html`<p class="muted small">사용 권한을 확인한 음악만 영상에 넣어요. 유튜브와 인스타그램 두 곳 모두 쓸 수 있다고 표시한 음악만 자동으로 고르고, 없으면 음악 없이 만들어요. 인터넷 음원을 자동으로 가져오지 않아요.</p>
+      <ul class="cs-mlist" id="csmlist"><li class="muted small">불러오는 중</li></ul>
+      ${boss ? html`<form id="csmusic" class="cs-mform"><div class="grid grid--2"><label class="f"><span>음악 파일 (MP3·WAV·M4A, 7MB까지)</span><input type="file" name="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a" required></label><label class="f"><span>이름</span><input name="name" maxlength="60" placeholder="예: 차분한 피아노" required></label>
+        <label class="f"><span>출처·사용 허가 근거</span><input name="src" maxlength="120" placeholder="예: 구매한 사이트 이름과 라이선스 종류" required></label><label class="f"><span>분위기</span><select name="mood">${C.MOODS.map(([v, t]) => html`<option value="${v}">${t}</option>`)}</select></label></div>
+        <label class="cs-check"><input type="checkbox" name="yt"><span><b>유튜브에서 사용할 수 있어요</b></span></label><label class="cs-check"><input type="checkbox" name="ig"><span><b>인스타그램에서 사용할 수 있어요</b></span></label>
+        <div class="modal__btns"><button class="btn">음악 등록</button></div></form>` : ''}`)}
     ${sec('다른 도구', html`<div class="cs-links"><a class="btn" href="#/cs/publish">게시 일정</a><a class="btn" href="#/cs/analytics">성과 자세히</a><a class="btn" href="#/video">매물 세로 영상</a><a class="btn" href="#/cs/create?custom=1">단계별로 직접 만들기</a><a class="btn" href="#/settings/ai">AI 서비스 설정</a></div>`)}`);
   const f = $('#csset', box);
+  // 배경음악(v4.74): 등록은 서버가 받는다(권리 정보 없으면 거절). 목록은 자산 보관함의 music
+  const mlist = async () => { const L = (await D.assets().catch(() => [])).filter(a => a.kind === 'music'), el = $('#csmlist', box); if (el) el.innerHTML = String(L.length ? L.map(m => html`<li><b>${m.name}</b><span class="muted small">${[m.rights?.src, m.rights?.youtube ? '유튜브' : '', m.rights?.instagram ? '인스타그램' : ''].filter(Boolean).join(' · ')}${m.rights?.youtube && m.rights?.instagram ? '' : ' · 두 곳 모두 확인되지 않아 자동 선택에서 빠져요'}</span></li>`).join('') : html`<li class="muted small">등록된 음악이 없어요. 지금은 음악 없이 만들어요.</li>`); };
+  mlist();
+  const mf = $('#csmusic', box);
+  if (mf) mf.onsubmit = async e => {
+    e.preventDefault(); const file = mf.elements.file.files?.[0]; if (!file) return;
+    if (file.size > 7 * 1024 * 1024) return toast('파일은 7MB까지 올릴 수 있어요', 'bad');
+    await busy($('.btn', mf), '올리는 중', () => act(async () => { await D.runMotion({ action: 'addAudio', kind: 'music', name: mf.elements.name.value, mood: mf.elements.mood.value, mime: file.type || 'audio/mpeg', b64: await b64Of(file), rights: { src: mf.elements.src.value, youtube: mf.elements.yt.checked, instagram: mf.elements.ig.checked } }); mf.reset(); await mlist(); }, '등록했습니다'));
+  };
   f.onsubmit = async e => {
     e.preventDefault(); if (!boss) return;
     const n = k => { const v = f.elements[k].value.replace(/[^0-9]/g, ''); return v ? +v : null; };

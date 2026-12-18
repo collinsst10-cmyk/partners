@@ -4,6 +4,7 @@
 // 과금이 불확실한 AI 영상(요청 뒤 응답을 못 받음)은 자동으로 다시 부르지 않는다: 저장된 외부 작업 ID로 상태만 다시 조회한다.
 import { createHash, randomUUID } from 'node:crypto';
 import { ledgerOf, LIMITS as VLIM } from './content-visual.js';
+import { voiceOf, capOf, segments, ssmlOf, ttsKey, ttsWon, timing, sceneDur, captionTrack, sfxPlan, pickMusic, regroup, srt, vtt, spoken, SOUND, MIX, MOODS, TTS_VOICES } from './content-audio.js';
 
 // AI 영상 모델(Vertex AI Veo 3.1, 공식 요금표 확인 2026-12-18, 생성 1초당 USD, 오디오 없이). 교체 가능 — 같은 start/poll 모양의 어댑터만 더하면 된다
 export const VID_MODELS = {
@@ -69,7 +70,7 @@ export function timeline(P, b, opt = {}) {
   let vidLeft = opt.aiVideo ? (MLIM.vidPer[type] || 0) : 0, t = 0;
   const car = P.car || {}, listing = isListing(P), cta = String(P.plan?.cta || '').slice(0, 22) || (listing ? 'PARTNERS에서 확인하기' : '');
   return L.map((x, i) => {
-    const dur = Math.max(1, Math.min(60, Math.round(+x.dur || 1))); t += dur;
+    const nv = opt.narr?.[String(x.id)], dur = nv?.dur ? sceneDur(nv.dur, 0) : Math.max(1, Math.min(60, Math.round(+x.dur || 1))); t += dur;
     const engine = decide(P, x, { aiVideo: opt.aiVideo, vidLeft }); if (engine === 'ai_video') vidLeft--;
     const role = x.role || '', last = i === L.length - 1, text = `${x.sub || ''} ${x.say || ''}`;
     let kind = engine === 'graphic' ? 'kinetic' : 'photo';
@@ -81,12 +82,13 @@ export function timeline(P, b, opt = {}) {
     else if (cmpOf(text)) { kind = 'compare'; o.cmp = cmpOf(text); }
     else if (engine === 'graphic' && (i === 0 || role === 'hook')) { kind = 'kinetic'; o.head = o.sub; o.sub = ''; } // 첫 1~3초는 큰 글자로 시선을 잡는다
     else if (engine === 'graphic' && numOf(x.sub)) { kind = 'count'; o.num = numOf(x.sub); }
-    o.kind = kind;
+    o.kind = kind; o.say = String(x.say || '').slice(0, 400);
+    o.capStyle = opt.capStyle || null; if (nv?.caps?.length && o.capStyle && o.capStyle !== 'none') { o.caps = nv.caps; o.lead = MIX.lead; }
     if (engine === 'photo') o.bg = { src: x.asset.src, path: x.asset.path || null, url: x.asset.url || null, ai: x.asset.src === 'ai' };
     if (engine === 'ai_video') o.vid = { prompt: String(x.vidP || x.imgP || x.shot || '').slice(0, 600), secs: VID_SECS.find(s => s >= dur) || 8 };
     // 화면 출처 표시(오인 방지): 실제 매물 사진 / AI 생성
     if (o.bg?.ai || engine === 'ai_video') o.tag = 'AI 생성 장면'; else if (o.bg?.src === 'listing') o.tag = '';
-    o.key = keyOf([engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt]);
+    o.key = keyOf([engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.caps, o.capStyle]);
     return o;
   });
 }
@@ -95,13 +97,14 @@ export function timeline(P, b, opt = {}) {
 export function estimate(tl, { model = VID_DEFAULT, res = '720p', fx = 1450 } = {}) {
   const m = VID_MODELS[model] || VID_MODELS[VID_DEFAULT], vSecs = tl.filter(s => s.engine === 'ai_video').reduce((a, s) => a + s.vid.secs, 0);
   const frames = tl.reduce((a, s) => a + (s.dur + 1) * FPS, 0);
-  return { vidWon: won(vSecs * (m.usd[res] || m.usd['720p']), fx), vidSecs: vSecs, renderWon: Math.max(1, won(frames * 0.03 * RENDER_USD_PER_SEC * 1.5, fx)), frames };
+  const sayChars = tl.reduce((a, s) => a + String(s.say || '').replace(/\s/g, '').length, 0);
+  return { ttsWon: sayChars ? Math.ceil(sayChars * 1.6 * 16 / 1e6 * fx) + tl.filter(s => s.say).length : 0, sayChars, vidWon: won(vSecs * (m.usd[res] || m.usd['720p']), fx), vidSecs: vSecs, renderWon: Math.max(1, won(frames * 0.03 * RENDER_USD_PER_SEC * 1.5, fx)), frames };
 }
 
 /* ---------- 작업 관리 ----------
   contentJobs/m_{pid}: { status queued|running|assembling|done|failed|canceled, runId, board, w,h,ratio,fps, order[], scenes{sid:{…state…}}, final{}, est{}, approvedWon, spentWon, audio:'none' }
   contentJobs/m_{pid}/scenes/{tid}: 트리거 문서({sid}|{final}) — 만들 때마다 장면 하나를 서버가 처리한다(클라이언트 접근 없음) */
-export function createMotion({ db, FieldValue, store, render, veo, fx = async () => 1450, now = Date.now, newId = () => randomUUID().replace(/-/g, '').slice(0, 20), tmp }) {
+export function createMotion({ db, FieldValue, store, render, veo, tts, fx = async () => 1450, now = Date.now, newId = () => randomUUID().replace(/-/g, '').slice(0, 20), tmp }) {
   const { reserve, settle } = ledgerOf({ db, FieldValue, now });
   const conf = async () => (await db.doc('appSettings/contentStudio').get()).data() || {};
   const jref = pid => db.doc(`contentJobs/m_${pid}`);
@@ -120,29 +123,33 @@ export function createMotion({ db, FieldValue, store, render, veo, fx = async ()
     if (!b?.scenes?.length) throw new MotionError('bad-request', '영상 스토리보드가 없습니다.');
     const s = await conf(), rate = await fx(), aiVideo = s.aiVideo === true && !isListing(P);
     const model = VID_MODELS[s.vidModel] ? s.vidModel : VID_DEFAULT, res = s.vidRes === '1080p' ? '1080p' : '720p';
-    let tl = timeline(P, b, { aiVideo });
+    // 음향(v4.74): 프로젝트의 audio 설정(없으면 모두 자동). 대표 스타일은 음성 합성을 하지 않고 실제 녹음만 쓴다
+    const A = P.audio || {}, aud = { voice: A.voice === 'none' ? 'none' : TTS_VOICES[A.voice] ? A.voice : 'auto', cap: capOf(P.style, A.cap), music: typeof A.music === 'string' ? A.music.slice(0, 40) : 'auto', vol: [0.5, 1, 1.6].includes(+A.vol) ? +A.vol : 1, sfx: A.sfx !== false };
+    const voicing = aud.voice !== 'none' && b.scenes.some(x => String(x.say || '').trim());
+    let tl = timeline(P, b, { aiVideo, capStyle: aud.cap });
     if (tl.reduce((a, x) => a + x.dur, 0) > MLIM.maxSec) throw new MotionError('bad-request', `영상은 ${MLIM.maxSec / 60}분까지 만들 수 있습니다.`);
     const approved = Math.max(0, Math.round(+approvedWon || 0)), cap = s.tiers?.signature ? Math.max(+s.tiers.signature, 15000) : 15000;
     if (approved > cap) throw new MotionError('bad-request', `한 콘텐츠의 승인액은 ${cap.toLocaleString()}원까지입니다.`);
     let est = estimate(tl, { model, res, fx: rate });
     // 승인액이 AI 영상 비용보다 작으면 AI 영상 장면을 사진·그래픽으로 바꾼다(저비용 대체)
-    if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false }); est = estimate(tl, { model, res, fx: rate }); }
+    if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false, capStyle: aud.cap }); est = estimate(tl, { model, res, fx: rate }); }
     const ref = jref(pid), runId = newId();
     const ok = await db.runTransaction(async t => {
       const j = (await t.get(ref)).data() || {};
-      if (['queued', 'running', 'assembling'].includes(j.status) && j.at && now() - +new Date(j.at) < 30 * 60e3 && j.board === board) return false;
+      if (['queued', 'voicing', 'running', 'assembling'].includes(j.status) && j.at && now() - +new Date(j.at) < 30 * 60e3 && j.board === board) return false;
       const prev = j.scenes || {}, scenes = {};
       for (const x of tl) { const o = prev[x.id]; scenes[x.id] = o && o.key === x.key && o.state === 'ready' ? o : { i: x.i, key: x.key, engine: x.engine, kind: x.kind, dur: x.dur, state: 'queued', tries: 0 }; }
-      t.set(ref, { status: 'running', runId, board, ...SIZE[board], fps: FPS, order: tl.map(x => x.id), tl, scenes, final: null, est: { ...est, model: est.vidSecs ? model : null, res }, approvedWon: approved, spentWon: j.runId ? j.spentWon || 0 : 0, renderMs: 0, audio: 'none', by, at: new Date(now()), startedAt: new Date(now()) });
+      t.set(ref, { status: voicing ? 'voicing' : 'running', aud, aiVideo: aiVideo && est.vidSecs > 0, voice: j.voice || {}, voiceLease: 0, runId, board, ...SIZE[board], fps: FPS, order: tl.map(x => x.id), tl, scenes, final: null, est: { ...est, model: est.vidSecs ? model : null, res }, approvedWon: approved, spentWon: j.runId ? j.spentWon || 0 : 0, renderMs: 0, audio: 'none', by, at: new Date(now()), startedAt: new Date(now()) });
       return true;
     });
     if (!ok) throw new MotionError('busy', '이미 영상을 만드는 중입니다. 진행 상황을 확인해 주세요.');
     const J = (await ref.get()).data();
+    if (voicing) { await kick(pid, { voice: true, runId }); return view(J); }
     await Promise.all(tl.filter(x => J.scenes[x.id].state !== 'ready').map(x => kick(pid, { sid: x.id, runId })));
     if (tl.every(x => J.scenes[x.id].state === 'ready')) await kick(pid, { final: true, runId });
     return view(J);
   }
-  const view = J => J && ({ status: J.status, board: J.board, est: J.est, spentWon: J.spentWon || 0, approvedWon: J.approvedWon, final: J.final || null, audio: J.audio,
+  const view = J => J && ({ status: J.status, board: J.board, est: J.est, aud: J.aud || null, voiced: Object.values(J.voice || {}).filter(v => v.path).length, spentWon: J.spentWon || 0, approvedWon: J.approvedWon, final: J.final || null, audio: J.audio,
     scenes: (J.order || []).map(id => ({ id, ...pick(J.scenes?.[id]) })) });
   const pick = s => s ? { state: s.state, engine: s.engine, kind: s.kind, dur: s.dur, err: s.err || null, won: s.won || 0, thumb: s.thumb || null } : {};
 
@@ -150,6 +157,7 @@ export function createMotion({ db, FieldValue, store, render, veo, fx = async ()
   async function status({ pid }) {
     await project(pid);
     const ref = jref(pid), J = (await ref.get()).data(); if (!J) return null;
+    if (J.status === 'voicing') { if ((J.voiceLease || 0) < now() && now() - +new Date(J.at) > 60e3) await kick(pid, { voice: true, runId: J.runId }); return view(J); }
     if (!['running', 'assembling'].includes(J.status)) return view(J);
     const stale = [];
     for (const id of J.order) {
@@ -181,6 +189,7 @@ export function createMotion({ db, FieldValue, store, render, veo, fx = async ()
   async function work(pid, body) {
     const ref = jref(pid);
     if (body.final) return assemble(pid, body);
+    if (body.voice) return voiceStep(pid, body);
     const sid = body.sid;
     // 장면 임대(같은 장면을 두 번 돌리지 않는다)
     const J = await db.runTransaction(async t => {
@@ -286,37 +295,136 @@ export function createMotion({ db, FieldValue, store, render, veo, fx = async ()
     const ref = jref(pid), j = (await ref.get()).data();
     if (j && j.status === 'running' && j.order.every(id => ['ready', 'failed', 'unknown'].includes(j.scenes[id].state)) && j.order.some(id => j.scenes[id].state !== 'ready')) await ref.set({ status: 'failed', at: new Date(now()) }, { merge: true });
   }
+  // 음성 단계: 장면별 내레이션 생성(같은 입력은 재사용) → 실제 길이 측정 → 장면 길이·자막 시간 확정 → 장면 렌더를 낸다
+  async function voiceStep(pid, body) {
+    const ref = jref(pid);
+    const J = await db.runTransaction(async t => { const j = (await t.get(ref)).data(); if (!j || j.runId !== body.runId || j.status !== 'voicing' || (j.voiceLease || 0) > now()) return null; t.set(ref, { voiceLease: now() + MLIM.leaseMs }, { merge: true }); return j; });
+    if (!J) return 'skip';
+    const P = await project(pid), b = (P.plan?.boards || []).find(z => z.k === J.board), st = await conf(), rate = await fx(), capMax = ['VIRAL', 'KINETIC'].includes(J.aud.cap) ? 10 : 16;
+    const pre = voiceOf(P.style, J.aud.voice === 'auto' ? null : J.aud.voice), narr = {}, voice = {}; let spent = 0;
+    const recorded = pre.voice ? [] : (await db.collection('contentAssets').where('pid', '==', pid).limit(100).get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.kind === 'narration' && a.origin === 'recorded');
+    for (const x of b.scenes.slice(0, MLIM.scenes)) {
+      const sid = String(x.id || '').replace(/[^\w-]/g, '').slice(0, 40), say = String(x.say || '').trim().slice(0, 400); if (!say || !sid) continue;
+      const segs = segments(say, 10), prev = J.voice?.[sid]; let v = null;
+      try {
+        if (!pre.voice) { // 대표 스타일: 올려 둔 실제 녹음만. 없으면 음성 없이(합성·복제하지 않음)
+          const a = recorded.find(z => z.scene === sid); if (!a) { voice[sid] = { state: 'none', note: '대표 녹음 파일 필요' }; continue; }
+          const f = tmp(`r-${sid}`), w = tmp(`rv-${sid}.wav`); await store.get(a.path, f); await render.trimVoice(f, w); const dur = await render.audioDur(w); if (!(dur > 0.2)) throw new Error('rec');
+          const path = `content/${pid}/a/${sid}-rec-${a.id.slice(0, 6)}.wav`; await store.put(path, w, 'audio/wav'); v = { path, dur, marks: null, assetId: a.id, won: 0, recorded: true };
+        } else {
+          const { ssml, billed } = ssmlOf(segs, pre), key = ttsKey(pre.voice, ssml), hit = await db.collection('contentAssets').where('key', '==', key).limit(1).get();
+          if (!hit.empty) { const a = hit.docs[0].data(); v = { path: a.path, dur: a.dur, marks: a.marks || null, assetId: hit.docs[0].id, won: 0, reused: true }; }
+          else {
+            if (prev?.state === 'calling' && prev.key === key) { voice[sid] = { state: 'unknown', key, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; continue; } // 다시 부르지 않는다
+            const price = ttsWon(billed, pre.voice, rate);
+            if ((J.spentWon || 0) + spent + price > J.approvedWon) { voice[sid] = { state: 'none', note: '승인액 부족으로 음성 생략' }; continue; }
+            if ((await reserve(price, caps(st), 'tts')) !== 'ok') { voice[sid] = { state: 'none', note: '한도에 닿아 음성 생략' }; continue; }
+            await ref.set({ voice: { [sid]: { state: 'calling', key } } }, { merge: true });
+            let g; try { g = await tts().synth({ ssml, voice: pre.voice }); }
+            catch (e) { if (e.free) { await settle(-price, 'tts'); voice[sid] = { state: 'failed', note: '음성을 만들지 못함' }; } else { spent += price; voice[sid] = { state: 'unknown', key, won: price, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; } continue; }
+            spent += price;
+            const raw = tmp(`t-${sid}.wav`), w = tmp(`v-${sid}.wav`); await store.write(raw, g.bytes); await render.trimVoice(raw, w); const dur = await render.audioDur(w);
+            if (!(dur > 0.2)) { voice[sid] = { state: 'failed', won: price, note: '음성 파일이 비어 있음' }; continue; }
+            const id = newId(), path = `content/${pid}/a/${sid}-${id.slice(0, 6)}.wav`, cps = spoken(say).replace(/\s/g, '').length / dur; await store.put(path, w, 'audio/wav');
+            await db.doc(`contentAssets/${id}`).set({ kind: 'narration', origin: 'tts', path, key, pid, scene: sid, model: pre.voice, settings: { rate: pre.rate, pitch: pre.pitch, pause: pre.pause, emph: pre.emph }, text: say, spoken: spoken(say), chars: billed, dur, marks: g.marks || [],
+              estWon: price, won: price, wonBy: 'chars', rights: { src: 'Google Cloud TTS 합성 음성', ai: true, commercial: '미확인' }, qc: { auto: true, dur, cps: +cps.toFixed(1), notes: cps > MIX.maxCps ? ['말이 빠름'] : [] }, reusable: true, at: new Date(now()) });
+            v = { path, dur, marks: g.marks || null, assetId: id, won: price };
+          }
+        }
+      } catch { voice[sid] = { state: 'failed', note: '음성 처리 실패' }; continue; }
+      const caps_ = regroup(timing(segs, v.marks, v.dur), capMax);
+      narr[sid] = { dur: v.dur, caps: caps_ }; voice[sid] = { state: 'ready', path: v.path, dur: +v.dur.toFixed(2), assetId: v.assetId, won: v.won, reused: !!v.reused, recorded: !!v.recorded, sync: caps_[0]?.by || 'none' };
+    }
+    const tl = timeline(P, b, { aiVideo: J.aiVideo === true, narr, capStyle: J.aud.cap }), scenes = {};
+    for (const x of tl) { const o = J.scenes?.[x.id]; scenes[x.id] = o && o.key === x.key && o.state === 'ready' ? o : { i: x.i, key: x.key, engine: x.engine, kind: x.kind, dur: x.dur, state: 'queued', tries: 0 }; }
+    await ref.set({ ...J, status: 'running', tl, order: tl.map(x => x.id), scenes, voice, voiceLease: 0, spentWon: (J.spentWon || 0) + spent, at: new Date(now()) });
+    await Promise.all(tl.filter(x => scenes[x.id].state !== 'ready').map(x => kick(pid, { sid: x.id, runId: J.runId })));
+    if (tl.every(x => scenes[x.id].state === 'ready')) await kick(pid, { final: true, runId: J.runId });
+    return 'voiced';
+  }
+
+  // 최종 합성: 장면 잇기 → 내레이션 + 효과음 + 배경음악 믹스(H.264 + AAC) → 자막 파일(SRT·VTT) → 자동 검사 → 보관
   async function assemble(pid, body) {
     const ref = jref(pid), J = (await ref.get()).data();
     if (!J || J.runId !== body.runId || !['assembling', 'running'].includes(J.status) || !J.order.every(id => J.scenes[id].state === 'ready')) return 'skip';
     await ref.set({ status: 'assembling', finalLease: now() + MLIM.leaseMs }, { merge: true });
     const t0 = now(), files = [];
     for (const id of J.order) { const f = tmp(`f-${id}.mp4`); await store.get(J.scenes[id].path, f); files.push(f); }
-    const tl = J.tl, trans = tl[0]?.preset?.trans || PRESETS.minimal.trans, out = tmp('final.mp4'), th = tmp('final.jpg');
-    await render.concat(files, tl.map(x => x.dur), trans, out, { fps: FPS });
-    const q = await render.probe(out); await render.thumb(out, th, 0.8);
-    const total = tl.reduce((a, x) => a + x.dur, 0), notes = [];
+    const tl = J.tl, trans = tl[0]?.preset?.trans || PRESETS.minimal.trans, pic = tmp('picture.mp4'), out = tmp('final.mp4'), th = tmp('final.jpg');
+    await render.concat(files, tl.map(x => x.dur), trans, pic, { fps: FPS });
+    const total = tl.reduce((a, x) => a + x.dur, 0), notes = [], P = await project(pid), aud = J.aud || { cap: 'none', music: 'none', vol: 1, sfx: false }, S = SOUND[P.style] || SOUND.minimal;
+    // 오디오 재료: 장면별 내레이션(장면 시작 + 앞 여유), 자체 효과음, 권리가 확인된 배경음악(없으면 음악 없이)
+    const narr = []; let off = 0;
+    for (const x of tl) { const v = aud.voice === 'none' ? null : J.voice?.[x.id]; if (v?.path) { const f = tmp(`n-${x.id}.wav`); await store.get(v.path, f); narr.push({ file: f, at: off + MIX.lead, scene: x.id }); } off += x.dur; }
+    const plan = aud.sfx ? sfxPlan(tl, P.style) : [], fxFiles = {};
+    for (const k of new Set(plan.map(z => z.k))) { fxFiles[k] = tmp(`sfx-${k}.wav`); await render.sfx(k, fxFiles[k]); }
+    const lib = aud.music === 'none' ? [] : (await db.collection('contentAssets').where('kind', '==', 'music').limit(50).get()).docs.map(d => ({ id: d.id, ...d.data() }));
+    const mu = pickMusic(lib, P.style, aud.music); let music = null;
+    if (mu) { const f = tmp('music'); await store.get(mu.path, f); music = { file: f, vol: +(S.musicVol * aud.vol).toFixed(3) }; }
+    await render.mix({ video: pic, out, dur: total, narr, fx: plan.map(z => ({ file: fxFiles[z.k], at: z.at, vol: z.vol })), music, lufs: MIX.lufs, peak: MIX.peak });
+    const q = await render.probe(out), au = await render.audioStats(out); await render.thumb(out, th, 0.8);
     if (!q.ok) notes.push('재생 검사 실패');
-    if (Math.abs(q.dur - total) > 0.5) notes.push(`전체 길이 ${q.dur.toFixed(1)}초 / 스토리보드 ${total}초`);
+    if (Math.abs(q.dur - total) > 0.5) notes.push(`전체 길이 ${q.dur.toFixed(1)}초 / 계획 ${total.toFixed(1)}초`);
     if (q.w !== J.w || q.h !== J.h) notes.push(`해상도 ${q.w}×${q.h}`);
-    if (q.codec && q.codec !== 'h264') notes.push(`코덱 ${q.codec}`);
-    const P = await project(pid), aiUsed = J.order.some(id => J.scenes[id].engine === 'ai_video');
+    if (q.codec && q.codec !== 'h264') notes.push(`영상 코덱 ${q.codec}`);
+    if (q.acodec !== 'aac') notes.push(`음성 코덱 ${q.acodec || '없음'}`);
+    const said = tl.filter(x => x.say), miss = said.filter(x => !J.voice?.[x.id]?.path);
+    if (aud.voice !== 'none' && miss.length) notes.push(`음성 누락 장면 ${miss.length}개${Object.values(J.voice || {}).some(v => v.state === 'unknown') ? '(요청 결과 미확인 포함)' : ''}`);
+    if (narr.length && au.max != null && au.max > -0.3) notes.push(`오디오 클리핑 위험(최대 ${au.max}dB)`);
+    if (narr.length && au.mean != null && (au.mean < -30 || au.mean > -9)) notes.push(`음량 편차(평균 ${au.mean}dB)`);
+    if (narr.length && au.silent.some(([a, e]) => e - a > 4)) notes.push('4초 넘는 무음 구간');
+    if (!mu && aud.music !== 'none') notes.push('배경음악 없음(양쪽 플랫폼 권리가 확인된 등록 음원 없음)');
+    if (tl.some(x => (J.scenes[x.id].notes || []).some(n => /자막/.test(n)))) notes.push('자막이 길어 글자를 줄인 장면 있음');
+    if (J.board === 'vert' && total > 180) notes.push(`길이 ${Math.round(total)}초: YouTube Shorts 3분 초과`);
+    const aiUsed = J.order.some(id => J.scenes[id].engine === 'ai_video');
     if (isListing(P) && aiUsed) notes.push('실제 매물 콘텐츠에 생성 영상 포함(차단 대상)');
     // 가격 원본 일치: 영상에 넣은 가격이 지금 매물 가격과 다르면 알린다(제원 문구는 대표 검토)
     if (P.vid && P.car?.price) { const v = (await db.doc(`vehicles/${P.vid}`).get()).data(); if (v && +v.price && +v.price !== +P.car.price) notes.push(`가격 불일치: 영상 ${P.car.price}만원 / 현재 매물 ${v.price}만원`); }
-    const id = newId(), path = `content/${pid}/m/final-${id.slice(0, 8)}.mp4`, tpath = `content/${pid}/m/final-${id.slice(0, 8)}.jpg`;
+    const id = newId(), stem = `content/${pid}/m/final-${id.slice(0, 8)}`, path = `${stem}.mp4`, tpath = `${stem}.jpg`, track = captionTrack(tl);
     await store.put(path, out, 'video/mp4'); await store.put(tpath, th, 'image/jpeg');
+    let capFiles = null;
+    if (track.length) { const a = tmp('final.srt'), c = tmp('final.vtt'); await store.write(a, srt(track)); await store.write(c, vtt(track)); await store.put(`${stem}.srt`, a, 'application/x-subrip'); await store.put(`${stem}.vtt`, c, 'text/vtt'); capFiles = { srt: `${stem}.srt`, vtt: `${stem}.vtt` }; }
     const ms = J.renderMs + (now() - t0), rate = await fx(), renderWon = Math.max(1, won((ms / 1000) * RENDER_USD_PER_SEC, rate));
-    const vid = J.order.reduce((a, k) => a + (J.scenes[k].won || 0), 0);
-    const final = { path, thumb: tpath, dur: q.dur, w: q.w, h: q.h, fps: q.fps, codec: q.codec, pix: q.pix, assetId: id, qc: { ok: q.ok && !notes.some(n => /실패|차단|불일치/.test(n)), notes, auto: true }, at: new Date(now()), audio: false };
-    await db.doc(`contentAssets/${id}`).set({ kind: 'video', origin: aiUsed ? 'mixed-ai' : 'code', path, thumb: tpath, pid, board: J.board, scenes: J.order.map(k => J.scenes[k].path), dur: q.dur, w: q.w, h: q.h, ratio: tl[0]?.ratio, fps: q.fps,
-      estWon: (J.est?.vidWon || 0) + (J.est?.renderWon || 0), won: vid, renderWon, renderMs: ms, rights: { ai: aiUsed, commercial: aiUsed ? '미확인' : '자체' }, qc: final.qc, reusable: false, audio: false, at: new Date(now()) });
-    await ref.set({ status: 'done', final, renderWon, at: new Date(now()), finalLease: 0 }, { merge: true });
-    await db.doc(`contentProjects/${pid}`).set({ video: { [J.board]: { path, thumb: tpath, dur: q.dur, audio: false, at: new Date(now()), qc: final.qc } },
-      cost: { actualWon: FieldValue.increment(vid), renderWon: FieldValue.increment(renderWon), vidWon: FieldValue.increment(vid) }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    // 아직 프로젝트 비용에 더하지 않은 것만 더한다(재사용한 장면·음성은 다시 세지 않음)
+    const vid = J.order.reduce((a, k) => a + (J.scenes[k].billed ? 0 : J.scenes[k].won || 0), 0), ttsW = Object.values(J.voice || {}).reduce((a, v) => a + (v.billed ? 0 : v.won || 0), 0);
+    const bad = /실패|차단|불일치|코덱|클리핑/, rightsOk = !mu || (mu.rights?.youtube === true && mu.rights?.instagram === true);
+    const final = { path, thumb: tpath, dur: q.dur, w: q.w, h: q.h, fps: q.fps, codec: q.codec, acodec: q.acodec, pix: q.pix, assetId: id, ...(capFiles || {}), caps: track.length, capStyle: aud.cap, audio: narr.length > 0, voiced: narr.length, voiceNeed: said.length, music: mu ? { id: mu.id, name: mu.name || '', src: mu.rights?.src || '' } : null, sfx: plan.length, loud: au,
+      qc: { ok: q.ok && rightsOk && !notes.some(n => bad.test(n)), notes, auto: true }, at: new Date(now()) };
+    const common = { pid, board: J.board, at: new Date(now()) };
+    await db.doc(`contentAssets/${id}`).set({ ...common, kind: 'finalVideo', origin: aiUsed ? 'mixed-ai' : 'code', path, thumb: tpath, scenes: J.order.map(k => J.scenes[k].path), dur: q.dur, w: q.w, h: q.h, ratio: tl[0]?.ratio, fps: q.fps,
+      estWon: (J.est?.vidWon || 0) + (J.est?.ttsWon || 0) + (J.est?.renderWon || 0), won: vid + ttsW, renderWon, renderMs: ms, rights: { ai: aiUsed || narr.length > 0, commercial: aiUsed ? '미확인' : '자체', music: mu?.rights || null }, qc: final.qc, reusable: false, audio: final.audio });
+    await db.doc(`contentAssets/${id}mix`).set({ ...common, kind: 'audioMix', video: id, narration: narr.map(n => J.voice[n.scene].assetId), musicAssetId: mu?.id || null, musicVol: music?.vol ?? 0, soundEffects: plan, lufs: MIX.lufs, peak: MIX.peak, ducking: !!(mu && narr.length), loud: au, rights: { src: 'PARTNERS 자체 믹스', sfx: '코드 합성(자체 제작)', music: mu?.rights || null }, reusable: false });
+    if (capFiles) await db.doc(`contentAssets/${id}cap`).set({ ...common, kind: 'caption', video: id, ...capFiles, style: aud.cap, segments: track, sync: Object.values(J.voice || {}).some(v => v.sync === 'ratio') ? 'ratio' : 'mark', reusable: false });
+    const mark = Object.fromEntries(J.order.map(k => [k, { billed: true }])), vmark = Object.fromEntries(Object.keys(J.voice || {}).map(k => [k, { billed: true }]));
+    await ref.set({ status: 'done', final, renderWon, at: new Date(now()), finalLease: 0, scenes: mark, voice: vmark }, { merge: true });
+    await db.doc(`contentProjects/${pid}`).set({ video: { [J.board]: { path, thumb: tpath, dur: q.dur, audio: final.audio, music: !!mu, caps: track.length, ...(capFiles || {}), at: new Date(now()), qc: final.qc } },
+      plan: { audio: { narrationStyle: (voiceOf(P.style).mood), voicePreset: aud.voice === 'auto' ? voiceOf(P.style).voice : aud.voice, captionStyle: aud.cap, captionSegments: track.length, musicMood: S.mood, musicAssetId: mu?.id || null, soundEffects: plan.length, audioMix: { lufs: MIX.lufs, peak: MIX.peak, musicVol: music?.vol ?? 0, ducking: !!(mu && narr.length) } } },
+      cost: { actualWon: FieldValue.increment(vid + ttsW), renderWon: FieldValue.increment(renderWon), vidWon: FieldValue.increment(vid), ttsWon: FieldValue.increment(ttsW) }, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     return 'done';
   }
-  return { start, status, cancel, retry, work, view };
+  // 음원 등록(서버만 저장): 배경음악(권리 정보 필수) · 대표 실제 녹음(본인 동의 필수, 음성 합성·복제 없음)
+  async function addAudio({ kind, name = '', mood = '', b64 = '', mime = '', rights = {}, pid = '', scene = '', consent = false, by = '' }) {
+    const ext = { 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac' }[mime];
+    if (!ext) throw new MotionError('bad-request', 'MP3·WAV·M4A 파일만 올릴 수 있습니다.');
+    const bytes = Buffer.from(String(b64), 'base64'); if (bytes.length < 2000 || bytes.length > 7 * 1024 * 1024) throw new MotionError('bad-request', '파일은 7MB까지 올릴 수 있습니다.');
+    const id = newId();
+    if (kind === 'music') {
+      const src = String(rights.src || '').trim().slice(0, 120); if (!src) throw new MotionError('bad-request', '음원의 출처·사용 허가 근거를 적어 주세요.');
+      const path = `content/_lib/${id}.${ext}`; await store.putBytes(path, bytes, mime);
+      await db.doc(`contentAssets/${id}`).set({ kind: 'music', origin: 'upload', path, name: String(name).slice(0, 60) || '배경음악', mood: MOODS.includes(mood) ? mood : '', bytes: bytes.length, mime,
+        rights: { src, license: String(rights.license || '').slice(0, 200), youtube: rights.youtube === true, instagram: rights.instagram === true, ai: false }, licenseWon: Math.max(0, Math.round(+rights.won || 0)), won: 0, qc: { auto: false, notes: [] }, reusable: true, by, at: new Date(now()) });
+      return { id };
+    }
+    if (kind === 'voice') {
+      await project(pid); if (consent !== true) throw new MotionError('bad-request', '본인이 직접 녹음했고 사용에 동의한 파일만 올릴 수 있습니다.');
+      const sid = String(scene).replace(/[^\w-]/g, '').slice(0, 40); if (!sid) throw new MotionError('bad-request', '장면을 골라 주세요.');
+      const path = `content/${pid}/a/rec-${sid}-${id.slice(0, 6)}.${ext}`; await store.putBytes(path, bytes, mime);
+      await db.doc(`contentAssets/${id}`).set({ kind: 'narration', origin: 'recorded', path, pid, scene: sid, bytes: bytes.length, mime, rights: { src: '대표 본인 녹음', consent: true, ai: false }, won: 0, qc: { auto: false, notes: [] }, reusable: false, by, at: new Date(now()) });
+      return { id };
+    }
+    throw new MotionError('bad-request', '알 수 없는 종류입니다.');
+  }
+  return { start, status, cancel, retry, work, view, addAudio };
 }
 
 // Vertex AI Veo 어댑터(서비스 계정 토큰). start → 외부 작업 이름, poll → { done, bytes?, err? }. 다른 영상 API도 같은 모양으로 더한다

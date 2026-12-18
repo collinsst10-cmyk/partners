@@ -67,9 +67,14 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
 
   // 정적 요소는 미리 줄바꿈(매 프레임 측정하지 않게)
   const tw = W - (S.l + S.r) * u;
-  const head = sc.head ? wrap(x, sc.head, '800', (sc.kind === 'kinetic' ? 92 : 72) * u, tw, sc.kind === 'kinetic' ? 4 : 3, 40 * u) : null;
+  const headT = sc.head || (sc.kind === 'kinetic' && sc.caps?.length && CAPS[sc.capStyle] ? sc.sub : ''); // 음성 자막이 아래에 깔리면 화면 글자는 가운데 큰 글자로
+  const head = headT ? wrap(x, headT, '800', (sc.kind === 'kinetic' ? 92 : 72) * u, tw, sc.kind === 'kinetic' ? 4 : 3, 40 * u) : null;
   const sub = sc.sub ? wrap(x, sc.sub, '600', 54 * u, tw, 3, 30 * u) : null;
   for (const w of [head, sub]) if (w?.clipped) clipped = true;
+  // 자막(v4.74): 실제 음성 타이밍 조각. 있으면 고정 자막(sub) 대신 시간에 맞춰 그린다
+  const capS = CAPS[sc.capStyle] || null, caps = capS ? (sc.caps || []).map(c => ({ ...c, L: capLayout(x, c, capS, tw, u) })) : [];
+  for (const c of caps) if (c.L.clipped) clipped = true;
+  const lead = sc.lead || 0;
 
   for (let f = 0; f < n; f++) {
     const t = f / fps, p = n > 1 ? f / (n - 1) : 1;
@@ -89,8 +94,9 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
     if (sc.kind === 'compare' && sc.cmp) compare(x, W, H, S, u, sc.cmp, E.out(clamp(t / 1)), P);
     if (sc.kind === 'cta') cta(x, W, H, S, u, sc.cta, t, P);
     // 4 제목·자막(안전 영역 안)
-    if (head) lines(x, head, S, u, W, H, sc.kind === 'kinetic' ? 'center' : 'bottom', a(.05), P, '800', sub ? sub.lines.length * sub.size * 1.35 + 24 * u : 0, sc.kind === 'kinetic' && P.words);
-    if (sub) lines(x, sub, S, u, W, H, 'sub', a(.25), P, '600', 0);
+    if (head) lines(x, head, S, u, W, H, sc.kind === 'kinetic' ? 'center' : 'bottom', a(.05), P, '800', caps.length ? 200 * u : sub ? sub.lines.length * sub.size * 1.35 + 24 * u : 0, sc.kind === 'kinetic' && P.words);
+    if (caps.length) { const c = caps.find(z => t - lead >= z.s && t - lead < z.e); if (c) drawCap(x, c, capS, S, u, W, H, t - lead - c.s, P); }
+    else if (sub && sc.capStyle !== 'none') lines(x, sub, S, u, W, H, 'sub', a(.25), P, '600', 0);
     if (sc.tag) { x.font = `600 ${24 * u}px Pretendard`; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'left'; x.fillText(sc.tag, S.l * u, S.t * u); }
     // 5 끝부분 살짝 어둡게(다음 장면과 이어지게)
     await write(c.data());
@@ -98,6 +104,48 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
   if (vproc) vproc.kill('SIGKILL');
   enc.stdin.end(); await done;
   return { frames: n, clipped, notes };
+}
+
+// 자막 스타일 7종: 크기·굵기·줄 수·강조(숫자·핵심어 색)·배경 띠·등장 방식
+export const CAPS = {
+  STANDARD: { size: 54, weight: '600', lines: 2, em: false, pop: 0 },
+  DOCUMENTARY: { size: 46, weight: '400', lines: 2, em: false, pop: 0, fade: 0.25 },
+  NEWS: { size: 50, weight: '600', lines: 2, em: true, pop: 0, bar: true },
+  KEYWORD: { size: 56, weight: '600', lines: 2, em: true, pop: 0 },
+  NUMBER: { size: 56, weight: '600', lines: 2, em: true, pop: 0, emScale: 1.18 },
+  KINETIC: { size: 70, weight: '800', lines: 2, em: true, pop: 0.16, center: true },
+  VIRAL: { size: 80, weight: '800', lines: 2, em: true, pop: 0.12, center: true, stroke: true },
+};
+// 낱말 단위 배치(강조 낱말만 색을 다르게). 안전 폭을 넘으면 글자를 줄이고, 그래도 넘치면 clipped
+function capLayout(x, c, st, maxW, u) {
+  const em = w => (c.em || []).some(e => w.replace(/[.,!?]/g, '').includes(e.replace(/\s/g, '')) || e.replace(/\s/g, '').includes(w.replace(/[.,!?]/g, '')) && /\d/.test(w));
+  for (let size = st.size * u; size >= 30 * u; size -= 4 * u) {
+    x.font = `${st.weight} ${size}px Pretendard`; const sp = x.measureText(' ').width, rows = [[]]; let w = 0, over = false;
+    for (const word of String(c.t).split(/\s+/).filter(Boolean)) {
+      const e = st.em && em(word), ww = x.measureText(word).width * (e && st.emScale ? st.emScale : 1);
+      if (ww > maxW) over = true;
+      if (w && w + sp + ww > maxW) { rows.push([]); w = 0; }
+      rows[rows.length - 1].push({ t: word, w: ww, em: e, x: w ? w + sp : 0 }); w = (w ? w + sp : 0) + ww; rows[rows.length - 1].w = w;
+    }
+    if (rows.length <= st.lines && !over) return { rows, size, clipped: false };
+  }
+  x.font = `${st.weight} ${30 * u}px Pretendard`; return { rows: [Object.assign([{ t: String(c.t).slice(0, 24), w: x.measureText(String(c.t).slice(0, 24)).width, x: 0 }], { w: x.measureText(String(c.t).slice(0, 24)).width })], size: 30 * u, clipped: true };
+}
+function drawCap(x, c, st, S, u, W, H, tt, P) {
+  const L = c.L, lh = L.size * 1.3, n = L.rows.length, yB = H - S.b * u, a = st.fade ? clamp(tt / st.fade) * clamp((c.e - c.s - tt) / st.fade) : clamp(tt / 0.08);
+  const sc = st.pop ? 1 + 0.12 * (1 - E.out(clamp(tt / st.pop))) : 1;
+  x.save(); x.globalAlpha = a; x.textAlign = 'left';
+  if (st.bar) { const h = n * lh + 36 * u; x.fillStyle = 'rgba(0,0,0,.72)'; x.fillRect(0, yB - h + 20 * u, W, h); x.fillStyle = P.accent; x.fillRect(0, yB - h + 20 * u, 10 * u, h); }
+  L.rows.forEach((row, i) => {
+    const x0 = st.center ? (W - row.w) / 2 : S.l * u, y = yB - (n - 1 - i) * lh;
+    for (const w of row) {
+      const size = L.size * (w.em && st.emScale ? st.emScale : 1); x.font = `${st.weight} ${size}px Pretendard`;
+      x.save(); if (sc !== 1) { x.translate(W / 2, y); x.scale(sc, sc); x.translate(-W / 2, -y); }
+      if (st.stroke) { x.lineWidth = 10 * u; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(w.t, x0 + w.x, y); } else { x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 16 * u; }
+      x.fillStyle = w.em ? P.accent === '#FFFFFF' ? '#FFE27A' : P.accent : '#fff'; x.fillText(w.t, x0 + w.x, y); x.restore();
+    }
+  });
+  x.restore();
 }
 
 function cover(iw, ih, W, H) { const s = Math.max(W / iw, H / ih); return { w: iw * s, h: ih * s }; }
@@ -202,10 +250,49 @@ export async function probe(file) {
   const inp = info.split(/Output #0/)[0];
   const m = inp.match(/Stream #0:0.*Video: (\w+).*?, (\w+)\(.*?, (\d+)x(\d+).*?, ([\d.]+) fps/s) || inp.match(/Video: (\w+).*?(yuv\w+).*?(\d{3,4})x(\d{3,4}).*?([\d.]+) fps/s);
   const d = info.match(/Duration: (\d+):(\d+):([\d.]+)/), black = [...info.matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map(z => [+z[1], +z[2]]);
-  return { ok: !/ERR|Invalid data|corrupt/i.test(info) && !!m, codec: m?.[1], pix: m?.[2], w: +m?.[3] || 0, h: +m?.[4] || 0, fps: +m?.[5] || 0, dur: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, black };
+  const au = inp.match(/Audio: (\w+)[^\n]*?(\d+) Hz/);
+  return { ok: !/ERR|Invalid data|corrupt/i.test(info) && !!m, acodec: au?.[1] || null, arate: +au?.[2] || 0, codec: m?.[1], pix: m?.[2], w: +m?.[3] || 0, h: +m?.[4] || 0, fps: +m?.[5] || 0, dur: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, black };
 }
 // 미리보기 썸네일(JPEG 1장)
 export async function thumb(file, out, at = 0.5) { const k = await kit(); await run(k.ffmpeg, ['-v', 'error', '-y', '-ss', String(at), '-i', file, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '4', out]); }
 function run(bin, args, onErr) {
   return new Promise((res, rej) => { const p = spawn(bin, args); let e = ''; p.stderr.on('data', d => { e += d; onErr?.(String(d)); }); p.on('close', c => c === 0 ? res() : rej(new Error(`ffmpeg ${c} ${e.slice(-300)}`))); });
+}
+
+/* ---------- 오디오(v4.74) ---------- */
+// 음성 파일 길이(초). 재생할 수 없으면 0
+export async function audioDur(file) { const k = await kit(); let info = ''; await run(k.ffmpeg, ['-hide_banner', '-i', file, '-f', 'null', '-'], s => { info += s; }).catch(() => {}); const m = [...info.matchAll(/time=(\d+):(\d+):([\d.]+)/g)].pop(); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] : 0; }
+// 끝의 불필요한 무음만 자른다(앞은 그대로 → 음성 타이밍 표시가 그대로 맞는다). 48kHz 모노 WAV로 통일
+export async function trimVoice(src, out) { const k = await kit(); await run(k.ffmpeg, ['-v', 'error', '-y', '-i', src, '-af', 'areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse', '-ar', '48000', '-ac', '1', out]); }
+// PARTNERS 자체 효과음(코드로 합성 → 저작권 문제 없음). 절제된 짧은 소리 4종
+const SFX = {
+  whoosh: 'anoisesrc=d=0.45:c=pink:a=0.6,highpass=f=500,lowpass=f=5000,afade=t=in:d=0.28,afade=t=out:st=0.28:d=0.17',
+  tick: 'sine=f=1600:d=0.06,afade=t=out:st=0.01:d=0.05',
+  pop: 'sine=f=480:d=0.14,afade=t=out:st=0.02:d=0.12',
+  impact: 'sine=f=62:d=0.7,afade=t=out:st=0.04:d=0.66',
+};
+export const SFX_KINDS = Object.keys(SFX);
+export async function sfx(kind, out) { const k = await kit(); if (!SFX[kind]) throw new Error('sfx'); await run(k.ffmpeg, ['-v', 'error', '-y', '-f', 'lavfi', '-i', SFX[kind], '-ar', '48000', '-ac', '2', out]); }
+// 최종 믹스: 내레이션(장면 시작 + 앞 여유) + 효과음 + 배경음악(반복·페이드·내레이션에 맞춰 자동으로 줄임) → 음량 정규화·피크 제한 → AAC. 영상은 다시 인코딩하지 않는다
+export async function mix({ video, out, dur, narr = [], fx = [], music = null, lufs = -14, peak = -1.5 }) {
+  const k = await kit(), args = ['-v', 'error', '-y', '-i', video], f = [], D = dur.toFixed(3); let n = 1; const voice = [], extra = [];
+  for (const a of narr) { args.push('-i', a.file); f.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${Math.round(a.at * 1000)}:all=1,volume=${a.vol ?? 1}[n${n}]`); voice.push(`[n${n}]`); n++; }
+  for (const a of fx) { args.push('-i', a.file); f.push(`[${n}:a]adelay=${Math.round(a.at * 1000)}:all=1,volume=${a.vol ?? 0.4}[x${n}]`); extra.push(`[x${n}]`); n++; }
+  f.push(`anullsrc=r=48000:cl=stereo,atrim=0:${D}[base]`);
+  f.push(voice.length ? `[base]${voice.join('')}amix=inputs=${voice.length + 1}:normalize=0:duration=first,asplit=2[vo][key]` : '[base]asplit=2[vo][key]');
+  if (music) {
+    args.push('-stream_loop', '-1', '-i', music.file);
+    f.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${D},afade=t=in:d=0.8,afade=t=out:st=${Math.max(0, dur - 1.6).toFixed(2)}:d=1.6,volume=${music.vol ?? 0.2}[mu]`);
+    f.push(voice.length ? '[mu][key]sidechaincompress=threshold=0.02:ratio=10:attack=25:release=450[bed]' : '[mu]anull[bed];[key]anullsink'); extra.push('[bed]'); n++;
+  } else f.push('[key]anullsink');
+  f.push(`[vo]${extra.join('')}amix=inputs=${extra.length + 1}:normalize=0:duration=first,loudnorm=I=${voice.length || music ? lufs : -24}:TP=${peak}:LRA=11,alimiter=limit=0.8:level=false,aresample=48000,atrim=0:${D}[a]`);
+  args.push('-filter_complex', f.join(';'), '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-t', D, '-movflags', '+faststart', out);
+  await run(k.ffmpeg, args);
+}
+// 오디오 품질 수치: 최대·평균 음량(dB), 1.5초 넘는 무음 구간
+export async function audioStats(file) {
+  const k = await kit(); let info = '';
+  await run(k.ffmpeg, ['-hide_banner', '-i', file, '-vn', '-af', 'volumedetect,silencedetect=noise=-50dB:d=1.5', '-f', 'null', '-'], s => { info += s; }).catch(() => {});
+  const g = re => { const m = info.match(re); return m ? +m[1] : null; };
+  return { max: g(/max_volume: (-?[\d.]+) dB/), mean: g(/mean_volume: (-?[\d.]+) dB/), silent: [...info.matchAll(/silence_start: ([\d.]+)[\s\S]*?silence_end: ([\d.]+)/g)].map(z => [+z[1], +z[2]]) };
 }

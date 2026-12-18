@@ -173,7 +173,8 @@ CONTENT STUDIO
 | PHASE 04 AI CREATIVE DIRECTOR | v4.71 PR. FORMAT·STYLE 고도화, `cs_plan`·`cs_scene`, PLAN 작업공간. 미배포 |
 | PHASE 04 UX + PHASE 05 VISUAL ENGINE | v4.72 PR 251(v4.71과 한 PR). 메뉴 3개·원클릭 제작·결과 검토·이미지 엔진·자산 보관·비용 원장. 미배포 |
 | PHASE 06 MOTION ENGINE | v4.73 PR 251(같은 PR). 서버 렌더러·장면별 방식 자동 결정·비동기 작업·AI 영상 어댑터(꺼짐)·결과 검토 영상 재생. 미배포 |
-| PHASE 07~12 | 예정 |
+| PHASE 07 AUDIO ENGINE | v4.74 PR 251(같은 PR). 음성(TTS 어댑터)·발음 사전·음성 길이 동기화·자막 7종·효과음·배경음악(권리 확인 음원만)·믹스·품질 검사. 실제 음성 합성은 미실행(승인 전), 미배포 |
+| PHASE 08~12 | 예정 |
 
 ### PHASE 02 출처 (v4.69)
 
@@ -299,3 +300,35 @@ CONTENT STUDIO
 **PHASE 07·08 연결**: 완성본·장면 클립이 `contentAssets`에 있고 장면 `dur`·`key`가 작업에 남아 있어, 음성 길이로 `dur`을 바꾸면 그 장면만 다시 렌더하고 오디오 트랙을 합치면 된다(`final.audio: false` → true). 장면별 편집(PHASE 08)은 같은 `timeline` 항목을 고쳐 다시 내는 구조.
 
 **미확인·남은 일**: 실제 Cloud Functions 환경에서의 렌더 시간·메모리, ai-func 계정의 Storage 읽기·쓰기와 Firestore 트리거 권한(Eventarc), Veo Lite·Fast 모델 ID·상업 조건, 안전 영역 수치(가안), 실제 청구 금액 대조, 기존 영상 파일 재사용(대표 촬영 영상 올리기), 썸네일 자동 선택.
+
+### PHASE 07 AUDIO ENGINE (v4.74)
+
+**목표**: 대표는 주제와 예산만 고르고 결과를 검토한다. 음성·자막·음악·효과음은 AI가 스타일에 맞춰 정한다. 별도 AUDIO 메뉴는 없고 원클릭 흐름(요청 → 기획 → 이미지 → 영상 → 음향·자막 → 검토) 안에서 돈다.
+
+**구성**: `functions/lib/content-audio.js`(설계·순수 계산·TTS 어댑터) + `motion-render.js`(자막 그리기·음성 다듬기·효과음 합성·믹스·측정) + `content-motion.js`의 음성 단계(`voicing`)와 최종 합성. 작업 큐·임대·원장·자산 보관은 PHASE 05·06 것을 그대로 쓴다. v4.65(PR 246)의 `voice` 함수는 아직 병합 전이라 같은 Google Cloud TTS를 쓰는 어댑터를 엔진 안에 두었다(병합되면 한쪽으로 합친다).
+
+**음성**: Google Cloud Text-to-Speech(`ko-KR-Neural2-A/B/C` 100만 자 $16, `ko-KR-Wavenet-D` $4 · 공식 요금표 2026-12-18). 스타일 10종마다 목소리·말 빠르기·음높이·쉼·강조·분위기 프리셋(`VOICE_PRESETS`), 기본은 AI 자동. 어댑터(`googleTts`)만 바꾸면 다른 음성 서비스로 교체된다. 대표(CEO) 스타일은 합성하지 않고 **본인이 올린 녹음 파일만** 쓴다(동의 체크 필수, 얼굴·음성 복제 없음). 목소리 성별·음색은 들어 보고 확정해야 한다(미확인).
+
+**발음**: 화면 글자(`say`)와 읽는 글자(`spoken()`)를 나눈다. 사전: Tesla, Model 3/Y/S/X, FSD, AWD/RWD, LFP/NCM, kWh/kW, VIN, OTA, SOH, km, % 등. 숫자·가격·연식·거리는 SSML로 강조·쉼을 준다. SSML 태그도 과금 글자 수에 들어가므로(`<mark>` 제외) 예상 비용에 반영한다.
+
+**동기화**: 장면마다 음성 1개 → 끝의 무음 제거 → 실제 길이 측정 → 장면 길이 = 앞 여유 0.25초 + 음성 + 뒤 여유 0.45초(최소 1.5초). 초당 글자 수가 7.5를 넘으면 '말이 빠름' 표시. 음성 길이가 바뀐 장면만 다시 렌더하고(장면 `key`에 음성·자막이 들어감), 같은 문장·같은 목소리는 `key`로 재사용한다.
+
+**자막**: TTS 타임포인트(`<mark>`)가 오면 그 시각, 없으면 글자 수 비율로 나눈다(`sync: mark|ratio` 기록). 음성은 10자 조각으로 만들고 자막 스타일에 맞춰 다시 묶으므로(`regroup`) 자막 스타일을 바꿔도 음성을 다시 만들지 않는다. 스타일 7종 STANDARD·KINETIC·KEYWORD·NUMBER·DOCUMENTARY·VIRAL·NEWS, 콘텐츠 스타일별 자동(`CAP_OF`). 안전 영역 안에 2줄까지, 넘치면 글자를 줄이고 검사에 남긴다. 출력: 화면 자막(번인) + SRT + VTT + 자막 타임라인(`contentAssets` caption의 `segments`).
+
+**음향**: 효과음(whoosh·tick·pop·impact)은 FFmpeg로 직접 합성해 권리 문제가 없다. 스타일별 오프닝·전환·숫자 강조 위치를 `sfxPlan`이 정한다. 배경음악은 **등록된 음원 중 출처와 YouTube·Instagram 사용 가능이 모두 확인된 것만**(`pickMusic`) 쓰고, 없으면 음악 없이 만든다. 인터넷 음원 자동 수집은 없다. 믹스: 음성이 나올 때 음악 자동 줄임(sidechain), 음악 페이드 인·아웃, 음량 -14 LUFS·피크 -1.5dB(가안), 리미터, AAC 48kHz 192k, 영상은 다시 인코딩하지 않음.
+
+**오디오 계획 필드**(프로젝트 `plan.audio`): narrationStyle, voicePreset, captionStyle, captionSegments, musicMood, musicAssetId, soundEffects, audioMix. 화면 글자·읽는 글자는 narration 자산의 `text`·`spoken`. 대표가 고른 값은 프로젝트 `audio {voice, cap, music, vol, sfx}`.
+
+**자산**: `contentAssets.kind`에 narration·music·caption·audioMix·finalVideo 추가. 프로젝트·장면, 모델·설정, 입력 `key`, 길이, 경로, 예상·실제 비용, 출처·권리, 생성 여부, 검사 결과, 재사용 여부를 남긴다.
+
+**비용**: 음성 = 과금 글자 수 × 단가(1분 영상 약 20원 안팎, 화면의 예상 상한은 40원). 이미지·영상과 같은 원장(`contentLedger`의 `tts`)과 하루·월 한도, 승인액 안에서만 호출. 음성 요청 결과가 불확실하면 `unknown`으로 멈추고 자동으로 다시 부르지 않는다. 재사용분은 다시 세지 않는다(`billed`). 음악 라이선스 비용은 등록 때 적는 값(`licenseWon`)으로만 기록한다.
+
+**자동 검사**: 음성 누락 장면, 4초 넘는 무음, 음량 편차, 클리핑 위험, 영상·음성 코덱, 전체 길이, 해상도, 자막 넘침, 음악 권리 정보. 발음·몰입감·분위기·사실 정확성은 대표가 직접 듣고 본다(자동 검사가 품질을 보장하지 않는다).
+
+**화면**: 결과 검토의 영상 칸에 소리 상태 한 줄(음성·자막·배경음악·효과음), SRT·VTT 받기, 접힌 '음성·자막·음악 바꾸기'(목소리·자막·배경음악·음량·효과음 → 이대로 다시 만들기, AI 수정 요청). 대표 스타일은 장면별 '대표 녹음 넣기'. 설정에 '배경음악' 등록(파일·이름·출처·분위기·YouTube/Instagram 사용 가능).
+
+**테스트**: `tests/content-motion.test.mjs` 5·6번(음성 흐름·재사용·자막 스타일 변경·음성 없음·음악 권리·실패/불확실·대표 녹음), `tests/motion-render.test.mjs`. 시험 콘텐츠 4종(상식형·기술 다큐·실제 매물·흥미 Reels)은 **음성 합성 없이** 예상 길이로 장면·자막·효과음·믹스까지 무료로 돌려 확인했다.
+
+**PHASE 08 연결**: 작업의 `tl`(장면별 길이·자막·음성 경로)과 자산(장면 클립·narration·music·caption·audioMix)이 편집 타임라인의 재료다. 장면·음성·자막·음악을 따로 바꾸고 해당 단계만 다시 돌릴 수 있다.
+
+**미확인·남은 일**: 실제 TTS 음성 품질·발음·목소리 성별, Neural2의 타임포인트 지원 여부(안 되면 비율 방식), Text-to-Speech API 사용 설정과 ai-func 권한, 실제 청구액 대조, 서버 환경의 믹스 시간, 플랫폼 권장 음량 값, 배경음악 라이선스(대표가 확보·등록).

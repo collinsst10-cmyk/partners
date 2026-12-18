@@ -6,6 +6,7 @@
 | 작업 | 위치 | 상태 |
 |---|---|---|
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
+| CONTENT STUDIO PHASE 07 AUDIO ENGINE(v4.74) | PR 251 (v4.71~v4.73과 함께) | 음성(Google Cloud TTS)·발음 사전·음성 길이 동기화·자막 7종·효과음·배경음악(권리 확인 음원만)·믹스. 배포 전 Text-to-Speech API 사용 설정. 배포 순서는 v4.73과 같음. 승인 후 유료 음성 시험(콘텐츠 1개 약 40원 이하)으로 발음·타이밍 확인, 배경음악은 대표가 라이선스 확보 후 설정에서 등록 |
 | CONTENT STUDIO PHASE 06 MOTION ENGINE(v4.73) | PR 251 (v4.71·v4.72와 함께) | 서버 영상 렌더(`contentMotion`·`contentMotionWork`), 장면별 방식 자동 결정, AI 영상 어댑터(꺼짐). 배포: 규칙 → 함수 `contentMotion,contentMotionWork,contentVisual,ai,contentCollect,contentCollectDaily` → 사이트. 배포 후 무료 렌더 1회로 서버 시간·권한 확인 |
 | CONTENT STUDIO PHASE 04 UX + PHASE 05 VISUAL ENGINE(v4.72) | PR 251 (v4.71과 함께) | 메뉴 3개·원클릭 제작·결과 검토·서버 `contentVisual`·자산 보관·비용 원장. **규칙 변경 있음** → 규칙 → 함수 `contentVisual,ai,contentCollect,contentCollectDaily` → 사이트. 배포 후 승인 범위에서 이미지 1회 시험 |
 | CONTENT STUDIO PHASE 04 AI CREATIVE DIRECTOR(v4.71) | PR 251 | FORMAT 규격·STYLE 프리셋·AI 작업 `cs_plan`·`cs_scene`·PLAN 작업공간, 광고성 소재 필터. 배포: 함수 `ai,contentCollect,contentCollectDaily` → 사이트(규칙 변경 없음). 실제 계획 품질·비용은 배포 후 1회 시험. PHASE 01~03(v4.68·v4.69 PR 249)은 2026-12-18 배포 |

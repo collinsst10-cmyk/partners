@@ -19,6 +19,7 @@ import { onSchedule } from 'firebase-functions/scheduler';
 import { getStorage } from 'firebase-admin/storage';
 import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
 import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
+import { googleTts } from './lib/content-audio.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join as pjoin } from 'node:path';
@@ -317,11 +318,12 @@ const motionStore = dir => ({
   put: (path, file, mime) => getStorage().bucket().upload(file, { destination: path, resumable: false, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000' } }),
   get: (path, file) => getStorage().bucket().file(path).download({ destination: file }),
   write: (file, bytes) => writeFile(file, bytes),
+  putBytes: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
 });
 const motionOf = (dir, render) => createMotion({ db, FieldValue, store: motionStore(dir), render, tmp: n => pjoin(dir, n),
-  veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
+  veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), tts: () => googleTts({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
 const noRender = { scene: () => { throw new Error('no'); } };
-export const contentMotion = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+export const contentMotion = onCall({ ...csOpt, memory: '512MiB', cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
   if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
@@ -330,6 +332,7 @@ export const contentMotion = onCall({ ...csOpt, cors: emulator ? true : origins 
     if (d.action === 'start') return await m.start({ pid: d.pid, board: d.board === 'long' ? 'long' : 'vert', approvedWon: d.approvedWon, by: req.auth.uid });
     if (d.action === 'cancel') return await m.cancel({ pid: d.pid });
     if (d.action === 'retry') return await m.retry({ pid: d.pid, force: d.force === true });
+    if (d.action === 'addAudio') return await m.addAudio({ ...d, by: req.auth.uid });
     return await m.status({ pid: d.pid });
   } catch (e) {
     if (e instanceof MotionError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message);
@@ -339,7 +342,7 @@ export const contentMotion = onCall({ ...csOpt, cors: emulator ? true : origins 
 export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => {
   const jid = ev.params.jid; if (!jid.startsWith('m_')) return;
   const dir = await mkdtemp(pjoin(tmpdir(), 'mv-'));
-  try { const R = await import('./lib/motion-render.js'); logger.info('motion', { jid, r: await motionOf(dir, { scene: R.renderScene, probe: R.probe, thumb: R.thumb, concat: R.concat }).work(jid.slice(2), ev.data?.data() || {}) }); }
+  try { const R = await import('./lib/motion-render.js'); logger.info('motion', { jid, r: await motionOf(dir, { scene: R.renderScene, probe: R.probe, thumb: R.thumb, concat: R.concat, trimVoice: R.trimVoice, audioDur: R.audioDur, sfx: R.sfx, mix: R.mix, audioStats: R.audioStats }).work(jid.slice(2), ev.data?.data() || {}) }); }
   catch (e) { logger.error('contentMotionWork 실패', { jid, msg: String(e?.message || '').slice(0, 200) }); }
   finally { await rm(dir, { recursive: true, force: true }); }
 });
