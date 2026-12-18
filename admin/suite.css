@@ -99,3 +99,28 @@
 .cs__live{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--pane,#fff);cursor:pointer}
 .cs__live input{width:20px;height:20px;accent-color:#00a870}
 .cs__live span{display:grid}.cs__live small{color:var(--muted,#667085);font-size:13px}
+/* 영상 제작(v4.66): 차량 목록 | 9:16 미리보기 | 장면·자막 */
+.vmk{display:grid;grid-template-columns:240px minmax(300px,360px) 1fr;gap:20px;align-items:start}
+.vmk__cars ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:calc(100vh - 190px);overflow:auto}
+.vmk__cars button{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:10px;width:100%;padding:6px;border:1px solid transparent;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.vmk__cars button:hover{background:var(--active)}
+.vmk__cars button[aria-pressed=true]{border-color:var(--line);background:var(--active)}
+.vmk__th{grid-row:span 2;width:64px;aspect-ratio:4/3;border-radius:5px;overflow:hidden;background:#E6EAF0}
+.vmk__th img{width:100%;height:100%;object-fit:cover;display:block}
+.vmk__cars b{font-size:14px;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vmk__cars small{font-size:12px;color:var(--muted)}
+.vmk__stage{position:sticky;top:12px;display:grid;gap:10px}
+.vmk__frame{position:relative;border-radius:12px;overflow:hidden;background:#05070D}
+.vmk__frame canvas{display:block;width:100%;height:auto;aspect-ratio:9/16;max-height:calc(100vh - 250px);object-fit:contain}
+.vmk__msg{position:absolute;inset:auto 16px 45% 16px;margin:0;color:#fff;text-align:center;font-size:14px}
+.vmk__ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vmk__sc{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.vmk__sc li{display:grid;grid-template-columns:72px 1fr 32px;gap:10px;align-items:center}
+.vmk__sc img{width:72px;aspect-ratio:4/3;object-fit:cover;border-radius:5px;background:#E6EAF0}
+.vmk__sc span{display:grid;gap:4px}
+.vmk__opt .seg{display:inline-flex}
+.vmk__sc input{min-width:0}
+.vmk__add{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}
+.vmk__add button{padding:0;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:none;cursor:pointer;aspect-ratio:4/3}
+.vmk__add img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:1180px){.vmk{grid-template-columns:220px minmax(280px,360px)}.vmk__opt{grid-column:1/-1}}

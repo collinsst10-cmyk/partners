@@ -44,6 +44,9 @@ button.side__g.is-on::before{content:"";position:absolute;left:0;top:12px;bottom
 .side__g[aria-expanded=true]+.side__sub{grid-template-rows:1fr;visibility:visible}
 .side__g[aria-expanded=true]+.side__sub>div{padding:2px 0 6px}
 .side__sub a,.side__fly a{display:flex;align-items:center;min-height:36px;padding:0 10px 0 42px;border-radius:7px;color:#C3CFDC;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background var(--side-ease),color var(--side-ease)}
+.side__h{margin:8px 0 2px;padding:0 10px 0 42px;color:var(--side-sec);font-size:11.5px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
+.side__sub>div>.side__h:first-child{margin-top:2px}
+.side__fly .side__h{padding-left:12px}
 .side__sub a:hover,.side__fly a:hover{background:var(--side-hover);color:#fff}
 .side__sub a[aria-current],.side__fly a[aria-current]{background:var(--side-on);color:var(--side-on-text);font-weight:600}
 

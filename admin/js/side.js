@@ -6,14 +6,16 @@ import { isBoss } from './api.js';
 const FOLD_KEY = 'partners-side-fold';
 const wide = matchMedia('(min-width:861px)');
 const EXT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
+// 하위 메뉴: ['#글자']는 작은 구분 제목(아래 항목이 모두 대표 전용으로 빠지면 제목도 뺀다), boss:1 항목은 대표에게만
+const subItems = items => { const L = items.filter(s => !s[3]?.boss || isBoss()); return L.map((s, k) => s[1] == null ? (L[k + 1] && L[k + 1][1] != null ? html`<p class="side__h">${s[0].slice(1)}</p>` : '') : html`<a href="#/${s[1]}">${s[0]}</a>`); };
 const ico = d => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 export const sideHtml = end => html`<aside class="side" id="side">
   <div class="side__top"><a class="side__brand" href="#/" aria-label="관리자 HOME" title="관리자 HOME"><span class="wordmark">PARTNERS</span><small>BUSINESS</small><span class="side__mono wordmark" aria-hidden="true">P</span></a>
     <button class="side__fold" type="button" id="fold" aria-label="메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg></button></div>
-  <nav aria-label="관리자 메뉴">${MENU.map((m, i) => m.boss && !isBoss() ? '' : html`${m.section && m.section !== MENU[i - 1]?.section ? html`<p class="side__sec">${m.section}</p>` : ''}${m.items.length === 1
+  <nav aria-label="관리자 메뉴">${MENU.map((m, i) => m.hide || (m.boss && !isBoss()) ? '' : html`${m.section && m.section !== MENU[i - 1]?.section ? html`<p class="side__sec">${m.section}</p>` : ''}${m.items.length === 1
     ? html`<a class="side__g" href="#/${m.items[0][1]}" data-g="${i}" data-name="${m.label}">${ico(m.icon)}<span>${m.label}</span></a>`
-    : html`<button class="side__g" type="button" data-g="${i}" data-name="${m.label}" aria-expanded="false" aria-controls="sg${i}">${ico(m.icon)}<span>${m.label}</span></button><div class="side__sub" id="sg${i}"><div>${m.items.map(s => html`<a href="#/${s[1]}">${s[0]}</a>`)}</div></div>`}`)}</nav>
+    : html`<button class="side__g" type="button" data-g="${i}" data-name="${m.label}" aria-expanded="false" aria-controls="sg${i}">${ico(m.icon)}<span>${m.label}</span></button><div class="side__sub" id="sg${i}"><div>${subItems(m.items)}</div></div>`}`)}</nav>
   <div class="side__end"><a class="side__g side__ext" href="../?view=customer" target="_blank" rel="noopener" data-name="고객용 홈페이지 (새 탭)">${ico(EXT)}<span>고객용 홈페이지</span></a>${end}</div>
 </aside><div class="side__fly" id="sidefly" hidden></div>`;
 
@@ -41,7 +43,7 @@ export function bindSide() {
     if (folded()) {
       if (flyFor === b) return hideFly();
       hideFly(); const sub = $(`#${b.getAttribute('aria-controls')}`);
-      set(fly, html`<p class="side__fly-t">${b.dataset.name}</p>`); fly.append(...[...$$('a', sub)].map(a => a.cloneNode(true)));
+      set(fly, html`<p class="side__fly-t">${b.dataset.name}</p>`); fly.append(...[...$$('a, .side__h', sub)].map(a => a.cloneNode(true)));
       fly.setAttribute('role', 'menu'); flyFor = b; b.setAttribute('aria-expanded', 'true'); place(b, 'is-menu'); $('a', fly)?.focus({ preventScroll: true });
       return;
     }
