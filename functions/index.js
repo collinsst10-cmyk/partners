@@ -16,6 +16,8 @@ import { createBusinessHome } from './lib/business-home.js';
 import { createYouTubeOAuth } from './lib/youtube-oauth.js';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
 import { onSchedule } from 'firebase-functions/scheduler';
+import { getStorage } from 'firebase-admin/storage';
+import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
 import { getMessaging } from 'firebase-admin/messaging';
 import { createNotify, NotifyError } from './lib/notify-service.js';
 import { freshMsg, freshReply } from './lib/notify.js';
@@ -281,4 +283,21 @@ export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins
 });
 export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
+});
+
+// CONTENT STUDIO VISUAL ENGINE(v4.72): 관리자만. AI 이미지만 서버에서 만들고(승인액·하루·한 달 한도, 같은 조건 재사용, 실패분만 이어서), 진행은 contentJobs/{pid}
+const visual = createVisual({ db, FieldValue,
+  save: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
+  gen: model => geminiImage({ project: process.env.GCLOUD_PROJECT, model }),
+  fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
+export const contentVisual = onCall({ ...csOpt, memory: '512MiB', timeoutSeconds: 540, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {};
+  try { return await visual.run({ pid: d.pid, items: d.items, approvedWon: d.approvedWon, look: d.look && typeof d.look === 'object' ? d.look : {}, by: req.auth.uid }); }
+  catch (e) {
+    if (e instanceof VisualError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message);
+    logger.error('contentVisual 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '이미지를 만들지 못했습니다.');
+  }
 });

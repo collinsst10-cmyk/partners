@@ -99,6 +99,13 @@ export async function ideaScreen(box, ctx, nav) {
 
   async function make(b, k) {
     const i = b.ideas[k];
+    // 기본(원클릭): AI가 형식·스타일·장면 출처까지 정하고 비용 확인 한 번으로 만든다. 수동 모드만 단계 화면으로
+    if (set_.mode !== 'manual') {
+      const { createFrom } = await import('./cs-visual.js'); let id;
+      if (await act(async () => { id = await createFrom({ type: C.TYPE_OF_CAT[i.cat] || 'guide', title: i.title, idea: { ...i, bid: b.id, k } }, set_); })) location.hash = `#/cs/create?id=${id}&go=1`;
+      else draw();
+      return;
+    }
     const ok = await act(async () => {
       const id = await D.create({ title: i.title, topic: i.core, cat: i.cat, style: i.style, outs: i.outs, stage: 'planning', step: 'format', budget: { tier: set_.tier },
         idea: { core: i.core, type: i.type, why: i.why, interest: i.interest, aud: i.aud, hook: i.hook, flow: i.flow, diff: i.diff, styleHow: i.styleHow, len: i.len, level: i.level, basis: i.basis, sources: i.src, checks: i.checks, score: i.score, from: `${b.id}.${i.id}` } });

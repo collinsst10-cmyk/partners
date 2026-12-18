@@ -84,3 +84,7 @@
 
 ## 회원 화면 촬영 `memberScan` (v4.9)
 - 인증 회원(`members/{uid}.status == verified`)만. `read`: 사진 1~4장(장당 1.5MB 이하)을 AI 작업 `mscan`(관리자 예산)으로 읽고 결과를 `memberScan/{uid}.last`에 30분 보관, 회원별 하루 3·한 달 20회(넘으면 숫자 없이 '잠시 후'). `save`: 보관한 값만 `members/{uid}.scan.{차량}`·`odo.{차량}`에 쓴다. 사진은 저장하지 않는다.
+
+## CONTENT STUDIO 이미지 `contentVisual` (v4.72)
+- onCall, 관리자만, 512MiB·540초. 입력 `{pid, items:[{id, ratio, prompt, shot}], approvedWon, look}`. Vertex `generateContent`(responseModalities IMAGE, imageConfig.aspectRatio), 서버 서비스 계정 토큰(키 없음). 모델은 `appSettings/contentStudio.imgModel`(기본 gemini-2.5-flash-image).
+- 비용: 장당 공식 단가 × 환율(`aiCache/fx-usdkrw`)로 예약 → 응답 토큰으로 확정. 승인액·하루·월 한도 초과 시 멈추고 `stop` 반환. 같은 키 재사용 0원.

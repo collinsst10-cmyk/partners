@@ -75,9 +75,22 @@ export async function aiInfo() {
   const [st, s] = await Promise.all([AI.status().catch(e => ({ err: e.message })), AI.settings()]);
   const set = st.settings || s, m = AI.MODELS[set.model], pin = m ? m[0] : +set.priceIn, pout = m ? m[1] : +set.priceOut, fx = +set.usdKrw;
   const ok = AI.ready(set) && pin > 0 && pout > 0 && fx > 0;
-  return { ok, err: st.err || '', model: set.model, quota: st.admin || null, est: (chars, out = IDEA_MAX_OUT) => ok ? Math.ceil(((chars + 400) * pin + out * pout) / 1e6 * fx) : null };
+  return { ok, err: st.err || '', model: set.model, fx: fx > 0 ? fx : 1450, quota: st.admin || null, est: (chars, out = IDEA_MAX_OUT) => ok ? Math.ceil(((chars + 400) * pin + out * pout) / 1e6 * fx) : null };
 }
 export const runIdeas = data => AI.call('run', { task: 'cs_ideas', data });
 // 제작 계획(v4.71 PHASE 04): 전체 계획과 장면·장 하나 재기획. 서버 tasks.js cs_plan·cs_scene
 export const runPlan = data => AI.call('run', { task: 'cs_plan', data });
 export const runScene = data => AI.call('run', { task: 'cs_scene', data });
+
+/* ---------- VISUAL ENGINE(v4.72): AI 이미지는 서버(contentVisual)가 만들고 contentJobs/{pid}에 진행을 남긴다 ---------- */
+let visP;
+export async function runVisual(data) {
+  if (demo) throw new Error('예시 미리보기에서는 실제 이미지를 만들지 않아요');
+  visP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentVisual', { timeout: 545000 }); })().catch(e => { visP = null; throw e; });
+  try { return (await (await visP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '이미지를 만들지 못했습니다'); }
+}
+export async function job(pid) { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'contentJobs', pid)); return s.exists() ? s.data() : null; }
+export async function jobs() { const f = await fs(), s = await f.getDocs(f.collection(f.db, 'contentJobs')); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
+export async function assets() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentAssets'), f.orderBy('at', 'desc'), f.limit(200))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+export async function ledger() { const f = await fs(), t = new Date(Date.now() + 9 * 3600e3).toISOString(), [d, m] = await Promise.all([`d${t.slice(0, 10).replace(/-/g, '')}`, `m${t.slice(0, 7).replace('-', '')}`].map(id => f.getDoc(f.doc(f.db, 'contentLedger', id)).catch(() => null))); return { day: d?.exists() ? d.data().won || 0 : 0, month: m?.exists() ? m.data().won || 0 : 0 }; }
+export const fileUrl = path => api.adminUrl(path);

@@ -65,3 +65,30 @@ export function readiness(plan) {
   return out;
 }
 
+
+/* ---------- v4.72 자동 결정·사진 배정 ---------- */
+// 콘텐츠 종류 → 형식·스타일·길이·쓸 수 있는 제작 방식. AI 아이디어가 고른 형식·스타일이 있으면 그것을 쓴다
+export function autoSetup({ type, idea } = {}) {
+  const T = C.TYPES[type] || C.TYPES.guide, outs = idea?.outs?.length ? idea.outs : T.outs;
+  return { type: C.TYPES[type] ? type : 'guide', outs, style: idea?.style || T.style, vis: T.vis, aiMax: T.ai };
+}
+export const typeOf = P => P.type || C.TYPE_OF_CAT[P.cat] || 'guide';
+// 장면·장마다 시각 자료 출처를 정한다(무료 먼저). 1 실제 매물 사진 2 보관함 3 글자·그래픽 4 사용 허가 자료(아직 연결 전 → 그래픽+표시) 5 AI 이미지
+// 매물 콘텐츠는 AI 이미지를 쓰지 않는다(실제 매물로 오인 방지). 이미 정해진 출처(asset)는 유지
+export function pickSources(plan, { photos = [], assets = [], listing = false, aiMax = 0, keep = true } = {}) {
+  let p = 0, ai = 0; const out = [];
+  for (const b of plan?.boards || []) for (const x of [...(b.scenes || []), ...(b.pages || [])]) {
+    if (keep && x.asset?.src && x.asset.src !== 'ai') { if (x.asset.src === 'listing') p++; out.push([b, x, x.asset]); continue; }
+    if (keep && x.asset?.src === 'ai' && x.asset.path) { ai++; out.push([b, x, x.asset]); continue; }
+    let a;
+    if (['real', 'ceo', 'licensed'].includes(x.vis) || (listing && ['ai_img', 'img_anim', 'ai_vid'].includes(x.vis))) {
+      if (photos.length && (x.vis === 'real' || listing)) a = { src: 'listing', url: photos[p++ % photos.length].url, mid: photos[(p - 1) % photos.length].id };
+      else { const r = assets.find(z => z.reusable && z.ratio === C.RATIO_OF[b.k] && !out.some(o => o[2]?.assetId === z.id)); a = r ? { src: 'asset', assetId: r.id, path: r.path } : { src: 'graphic', need: { ceo: '대표 촬영 필요', licensed: '사용 허가 자료 필요', real: '실제 사진 필요' }[x.vis] || '' }; }
+    } else if (['ai_img', 'img_anim', 'ai_vid'].includes(x.vis) && ai < aiMax) { ai++; a = { src: 'ai', ratio: C.RATIO_OF[b.k] }; }
+    else a = { src: 'graphic' };
+    out.push([b, x, a]);
+  }
+  return out;
+}
+// AI 이미지 예상 비용(원). price: 1장 USD, fx: 원/달러
+export const imgWon = (n, model, fx) => Math.ceil(n * (C.IMG_PRICE[model] || C.IMG_PRICE[C.IMG_DEFAULT]) * (fx || 1450));

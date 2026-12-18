@@ -6,7 +6,8 @@
 | 작업 | 위치 | 상태 |
 |---|---|---|
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
-| CONTENT STUDIO PHASE 04 AI CREATIVE DIRECTOR(v4.71) | 브랜치 `claude/project-thread-x06w7u` | FORMAT 규격·STYLE 프리셋·AI 작업 `cs_plan`·`cs_scene`·PLAN 작업공간, 광고성 소재 필터. 배포: 함수 `ai,contentCollect,contentCollectDaily` → 사이트(규칙 변경 없음). 실제 계획 품질·비용은 배포 후 1회 시험. PHASE 01~03(v4.68·v4.69 PR 249)은 2026-12-18 배포 |
+| CONTENT STUDIO PHASE 04 UX + PHASE 05 VISUAL ENGINE(v4.72) | PR 251 (v4.71과 함께) | 메뉴 3개·원클릭 제작·결과 검토·서버 `contentVisual`·자산 보관·비용 원장. **규칙 변경 있음** → 규칙 → 함수 `contentVisual,ai,contentCollect,contentCollectDaily` → 사이트. 배포 후 승인 범위에서 이미지 1회 시험 |
+| CONTENT STUDIO PHASE 04 AI CREATIVE DIRECTOR(v4.71) | PR 251 | FORMAT 규격·STYLE 프리셋·AI 작업 `cs_plan`·`cs_scene`·PLAN 작업공간, 광고성 소재 필터. 배포: 함수 `ai,contentCollect,contentCollectDaily` → 사이트(규칙 변경 없음). 실제 계획 품질·비용은 배포 후 1회 시험. PHASE 01~03(v4.68·v4.69 PR 249)은 2026-12-18 배포 |
 | PC 관리자 메뉴 6개 정리 + CONTENT STUDIO 메뉴·매물 세로 영상(v4.66) | 브랜치 `claude/project-thread-aren3z` | 메뉴 숨김(삭제 없음), 9:16 MP4 브라우저 생성. PC 1440 검수. 2단계 후보: 실제 촬영 영상 붙이기, AI 음성·배경음악 |
 | PC 사진 업로드 AI 자동 처리(v4.67) | 브랜치 `claude/project-thread-q0whw8` | 업무앱 v4.42와 같은 처리. 모의 AI로 PC 등록 화면 검사 통과. 사이트만 배포, 배포 승인 대기 |
 | 누를 때 네모 상자 제거·매물 카드 즉시 반응(v4.58) | 브랜치 `claude/project-thread-oc4hol` | 공통 누름 반응 수정(둥근 버튼만 옅은 바탕, 포커스 테두리는 키보드 때만, 카드 전체 반응·스냅 흔들림 취소 방지, 관심차량 카드 이름 포함). 기기 10종 HOME·매물조회 문제 0건. 2026-12-18 배포(사이트만) |

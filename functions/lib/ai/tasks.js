@@ -524,8 +524,9 @@ TASKS.cs_plan = {
 - 장면·장마다 vis 제작 방식을 고른다. 쓸 수 있는 것만: ${vis.map(k => `${k}=${CS.vis[k]}`).join('; ')}. 무료 방식(typo·motion·real·licensed)을 먼저 쓰고, AI 생성은 꼭 필요한 장면에만. 모든 장면을 AI 영상으로 만들지 않는다. 실제 매물이나 실제 차량 상태를 AI 이미지로 꾸미지 않는다. ai_img·img_anim이면 imgP(영문 이미지 생성 프롬프트), ai_vid면 vidP(영문 영상 프롬프트), 아니면 빈 문자열.
 - 사실 확인: 숫자·기록·날짜·성능 주장이 들어간 장면은 fact=true, refs에 근거 자료 번호(data.refs의 i). checks에 확인할 사실 목록. data.refs에 없는 최신 사실·숫자를 지어내지 않는다. 확실하지 않으면 말하지 않는다.
 - 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
+- data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.
 - 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
-      data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
+      data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
   },
   json: { name: 'cs_plan', schema: obj({ title: { type: 'string' }, goal: { type: 'string' }, message: { type: 'string' }, hook: { type: 'string' }, script: { type: 'string' }, ending: { type: 'string' }, cta: { type: 'string' }, music: { type: 'string' },
     refs: { type: 'array', items: { type: 'integer' } }, checks: { type: 'array', items: { type: 'string' } },

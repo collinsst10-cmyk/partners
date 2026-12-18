@@ -201,5 +201,11 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 1. (선택) YouTube 인기 영상 소재: 서버 계정 `ai-func@partners-8333e.iam.gserviceaccount.com`에 비밀 `biz-youtube-key`의 '보안 비밀 접근자' 권한을 준다. 없으면 인기 영상만 빠지고 나머지는 모인다.
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:contentCollect,functions:contentCollectDaily,functions:ai` → 사이트.
 
+## CONTENT STUDIO 이미지 엔진 (v4.72, v4.71과 함께 승인 후 배포)
+규칙 변경 있음: `firebase deploy --only firestore:rules,storage` → `firebase deploy --only functions:contentVisual,functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.
+- Vertex AI API 사용 설정(v4.27에서 이미 켰으면 생략), ai-func 서비스 계정에 'Vertex AI 사용자' 역할.
+- ai-func 서비스 계정이 기본 Storage 버킷에 쓸 수 있어야 한다(없으면 '저장소 개체 생성자'): https://console.cloud.google.com/storage/browser?project=partners-8333e
+- (선택) 결과 검토의 'PNG 저장'이 Storage 이미지 위에 글자를 합성하려면 버킷 CORS에 관리자 사이트 주소 GET 허용.
+
 ## CONTENT STUDIO 제작 계획 (v4.71, 승인 후 배포)
 규칙 변경 없음. `firebase deploy --only functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.

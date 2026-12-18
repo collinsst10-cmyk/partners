@@ -587,6 +587,15 @@ service cloud.firestore {
         && request.resource.data.verify in ['link', 'checked'];
       allow create, delete: if false;
     }
+    // CONTENT STUDIO VISUAL ENGINE(v4.72): 이미지 작업 진행·자료 보관함·비용 장부는 서버 함수(contentVisual)만 쓴다.
+    // 관리자는 읽기, 보관함은 '다시 쓰기 허용(reusable)' 표시만 바꿀 수 있다
+    match /contentJobs/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /contentLedger/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /contentAssets/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reusable']) && request.resource.data.reusable is bool;
+      allow create, delete: if false;
+    }
     // 시장분석 API의 연결 상태와 호출량은 서버 함수만 읽고 쓴다
     match /marketApi/{id} { allow read, write: if false; }
     match /marketQuota/{id} { allow read, write: if false; }

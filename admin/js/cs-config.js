@@ -35,7 +35,7 @@ export const STEPS = [
   ['topic', '아이디어', 1], ['format', '플랫폼·유형', 1], ['style', '스타일', 1], ['budget', '예산', 1], ['plan', '제작 계획', 1],
   ['make', 'AI 제작', 0, 'PHASE 06~07'], ['edit', '미리보기·수정', 0, 'PHASE 08'], ['final', '최종 승인', 0, 'PHASE 08'], ['publish', '게시', 0, 'PHASE 09'],
 ];
-export const DEFAULTS = { monthWon: null, tier: 'standard', tiers: Object.fromEntries(TIERS.filter(t => t[2]).map(t => [t[0], t[2]])) };
+export const DEFAULTS = { monthWon: null, dayWon: null, mode: 'oneclick', imgModel: null, tier: 'standard', tiers: Object.fromEntries(TIERS.filter(t => t[2]).map(t => [t[0], t[2]])) };
 export const catOf = k => CATS.find(c => c[0] === k);
 export const styleOf = k => STYLES.find(s => s[0] === k);
 export const tierOf = k => TIERS.find(t => t[0] === k);
@@ -105,3 +105,30 @@ export const ROLES = { hook: 'Hook', intro: '도입', body: '전개', turn: '반
 export const PLAN_V = 1; // contentProjects.plan 스키마 버전
 export const PLAN_MAX_OUT = 9000, SCENE_MAX_OUT = 900; // 서버 cs_plan·cs_scene maxOut과 같게
 export const SAY_CPS = [3, 7]; // 내레이션 적정 속도(초당 글자, 공백 제외) 가안
+
+/* ---------- v4.72 AI 마케팅 직원: 자동 결정·VISUAL ENGINE ---------- */
+// 자동화 수준. auto(자동 제작 후 검토 대기)는 제작 엔진 완성과 대표의 예산·자동화 승인 뒤에 연다
+export const AUTO = [['manual', '수동 제작', '단계마다 직접 고릅니다', 1], ['oneclick', '추천 후 원클릭 제작', 'AI가 모두 정하고, 비용 확인 한 번으로 만듭니다', 1], ['auto', '자동 제작 후 검토 대기', '제작 엔진 완성·대표 승인 뒤 열립니다', 0]];
+// 콘텐츠 종류별 기본값(사용자 표 2026-12-18). vis = AI가 쓸 수 있는 제작 방식, ai = AI 이미지 최대 장 수
+export const TYPES = {
+  listing_new: { label: '신규 매물 소개', vis: ['real', 'typo', 'motion'], style: 'minimal', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 0, why: '새로 들어온 매물' },
+  price_drop: { label: '가격 인하 홍보', vis: ['real', 'typo', 'motion'], style: 'news', outs: ['yt_shorts', 'ig_reels', 'ig_feed'], ai: 0, why: '가격을 내린 매물', price: 1 },
+  long_stock: { label: '매물 다시 소개', vis: ['real', 'typo', 'motion'], style: 'story', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 0, why: '오래 머문 매물을 새 관점으로' },
+  tesla_news: { label: '테슬라 뉴스', vis: ['licensed', 'motion', 'typo'], style: 'news', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 0, why: '주요 소식' },
+  guide: { label: '구매 가이드', vis: ['ai_img', 'motion', 'typo'], style: 'infographic', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 4, why: '구매자가 자주 묻는 내용' },
+  care: { label: '차량 관리법', vis: ['ai_img', 'typo', 'motion'], style: 'minimal', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 4, why: '오너에게 도움 되는 관리 정보' },
+  market: { label: '시세 분석', vis: ['motion', 'typo'], style: 'infographic', outs: ['yt_shorts', 'ig_carousel'], ai: 0, why: '실제 데이터 차트' },
+  brand: { label: '브랜드 콘텐츠', vis: ['ai_img', 'img_anim', 'typo'], style: 'cinematic', outs: ['yt_shorts', 'ig_reels', 'ig_feed'], ai: 6, why: '자동차 이야기로 브랜드 알리기' },
+  review: { label: '판매 후기', vis: ['real', 'typo'], style: 'story', outs: ['ig_carousel', 'ig_story'], ai: 0, why: '동의받은 실제 사진만' },
+};
+export const TYPE_OF_CAT = { tesla_news: 'tesla_news', auto_news: 'tesla_news', tesla_tech: 'guide', auto_tech: 'guide', tesla_guide: 'guide', auto_know: 'guide', compare: 'guide', tesla_life: 'care', market: 'market', partners: 'listing_new', auto_culture: 'brand', fun: 'brand', future: 'brand' };
+// 이미지 모델 1장 단가(USD, 서버 functions/lib/content-visual.js IMG_MODELS와 같게). 화면 예상 비용용
+export const IMG_PRICE = { 'gemini-2.5-flash-image': 0.039, 'gemini-3.1-flash-lite-image': 0.034, 'gemini-3.1-flash-image': 0.067 };
+export const IMG_DEFAULT = 'gemini-2.5-flash-image';
+export const IMG_LIMITS = { dayWon: 3000, monthWon: 30000 }; // 서버 LIMITS 기본값과 같게(설정이 덮어씀)
+export const RATIO_OF = { vert: '9:16', long: '16:9', carousel: '4:5', feed: '4:5', story: '9:16', thumb: '16:9', post: '1:1' };
+// 사업 이벤트 → 자동 제작 계기(연결 구조만, v4.72). on: 지금 HOME 추천에 쓰는 것(무료 계산). 자동 유료 제작은 켜지 않는다
+export const TRIGGERS = [
+  ['listing_new', '신규 매물 등록', 1], ['price_drop', '매물 가격 인하', 1], ['long_stock', '장기 미판매(60일)', 1], ['rare', '희소 매물 입고', 0], ['sold', '판매 완료', 0],
+  ['tesla_news', '주요 테슬라 뉴스', 0], ['season', '계절 변화', 0], ['faq', '반복 고객 문의', 0],
+];

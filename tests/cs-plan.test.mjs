@@ -41,4 +41,19 @@ const M = await import('../admin/js/cs-board.js');
   const r = M.resources(plan); assert.equal(r.vis.typo, 3); assert.equal(r.scenes, 2); assert.equal(r.pages, 1);
   const R = M.readiness(plan); assert.ok(R.some(([ok, t]) => !ok && /길이 8초 \/ 목표 40초/.test(t))); assert.ok(R.some(([ok, t]) => !ok && /사실 확인 남음 2건/.test(t)));
 }
+
+// v4.72 VISUAL ENGINE 출처 배정: 매물 콘텐츠는 AI 이미지 금지(실제 사진·그래픽만), 일반 콘텐츠는 aiMax까지만 AI
+{
+  const M = await import('../admin/js/cs-board.js');
+  const mk = vis => ({ boards: [{ k: 'carousel', scenes: [], pages: vis.map((v, i) => ({ id: `x${i}`, vis: v })) }] });
+  const L = M.pickSources(mk(['real', 'ai_img', 'typo', 'ai_img']), { photos: [{ id: 'a', url: 'u1' }, { id: 'b', url: 'u2' }], listing: true, aiMax: 5 });
+  assert.deepEqual(L.map(z => z[2].src), ['listing', 'listing', 'graphic', 'listing']);
+  assert.ok(!L.some(z => z[2].src === 'ai'));
+  const G = M.pickSources(mk(['ai_img', 'ai_img', 'licensed', 'real']), { aiMax: 1, assets: [{ id: 's1', reusable: true, ratio: '4:5', path: 'content/p/s1.png' }] });
+  assert.deepEqual(G.map(z => z[2].src), ['ai', 'graphic', 'asset', 'graphic']);
+  assert.equal(G[3][2].need, '실제 사진 필요');
+  const S = M.autoSetup({ type: 'listing_new' }); assert.equal(S.aiMax, 0); assert.equal(M.autoSetup({ type: 'nope' }).type, 'guide');
+  assert.equal(M.typeOf({ cat: 'market' }), 'market');
+  assert.equal(M.imgWon(2, 'gemini-2.5-flash-image', 1400), Math.ceil(2 * 0.039 * 1400));
+}
 console.log('cs-plan: 제작 계획 AI 작업·보드·시간·리소스 OK');
