@@ -11,7 +11,8 @@ import { today } from '../../admin/js/data.js';
 import { bar, ic, sheet, ask, busy } from './ui.js';
 import { fps } from './fps.js';
 import { youtubeSettings } from './youtube.js';
-import { SHOW, KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
+import { KINDS, DOMAINS, NOTICE, allSvcs, clean, okUrl, okLogo } from '../../js/core/extsvc.js';
+import { SHOW } from '../../js/core/show.js';
 import { perCar, carsPerDay } from './aiuse-calc.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름

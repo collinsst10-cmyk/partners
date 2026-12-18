@@ -4,7 +4,8 @@ import { html, raw, set, $, $$, num, km, safeUrl, dateText, toast, toMs, loading
 import { HISTORY, HW, AP, YN, LIEN, SALETYPE, fullName, photoGroup, photoGroups, priceDrop, confirmedOptions, trustItems } from './model.js';
 import { EXT_COLORS, INT_COLORS } from './colors.js';
 import { ytId, getExtSvc } from './public-api.js';
-import { SHOW, KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, readPlan, donePlan } from './extsvc.js';
+import { KINDS, NOTICE, liveSvcs, previewSvcs, okUrl, okLogo, inKakao, kakaoOut, savePlan, readPlan, donePlan } from './extsvc.js';
+import { SHOW } from './show.js';
 import { openViewer } from './viewer.js';
 import { photoLabel } from './shots.js';
 import { loanPlan, loanTerms, LOAN_MONTHS } from './calc.js';
