@@ -104,7 +104,7 @@ export default async function (root, ctx) {
   function draw() {
     setNavBack(mode && ['guest', 'member', 'pending'].includes(st.state) ? modeBack : navLeave);
     devBar();
-    if (st.state === 'verified' && !asGeneral()) return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut }))
+    if (st.state === 'verified' && !asGeneral()) return import('./club-member.js').then(m => m.default(root, { ...ctx, st, signOut, dev: devBar }))
       .catch(e => { console.error(e); show(html`<p class="club__wait" role="status">MY TESLA를 열지 못했습니다.</p><button type="button" class="club__ghost" data-retry>다시 시도</button>`); });
     if (st.state === 'link') return login(true);
     if (st.state === 'guest') return mode === 'id' ? idLogin() : mode === 'phone' ? login() : mode ? social() : intro();
@@ -119,12 +119,15 @@ export default async function (root, ctx) {
   function devBar() {
     let b = document.querySelector('.club-dev');
     if (!(st.user?.id && st.state === 'verified')) return b?.remove();
-    if (!b) { b = document.createElement('div'); b.className = 'club-dev'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '개발자 화면 보기'); document.body.append(b);
+    if (!b) { b = document.createElement('div'); b.className = 'club-dev'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', '개발자 화면 보기: 일반 회원 또는 오너');
       b.onclick = e => { const v = e.target.closest('[data-as]')?.dataset.as; if (!v || v === (asGeneral() ? 'general' : 'owner')) return;
         try { v === 'general' ? sessionStorage.setItem('pc.as', 'general') : sessionStorage.removeItem('pc.as'); } catch { /* */ }
         location.hash = ''; location.reload(); }; }
     const g = asGeneral();
-    set(b, html`<small>보기</small><button type="button" data-as="general" aria-pressed="${g}">일반</button><button type="button" data-as="owner" aria-pressed="${!g}">오너</button>`);
+    set(b, html`<button type="button" data-as="general" aria-pressed="${g}">일반</button><button type="button" data-as="owner" aria-pressed="${!g}">오너</button>`);
+    // v4.60: 떠 있는 상자 대신 머리줄 오른쪽 빈자리에 넣는다(본문·바닥 링크와 겹치지 않게). 오너 화면은 회원 머리줄(알림 왼쪽)
+    const slot = document.querySelector('.mview .mtop__end') || document.querySelector('#nav .nav__end');
+    if (slot && b.parentNode !== slot) slot.prepend(b);
   }
   async function signOut() { await M.signOut().catch(() => {}); st = { state: 'guest' }; mode = ''; redrawMember(); draw(); scrollTo(0, 0); }
 

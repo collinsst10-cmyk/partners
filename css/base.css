@@ -54,4 +54,13 @@ dialog:focus-visible{outline:0}
 @keyframes press-rel2-lg{from{scale:.985;filter:brightness(1.22)}to{scale:1;filter:none}}
 @keyframes press-rel2-ghost{from{scale:.96;filter:brightness(1.35);background-color:rgba(255,255,255,.1)}to{scale:1;filter:none}}
 @keyframes press-rel2-light{from{scale:.96;filter:brightness(.9)}to{scale:1;filter:none}}
-@media (prefers-reduced-motion:reduce){.has-press .is-press,.has-press .is-press.is-press-lg{scale:none}.has-press .is-rel{animation:none}}
+/* v4.58 매물 카드처럼 카드 전체가 링크인 경우(.is-press-card): 카드 자체는 크기를 바꾸지 않고(스냅 화면이 흔들리지 않게)
+   사진이 바로 살짝 작아지며 밝아진다. 손을 떼면 부드럽게 복귀 */
+.has-press2 .is-press.is-press-card{scale:none;filter:brightness(1.1)}
+.has-press2 .is-press-card>:first-child{transition:scale .24s ease-out,filter .24s ease-out}
+.has-press2 .is-press.is-press-card>:first-child{scale:.97;filter:brightness(1.12);transition:none}
+.has-press2 .is-rel.is-press-card{animation:none}
+/* v4.58 손가락·마우스로 누른 뒤에는 포커스 테두리(네모 상자)를 그리지 않는다. Tab 키로 움직일 때(.kbd)만 보인다 */
+.has-press2:not(.kbd) :focus-visible,.has-press2:not(.kbd) :focus-visible::after,.has-press2:not(.kbd) :focus-visible+i,.has-press2:not(.kbd) :focus-visible+span{outline:0!important}
+.has-press2 .is-press,.has-press2 .is-rel{-webkit-tap-highlight-color:transparent;outline:0;isolation:isolate} /* isolation: iOS Safari에서 눌림 효과 중 둥근 사진 모서리가 네모로 비치는 현상 방지 */
+@media (prefers-reduced-motion:reduce){.has-press .is-press,.has-press .is-press.is-press-lg,.has-press2 .is-press.is-press-card>:first-child{scale:none}.has-press .is-rel{animation:none}}
