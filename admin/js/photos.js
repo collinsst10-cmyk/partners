@@ -11,6 +11,7 @@ import { freshPhoto, loadStyles, vehicleStyle, mediaKit, allStyles, findStyle, w
 import { QUALITY, logEd } from './develop.js';
 import { modal, confirmBox, sortable } from './ui.js';
 import { art } from './shotart.js';
+import { photoAi, aiNote, unseen } from './photo-ai.js';
 
 const I = {
   star: '<path d="M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',
@@ -193,8 +194,27 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title, var
     S.pending.push(...ps); S.adding += ps.length; sync(); draw(); run(ps);
   }
   const sync = () => { $$('#save,#draft', box).forEach(b => { b.disabled = S.adding > 0; }); };
+  // AI 자동 처리(v4.67, 업무앱과 같은 처리): 구도·잘림 영역·번호판 가림·개인정보 확인. 도는 동안은 저장을 막는다(S.adding)
+  const aiUrl = async m => m.local ? m.local.s : URL.createObjectURL(await (await fetch(await api.adminUrl(mediaPath(vid, m.id, 's')))).blob());
+  let aiChain = Promise.resolve();
+  const autoAi = (items, fresh) => (aiChain = aiChain.then(async () => {
+    items = items.filter(m => S.media.includes(m)); if (!items.length) return;
+    S.adding++; sync(); draw();
+    let R = null;
+    try { R = await photoAi(items, { vid, url: aiUrl, kit, step: t => { const p = el('#prog'); if (p && t) p.textContent = t; } }); }
+    finally { S.adding--; sync(); }
+    if (R?.done) {
+      // 새로 올린 사진에 전면 45도가 생기면 대표로, 나머지는 권장 순서로(업무앱과 같음)
+      if (fresh && R.n) { const f45 = S.media.find(m => m.shot === 'f45'); if (f45 && S.media[0] !== f45 && items.includes(S.media[0])) { S.media.splice(S.media.indexOf(f45), 1); S.media.unshift(f45); } if (!S.media.some(unsorted)) S.media = recommended(S.media); }
+      if (R.n || R.mask || R.ok) mark();
+    }
+    draw(); const t = aiNote(R); if (t) toast(`AI 자동 처리: ${t}`, 'good');
+    if (R?.err) toast(`AI 사진 처리를 하지 못했습니다: ${api.errText(R.err)}`, 'bad');
+  }));
+  // 저장된 사진 중 개인정보 확인이 안 됐고 가림도 없는 사진(PC에서 올린 예전 사진)은 화면을 열 때 한 번
+  setTimeout(() => autoAi(unseen(S.media.filter(m => !m.local && !m.checked && !m.ed?.masks?.length && m.type !== 'video')), false), 800);
   function run(ps) {
-    let ok = 0; const dup = []; const styleP = loadStyles().then(st => vehicleStyle(st, S.look)).catch(() => null);
+    let ok = 0; const dup = [], added = []; const styleP = loadStyles().then(st => vehicleStyle(st, S.look)).catch(() => null);
     ps.forEach((p, i) => {
       chain = chain.then(async () => {
         el('#prog').textContent = `사진 준비 중 ${i + 1} / ${ps.length}`;
@@ -206,11 +226,12 @@ export function photoPanel({ box, vid, S, mark, changed, retry, save, title, var
             // 이 차량(없으면 전체 기본) 스타일과 사진별 자동 보정을 적용한다. 원본 파일은 그대로 보관된다
             const r = await freshPhoto(p.file, await styleP, p.shot), m = { id: uid(), category: '기타', shot: '', note: '', actual: true, checked: false, w: r.w, h: r.h, hash, orig: uid(), file: p.file, blobs: r.blobs, local: localUrls(r.blobs), ed: r.ed };
             if (p.shot) setValue(m, 's:' + p.shot);
-            S.media.push(m); ok++; mark();
+            S.media.push(m); added.push(m); ok++; mark();
           }
           S.pending = S.pending.filter(x => x !== p);
         } catch (e) { console.error(e); p.err = e.message || '사진을 열지 못했습니다'; }
         S.adding--; sync(); draw();
+        if (i === ps.length - 1 && added.length) autoAi(added, true);
         if (i === ps.length - 1) { el('#prog').textContent = ok ? `${ok}장을 추가하고 ${(await styleP)?.name || '기본'} 스타일을 적용했습니다. 저장할 때 서버에 올라갑니다.` : ''; if (dup.length) toast(`이미 등록된 사진 ${dup.length}장은 제외했습니다 (${dup.slice(0, 3).join(', ')}${dup.length > 3 ? ' 외' : ''})`, 'bad'); }
       });
     });
