@@ -101,6 +101,20 @@ partners-loading[layout="member"] .page-loading__status,
   background: var(--bg); pointer-events: none; transition: opacity .26s ease;
 }
 .page-loading-ghost.is-out { opacity: 0; }
+.page-loading-ghost.is-on { animation: none; }
+
+/* 화면 이동 대기(v4.57): 앞 화면에서 빛 화면이 이미 보였으면 새 화면은 첫 순간부터 같은 화면으로 이어진다(스크립트가 뜨기 전, 머리줄이 번쩍이지 않게).
+   스크립트가 켜지면 같은 자리의 .page-loading-ghost 로 바뀐다 */
+html.is-nav partners-loading:is([layout="customer"], [layout="detail"]) {
+  position: fixed; inset: 0; z-index: 40; display: grid !important; place-content: center; justify-items: center; gap: 18px; background: var(--bg);
+}
+html.is-nav partners-loading:is([layout="customer"], [layout="detail"])::before {
+  content: "PARTNERS";
+  font: 500 17px/1 var(--brand, "Montserrat", sans-serif); letter-spacing: .5em; padding-left: .5em; color: transparent;
+  background: linear-gradient(100deg, #3a3d42 0 40%, #f4f4f5 50%, #3a3d42 60% 100%) 100% 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: partners-sweep 1.8s cubic-bezier(.45, 0, .25, 1) infinite;
+}
+html.is-nav partners-loading:is([layout="customer"], [layout="detail"])::after { content: ""; width: 56px; height: 1px; background: #26292d; }
 @keyframes partners-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes partners-glide { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
 @keyframes partners-in { from { opacity: 0; } to { opacity: 1; } }
