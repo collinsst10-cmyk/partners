@@ -97,7 +97,7 @@ const { addDoc } = await import('firebase/firestore');
 for (const c of ['marketApi/config', 'marketQuota/encarapi', 'marketData/encarapi', 'marketData/encarapi/parts/0', 'marketDaily/encarapi_2026-12', 'aiQuota/admin', 'aiQuota/customer', 'aiCache/x']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
   await t(`${who}: ${c} 읽기 차단`, no(getDoc(doc(F, c)))); await t(`${who}: ${c} 쓰기 차단`, no(setDoc(doc(F, c), { dayUsed: 0 })));
 }
-const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights'];
+const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights', 'contentProjects', 'contentIdeas'];
 await t('접수 꺼짐: 고객 접수 거부', no(setDoc(doc(A, 'leads/l0'), LEAD())));
 await t('통계 꺼짐: 기록 거부', no(addDoc(collection(A, 'events'), EVT())));
 await env.withSecurityRulesDisabled(async c => {
@@ -279,6 +279,18 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   for (const k of ['enabled', 'day', 'monthWon', 'sessionDay']) await t(`개발자: 고객 AI ${k} 변경 차단`, no(setDoc(doc(D, 'appSettings/ai'), { ...AI0, customer: { ...AI0.customer, [k]: k === 'enabled' ? true : 1 } })));
   await t('개발자: AI 설정 삭제 차단', no(deleteDoc(doc(D, 'appSettings/ai'))));
   await t('개발자: 다른 앱 설정 저장', ok(setDoc(doc(D, 'appSettings/homeTasks'), { staleDays: 3 })));
+  await t('개발자: 콘텐츠 예산 변경 차단', no(setDoc(doc(D, 'appSettings/contentStudio'), { monthWon: 99999 })));
+  await t('개발자: 콘텐츠 예산 읽기', ok(getDoc(doc(D, 'appSettings/contentStudio'))));
+  await t('대표: 콘텐츠 예산 변경', ok(setDoc(doc(B, 'appSettings/contentStudio'), { monthWon: 30000, tier: 'standard' })));
+  await t('개발자: 콘텐츠 프로젝트 저장', ok(setDoc(doc(D, 'contentProjects/p1'), { title: 't', stage: 'idea' })));
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentSources/s1'), { t: '뉴스', url: 'https://a.b', verify: 'link' }); });
+  await t('관리자: 소재 읽기', ok(getDoc(doc(D, 'contentSources/s1'))));
+  await t('관리자: 소재 원문 확인 표시', ok(updateDoc(doc(D, 'contentSources/s1'), { verify: 'checked', checkedBy: 'dev', checkedAt: serverTimestamp() })));
+  await t('관리자: 소재 내용 변경 차단', no(updateDoc(doc(D, 'contentSources/s1'), { t: '바꿈' })));
+  await t('관리자: 소재 만들기 차단', no(setDoc(doc(D, 'contentSources/s2'), { t: 'x' })));
+  await t('관리자: 소재 삭제 차단', no(deleteDoc(doc(D, 'contentSources/s1'))));
+  await t('대표: 수집 상태 쓰기 차단', no(setDoc(doc(B, 'appSettings/contentCollect'), { at: 1 })));
+  await t('비로그인: 소재 읽기 차단', no(getDoc(doc(env.unauthenticatedContext().firestore(), 'contentSources/s1'))));
   await t('대표: AI 예산 변경', ok(setDoc(doc(B, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 20000 } })));
   await t('개발자: 상담 가능 스위치 차단', no(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
   await t('개발자: 금리 기본값 차단', no(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));
