@@ -205,7 +205,7 @@ service cloud.firestore {
     }
     match /appSettings/{id} {
       allow read: if isAdmin();
-      allow write: if id != 'contentCollect' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio')) && (id != 'payment' || payOk(request.resource.data))
+      allow write: if id != 'contentCollect' && id != 'contentStats' && id != 'contentPilotState' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio' && id != 'contentPublish' && id != 'contentPilot')) && (id != 'payment' || payOk(request.resource.data))
         && (id != 'notify' || notifyOk(request.resource.data));
     }
     // 고객 문자·알림톡 설정(대표만, 발송 비용이 드는 사업 결정): 켜기·발신번호·알림톡 채널·템플릿. 키는 서버(Secret Manager)에만
@@ -585,6 +585,21 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verify', 'checkedBy', 'checkedAt'])
         && request.resource.data.verify in ['link', 'checked'];
+      allow create, delete: if false;
+    }
+    // CONTENT STUDIO VISUAL ENGINE(v4.72): 이미지 작업 진행·자료 보관함·비용 장부는 서버 함수(contentVisual)만 쓴다.
+    // 관리자는 읽기, 보관함은 '다시 쓰기 허용(reusable)' 표시만 바꿀 수 있다
+    match /contentJobs/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /contentLedger/{id} { allow read: if isAdmin(); allow write: if false; }
+    // CONTENT STUDIO PUBLISH(v4.76): 게시 기록은 서버 함수(contentPublish)만 쓴다(중복 게시 차단). 자동 게시 켜기(appSettings/contentPublish)는 대표만
+    match /contentPublish/{id} { allow read: if isAdmin(); allow write: if false; }
+    // CONTENT STUDIO ANALYTICS(v4.77): 성과 기록은 서버 함수(contentStats)만 쓴다
+    match /contentStats/{id} { allow read: if isAdmin(); allow write: if false; }
+    // CONTENT STUDIO AUTO PILOT(v4.79): 예약 작업은 서버 함수(contentPilot)만 쓴다. 운영 방향(appSettings/contentPilot)은 대표만, 실행 기록(contentPilotState)은 서버만
+    match /contentPilot/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /contentAssets/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reusable']) && request.resource.data.reusable is bool;
       allow create, delete: if false;
     }
     // 시장분석 API의 연결 상태와 호출량은 서버 함수만 읽고 쓴다

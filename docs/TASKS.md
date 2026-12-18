@@ -6,7 +6,15 @@
 | 작업 | 위치 | 상태 |
 |---|---|---|
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
-| CONTENT STUDIO PHASE 01(v4.68) + PHASE 02·03 AI 아이디어 엔진(v4.69) | 브랜치 `claude/project-thread-x06w7u` (PR 249) | v4.69: 소재 수집 함수·`contentSources`·AI 작업 `cs_ideas`·CREATE 첫 화면 AI 기획·HOME AI INSIGHTS. 실제 수집·AI 품질은 배포 후 확인. | 메뉴·HOME·CREATE 단계 틀·LIBRARY·SETTINGS·`contentProjects` 규칙. 계획 `docs/CONTENT_STUDIO.md`. 다음: PHASE 02 소재 수집 또는 03 AI 기획(사용자 결정), PR 246·247 기능 흡수 |
+| CONTENT STUDIO PHASE 12 AUTO PILOT(v4.79) | PR 251 (v4.71~와 함께) | 운영 방향 설정·오늘 만들 콘텐츠 예약·HOME 작업 칸. 규칙 변경 있음(`contentPilot`, `appSettings/contentPilot`·`contentPilotState`). 함수 `contentPilot` 새로 배포, `contentCollectDaily` 재배포. 무인 제작·AI 아이디어 자동 생성은 대표 승인 뒤 별도 작업 |
+| CONTENT STUDIO PHASE 11 AI OPTIMIZATION(v4.78) | PR 251 (v4.71~와 함께) | 성과 비교·조언·후속편 추천·AI 아이디어에 성과 반영. 규칙 변경 없음, 함수 `ai` 재배포에 포함. 실제 성과가 6개 이상 쌓인 뒤 조언 내용 확인 |
+| CONTENT STUDIO PHASE 10 ANALYTICS(v4.77) | PR 251 (v4.71~와 함께) | YouTube 성과 수집(기존 키·동의 재사용)·직접 입력·성과 화면·HOME 연동. 규칙 변경 있음(`contentStats`), 함수 `contentStats` 추가 배포(biz-home 계정). 배포 후 무료 수집 1회로 실제 값 확인. Instagram 인사이트는 계정 연결 후 |
+| CONTENT STUDIO PHASE 09 PUBLISH(v4.76) | PR 251 (v4.71~와 함께) | 게시 준비 화면·직접 올리기 기록(실동작) + YouTube·Instagram 어댑터(모의). 규칙 변경 있음(`contentPublish`), 함수 `contentPublish`·`ai` 추가 배포. 실연동은 YouTube 업로드 범위 동의·Google 검수, Instagram 비즈니스 계정·앱 검수 후 어댑터 연결 + 대표가 자동 게시 켜기 |
+| CONTENT STUDIO PHASE 08 AUTO EDITOR(v4.75) | PR 251 (v4.71~와 함께) | 결과 검토의 AI 점검·말로 수정·버전 비교/복원·최종 승인. 서버·규칙 변경 없음(사이트만). 승인 후 유료 AI 다시 쓰기 1회로 품질 확인 |
+| CONTENT STUDIO PHASE 07 AUDIO ENGINE(v4.74) | PR 251 (v4.71~v4.73과 함께) | 음성(Google Cloud TTS)·발음 사전·음성 길이 동기화·자막 7종·효과음·배경음악(권리 확인 음원만)·믹스. 배포 전 Text-to-Speech API 사용 설정. 배포 순서는 v4.73과 같음. 승인 후 유료 음성 시험(콘텐츠 1개 약 40원 이하)으로 발음·타이밍 확인, 배경음악은 대표가 라이선스 확보 후 설정에서 등록 |
+| CONTENT STUDIO PHASE 06 MOTION ENGINE(v4.73) | PR 251 (v4.71·v4.72와 함께) | 서버 영상 렌더(`contentMotion`·`contentMotionWork`), 장면별 방식 자동 결정, AI 영상 어댑터(꺼짐). 배포: 규칙 → 함수 `contentMotion,contentMotionWork,contentVisual,ai,contentCollect,contentCollectDaily` → 사이트. 배포 후 무료 렌더 1회로 서버 시간·권한 확인 |
+| CONTENT STUDIO PHASE 04 UX + PHASE 05 VISUAL ENGINE(v4.72) | PR 251 (v4.71과 함께) | 메뉴 3개·원클릭 제작·결과 검토·서버 `contentVisual`·자산 보관·비용 원장. **규칙 변경 있음** → 규칙 → 함수 `contentVisual,ai,contentCollect,contentCollectDaily` → 사이트. 배포 후 승인 범위에서 이미지 1회 시험 |
+| CONTENT STUDIO PHASE 04 AI CREATIVE DIRECTOR(v4.71) | PR 251 | FORMAT 규격·STYLE 프리셋·AI 작업 `cs_plan`·`cs_scene`·PLAN 작업공간, 광고성 소재 필터. 배포: 함수 `ai,contentCollect,contentCollectDaily` → 사이트(규칙 변경 없음). 실제 계획 품질·비용은 배포 후 1회 시험. PHASE 01~03(v4.68·v4.69 PR 249)은 2026-12-18 배포 |
 | PC 관리자 메뉴 6개 정리 + CONTENT STUDIO 메뉴·매물 세로 영상(v4.66) | 브랜치 `claude/project-thread-aren3z` | 메뉴 숨김(삭제 없음), 9:16 MP4 브라우저 생성. PC 1440 검수. 2단계 후보: 실제 촬영 영상 붙이기, AI 음성·배경음악 |
 | PC 사진 업로드 AI 자동 처리(v4.67) | 브랜치 `claude/project-thread-q0whw8` | 업무앱 v4.42와 같은 처리. 모의 AI로 PC 등록 화면 검사 통과. 사이트만 배포, 배포 승인 대기 |
 | 누를 때 네모 상자 제거·매물 카드 즉시 반응(v4.58) | 브랜치 `claude/project-thread-oc4hol` | 공통 누름 반응 수정(둥근 버튼만 옅은 바탕, 포커스 테두리는 키보드 때만, 카드 전체 반응·스냅 흔들림 취소 방지, 관심차량 카드 이름 포함). 기기 10종 HOME·매물조회 문제 0건. 2026-12-18 배포(사이트만) |

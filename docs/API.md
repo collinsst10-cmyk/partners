@@ -76,5 +76,35 @@
 - 수집(AI 없음, 무료): 매일 08:20(한국) + 관리자 '새로 모으기'(10분에 1번). 출처 = 회원 NEWS `teslaNews/feed` 재사용, 구글 뉴스 검색 RSS(자동차·기술·전기차·중고차·해외·계절 관리), Electrek, 구글 트렌드 한국 공개 RSS(자동차 검색어만), YouTube Data API `videos.list chart=mostPopular`(대한민국·자동차 분류, 할당량 1단위, `biz-youtube-key` 비밀이 있을 때만), PARTNERS 공개 판매 매물. 제목·요약문·링크만 저장. 코드 `functions/lib/content-sources.js`.
 - `cs_ideas`(관리자 예산, maxIn 12000·maxOut 4200, 같은 입력 6시간 캐시): 기획 방향·관심 분야·개수(5~8)·시청자, 수집 소재(최대 30), 이미 만든 콘텐츠·받은 아이디어(중복 제외)를 보내 구조화 JSON 아이디어를 받는다. 응답 검사: 근거 번호가 없으면 '일반 지식', 점수 1~5, 빈 제목·중복 제거. 사람이 예상 비용을 보고 누를 때만 실행.
 
+## CONTENT STUDIO 제작 계획 `cs_plan`·`cs_scene` (v4.71)
+- `cs_plan`(관리자 예산, maxIn 9000·maxOut 9000·대기 170초·캐시 24시간): 아이디어·참고 자료(최대 12)·스타일 프리셋·단위(세로/가로 영상·캐러셀·피드·스토리·썸네일·커뮤니티)와 길이·허용 제작 방식·예산 상한 → 구조화 JSON 계획. 응답 검사: 요청 단위만, 영상은 장면만·이미지는 장만, 허용 밖 제작 방식은 첫 허용 방식, 길이 1~600초, 자료 번호 범위, '추천'·느낌표 정리.
+- `cs_scene`(maxOut 900·캐시 6시간): 장면·장 하나 재기획(앞뒤·요청 문구).
+- 작업별 대기 `timeoutMs`(service.js, 기본 45초). `ai` 함수 제한 180초, 관리자 브라우저 대기 185초.
+- 소재 수집: 광고성 제목(`AD_RE`: 견적·가격비교·특가·쿠폰 등) 제외.
+
 ## 회원 화면 촬영 `memberScan` (v4.9)
 - 인증 회원(`members/{uid}.status == verified`)만. `read`: 사진 1~4장(장당 1.5MB 이하)을 AI 작업 `mscan`(관리자 예산)으로 읽고 결과를 `memberScan/{uid}.last`에 30분 보관, 회원별 하루 3·한 달 20회(넘으면 숫자 없이 '잠시 후'). `save`: 보관한 값만 `members/{uid}.scan.{차량}`·`odo.{차량}`에 쓴다. 사진은 저장하지 않는다.
+
+## CONTENT STUDIO 이미지 `contentVisual` (v4.72)
+- onCall, 관리자만, 512MiB·540초. 입력 `{pid, items:[{id, ratio, prompt, shot}], approvedWon, look}`. Vertex `generateContent`(responseModalities IMAGE, imageConfig.aspectRatio), 서버 서비스 계정 토큰(키 없음). 모델은 `appSettings/contentStudio.imgModel`(기본 gemini-2.5-flash-image).
+- 비용: 장당 공식 단가 × 환율(`aiCache/fx-usdkrw`)로 예약 → 응답 토큰으로 확정. 승인액·하루·월 한도 초과 시 멈추고 `stop` 반환. 같은 키 재사용 0원.
+
+## CONTENT STUDIO 음향 (v4.74)
+- `contentMotion`에 `action: addAudio` 추가: `kind: music`(출처 필수, 7MB까지 MP3·WAV·M4A) · `kind: voice`(대표 녹음, `consent: true` 필수). 시작(`start`)은 프로젝트 `audio` 설정을 읽어 음성 단계(`voicing`)부터 돈다.
+- 음성: Google Cloud Text-to-Speech v1beta1 `text:synthesize`(SSML, LINEAR16 48kHz, `enableTimePointing: SSML_MARK`). 서버 서비스 계정으로만 호출, 키 없음. 승인액·하루/월 한도 안에서만, 결과 불확실 시 재호출 없음.
+
+## CONTENT STUDIO 영상 `contentMotion`·`contentMotionWork` (v4.73)
+- `contentMotion` onCall(관리자): `{action: start|status|cancel|retry, pid, board, approvedWon}`. 렌더는 하지 않고 작업만 낸다(60초 안에 응답).
+- `contentMotionWork` Firestore 트리거(`contentJobs/{jid}/scenes/{tid}` 생성, 2GiB·2vCPU·540초): 장면 렌더(@napi-rs/canvas → ffmpeg-static libx264) 또는 최종 합치기. 외부 호출은 AI 영상을 켠 경우의 Vertex Veo(`predictLongRunning`·`fetchPredictOperation`, us-central1, 서비스 계정 토큰)뿐.
+- 사진은 Storage 경로 또는 Firebase Storage 주소(`firebasestorage.googleapis.com`·`storage.googleapis.com`)에서만 읽는다.
+
+## CONTENT STUDIO 게시 `contentPublish` (v4.76)
+- onCall(관리자): `{action: request|cancel|resolve|status, pid, platform: youtube|instagram, mode: manual|api, meta{title,text,tags,link}, url, at}`. `manual`은 직접 올린 주소 기록, `api`는 설정 `live` + 어댑터 연결 + 대표 계정일 때만.
+- 어댑터(코드만, 미연결): YouTube Data API v3 `videos.insert`(재개 업로드), Instagram Graph API `/{ig-user-id}/media` → `media_publish`. 토큰은 Secret Manager에 두고 서버에서만 쓴다(연결 시).
+- AI 작업 `cs_meta`: 계획·대사 → YouTube 제목/설명/태그, Instagram 캡션/해시태그. 링크·이모지·희소성 표현 제거.
+
+## CONTENT STUDIO 성과 `contentStats` (v4.77)
+- onCall(관리자, biz-home 서비스 계정): `{action: collect, force}` → 게시 완료 기록의 YouTube 영상 통계 수집(Data API `videos.list` + Analytics `reports`, 6시간 간격). `{action: manual, pid, platform, values}` → 직접 입력.
+- Instagram 인사이트 어댑터는 코드만(미연결).
+
+`contentPilot`(호출, asia-northeast3): 자동 운영 지금 실행(대표)·작업 제작 처리·건너뛰기(관리자). 매일 실행은 `contentCollectDaily`가 함께 돌린다. 외부 API·유료 호출 없음.

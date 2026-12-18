@@ -75,6 +75,67 @@ export async function aiInfo() {
   const [st, s] = await Promise.all([AI.status().catch(e => ({ err: e.message })), AI.settings()]);
   const set = st.settings || s, m = AI.MODELS[set.model], pin = m ? m[0] : +set.priceIn, pout = m ? m[1] : +set.priceOut, fx = +set.usdKrw;
   const ok = AI.ready(set) && pin > 0 && pout > 0 && fx > 0;
-  return { ok, err: st.err || '', model: set.model, quota: st.admin || null, est: chars => ok ? Math.ceil(((chars + 400) * pin + IDEA_MAX_OUT * pout) / 1e6 * fx) : null };
+  return { ok, err: st.err || '', model: set.model, fx: fx > 0 ? fx : 1450, quota: st.admin || null, est: (chars, out = IDEA_MAX_OUT) => ok ? Math.ceil(((chars + 400) * pin + out * pout) / 1e6 * fx) : null };
 }
 export const runIdeas = data => AI.call('run', { task: 'cs_ideas', data });
+// 제작 계획(v4.71 PHASE 04): 전체 계획과 장면·장 하나 재기획. 서버 tasks.js cs_plan·cs_scene
+export const runPlan = data => AI.call('run', { task: 'cs_plan', data });
+export const runScene = data => AI.call('run', { task: 'cs_scene', data });
+
+/* ---------- VISUAL ENGINE(v4.72): AI 이미지는 서버(contentVisual)가 만들고 contentJobs/{pid}에 진행을 남긴다 ---------- */
+let visP;
+export async function runVisual(data) {
+  if (demo) throw new Error('예시 미리보기에서는 실제 이미지를 만들지 않아요');
+  visP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentVisual', { timeout: 545000 }); })().catch(e => { visP = null; throw e; });
+  try { return (await (await visP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '이미지를 만들지 못했습니다'); }
+}
+/* MOTION ENGINE(v4.73): 영상은 서버가 장면마다 따로 만든다(앱을 닫아도 계속). action: start|status|cancel|retry. 진행은 contentJobs/m_{pid} */
+let motP;
+export async function runMotion(data) {
+  if (demo) throw new Error('예시 미리보기에서는 실제 영상을 만들지 않아요');
+  motP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentMotion', { timeout: 60000 }); })().catch(e => { motP = null; throw e; });
+  try { return (await (await motP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '영상 작업을 처리하지 못했습니다'); }
+}
+export async function job(pid) { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'contentJobs', pid)); return s.exists() ? s.data() : null; }
+export async function jobs() { const f = await fs(), s = await f.getDocs(f.collection(f.db, 'contentJobs')); return s.docs.map(d => ({ ...d.data(), id: d.id })); }
+export async function assets() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentAssets'), f.orderBy('at', 'desc'), f.limit(200))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+export async function ledger() { const f = await fs(), t = new Date(Date.now() + 9 * 3600e3).toISOString(), [d, m] = await Promise.all([`d${t.slice(0, 10).replace(/-/g, '')}`, `m${t.slice(0, 7).replace('-', '')}`].map(id => f.getDoc(f.doc(f.db, 'contentLedger', id)).catch(() => null))); return { day: d?.exists() ? d.data().won || 0 : 0, month: m?.exists() ? m.data().won || 0 : 0 }; }
+export const fileUrl = path => api.adminUrl(path);
+export const me = () => api.currentUser()?.uid || '';
+
+/* PUBLISH(v4.76): 게시 기록은 서버만 쓴다(같은 콘텐츠·플랫폼 한 번). 읽기는 Firestore에서 바로(함수 호출 없음) */
+let pubP;
+export async function runPublish(data) {
+  if (demo) throw new Error('예시 미리보기에서는 게시를 기록하지 않아요');
+  pubP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentPublish', { timeout: 300000 }); })().catch(e => { pubP = null; throw e; });
+  try { return (await (await pubP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '게시를 처리하지 못했습니다'); }
+}
+export async function pubs(pid) { const f = await fs(), out = {}; for (const k of ['youtube', 'instagram']) { const s = await f.getDoc(f.doc(f.db, 'contentPublish', `${pid}_${k}`)); if (s.exists()) out[k] = s.data(); } return out; }
+export async function allPubs() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentPublish'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+export async function pubConn() { const r = await S.read('appSettings', 'contentPublish') || {}; return { live: r.live === true, youtube: r.youtube === true, instagram: r.instagram === true }; }
+export const runMeta = data => AI.call('run', { task: 'cs_meta', data });
+
+/* ANALYTICS(v4.77): 성과는 서버(contentStats)만 쓴다. 읽기는 Firestore에서 바로 */
+let stP;
+export async function runStats(data) {
+  if (demo) throw new Error('예시 미리보기에서는 성과를 받지 않아요');
+  stP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentStats', { timeout: 60000 }); })().catch(e => { stP = null; throw e; });
+  try { return (await (await stP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '성과를 처리하지 못했습니다'); }
+}
+export async function perf() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentStats'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+export const perfState = () => S.read('appSettings', 'contentStats');
+// 콘텐츠 링크로 들어와 가입한 회원 수만 센다(이름·연락처는 읽은 뒤 쓰지 않는다)
+export async function csMembers() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'members'), f.where('src.campaign', '==', 'cs'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ src: d.data().src })) : []; }
+
+/* AUTO PILOT(v4.79): 운영 방향은 대표만 저장(appSettings/contentPilot), 예약 작업·실행 기록은 서버만 쓴다 */
+let plP;
+export async function runPilot(data) {
+  if (demo) throw new Error('예시 미리보기에서는 자동 운영을 실행하지 않아요');
+  plP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentPilot', { timeout: 120000 }); })().catch(e => { plP = null; throw e; });
+  try { return (await (await plP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '자동 운영을 처리하지 못했습니다'); }
+}
+const raw = async id => { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'appSettings', id)); return s.exists() ? s.data() : null; }; // 저장 직후에도 바로 보이게 캐시 없이 읽는다
+export const pilot = () => raw('contentPilot');
+export const savePilot = s => S.write(['appSettings', 'contentPilot'], s);
+export const pilotState = () => raw('contentPilotState');
+export async function pilotTasks() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentPilot'), f.limit(60))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }

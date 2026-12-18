@@ -291,6 +291,47 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 소재 삭제 차단', no(deleteDoc(doc(D, 'contentSources/s1'))));
   await t('대표: 수집 상태 쓰기 차단', no(setDoc(doc(B, 'appSettings/contentCollect'), { at: 1 })));
   await t('비로그인: 소재 읽기 차단', no(getDoc(doc(env.unauthenticatedContext().firestore(), 'contentSources/s1'))));
+  // VISUAL ENGINE(v4.72): 작업·장부·보관함은 서버만 쓰기, 보관함은 '다시 쓰기 허용'만 관리자 변경
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentJobs/p1'), { status: 'done' }); await setDoc(doc(c.firestore(), 'contentLedger/m202612'), { won: 100 }); await setDoc(doc(c.firestore(), 'contentAssets/a1'), { path: 'content/p1/a1.png', reusable: true, won: 50 }); await uploadBytes(ref(c.storage(), 'content/p1/a1.png'), new Uint8Array([1, 2, 3]), { contentType: 'image/png' }); });
+  await t('관리자: 이미지 작업 읽기', ok(getDoc(doc(D, 'contentJobs/p1'))));
+  await t('관리자: 이미지 작업 쓰기 차단', no(setDoc(doc(D, 'contentJobs/p1'), { status: 'running' })));
+  await t('대표: 비용 장부 쓰기 차단', no(setDoc(doc(B, 'contentLedger/m202612'), { won: 0 })));
+  await t('관리자: 비용 장부 읽기', ok(getDoc(doc(D, 'contentLedger/m202612'))));
+  await t('관리자: 보관함 다시 쓰기 표시', ok(updateDoc(doc(D, 'contentAssets/a1'), { reusable: false })));
+  await t('관리자: 보관함 비용 변경 차단', no(updateDoc(doc(D, 'contentAssets/a1'), { won: 0 })));
+  await t('관리자: 보관함 만들기 차단', no(setDoc(doc(D, 'contentAssets/a2'), { path: 'x' })));
+  await t('비로그인: 보관함 읽기 차단', no(getDoc(doc(env.unauthenticatedContext().firestore(), 'contentAssets/a1'))));
+  await t('관리자: 생성 이미지 보기', ok(getBytes(ref(adm.storage(), 'content/p1/a1.png'))));
+  await t('관리자: 생성 이미지 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/b.png'), new Uint8Array([1]), { contentType: 'image/png' })));
+  await t('비로그인: 생성 이미지 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/a1.png'))));
+  // MOTION ENGINE(v4.73): 영상 작업·장면 트리거 문서는 서버만 쓴다, 영상 파일(content/{pid}/m/)은 관리자 읽기
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentJobs/m_p1'), { status: 'running' }); await setDoc(doc(c.firestore(), 'contentJobs/m_p1/scenes/s1_x'), { sid: 's1' }); await uploadBytes(ref(c.storage(), 'content/p1/m/final-1.mp4'), new Uint8Array([1, 2, 3]), { contentType: 'video/mp4' }); });
+  // v4.76 PUBLISH: 게시 기록은 서버만, 자동 게시 켜기는 대표만
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentPublish/p1_youtube'), { state: 'posted' }); });
+  await t('관리자: 게시 기록 읽기', ok(getDoc(doc(D, 'contentPublish/p1_youtube'))));
+  await t('관리자: 게시 기록 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPublish/p1_youtube'), { state: 'failed' })));
+  await t('대표: 게시 기록 새로 만들기 차단(서버만)', no(setDoc(doc(B, 'contentPublish/p2_youtube'), { state: 'posted' })));
+  await t('관리자: 자동 게시 켜기 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPublish'), { live: true })));
+  await t('대표: 자동 게시 설정 저장', ok(setDoc(doc(B, 'appSettings/contentPublish'), { live: false })));
+  // v4.77 ANALYTICS: 성과 기록·수집 상태는 서버만
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentStats/p1_youtube'), { views: 10 }); });
+  await t('관리자: 성과 읽기', ok(getDoc(doc(D, 'contentStats/p1_youtube'))));
+  await t('관리자: 성과 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentStats/p1_youtube'), { views: 999999 })));
+  await t('대표: 성과 수집 상태 쓰기 차단(서버만)', no(setDoc(doc(B, 'appSettings/contentStats'), { at: 1 })));
+  // v4.79 AUTO PILOT: 예약 작업·실행 기록은 서버만, 운영 방향은 대표만
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentPilot/20261221'), { state: 'proposed' }); });
+  await t('관리자: 자동 운영 작업 읽기', ok(getDoc(doc(D, 'contentPilot/20261221'))));
+  await t('관리자: 자동 운영 작업 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPilot/20261221'), { state: 'made' })));
+  await t('관리자: 운영 방향 저장 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPilot'), { on: true })));
+  await t('대표: 운영 방향 저장', ok(setDoc(doc(B, 'appSettings/contentPilot'), { on: false })));
+  await t('대표: 자동 운영 실행 기록 쓰기 차단(서버만)', no(setDoc(doc(B, 'appSettings/contentPilotState'), { made: 0 })));
+  await t('관리자: 영상 작업 읽기', ok(getDoc(doc(D, 'contentJobs/m_p1'))));
+  await t('관리자: 영상 작업 쓰기 차단', no(setDoc(doc(D, 'contentJobs/m_p1'), { status: 'done' })));
+  await t('관리자: 장면 작업 만들기 차단(서버만)', no(setDoc(doc(D, 'contentJobs/m_p1/scenes/s2_x'), { sid: 's2' })));
+  await t('대표: 장면 작업 만들기 차단(서버만)', no(setDoc(doc(B, 'contentJobs/m_p1/scenes/s3_x'), { sid: 's3' })));
+  await t('관리자: 영상 파일 보기', ok(getBytes(ref(adm.storage(), 'content/p1/m/final-1.mp4'))));
+  await t('관리자: 영상 파일 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/m/x.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('비로그인: 영상 파일 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/m/final-1.mp4'))));
   await t('대표: AI 예산 변경', ok(setDoc(doc(B, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 20000 } })));
   await t('개발자: 상담 가능 스위치 차단', no(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
   await t('개발자: 금리 기본값 차단', no(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));

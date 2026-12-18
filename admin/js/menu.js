@@ -24,7 +24,9 @@ export const MENU = [
     { t: '유입', i: 'inflow', kids: [['홈페이지', 'marketing/traffic', 'marketing', { tab: 'traffic' }], ['유튜브', 'marketing/youtube', 'marketing', { tab: 'youtube' }]] },
     { t: '매출', i: 'won', boss: 1, kids: [['매출 현황', 'finance', 'finance', { tab: 'sales', boss: 1 }], ['차량별 수익', 'finance/vehicles', 'finance', { tab: 'vehicles', boss: 1 }]] }] },
   // CONTENT STUDIO(v4.68, docs/CONTENT_STUDIO.md): 모듈 cs에 tab 값을 넘긴다. v4.66 매물 세로 영상은 도구로 남는다
-  { label: 'CONTENT STUDIO', icon: ICON.video, items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib'], ['PUBLISH', 'cs/publish', 'cs', { tab: 'publish' }, 'send'], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics' }, 'trend'], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings' }, 'gear'], ['매물 세로 영상', 'video', 'video', {}, 'video']] },
+  // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
+  { label: 'CONTENT STUDIO', icon: ICON.video, items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
+  { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'CREATE' }]] },
   { label: '운영 관리', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
     { t: '콘텐츠', i: 'pages', kids: [['대표 소개', 'site/about', 'dealer', { groups: [0, 2] }], ['유튜브', 'site/youtube', 'contents', { type: 'youtube' }], ['고객 후기', 'site/reviews', 'contents', { type: 'review' }], ['자주 묻는 질문', 'site/faq', 'contents', { type: 'faq' }]] },

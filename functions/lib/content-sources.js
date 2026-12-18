@@ -22,6 +22,8 @@ export const FEEDS = [
 ];
 export const TRENDS_URL = 'https://trends.google.com/trending/rss?geo=KR';
 // 검색 트렌드 중 자동차 관련 검색어만 남긴다
+// 광고·사이트 소개성 글(견적·가격비교·특가 등)은 소재에서 뺀다(v4.71, 첫 실제 수집에서 확인)
+export const AD_RE = /가격\s*비교|견적|no\.?\s*1\b|최저가|특가|쿠폰|할인\s*혜택|이벤트\s*진행|무료\s*체험|sponsored|advertorial|\[광고\]|\(광고\)/i;
 const CAR_RE = /자동차|차량|테슬라|tesla|전기차|ev\b|현대|기아|제네시스|bmw|벤츠|아우디|포르쉐|볼보|토요타|렉서스|쉐보레|르노|kgm|쌍용|페라리|람보르기니|모터쇼|자율주행|fsd|충전|주유|기름값|고속도로|운전|면허|리콜|모델\s?[3ysx]|아이오닉|ev[3-9]|f1|레이싱|타이어/i;
 const MAX_AGE = 30 * 864e5, MAX_DOCS = 400, PER_FEED = 12;
 const STOP = new Set(['그리고', '하지만', '대한', '위한', '통해', '이번', '관련', '기자', '뉴스', '오늘', '올해', '내년', '지난', 'the', 'and', 'for', 'with', 'from', 'that', 'this', 'new', 'how', 'why', 'what']);
@@ -51,7 +53,7 @@ export async function collectSources({ db, fetch, ytKey = async () => null, now 
     const url = typeof f.url === 'function' ? f.url(month) : f.url;
     try {
       const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; news-reader)' }, signal: AbortSignal.timeout(10e3) }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const items = parseRss(await r.text(), f.name).filter(x => !x.at || now - x.at < MAX_AGE).slice(0, PER_FEED);
+      const items = parseRss(await r.text(), f.name).filter(x => (!x.at || now - x.at < MAX_AGE) && !AD_RE.test(x.t)).slice(0, PER_FEED);
       status.ok[f.k] = items.length; got.push(...items.map(x => ({ ...x, cat: f.cat, kind: 'news', feed: f.k })));
     } catch (e) { status.err[f.k] = str(e?.message || e, 80); log('feed', { k: f.k, err: status.err[f.k] }); }
   }

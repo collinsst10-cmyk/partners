@@ -197,6 +197,34 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 6. (v3.64) 접수 규칙이 '최근 1시간 안 인증'을 확인하므로 규칙을 먼저 배포한 뒤 사이트를 올린다.
 배포 순서: `firebase deploy --only firestore:rules,storage` → 사이트(PR 병합).
 
-## CONTENT STUDIO 소재 수집·AI 아이디어 (v4.69, 승인 후 배포)
+## CONTENT STUDIO 소재 수집·AI 아이디어 (v4.69, 2026-12-18 배포됨)
 1. (선택) YouTube 인기 영상 소재: 서버 계정 `ai-func@partners-8333e.iam.gserviceaccount.com`에 비밀 `biz-youtube-key`의 '보안 비밀 접근자' 권한을 준다. 없으면 인기 영상만 빠지고 나머지는 모인다.
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:contentCollect,functions:contentCollectDaily,functions:ai` → 사이트.
+
+## CONTENT STUDIO 게시 (v4.76, v4.71~와 함께 승인 후 배포)
+규칙 변경 있음(`contentPublish`). 함수 목록에 `functions:contentPublish` 추가. 실제 자동 게시를 열려면 따로: YouTube OAuth에 `youtube.upload` 범위 추가·재동의·Google 검수, Instagram 비즈니스 계정·Facebook 페이지·Meta 앱 검수 → `functions/index.js`의 `createPublish({adapters})`에 어댑터 연결 → 대표가 `appSettings/contentPublish.live` 켜기.
+
+## CONTENT STUDIO 성과 (v4.77, v4.71~와 함께 승인 후 배포)
+규칙 변경 있음(`contentStats`). 함수 목록에 `functions:contentStats` 추가(서비스 계정 biz-home, 기존 `biz-youtube`·`biz-youtube-oauth` 비밀 값 사용). biz-home 계정에 Firestore 읽기·쓰기 권한이 있는지 배포 때 확인.
+
+firebase deploy --only functions:contentMotion,functions:contentMotionWork,functions:contentVisual,functions:contentPublish,functions:contentStats,functions:contentPilot,functions:ai,functions:contentCollect,functions:contentCollectDaily
+
+## CONTENT STUDIO 음향 엔진 (v4.74, v4.71~v4.73과 함께 승인 후 배포)
+배포 순서·함수 목록은 아래 v4.73과 같다. 추가로 한 번만:
+- Cloud Text-to-Speech API 사용 설정: https://console.cloud.google.com/apis/library/texttospeech.googleapis.com?project=partners-8333e
+- 배경음악은 CONTENT STUDIO 설정 › 배경음악에서 대표가 라이선스를 확보한 파일만 등록한다(없으면 음악 없이 제작).
+
+## CONTENT STUDIO 영상 엔진 (v4.73, v4.71·v4.72와 함께 승인 후 배포)
+순서: `firebase deploy --only firestore:rules,storage` → `firebase deploy --only functions:contentMotion,functions:contentMotionWork,functions:contentVisual,functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.
+- 새 의존성 `@napi-rs/canvas`·`ffmpeg-static`(설치 때 FFmpeg 실행 파일을 받음), 글꼴 `functions/fonts/`(Pretendard, OFL).
+- ai-func 서비스 계정: Storage 버킷 읽기·쓰기('저장소 개체 관리자'), Firestore 트리거 실행용 'Eventarc 이벤트 수신자'(기존 notify 트리거와 같은 설정). 배포 때 오류가 나면 이 두 가지를 먼저 확인.
+- AI 영상은 CONTENT STUDIO 설정에서 대표가 켤 때만 호출된다. 켜기 전에 Vertex AI의 Veo 모델 사용 가능 여부(us-central1)·모델 ID를 확인.
+
+## CONTENT STUDIO 이미지 엔진 (v4.72, v4.71과 함께 승인 후 배포)
+규칙 변경 있음: `firebase deploy --only firestore:rules,storage` → `firebase deploy --only functions:contentVisual,functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.
+- Vertex AI API 사용 설정(v4.27에서 이미 켰으면 생략), ai-func 서비스 계정에 'Vertex AI 사용자' 역할.
+- ai-func 서비스 계정이 기본 Storage 버킷에 쓸 수 있어야 한다(없으면 '저장소 개체 생성자'): https://console.cloud.google.com/storage/browser?project=partners-8333e
+- (선택) 결과 검토의 'PNG 저장'이 Storage 이미지 위에 글자를 합성하려면 버킷 CORS에 관리자 사이트 주소 GET 허용.
+
+## CONTENT STUDIO 제작 계획 (v4.71, 승인 후 배포)
+규칙 변경 없음. `firebase deploy --only functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.

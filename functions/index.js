@@ -13,9 +13,19 @@ import { AiError } from './lib/ai/errors.js';
 import { sharePage, listed, ID_RE } from './lib/share.js';
 import { createPayService, PayError } from './lib/pay.js';
 import { createBusinessHome } from './lib/business-home.js';
-import { createYouTubeOAuth } from './lib/youtube-oauth.js';
+import { createYouTubeOAuth, oauthClient, tokenRequest, YOUTUBE_CHANNEL_ID } from './lib/youtube-oauth.js';
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
 import { onSchedule } from 'firebase-functions/scheduler';
+import { getStorage } from 'firebase-admin/storage';
+import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
+import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
+import { createPublish, PublishError } from './lib/content-publish.js';
+import { createPilot, PilotError } from './lib/content-pilot.js';
+import { createStats, youtubePublic, youtubePrivate, StatsError } from './lib/content-stats.js';
+import { googleTts } from './lib/content-audio.js';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join as pjoin } from 'node:path';
 import { getMessaging } from 'firebase-admin/messaging';
 import { createNotify, NotifyError } from './lib/notify-service.js';
 import { freshMsg, freshReply } from './lib/notify.js';
@@ -281,4 +291,108 @@ export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins
 });
 export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
+  // AUTO PILOT(v4.79): 같은 스케줄러에서 하루 한 번(새 스케줄러·새 비용 없음). 유료 호출 없이 게시 예약 처리·성과 수집·오늘 작업 예약만 한다
+  try { const r = await pilot().tick(); logger.info('contentPilot', { day: r.day, task: r.task?.title || '', why: r.why }); } catch (e) { logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); }
+});
+
+// CONTENT STUDIO VISUAL ENGINE(v4.72): 관리자만. AI 이미지만 서버에서 만들고(승인액·하루·한 달 한도, 같은 조건 재사용, 실패분만 이어서), 진행은 contentJobs/{pid}
+const visual = createVisual({ db, FieldValue,
+  save: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
+  gen: model => geminiImage({ project: process.env.GCLOUD_PROJECT, model }),
+  fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
+export const contentVisual = onCall({ ...csOpt, memory: '512MiB', timeoutSeconds: 540, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {};
+  try { return await visual.run({ pid: d.pid, items: d.items, approvedWon: d.approvedWon, look: d.look && typeof d.look === 'object' ? d.look : {}, by: req.auth.uid }); }
+  catch (e) {
+    if (e instanceof VisualError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message);
+    logger.error('contentVisual 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '이미지를 만들지 못했습니다.');
+  }
+});
+
+// CONTENT STUDIO MOTION ENGINE(v4.73): 관리자가 시작·조회·취소·다시 → 장면마다 트리거 문서(contentJobs/m_{pid}/scenes/*)로 서버가 따로 렌더(앱을 닫아도 계속)
+const IMG_HOSTS = ['firebasestorage.googleapis.com', 'storage.googleapis.com'];
+const motionStore = dir => ({
+  async image(bg) {
+    if (bg?.path && /^(content|vehicles|media)\//.test(bg.path)) { const [b] = await getStorage().bucket().file(bg.path).download(); return b; }
+    const u = new URL(bg?.url || ''); if (u.protocol !== 'https:' || !IMG_HOSTS.includes(u.hostname)) throw new Error('host');
+    const r = await fetch(u, { signal: AbortSignal.timeout(30e3) }); if (!r.ok) throw new Error(`img ${r.status}`); return Buffer.from(await r.arrayBuffer());
+  },
+  put: (path, file, mime) => getStorage().bucket().upload(file, { destination: path, resumable: false, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000' } }),
+  get: (path, file) => getStorage().bucket().file(path).download({ destination: file }),
+  write: (file, bytes) => writeFile(file, bytes),
+  putBytes: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
+});
+const motionOf = (dir, render) => createMotion({ db, FieldValue, store: motionStore(dir), render, tmp: n => pjoin(dir, n),
+  veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), tts: () => googleTts({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
+const noRender = { scene: () => { throw new Error('no'); } };
+export const contentMotion = onCall({ ...csOpt, memory: '512MiB', cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {}, m = motionOf(tmpdir(), noRender);
+  try {
+    if (d.action === 'start') return await m.start({ pid: d.pid, board: d.board === 'long' ? 'long' : 'vert', approvedWon: d.approvedWon, by: req.auth.uid });
+    if (d.action === 'cancel') return await m.cancel({ pid: d.pid });
+    if (d.action === 'retry') return await m.retry({ pid: d.pid, force: d.force === true });
+    if (d.action === 'addAudio') return await m.addAudio({ ...d, by: req.auth.uid });
+    return await m.status({ pid: d.pid });
+  } catch (e) {
+    if (e instanceof MotionError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message);
+    logger.error('contentMotion 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '영상 작업을 처리하지 못했습니다.');
+  }
+});
+// CONTENT STUDIO PUBLISH(v4.76): 승인된 콘텐츠의 게시 요청·직접 올린 주소 기록·취소·확인. 같은 콘텐츠·플랫폼은 한 번만.
+// 플랫폼 어댑터(YouTube 업로드·Instagram 게시)는 계정 동의·검수 뒤에 여기서 붙인다. 지금은 붙이지 않았으므로 실제 외부 게시는 일어나지 않는다
+const publisher = createPublish({ db, adapters: {}, settings: async () => (await db.doc('appSettings/contentPublish').get()).data() || {} });
+export const contentPublish = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {}, platform = d.platform === 'instagram' ? 'instagram' : 'youtube';
+  try {
+    if (d.action === 'request') { const r = await publisher.request({ pid: d.pid, platform, meta: d.meta, at: d.at ?? null, mode: d.mode === 'manual' ? 'manual' : 'api', url: String(d.url || ''), by: req.auth.uid, owner: u.owner === true }); if (r.state === 'queued') await publisher.run(d.pid, platform); return { ...(await publisher.status({ pid: d.pid })), conn: await publisher.connected() }; }
+    if (d.action === 'cancel') await publisher.cancel({ pid: d.pid, platform });
+    if (d.action === 'resolve') await publisher.resolve({ pid: d.pid, platform, posted: d.posted === true, url: String(d.url || '') });
+    return { ...(await publisher.status({ pid: d.pid })), conn: await publisher.connected() };
+  } catch (e) {
+    if (e instanceof PublishError) throw new HttpsError(e.code === 'duplicate' ? 'already-exists' : e.code === 'forbidden' ? 'permission-denied' : e.code === 'bad-request' ? 'invalid-argument' : 'failed-precondition', e.message);
+    logger.error('contentPublish 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '게시를 처리하지 못했습니다.');
+  }
+});
+// CONTENT STUDIO ANALYTICS(v4.77): 게시한 콘텐츠의 성과 수집(YouTube 공개 통계·채널 분석, 무료 API)과 직접 입력. 기존 유튜브 분석과 같은 키·동의를 쓰므로 그 서비스 계정으로 돈다
+const statsOf = () => createStats({ db,
+  yt: youtubePublic({ key: () => bizSecrets.get('youtube') }),
+  ytPrivate: youtubePrivate({ channel: YOUTUBE_CHANNEL_ID, token: async () => {
+    const raw = await bizSecrets.get('youtube-oauth'); if (!raw) return ''; const st = JSON.parse(raw), cl = await oauthClient(bizSecrets) || { client_id: st.client_id, client_secret: st.client_secret };
+    if (!cl.client_id || !cl.client_secret || !st.refresh_token) return ''; return (await tokenRequest({ ...cl, refresh_token: st.refresh_token, grant_type: 'refresh_token' })).access_token || '';
+  } }) });
+export const contentStats = onCall({ ...bizOptions, timeoutSeconds: 60, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {};
+  try { return d.action === 'manual' ? await statsOf().manual({ pid: d.pid, platform: d.platform, values: d.values || {} }) : await statsOf().collect({ force: d.force === true }); }
+  catch (e) { if (e instanceof StatsError) throw new HttpsError(e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message); logger.error('contentStats 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '성과를 처리하지 못했습니다.'); }
+});
+// CONTENT STUDIO AUTO PILOT(v4.79): 작업 처리(제작으로 넘김·건너뜀)와 대표의 '지금 실행'. AI 아이디어 자동 생성 어댑터(ideas)는 붙이지 않았다 → 유료 호출 없음
+const pilot = () => createPilot({ db, hooks: { publish: () => publisher.tick(), stats: () => statsOf().collect() }, ideas: null });
+export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {};
+  try {
+    if (d.action === 'run') { if (u.owner !== true) throw new PilotError('forbidden', '대표 계정만 실행할 수 있습니다.'); const r = await pilot().tick(); return { day: r.day, task: r.task ? { title: r.task.title } : null, why: r.why }; }
+    return await pilot().mark({ day: d.day, state: d.action === 'made' ? 'made' : 'dismissed', projectId: d.projectId });
+  } catch (e) { if (e instanceof PilotError) throw new HttpsError(e.code === 'forbidden' ? 'permission-denied' : 'invalid-argument', e.message); logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '자동 운영을 처리하지 못했습니다.'); }
+});
+export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => {
+  const jid = ev.params.jid; if (!jid.startsWith('m_')) return;
+  const dir = await mkdtemp(pjoin(tmpdir(), 'mv-'));
+  try { const R = await import('./lib/motion-render.js'); logger.info('motion', { jid, r: await motionOf(dir, { scene: R.renderScene, probe: R.probe, thumb: R.thumb, concat: R.concat, trimVoice: R.trimVoice, audioDur: R.audioDur, sfx: R.sfx, mix: R.mix, audioStats: R.audioStats }).work(jid.slice(2), ev.data?.data() || {}) }); }
+  catch (e) { logger.error('contentMotionWork 실패', { jid, msg: String(e?.message || '').slice(0, 200) }); }
+  finally { await rm(dir, { recursive: true, force: true }); }
 });

@@ -8,6 +8,11 @@ import { sec, empty, act } from './kit.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
+import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
+import { publishScreen } from './cs-pubui.js';
+import { pilotHome, pilotSettings } from './cs-pilotui.js';
+import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
+import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
 const day = t => { const m = D.ms(t); if (!m) return '-'; const d = new Date(m); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -17,7 +22,9 @@ const stageTag = s => html`<span class="cs-st cs-st--${s || 'idea'}">${C.STAGE[s
 const thumb = p => html`<span class="cs-th" aria-hidden="true">${(catLabel(p.cat) || 'P').split(' ')[0].slice(0, 1)}</span>`;
 const go = h => { location.hash = h; };
 const later = (t, ph) => html`<p class="cs-later"><b>${t}</b><span>${ph}</span></p>`;
-const nav = (tab, right = '') => html`<div class="cs-bar"><nav class="cs-nav" aria-label="CONTENT STUDIO">${[['', 'HOME'], ['create', 'CREATE'], ['library', 'LIBRARY'], ['publish', 'PUBLISH'], ['analytics', 'ANALYTICS'], ['settings', 'SETTINGS']].map(([k, l]) => html`<a href="#/cs${k ? `/${k}` : ''}" ${(tab || 'home') === (k || 'home') ? html`aria-current="page"` : ''}>${l}</a>`)}</nav>${right}</div>`;
+// v4.70부터 왼쪽 타일이 HOME·CREATE… 이동을 맡는다. 화면 안에는 오른쪽 행동 버튼만 둔다(겹치는 탭 제거, v4.71)
+const GEAR = html`<a class="cs-gear" href="#/cs/settings" aria-label="고급 설정" title="고급 설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9z"/><circle cx="12" cy="12" r="2.8"/></svg></a>`;
+const nav = (tab, right = '') => html`<div class="cs-bar cs-bar--end">${right}${tab === 'settings' ? '' : GEAR}</div>`;
 // 메뉴 이름은 위 탭이 보여 주므로 제목을 반복하지 않고 설명만 둔다
 const lead = t => html`<p class="muted cs-lead">${t}</p>`;
 const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ 새 콘텐츠 제작</a>`;
@@ -29,24 +36,46 @@ export default async function (box, ctx) {
   await V(box, ctx);
 }
 
-/* ---------- HOME ---------- */
+/* ---------- HOME (v4.72 AI 마케팅 직원): 검토할 콘텐츠 → 오늘의 추천 → 만드는 중 → 최근 성과 ---------- */
 async function home(box) {
-  const [L, set_] = await Promise.all([D.list(), D.settings()]), st = D.stats(L, set_);
-  const recent = st.live.slice(0, 6), pub = publishLists(st.live);
+  const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
+  const live = st.live, rev = live.filter(p => p.stage === 'review'), run = live.filter(p => p.stage === 'producing' || J.some(j => (j.id === p.id && j.status === 'running' && j.leaseUntil > Date.now()) || (j.id === `m_${p.id}` && ['running', 'assembling'].includes(j.status) && Date.now() - D.ms(j.at) < 20 * 60e3)));
+  const pub = live.filter(p => p.stage === 'published').length, perf = pub ? await loadPerf(L).catch(() => null) : null; // 게시한 콘텐츠가 있을 때만 성과를 읽는다(읽기 절약)
+  const R = await recommend(L, perf?.R), I = await info;
+  const PH = await pilotHome().catch(() => ({ html: '', bind() {} }));
   set(box, html`${nav('', newBtn())}
-    <nav class="kpi kpi--auto cs-kpi">
-      <div><span>조회수</span><b class="cs-off">연결 전</b><small>채널 성과 · PHASE 10</small></div>
-      <div><span>구독자·팔로워</span><b class="cs-off">연결 전</b><small>YouTube·Instagram</small></div>
-      <div><span>채널 성장률</span><b class="cs-off">연결 전</b><small>PHASE 10</small></div>
-      <a href="#/cs/analytics"><span>이번 달 제작비</span><b>${won(st.month)}</b><small>기록된 실제 비용</small></a>
-      <a href="#/cs/settings"><span>월 예산 잔액</span><b>${st.left == null ? '미설정' : won(st.left)}</b><small>${set_.monthWon > 0 ? `월 예산 ${won(set_.monthWon)}` : 'SETTINGS에서 설정'}</small></a>
-    </nav>
-    ${sec('AI INSIGHTS', await insights())}
-    ${sec('제작 현황', html`<div class="cs-stages">${C.STAGES.map(([k, l]) => html`<a href="#/cs/library?stage=${k}" class="${st.by[k] ? '' : 'is-0'}"><span>${l}</span><b>${st.by[k] || 0}</b></a>`)}</div>`)}
-    ${sec('최근 프로젝트', recent.length ? html`<ul class="cs-list">${recent.map(p => html`<li>${thumb(p)}<div class="cs-list__t"><b>${p.title || '제목 없음'}</b><small>${[catLabel(p.cat), outs(p).join(' · ')].filter(Boolean).join(' · ')}</small></div>${stageTag(p.stage)}<span class="cs-list__n">${won(p.cost?.actualWon || 0)}</span><span class="cs-list__d">${day(p.updatedAt)}</span><a class="btn" href="#/cs/create?id=${p.id}">이어서 작업</a></li>`)}</ul>`
-      : empty('아직 만든 콘텐츠가 없습니다', '첫 콘텐츠의 주제를 정해 보세요.', newBtn()), recent.length ? html`<a class="link" href="#/cs/library">전체 ${st.live.length}개</a>` : '')}
-    ${sec('게시 일정', schedule(pub))}`);
-  bindChecks(box, lastSources, () => home(box));
+    ${PH.html}${rev.length ? sec(`검토할 콘텐츠 ${rev.length}`, html`<ul class="csh-list">${rev.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.plan?.title || p.title}</b><small>${outs(p).join(' · ')} · 제작비 ${won(p.cost?.actualWon || 0)}</small><span class="btn btn--main">확인하기</span></a></li>`)}</ul>`) : ''}
+    ${sec('오늘의 추천', R.length ? html`<div class="csh-recs">${R.map((r, i) => { const e = estimate(r.type, I, set_); return html`<article class="csh-rec"><span class="csh-img ${r.vid ? '' : `csh-img--${r.idea?.style || C.TYPES[r.type]?.style}`}" ${r.vid ? html`data-cover="${r.vid}"` : ''}>${r.vid ? '' : html`<i>${C.TYPES[r.type]?.label || ''}</i>`}</span>
+        <div><b>${r.title}</b><p>${r.why}</p><small>${e.total == null ? 'AI 설정 확인 필요' : `예상 ${won(e.total)} 이하`}</small></div><button class="btn btn--main" type="button" data-rec="${i}" ${e.total == null ? 'disabled' : ''}>제작</button></article>`; })}</div>`
+      : empty('지금 추천할 콘텐츠가 없어요', 'AI 아이디어를 받거나 새 매물을 올리면 여기에 나타나요.', html`<a class="btn" href="#/cs/create?ideas=1">AI 아이디어 받기</a>`))}
+    ${run.length ? sec('만드는 중', html`<ul class="csh-list">${run.map(p => html`<li><a href="#/cs/create?id=${p.id}"><b>${p.title}</b><small><span class="csv-dot"></span>${C.STAGE[p.stage] || ''}</small></a></li>`)}</ul>`) : ''}
+    ${sec('최근 성과', html`<nav class="kpi kpi--auto cs-kpi"><a href="#/cs/library"><span>이번 달 제작비</span><b>${won(st.month)}</b><small>${set_.monthWon > 0 ? `월 예산 ${won(set_.monthWon)}` : '월 예산 미설정'}</small></a><a href="#/cs/library?stage=published"><span>게시 완료</span><b>${pub}</b></a><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>${perf?.T.views != null ? `게시 ${perf.T.n}개 · 성과 자세히` : perf?.T.n ? '성과 받기 전 · 성과 자세히' : '게시 후 표시 · 성과 자세히'}</small></a></nav>`)}`);
+  recThumbs(box);
+  PH.bind(box, { set_, reload: () => home(box) });
+  $$('[data-rec]', box).forEach(b => b.onclick = () => busy(b, '준비 중', async () => {
+    const r = R[+b.dataset.rec]; let id;
+    if (!await act(async () => { id = await createFrom(r, set_); })) return;
+    go(`#/cs/create?id=${id}&go=1`);
+  }));
+}
+// CREATE 첫 화면: 무엇을 만들지 한 줄로 요청하거나 추천에서 고른다. AI가 형식·스타일·길이를 정한다
+async function request(box) {
+  const [L, set_] = await Promise.all([D.list(), D.settings()]), info = await D.aiInfo().catch(() => null), R = await recommend(L);
+  const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
+  set(box, html`${nav('create')}<section class="csq"><h1>무엇을 만들까요?</h1>
+    <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn btn--main" type="button" id="csreqgo">AI에게 맡기기</button></div>
+    <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
+    <p class="muted small" id="csreqest"></p>
+    <p class="csq-more"><a href="#/cs/create?ideas=1">AI 아이디어 여러 개 받기</a> · <a href="#/cs/create?custom=1">직접 단계별로 만들기</a></p></section>
+    ${R.length ? sec('추천에서 고르기', html`<ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul>`) : ''}`);
+  let type = types[0][0];
+  const showEst = () => { const e = estimate(type, info, set_); $('#csreqest', box).textContent = e.total == null ? `AI를 쓸 수 없어요: ${info?.err || 'AI 서비스 설정을 확인해 주세요'}` : `예상 ${won(e.total)} 이하 (기획 + AI 이미지 최대 ${e.aiMax}장) · 만들기 전에 한 번 더 확인해요`; };
+  $$('[data-type]', box).forEach(b => b.onclick = () => { type = b.dataset.type; $$('[data-type]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
+  showEst();
+  const start = r => busy($('#csreqgo', box), '준비 중', async () => { let id; if (!await act(async () => { id = await createFrom(r, set_); })) return; go(`#/cs/create?id=${id}&go=1`); });
+  $('#csreqgo', box).onclick = () => { const t = $('#csreq', box).value.trim(); if (!t) return $('#csreq', box).focus(); start({ type, title: t, text: t, cat: Object.keys(C.TYPE_OF_CAT).find(c => C.TYPE_OF_CAT[c] === type) || 'auto_know' }); };
+  $('#csreq', box).onkeydown = e => { if (e.key === 'Enter') $('#csreqgo', box).click(); };
+  $$('[data-rec]', box).forEach(b => b.onclick = () => start(R[+b.dataset.rec]));
 }
 function publishLists(L) {
   const now = Date.now(), t0 = new Date().setHours(0, 0, 0, 0), t1 = t0 + 864e5, at = p => D.ms(p.publish?.at);
@@ -61,11 +90,21 @@ const schedule = s => html`<div class="cs-cols3">${[['오늘 게시 예정', s.t
 /* ---------- CREATE ---------- */
 async function create(box, ctx) {
   const id = ctx.q.get('id');
-  // 새 콘텐츠는 AI 아이디어 화면부터(직접 입력은 ?custom=1)
-  if (!id && !ctx.q.get('custom')) return ideaScreen(box, ctx, nav);
+  if (!id && ctx.q.get('ideas')) return ideaScreen(box, ctx, nav);
+  if (!id && !ctx.q.get('custom')) return request(box);
   const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
   if (id && !P) return set(box, html`${nav('create')}${empty('프로젝트를 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/library">LIBRARY</a>`)}`);
+  // 기본 화면은 결과 검토. 상세 편집(edit=1)·직접 만든 프로젝트는 기존 단계 화면(PHASE 04 PLAN 작업공간)
+  if (P && !ctx.q.get('edit') && (P.plan?.boards?.some(b => [...b.scenes, ...b.pages].some(x => x.asset)) || P.auto)) {
+    const info = D.aiInfo().catch(() => null), reload = () => { history.replaceState(null, '', `#/cs/create?id=${P.id}`); return create(box, { ...ctx, q: new URLSearchParams(`id=${P.id}`) }); };
+    if (P.plan && ctx.q.get('pub')) return publishScreen(box, P, { nav, info });
+    if (P.plan) { await applyJob(P).catch(() => {}); return review(box, P, { nav, set_, info, reload }); }
+    set(box, html`${nav('create')}<div class="csv-start"><span class="csx-ai">AI</span><h1>${P.title}</h1><p class="muted">${C.TYPES[P.type]?.label || ''} · ${outs(P).join(' · ')} · ${C.styleOf(P.style)?.[1] || ''}</p><div><button class="btn btn--main" type="button" id="csgo">제작 시작</button><a class="btn btn--text" href="#/cs/create?id=${P.id}&edit=1">직접 정하기</a></div></div>`);
+    const startIt = async () => make(P, { box, set_, info: await info, onDone: reload });
+    $('#csgo', box).onclick = startIt; if (ctx.q.get('go')) startIt();
+    return;
+  }
   const vehicles = (await api.listVehicles().catch(() => [])).filter(v => !v.deletedAt && !v.isTest);
   P ||= { title: '', topic: '', cat: '', outs: [], step: 'topic', stage: 'idea', budget: { tier: set_.tier } };
   P.budget ||= { tier: set_.tier };
@@ -98,28 +137,20 @@ async function create(box, ctx) {
       ${P.cat === 'partners' ? html`<label class="f"><span>연결할 매물 (선택)</span><select id="csvid"><option value="">매물 없이</option>${vehicles.map(v => html`<option value="${v.id}" ${P.vid === v.id ? 'selected' : ''}>${[v.model, v.trim, v.year && `${v.year}년`].filter(Boolean).join(' ')}</option>`)}</select><small class="hint">매물 콘텐츠는 실제 사진·확인된 정보만 씁니다.</small></label>` : ''}
       <label class="f"><span>콘텐츠 제목</span><input id="cstitle" maxlength="80" value="${P.title}" placeholder="예: 테슬라 배터리, 10년 타면 얼마나 줄까?"></label>
       <label class="f"><span>핵심 아이디어 (선택)</span><textarea id="cstopic" rows="3" maxlength="600" placeholder="다루고 싶은 내용, 꼭 넣을 사실, 참고 링크">${P.topic || ''}</textarea></label></section>`,
-    format: () => html`<section class="cs-pane"><h2>어디에, 어떤 형식으로?</h2><p class="muted">여러 개를 고를 수 있어요. 대본·이미지·음성은 형식끼리 같이 써서 비용을 줄입니다.</p>
-      <div class="cs-plat">${C.PLATFORMS.map(p => html`<div><h3>${p.label}</h3><div class="cs-pick" role="group" aria-label="${p.label}">${p.items.map(([k, l, kind]) => html`<button type="button" data-out="${k}" aria-pressed="${P.outs.includes(k)}"><b>${l}</b><small>${{ video: '영상', image: '이미지', text: '글' }[kind]}</small></button>`)}</div></div>`)}</div></section>`,
-    style: () => html`<section class="cs-pane"><h2>어떤 느낌으로?</h2><p class="muted">스타일에 따라 길이·장면 수·색감·편집 속도가 정해집니다(자동 구성은 PHASE 04).</p>
-      <div class="cs-pick cs-pick--style" role="group" aria-label="제작 스타일">${C.STYLES.map(([k, l, d]) => html`<button type="button" data-style="${k}" aria-pressed="${P.style === k}"><span class="cs-sw cs-sw--${k}" aria-hidden="true"><i></i></span><b>${l}</b><small>${d}</small></button>`)}</div></section>`,
+    format: () => formatPane(P),
+    style: () => stylePane(P),
     budget: () => html`<section class="cs-pane"><h2>제작 예산 상한</h2><p class="muted">아래 금액은 등급별 <b>상한 가안</b>이며 실제 API 가격이 아닙니다. 실제 예상 비용과 등급별 구성은 PHASE 05에서 모델 단가로 계산합니다.</p>
       <div class="cs-pick cs-pick--tier" role="group" aria-label="예산 등급">${C.TIERS.map(([k, l, , d]) => html`<button type="button" data-tier="${k}" aria-pressed="${P.budget?.tier === k}"><b>${l}</b><em>${k === 'custom' ? '직접 입력' : `최대 ${won(set_.tiers[k])}`}</em><small>${d}</small></button>`)}</div>
+      <p class="muted small">이 등급에서 AI가 고르는 제작 방식: ${(C.TIER_VIS[P.budget?.tier] || []).map(v => C.visOf(v)[1]).join(', ') || '-'}</p>
       ${P.budget?.tier === 'custom' ? html`<label class="f cs-custom"><span>상한 금액</span><span class="unit"><input id="cscap" inputmode="numeric" value="${P.budget.capWon || ''}"><i>원</i></span></label>` : ''}</section>`,
-    plan: () => html`<section class="cs-pane"><h2>제작 계획</h2>
-      <dl class="cs-sum">
-        <div><dt>제목</dt><dd>${P.title}</dd><button type="button" class="link" data-step="topic">수정</button></div>
-        ${P.idea?.hook ? html`<div><dt>오프닝 Hook</dt><dd>${P.idea.hook}</dd><button type="button" class="link" data-step="topic">보기</button></div>` : ''}
-        <div><dt>분류</dt><dd>${catLabel(P.cat)}${P.vid ? html` · <a href="#/vehicles/${P.vid}">연결 매물</a>` : ''}</dd><button type="button" class="link" data-step="topic">수정</button></div>
-        <div><dt>플랫폼·유형</dt><dd>${outs(P).join(', ')}</dd><button type="button" class="link" data-step="format">수정</button></div>
-        <div><dt>스타일</dt><dd>${C.styleOf(P.style)?.[1]} · ${C.styleOf(P.style)?.[2]}</dd><button type="button" class="link" data-step="style">수정</button></div>
-        <div><dt>예산 상한</dt><dd>${C.tierOf(P.budget.tier)?.[1]} · 최대 ${won(C.capOf(P.budget, set_))}</dd><button type="button" class="link" data-step="budget">수정</button></div>
-      </dl>
-      ${later('AI 제작 계획(대본·장면별 스토리보드·사용 모델·예상 비용)은 아직 연결 전입니다', 'PHASE 04~05에서 이 자리에 나타나고, 확인·승인한 뒤에만 유료 제작이 시작됩니다. 지금은 비용이 들지 않습니다.')}</section>`,
+    plan: () => planPane(env),
   };
 
+  const env = { P, put, box, set_, get info() { return infoP ||= D.aiInfo(); }, draw: () => draw() };
+  let infoP = null;
   function draw() {
     set(box, html`${nav('create')}<div class="cs-top"><div><h1>${P.title || '새 콘텐츠'}</h1></div><span class="cs-save muted small" id="cssave" aria-live="polite">${P.id ? (savedAt ? `저장됨 ${day(savedAt)}` : '자동 저장') : '제목과 분류를 정하면 자동 저장을 시작합니다'}</span>${P.id ? stageTag(P.stage) : ''}</div>
-      <div class="cs-create">${stepper()}<div class="cs-work">${body[step]()}
+      <div class="cs-create ${step === 'plan' && P.plan ? 'cs-create--wide' : ''}">${stepper()}<div class="cs-work">${body[step]()}
         <div class="cs-foot">${step !== 'topic' ? html`<button class="btn" type="button" id="csprev">이전</button>` : html`<span></span>`}${step !== 'plan' ? html`<button class="btn btn--main" type="button" id="csnext" ${valid[step]?.() ? '' : 'disabled'}>다음</button>` : html`<a class="btn" href="#/cs/library">LIBRARY로</a>`}</div></div></div>`);
     bind();
   }
@@ -128,8 +159,9 @@ async function create(box, ctx) {
   function bind() {
     $$('[data-step]', box).forEach(b => b.onclick = () => goStep(b.dataset.step));
     $$('[data-cat]', box).forEach(b => b.onclick = () => { put({ cat: b.dataset.cat, ...(b.dataset.cat !== 'partners' && P.vid ? { vid: null } : {}) }, true); draw(); });
-    $$('[data-out]', box).forEach(b => b.onclick = () => { const k = b.dataset.out, o = P.outs.includes(k) ? P.outs.filter(x => x !== k) : [...P.outs, k]; put({ outs: o, ...(o.length && P.stage === 'idea' ? { stage: 'planning' } : {}) }, true); b.setAttribute('aria-pressed', o.includes(k)); refreshNext(); });
-    $$('[data-style]', box).forEach(b => b.onclick = () => { put({ style: b.dataset.style }, true); $$('[data-style]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); refreshNext(); });
+    $$('[data-out]', box).forEach(b => b.onclick = () => { const k = b.dataset.out, o = P.outs.includes(k) ? P.outs.filter(x => x !== k) : [...P.outs, k]; put({ outs: o, ...(o.length && P.stage === 'idea' ? { stage: 'planning' } : {}) }, true); draw(); });
+    $$('[data-len]', box).forEach(i => i.onchange = () => { const v = Math.max(1, Math.round(+i.value || 0)); put({ lens: { ...(P.lens || {}), [i.dataset.len]: v } }, true); draw(); });
+    $$('[data-style]', box).forEach(b => b.onclick = () => { put({ style: b.dataset.style }, true); draw(); });
     $$('[data-tier]', box).forEach(b => b.onclick = () => { put({ budget: { tier: b.dataset.tier, capWon: P.budget?.capWon ?? null } }, true); draw(); });
     const cap = $('#cscap', box); if (cap) cap.oninput = () => { const v = +cap.value.replace(/[^0-9]/g, '') || null; put({ budget: { tier: 'custom', capWon: v } }); refreshNext(); };
     const t = $('#cstitle', box); if (t) t.oninput = () => { put({ title: t.value }); $('.cs-top h1', box).textContent = t.value || '새 콘텐츠'; refreshNext(); };
@@ -143,6 +175,7 @@ async function create(box, ctx) {
       }
       await goStep(C.STEPS[C.STEPS.findIndex(s => s[0] === step) + 1][0]);
     });
+    if (step === 'plan') bindPlan(env);
   }
   draw();
 }
@@ -154,7 +187,10 @@ async function library(box, ctx) {
   const match = p => (f === 'all' || (f === 'live' ? !['archived', 'published'].includes(p.stage) : p.stage === f))
     &&(!q || `${p.title} ${p.topic} ${catLabel(p.cat)}`.toLowerCase().includes(q));
   const rows = () => L.filter(match).sort((a, b) => sort === 'new' ? D.ms(b.createdAt) - D.ms(a.createdAt) : sort === 'title' ? (a.title || '').localeCompare(b.title || '', 'ko') : D.ms(b.updatedAt) - D.ms(a.updatedAt));
-  set(box, html`${nav('library', newBtn())}${lead('프로젝트를 찾아 이어서 작업하거나 복제해 새로 만듭니다. 이미지·영상·음성 결과물 보관은 제작 단계(PHASE 06~07)와 함께 열립니다.')}
+  const set_ = await D.settings(), st = D.stats(L, set_), pub = L.filter(p => p.stage === 'published').length;
+  const perf = pub ? await loadPerf(L).catch(() => null) : null;
+  set(box, html`${nav('library', newBtn())}
+    <nav class="kpi kpi--auto cs-kpi"><div><span>만든 콘텐츠</span><b>${st.live.length}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>성과 자세히</small></a></nav>
     <div class="cs-tools"><input type="search" id="csq" placeholder="제목·주제 검색" aria-label="검색"><div class="seg" role="group" aria-label="상태">${F.map(([k, l]) => html`<button type="button" data-f="${k}" aria-pressed="${f === k}">${l}</button>`)}${C.STAGE[f] && !F.some(x => x[0] === f) ? html`<button type="button" data-f="${f}" aria-pressed="true">${C.STAGE[f]}</button>` : ''}</div>
       <select id="cssort" aria-label="정렬"><option value="upd">최근 수정순</option><option value="new">만든 날순</option><option value="title">제목순</option></select></div>
     <div id="cslib"></div>`);
@@ -181,39 +217,60 @@ async function library(box, ctx) {
 /* ---------- PUBLISH ---------- */
 async function publish(box) {
   const L = (await D.list()).filter(p => p.stage !== 'archived'), s = publishLists(L);
+  const conn = await D.pubConn().catch(() => ({})), ready = L.filter(p => p.approved?.at && p.stage !== 'published').slice(0, 8);
   set(box, html`${nav('publish')}${lead('최종 승인된 결과물만 게시합니다. 처음에는 사람이 확인한 뒤에만 외부에 올립니다.')}
     ${sec('게시 일정', schedule(s))}
-    ${sec('채널 연결', html`<div class="cs-conn"><div><b>YouTube</b><span class="muted small">채널 분석 연결은 데이터 분석 › 유튜브 분석에서 관리합니다. 업로드 권한은 PHASE 09에서 따로 동의받습니다.</span></div><a class="btn" href="#/marketing/youtube">유튜브 분석</a></div>
-      <div class="cs-conn"><div><b>Instagram</b><span class="muted small">비즈니스 계정·앱 검수 확인 후 PHASE 09에서 연결합니다.</span></div><span class="cs-off">연결 전</span></div>
-      ${later('자동 게시·예약 게시는 아직 연결 전입니다', '그 전까지는 완성된 결과물을 내려받아 직접 올리는 방식으로 씁니다(결과물 제작 PHASE 06~07).')}`)}`);
+    ${sec('채널 연결', html`<div class="cs-conn"><div><b>YouTube</b><span class="muted small">업로드 권한(youtube.upload) 동의와 Google 검수가 끝나면 자동 게시가 열려요. 지금은 콘텐츠의 '게시 준비'에서 내려받아 직접 올리고 주소를 기록해요.</span></div><span class="cs-off">${conn.live && conn.youtube ? '연결됨' : '연결 전'}</span></div>
+      <div class="cs-conn"><div><b>Instagram</b><span class="muted small">비즈니스 계정·Facebook 페이지 연결과 앱 검수(게시 권한)가 필요해요. 그 전에는 직접 올리기로 써요.</span></div><span class="cs-off">${conn.live && conn.instagram ? '연결됨' : '연결 전'}</span></div>
+      ${ready.length ? html`<h3>게시 준비할 콘텐츠</h3><ul class="cs-mini">${ready.map(p => html`<li><a href="#/cs/create?id=${p.id}&pub=1">${p.title}</a><small>검토 완료</small></li>`)}</ul>` : ''}`)}`);
 }
 
 /* ---------- ANALYTICS ---------- */
-async function analytics(box) {
-  const [L, set_] = await Promise.all([D.list(), D.settings()]), st = D.stats(L, set_);
-  const pub = L.filter(p => p.stage === 'published').length, made = L.filter(p => ['review', 'revising', 'scheduled', 'published'].includes(p.stage)).length;
-  set(box, html`${nav('analytics')}${lead('추적한 값만 보여 줍니다. 받을 수 없는 SNS 지표는 만들지 않습니다.')}
-    ${sec('제작 효율', html`<nav class="kpi kpi--auto"><div><span>전체 프로젝트</span><b>${st.live.length}</b></div><div><span>제작 완료</span><b>${made}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><div><span>누적 제작비</span><b>${won(st.total)}</b></div></nav><p class="muted small">비용은 실제로 기록된 금액입니다. 유료 제작은 PHASE 05부터 기록됩니다.</p>`)}
-    ${sec('브랜드 성장·콘텐츠 성과', html`${later('YouTube·Instagram 성과 수집은 아직 연결 전입니다', 'PHASE 10에서 조회수·구독자·시청 지속 시간·저장·공유를 공식 API로 받습니다. 채널 전체 지표는 지금도 기존 화면에서 볼 수 있습니다.')}<a class="btn" href="#/marketing/youtube">유튜브 분석 열기</a>`)}
-    ${sec('사업 전환', html`${later('콘텐츠별 홈페이지 유입·가입·상담 전환은 PHASE 10에서 연결합니다', '콘텐츠마다 PARTNERS 링크에 출처 표시(?s=)를 붙여 기존 유입 분석으로 잽니다.')}<a class="btn" href="#/marketing/traffic">홈페이지 유입 분석 열기</a>`)}`);
-}
+const analytics = box => analyticsScreen(box, { nav, lead });
 
-/* ---------- SETTINGS ---------- */
+/* ---------- SETTINGS (오른쪽 위 설정 아이콘): 자동화 방식·이미지 예산·모델. 저장은 대표만 ---------- */
 async function settings(box) {
-  const s = await D.settings(), boss = api.isBoss();
-  set(box, html`${nav('settings')}${lead('콘텐츠 예산과 기본값을 정합니다. 예산은 대표만 바꿀 수 있습니다.')}
-    <form id="csset" class="sec"><div class="sec__h"><h2>예산</h2></div>
-      <div class="grid grid--2"><label class="f"><span>월간 콘텐츠 예산</span><span class="unit"><input name="monthWon" inputmode="numeric" value="${s.monthWon ?? ''}" ${boss ? '' : 'disabled'} placeholder="미설정"><i>원</i></span><small class="hint">관리자 AI 예산(AI 서비스 설정)과 따로 셉니다. 초과 차단은 PHASE 05에서 서버가 맡습니다.</small></label>
-      <label class="f"><span>새 프로젝트 기본 등급</span><select name="tier" ${boss ? '' : 'disabled'}>${C.TIERS.filter(t => t[2]).map(([k, l]) => html`<option value="${k}" ${s.tier === k ? 'selected' : ''}>${l}</option>`)}</select></label></div>
-      <h3 class="cs-h3">등급별 상한 (가안)</h3><div class="cs-tiers">${C.TIERS.filter(t => t[2]).map(([k, l]) => html`<label class="f"><span>${l}</span><span class="unit"><input name="t_${k}" inputmode="numeric" value="${s.tiers[k]}" ${boss ? '' : 'disabled'}><i>원</i></span></label>`)}</div>
-      ${boss ? html`<div class="modal__btns"><button class="btn btn--main">저장</button></div>` : html`<p class="muted small">개발자 계정은 볼 수만 있습니다.</p>`}</form>
-    ${sec('AI 서비스', html`<div class="cs-conn"><div><b>AI 모델·단가·키</b><span class="muted small">기존 AI 서비스 설정을 함께 씁니다(Claude 우선, 교체 가능).</span></div><a class="btn" href="#/settings/ai">AI 서비스 설정</a></div>`)}
-    ${sec('자동화 수준', html`<p><b>LEVEL 1</b> · 직접 주제 입력 후 제작 <span class="muted small">— LEVEL 2~5는 AI 기획(PHASE 03)과 운영 자동화(PHASE 12) 뒤에 고릅니다.</span></p>`)}`);
+  const [s, U] = await Promise.all([D.settings(), D.ledger().catch(() => ({ day: 0, month: 0 }))]), boss = api.isBoss();
+  const dis = boss ? '' : 'disabled', cap = (v, d) => +v > 0 ? +v : d, model = C.IMG_PRICE[s.imgModel] ? s.imgModel : C.IMG_DEFAULT;
+  const dayCap = cap(s.dayWon, C.IMG_LIMITS.dayWon), monCap = cap(s.monthWon, C.IMG_LIMITS.monthWon);
+  const PS = await pilotSettings(boss);
+  set(box, html`${nav('settings', html`<a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
+    <form id="csset">
+    ${sec('제작 방식', html`<div class="cs-pick cs-pick--mode" role="radiogroup" aria-label="제작 방식">${C.AUTO.map(([k, l, d, on]) => html`<label class="${on ? '' : 'is-off'}"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''} ${on && boss ? '' : 'disabled'}><b>${l}</b><small>${d}</small></label>`)}</div>`)}
+    ${sec('AI 이미지·영상 예산', html`<div class="cs-use"><div><span>오늘 사용</span><b>${won(U.day)}</b><small>하루 한도 ${won(dayCap)}</small><i style="--v:${Math.min(100, U.day / dayCap * 100)}%"></i></div><div><span>이번 달 사용</span><b>${won(U.month)}</b><small>월 한도 ${won(monCap)}</small><i style="--v:${Math.min(100, U.month / monCap * 100)}%"></i></div></div>
+      <div class="cs-grid3"><label class="f"><span>하루 한도</span><span class="unit"><input name="dayWon" inputmode="numeric" value="${s.dayWon ?? ''}" placeholder="${C.IMG_LIMITS.dayWon}" ${dis}><i>원</i></span></label>
+      <label class="f"><span>월 한도</span><span class="unit"><input name="monthWon" inputmode="numeric" value="${s.monthWon ?? ''}" placeholder="${C.IMG_LIMITS.monthWon}" ${dis}><i>원</i></span></label>
+      <label class="f"><span>콘텐츠 1개 최대</span><span class="unit"><input name="t_signature" inputmode="numeric" value="${s.tiers.signature}" ${dis}><i>원</i></span></label></div>
+      <p class="muted small">한도는 서버가 지킵니다. 넘을 것 같으면 만들기 전에 멈추고 물어봐요. AI 글 기획 비용은 AI 서비스 설정의 관리자 한도로 따로 셉니다.</p>`)}
+    ${sec('이미지 모델', html`<label class="f"><span>AI 이미지 모델 (Google Vertex AI)</span><select name="imgModel" ${dis}>${Object.entries(C.IMG_PRICE).map(([k, usd]) => html`<option value="${k}" ${model === k ? 'selected' : ''}>${k} · 장당 약 $${usd}</option>`)}</select><small class="hint">공식 가격표 기준(1024px 1장). gemini-2.5-flash-image는 2027-03-15 종료 예정입니다. 실제 매물 사진은 어떤 모델로도 바꾸지 않습니다.</small></label>`)}
+    ${sec('AI 영상 (선택)', html`<label class="cs-check"><input type="checkbox" name="aiVideo" ${s.aiVideo === true ? 'checked' : ''} ${dis}><span><b>꼭 필요한 장면에만 AI 영상 쓰기</b><small>꺼 두면 모든 영상을 사진 움직임과 그래픽으로만 만들어요(추가 비용 없음). 켜도 실제 매물 콘텐츠에는 쓰지 않고, 구매 가이드·관리법 1장면, 브랜드 3장면까지만 써요.</small></span></label>
+      <div class="grid grid--2"><label class="f"><span>AI 영상 모델 (Google Vertex AI)</span><select name="vidModel" ${dis}>${Object.entries(C.VID_PRICE).map(([k, [l, a, b]]) => html`<option value="${k}" ${(C.VID_PRICE[s.vidModel] ? s.vidModel : C.VID_DEFAULT) === k ? 'selected' : ''}>${l} · 1초 $${a}(720p) / $${b}(1080p)</option>`)}</select></label>
+      <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
+      <p class="muted small">공식 요금표 기준(소리 없이 생성, 확인 2026-12-18). 한 장면은 4·6·8초 단위로 과금돼요. 이미지와 같은 하루·월 한도를 함께 써요.</p>`)}
+    ${boss ? html`<div class="modal__btns"><button class="btn btn--main">저장</button></div>` : html`<p class="muted small">개발자 계정은 볼 수만 있습니다.</p>`}</form>
+    ${PS.html}
+    ${sec('배경음악', html`<p class="muted small">사용 권한을 확인한 음악만 영상에 넣어요. 유튜브와 인스타그램 두 곳 모두 쓸 수 있다고 표시한 음악만 자동으로 고르고, 없으면 음악 없이 만들어요. 인터넷 음원을 자동으로 가져오지 않아요.</p>
+      <ul class="cs-mlist" id="csmlist"><li class="muted small">불러오는 중</li></ul>
+      ${boss ? html`<form id="csmusic" class="cs-mform"><div class="grid grid--2"><label class="f"><span>음악 파일 (MP3·WAV·M4A, 7MB까지)</span><input type="file" name="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a" required></label><label class="f"><span>이름</span><input name="name" maxlength="60" placeholder="예: 차분한 피아노" required></label>
+        <label class="f"><span>출처·사용 허가 근거</span><input name="src" maxlength="120" placeholder="예: 구매한 사이트 이름과 라이선스 종류" required></label><label class="f"><span>분위기</span><select name="mood">${C.MOODS.map(([v, t]) => html`<option value="${v}">${t}</option>`)}</select></label></div>
+        <label class="cs-check"><input type="checkbox" name="yt"><span><b>유튜브에서 사용할 수 있어요</b></span></label><label class="cs-check"><input type="checkbox" name="ig"><span><b>인스타그램에서 사용할 수 있어요</b></span></label>
+        <div class="modal__btns"><button class="btn">음악 등록</button></div></form>` : ''}`)}
+    ${sec('다른 도구', html`<div class="cs-links"><a class="btn" href="#/cs/publish">게시 일정</a><a class="btn" href="#/cs/analytics">성과 자세히</a><a class="btn" href="#/video">매물 세로 영상</a><a class="btn" href="#/cs/create?custom=1">단계별로 직접 만들기</a><a class="btn" href="#/settings/ai">AI 서비스 설정</a></div>`)}`);
   const f = $('#csset', box);
+  PS.bind(box, () => settings(box));
+  // 배경음악(v4.74): 등록은 서버가 받는다(권리 정보 없으면 거절). 목록은 자산 보관함의 music
+  const mlist = async () => { const L = (await D.assets().catch(() => [])).filter(a => a.kind === 'music'), el = $('#csmlist', box); if (el) el.innerHTML = String(L.length ? L.map(m => html`<li><b>${m.name}</b><span class="muted small">${[m.rights?.src, m.rights?.youtube ? '유튜브' : '', m.rights?.instagram ? '인스타그램' : ''].filter(Boolean).join(' · ')}${m.rights?.youtube && m.rights?.instagram ? '' : ' · 두 곳 모두 확인되지 않아 자동 선택에서 빠져요'}</span></li>`).join('') : html`<li class="muted small">등록된 음악이 없어요. 지금은 음악 없이 만들어요.</li>`); };
+  mlist();
+  const mf = $('#csmusic', box);
+  if (mf) mf.onsubmit = async e => {
+    e.preventDefault(); const file = mf.elements.file.files?.[0]; if (!file) return;
+    if (file.size > 7 * 1024 * 1024) return toast('파일은 7MB까지 올릴 수 있어요', 'bad');
+    await busy($('.btn', mf), '올리는 중', () => act(async () => { await D.runMotion({ action: 'addAudio', kind: 'music', name: mf.elements.name.value, mood: mf.elements.mood.value, mime: file.type || 'audio/mpeg', b64: await b64Of(file), rights: { src: mf.elements.src.value, youtube: mf.elements.yt.checked, instagram: mf.elements.ig.checked } }); mf.reset(); await mlist(); }, '등록했습니다'));
+  };
   f.onsubmit = async e => {
     e.preventDefault(); if (!boss) return;
     const n = k => { const v = f.elements[k].value.replace(/[^0-9]/g, ''); return v ? +v : null; };
-    const tiers = Object.fromEntries(C.TIERS.filter(t => t[2]).map(([k]) => [k, n(`t_${k}`) ?? s.tiers[k]]));
-    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ monthWon: n('monthWon'), tier: f.elements.tier.value, tiers }), '저장했습니다'));
+    const mode = f.querySelector('[name=mode]:checked')?.value || 'oneclick';
+    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
   };
 }
