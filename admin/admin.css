@@ -1,4 +1,4 @@
-:root{--en:var(--brand);color-scheme:light;--bg:#F3F2EE;--panel:#FFFFFF;--card:#FFFFFF;--active:#E8E8DE;--line:#D9DDE4;--text:#16202F;--muted:#5C6675;--good:#0B7A55;--warn:#96600A;--bad:#B4232C;--navy:#14203A;--accent:#1F3F77}
+:root{--en:var(--brand);color-scheme:light;--bg:#F2F2F2;--panel:#FFFFFF;--card:#FFFFFF;--active:#E8E8E8;--line:#D9DDE4;--text:#16202F;--muted:#5C6675;--good:#0B7A55;--warn:#96600A;--bad:#B4232C;--navy:#14203A;--accent:#1F3F77}
 body{font-size:15px}
 h1{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.3}
 h3{font-size:16px;font-weight:600;margin:28px 0 12px}
@@ -63,7 +63,7 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 .kpi small{display:block;color:var(--muted);font-size:13px}
 .kpi a{transition:background .18s}
 .kpi a+a{border-left:1px solid var(--line)}
-.kpi a:hover{background:#EEEDE6}
+.kpi a:hover{background:#EEEEEE}
 .kpi span{display:block;color:var(--muted);font-size:14px}
 .kpi b{font-size:26px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
 .dashes{columns:2 420px;column-gap:40px;margin-top:26px}
@@ -92,7 +92,7 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 /* 차량 목록 */
 .vlist{display:grid;gap:8px;margin-top:8px}
 .vc{border:1px solid var(--line);display:grid;grid-template-columns:148px minmax(0,1fr) auto auto;gap:4px 20px;align-items:center;padding:10px 16px 10px 10px;background:var(--panel);border-radius:8px;transition:background .18s}
-.vc:hover{background:#FAFAF7}
+.vc:hover{background:#FAFAFA}
 .vc__img{display:grid;place-items:center;aspect-ratio:4/3;background:var(--active);border-radius:5px;overflow:hidden;color:var(--muted);font-size:13px}
 .vc__img img{width:100%;height:100%;object-fit:cover}
 .vc__tags{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px}
@@ -294,9 +294,9 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 .tblw{overflow-x:auto}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{padding:7px 10px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:400;font-size:13px;text-align:left;white-space:nowrap}
-.tbl td{padding:8px 10px;border-bottom:1px solid #ECEBE4;vertical-align:middle}
+.tbl td{padding:8px 10px;border-bottom:1px solid #EDEDED;vertical-align:middle}
 .tbl tbody tr:last-child td{border-bottom:0}
-.tbl tbody tr[data-id]:hover{background:#F7F7F2}
+.tbl tbody tr[data-id]:hover{background:#F7F7F7}
 .tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl td small{display:block;color:var(--muted);font-size:13px}
 .tbl td b{font-weight:600}
@@ -309,18 +309,18 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 .chart{margin:6px 0 0}
 .chart svg{display:block;width:100%;max-height:230px}
 .chart text{font-size:12px;fill:var(--muted);font-variant-numeric:tabular-nums}
-.chart .gr{stroke:#E8E8DE}.chart .ax{stroke:#AEB6C2}
+.chart .gr{stroke:#E8E8E8}.chart .ax{stroke:#AEB6C2}
 .chart .bar{fill:#2B5AA8}.chart .neg{fill:#B4232C}
 .chart .col:hover .bar{fill:#14203A}
 .chart .ln{fill:none;stroke:#2B5AA8;stroke-width:2}
 .chart .pt{fill:#2B5AA8;stroke:#fff;stroke-width:2}
 .hbars{display:grid;gap:8px;margin-top:8px}
 .hbars li{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:12px;align-items:center;font-size:14px}
-.hbars i{height:14px;background:#EEEDE6;border-radius:0 4px 4px 0;overflow:hidden}
+.hbars i{height:14px;background:#EEEEEE;border-radius:0 4px 4px 0;overflow:hidden}
 .hbars em{display:block;height:100%;background:#2B5AA8;border-radius:0 4px 4px 0}
 .hbars b{font-weight:600;font-variant-numeric:tabular-nums;min-width:3.5em;text-align:right}
 .tip{position:fixed;z-index:90;padding:5px 10px;border-radius:5px;background:var(--navy);color:#fff;font-size:13px;pointer-events:none}
-.ins{padding:12px 0;border-top:1px solid #ECEBE4}
+.ins{padding:12px 0;border-top:1px solid #EDEDED}
 .ins:first-of-type{border-top:0}
 .ins__h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .ins__h b{font-weight:600}
@@ -329,11 +329,11 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 .ins__src{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .ins__src a{text-decoration:underline}
 .funnel{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px}
-.funnel>div{padding:10px 14px;background:#EEEDE6}
+.funnel>div{padding:10px 14px;background:#EEEEEE}
 .funnel span{display:block;font-size:13px;color:var(--muted)}
 .funnel b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .funnel small{display:block;font-size:13px;color:var(--muted)}
-.todo li{border-top:1px solid #ECEBE4}
+.todo li{border-top:1px solid #EDEDED}
 .todo li:first-child{border:0}
 .todo a{display:flex;gap:12px;justify-content:space-between;padding:8px 0;font-size:14px}
 .todo a:hover b{text-decoration:underline}

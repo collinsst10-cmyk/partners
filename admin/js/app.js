@@ -4,7 +4,7 @@ import { configured, emulator, demo, demoStore } from '../../js/core/firebase.js
 import * as api from './api.js';
 import { guard, confirmBox, busy } from './ui.js';
 import { resolve } from './menu.js';
-import { sideHtml, bindSide, markSide } from './side.js';
+import { sideHtml, bindSide, markSide, pageTabs } from './side.js';
 import { listLeads } from './data.js';
 import { canDemo } from '../../js/core/demo-flag.js';
 
@@ -42,7 +42,7 @@ function shell(u) {
   newLeads();
   const tog = o => { document.body.classList.toggle('menu-open', o); $('#mbtn').setAttribute('aria-expanded', o); };
   $('#mbtn').onclick = () => tog(!document.body.classList.contains('menu-open'));
-  $('#scrim').onclick = () => tog(false); $('#side').addEventListener('click', e => { if (e.target.closest('a')) tog(false); }); $('#sidefly').addEventListener('click', e => { if (e.target.closest('a')) tog(false); });
+  $('#scrim').onclick = () => tog(false); $('#side').addEventListener('click', e => { if (e.target.closest('a')) tog(false); });
   $('#out').onclick = async () => { if (guard.dirty?.() && !await confirmBox('저장하지 않은 내용이 있습니다', '로그아웃하면 변경한 내용이 사라집니다.', '로그아웃', true)) return; guard.dirty = null; api.logout(); };
 }
 // 상단 헤더의 신규 접수 알림. 화면을 옮길 때 확인한다
@@ -65,7 +65,7 @@ async function route() {
   const r = resolve(h);
   const my = ++seq, page = $('#page'); if (!page) return;
   markSide(r);
-  $('#mgroup').textContent = r.group === 'HOME' || r.group === r.label ? '' : r.group; $('#mtitle').textContent = r.label;
+  $('#mgroup').textContent = r.group === 'HOME' || r.group === r.label ? '' : r.kids ? `${r.group} / ${r.tile}` : r.group; $('#mtitle').textContent = r.label;
   // 특정 차량이나 고객을 보던 중이면 그 목록의 예시로 보낸다
   const dh = /^#\/vehicles\/[a-z0-9]{12}$/.test(h) ? '#/vehicles' : h.replace(/\?(id|new)=.*/, '');
   $$('[data-demolink]').forEach(a => { a.href = `?demo=1${dh}`; });
@@ -83,6 +83,7 @@ async function route() {
       if (alive()) await mod.default(box, { id: r.id, q: r.q, p: r.p, label: r.label, alive });
     })());
     if (!alive()) return;
+    const tb = pageTabs(r); if (tb) { const t = document.createElement('div'); set(t, tb); box.prepend(...t.childNodes); }
     page.removeAttribute('aria-busy');
     page.replaceChildren(box);
     scrollTo(0, 0);

@@ -27,7 +27,7 @@
 @keyframes hmin{from{opacity:0;transform:translateY(2px)}}
 
 /* 업무 한 줄: 체크 버튼과 내용 */
-.tk{display:flex;align-items:center;gap:10px;border-top:1px solid #ECEBE4}
+.tk{display:flex;align-items:center;gap:10px;border-top:1px solid #EDEDED}
 .tk:first-child{border-top:0}
 .tk__c{flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0;padding:0;border:1.5px solid var(--line-strong);border-radius:6px;background:var(--panel);cursor:pointer;transition:background .18s ease,border-color .18s ease}
 .tk__c:hover{border-color:var(--accent)}
@@ -42,7 +42,7 @@ a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-of
 .tk.is-done .tk__b b{color:var(--muted);font-weight:400;text-decoration:line-through;text-decoration-color:var(--line-strong)}
 
 /* 확인 사항: 중요도 점, 제목, 건수 */
-.als li+li{border-top:1px solid #ECEBE4}
+.als li+li{border-top:1px solid #EDEDED}
 .al{display:flex;align-items:center;gap:12px;padding:9px 2px;border-radius:6px;transition:background var(--ease)}
 .al:hover{background:var(--hover)}
 .al i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--st-preparing)}
