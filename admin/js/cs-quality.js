@@ -90,6 +90,7 @@ export function quality(P, bk, vid = null) {
   // 8 플랫폼
   mk('fit', 'rule');
   if (video && b.k === 'vert') { if (tot > 90) cut('fit', 2, `세로 영상이 ${tot}초예요. Reels 권장 길이(90초)를 넘어요`); else if (tot < 7) cut('fit', 2, `영상이 ${tot}초로 너무 짧아요`); }
+  if (video && vid?.dur && tot && vid.dur > tot * 1.15) cut('flow', 3, `완성 영상이 ${Math.round(vid.dur)}초로 계획(${tot}초)보다 길어요. 말이 길어 장면이 늘어났어요`, '말을 짧게');
   if (video && vid && ((b.k === 'vert' && (vid.w !== 1080 || vid.h !== 1920)) || vid.qc?.ok === false)) cut('fit', 2, '영상 규격 자동 검사에서 걸린 것이 있어요');
   if (!video && b.k === 'carousel' && (L.length < 2 || L.length > 10)) cut('fit', 2, `카드가 ${L.length}장이에요(2~10장 권장)`);
   if (!(P.outs || []).length) cut('fit', 1, '올릴 곳이 정해지지 않았어요');
