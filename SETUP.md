@@ -201,6 +201,9 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 1. (선택) YouTube 인기 영상 소재: 서버 계정 `ai-func@partners-8333e.iam.gserviceaccount.com`에 비밀 `biz-youtube-key`의 '보안 비밀 접근자' 권한을 준다. 없으면 인기 영상만 빠지고 나머지는 모인다.
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:contentCollect,functions:contentCollectDaily,functions:ai` → 사이트.
 
+## CONTENT STUDIO 게시 (v4.76, v4.71~와 함께 승인 후 배포)
+규칙 변경 있음(`contentPublish`). 함수 목록에 `functions:contentPublish` 추가. 실제 자동 게시를 열려면 따로: YouTube OAuth에 `youtube.upload` 범위 추가·재동의·Google 검수, Instagram 비즈니스 계정·Facebook 페이지·Meta 앱 검수 → `functions/index.js`의 `createPublish({adapters})`에 어댑터 연결 → 대표가 `appSettings/contentPublish.live` 켜기.
+
 ## CONTENT STUDIO 음향 엔진 (v4.74, v4.71~v4.73과 함께 승인 후 배포)
 배포 순서·함수 목록은 아래 v4.73과 같다. 추가로 한 번만:
 - Cloud Text-to-Speech API 사용 설정: https://console.cloud.google.com/apis/library/texttospeech.googleapis.com?project=partners-8333e

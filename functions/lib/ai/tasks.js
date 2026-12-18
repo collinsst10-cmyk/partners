@@ -562,3 +562,21 @@ TASKS.cs_scene = {
     return page ? { page: r } : { scene: r };
   },
 };
+
+// CONTENT STUDIO 게시 글(v4.76 PHASE 09): 완성된 계획 → YouTube 제목·설명·태그, Instagram 캡션·해시태그. 확인되지 않은 수치·혜택·희소성 표현을 만들지 않는다
+TASKS.cs_meta = {
+  budget: 'admin', maxIn: 3500, maxOut: 900, cacheSec: 6 * 3600,
+  build(d) {
+    const lines = (Array.isArray(d?.lines) ? d.lines.slice(0, 30) : []).map(x => str(x, 160));
+    return { instructions: '너는 PARTNERS(테슬라 중고차 전문) 자동차 미디어의 게시 담당자다. data의 콘텐츠 계획과 대사(lines)만 근거로 게시 글을 쓴다. yt.title은 60자 이내로 핵심이 앞에 오게, yt.text는 3~6문장 설명, yt.tags는 검색어 5~10개(# 없이). ig.text는 첫 줄에 핵심 한 문장 + 2~4문장, ig.tags는 해시태그 8~15개(# 없이). 한국어, 읽기 쉬운 짧은 문장. data에 없는 수치·가격·혜택·순위를 만들지 않는다. "추천", "마감 임박", "단 하루" 같은 표현과 이모지, 링크는 쓰지 않는다(링크는 시스템이 붙인다).',
+      data: { title: str(d?.title, 80), message: str(d?.message, 200), hook: str(d?.hook, 120), type: str(d?.type, 20), style: csStyle(d).k, lines } };
+  },
+  json: { name: 'cs_meta', schema: obj({ yt: obj({ title: { type: 'string' }, text: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }), ig: obj({ text: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }) }) },
+  check(o) {
+    const tags = (L, n) => [...new Set((Array.isArray(L) ? L : []).map(t => str(t, 30).replace(/^#/, '').replace(/[^\p{L}\p{N}_]/gu, '')).filter(Boolean))].slice(0, n);
+    const noLink = t => t.replace(/https?:\/\/\S+/g, '').trim();
+    const r = { yt: { title: clean(o?.yt?.title, 100).replace(/\n/g, ' '), text: noLink(clean(o?.yt?.text, 1500)), tags: tags(o?.yt?.tags, 15) }, ig: { text: noLink(clean(o?.ig?.text, 1200)), tags: tags(o?.ig?.tags, 30) } };
+    if (!r.yt.title || !r.ig.text) throw new AiError('format', 'AI가 게시 글을 만들지 못했습니다. 다시 시도해 주세요.');
+    return r;
+  },
+};

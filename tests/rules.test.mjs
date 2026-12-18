@@ -306,6 +306,13 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('비로그인: 생성 이미지 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/a1.png'))));
   // MOTION ENGINE(v4.73): 영상 작업·장면 트리거 문서는 서버만 쓴다, 영상 파일(content/{pid}/m/)은 관리자 읽기
   await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentJobs/m_p1'), { status: 'running' }); await setDoc(doc(c.firestore(), 'contentJobs/m_p1/scenes/s1_x'), { sid: 's1' }); await uploadBytes(ref(c.storage(), 'content/p1/m/final-1.mp4'), new Uint8Array([1, 2, 3]), { contentType: 'video/mp4' }); });
+  // v4.76 PUBLISH: 게시 기록은 서버만, 자동 게시 켜기는 대표만
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentPublish/p1_youtube'), { state: 'posted' }); });
+  await t('관리자: 게시 기록 읽기', ok(getDoc(doc(D, 'contentPublish/p1_youtube'))));
+  await t('관리자: 게시 기록 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPublish/p1_youtube'), { state: 'failed' })));
+  await t('대표: 게시 기록 새로 만들기 차단(서버만)', no(setDoc(doc(B, 'contentPublish/p2_youtube'), { state: 'posted' })));
+  await t('관리자: 자동 게시 켜기 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPublish'), { live: true })));
+  await t('대표: 자동 게시 설정 저장', ok(setDoc(doc(B, 'appSettings/contentPublish'), { live: false })));
   await t('관리자: 영상 작업 읽기', ok(getDoc(doc(D, 'contentJobs/m_p1'))));
   await t('관리자: 영상 작업 쓰기 차단', no(setDoc(doc(D, 'contentJobs/m_p1'), { status: 'done' })));
   await t('관리자: 장면 작업 만들기 차단(서버만)', no(setDoc(doc(D, 'contentJobs/m_p1/scenes/s2_x'), { sid: 's2' })));

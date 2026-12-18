@@ -183,7 +183,7 @@ export async function review(box, P, O) {
   const needs = [...new Set((P.plan.boards || []).flatMap(z => [...z.scenes, ...z.pages]).map(z => z.asset?.need || (z.asset?.failed && 'AI 이미지 실패 → 그래픽')).filter(Boolean))];
   box.innerHTML = String(html`${nav('create')}<div class="csv">
     <div class="csv-top"><div><h1>${P.plan.title || P.title}</h1><p class="muted small">${[C.TYPES[typeOf(P)]?.label, P.outs.map(k => C.OUT[k]?.short).join(' · '), C.styleOf(P.style)?.[1]].filter(Boolean).join(' · ')} · 제작비 ${won(P.cost?.actualWon || 0)}${ai ? ` · AI 이미지 ${ai}장` : ''}</p></div>
-      <div class="csv-acts"><button class="btn" type="button" data-v="redo" ${running ? 'disabled' : ''}>다시 만들기</button><a class="btn" href="#/cs/create?id=${P.id}&edit=1">상세 편집</a>${P.stage === 'review' ? html`<button class="btn btn--main" type="button" data-v="ok">검토 완료</button>` : html`<span class="cs-st cs-st--${P.stage}">${C.STAGE[P.stage] || ''}</span>`}</div></div>
+      <div class="csv-acts"><button class="btn" type="button" data-v="redo" ${running ? 'disabled' : ''}>다시 만들기</button><a class="btn" href="#/cs/create?id=${P.id}&edit=1">상세 편집</a>${P.approved?.at ? html`<a class="btn btn--main" href="#/cs/create?id=${P.id}&pub=1">${P.stage === 'published' ? '게시 기록' : '게시 준비'}</a>` : html`<button class="btn btn--main" type="button" data-v="ok">검토 완료</button>`}</div></div>
     ${running ? html`<p class="csv-note"><span class="csv-dot"></span>AI 이미지를 만드는 중이에요(${Object.values(j.items || {}).filter(z => z.state === 'ready').length}/${Object.keys(j.items || {}).length}). 잠시 뒤 새로 고쳐 보세요.</p>` : ''}
     ${needs.length ? html`<p class="csv-note">그래픽으로 대신한 장면: ${needs.join(' · ')}</p>` : ''}
     <nav class="csp-tabs">${P.plan.boards.map(z => html`<button type="button" data-vb="${z.k}" aria-selected="${z.k === b?.k}">${C.BOARDS[z.k][0]}</button>`)}</nav>
@@ -209,7 +209,7 @@ export async function review(box, P, O) {
     const bad = E.analyze(P, vid).filter(c => c.lv === 'bad');
     if (bad.length && !await confirmBox('확인이 남은 항목이 있어요', `${bad.slice(0, 3).map(c => c.t).join(' / ')}. 그래도 검토를 마칠까요?`, '검토 완료')) return;
     const patch = { stage: 'ready', reviewedAt: Date.now(), approved: { at: Date.now(), by: D.me(), vers: (P.vers || []).length } };
-    await D.save(P.id, patch); Object.assign(P, patch); toast('검토를 마쳤어요. LIBRARY에서 게시 준비를 할 수 있어요', 'good'); again();
+    await D.save(P.id, patch); Object.assign(P, patch); toast('검토를 마쳤어요. 이제 게시 준비를 할 수 있어요', 'good'); again();
   });
   // 영상: 서버 작업 시작·실패 장면만 다시·취소. 진행 중이면 5초마다 상태를 다시 읽는다(서버가 끊긴 장면을 스스로 복구)
   const mest = estimate(typeOf(P), null, set_);

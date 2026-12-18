@@ -175,7 +175,8 @@ CONTENT STUDIO
 | PHASE 06 MOTION ENGINE | v4.73 PR 251(같은 PR). 서버 렌더러·장면별 방식 자동 결정·비동기 작업·AI 영상 어댑터(꺼짐)·결과 검토 영상 재생. 미배포 |
 | PHASE 07 AUDIO ENGINE | v4.74 PR 251(같은 PR). 음성(TTS 어댑터)·발음 사전·음성 길이 동기화·자막 7종·효과음·배경음악(권리 확인 음원만)·믹스·품질 검사. 실제 음성 합성은 미실행(승인 전), 미배포 |
 | PHASE 08 AUTO EDITOR | v4.75 PR 251(같은 PR). 결과 검토 안 자동 점검·말로 수정·부분 재생성·수정 비용·버전 비교/복원·최종 승인. AI 다시 쓰기는 기존 cs_scene 재사용(실호출 미실행). 미배포 |
-| PHASE 09~12 | 예정 |
+| PHASE 09 PUBLISH | v4.76 PR 251(같은 PR). 게시 준비 화면·게시 글(초안/AI)·썸네일·내려받기 묶음·직접 올린 주소 기록·중복 차단은 실제 동작. YouTube·Instagram API 게시·예약은 어댑터와 모의 테스트까지(계정 연결·검수 전, 실연동 필요). 미배포 |
+| PHASE 10~12 | 예정 |
 
 ### PHASE 02 출처 (v4.69)
 
@@ -349,3 +350,19 @@ CONTENT STUDIO
 **최종 검수 승인**: '검토 완료' 때 확인 필요 항목이 남아 있으면 한 번 더 묻고 `approved {at, by, vers}`를 남긴다. 승인 뒤 수정·되돌리기를 하면 승인이 풀리고 검수 대기로 돌아간다. PHASE 09 게시 준비는 승인된 콘텐츠만 받는다.
 
 **테스트**: `tests/cs-edit.test.mjs`. **미확인**: 실제 AI 다시 쓰기 품질·비용(유료 호출 미실행), 말로 하는 요청의 해석 범위(규칙에 없는 표현은 AI 다시 쓰기로 넘어감).
+
+### PHASE 09 PUBLISH (v4.76)
+
+**목표**: 최종 검토를 마친 콘텐츠만 게시한다. 처음에는 사람이 직접 올리고, 계정 연결·검수가 끝나면 같은 화면에서 바로 올리기·예약으로 넘어간다. 새 메뉴 없이 결과 검토의 '게시 준비'(`#/cs/create?id=…&pub=1`)에서 한다.
+
+**실제 동작(연동 불필요)**: 플랫폼별 게시 글 초안(`metaDraft`, 무료)·AI로 쓰기(`cs_meta`, 확인 후 유료)·한도 검사(`checkMeta`), 썸네일 후보(영상 첫 화면 + 장면 이미지), 출처 링크(`linkOf`: `utm_source=플랫폼&utm_medium=content&utm_campaign=cs&utm_content=프로젝트ID`, 매물 콘텐츠는 차량 상세로), 내려받기 묶음(MP4·썸네일·SRT·제목/글/태그 파일), '직접 올렸어요' 기록(주소 검증, 게시 완료 단계로).
+
+**모의 구현(실연동 필요)**: `functions/lib/content-publish.js`의 `youtubeAdapter`(YouTube Data API v3 `videos.insert` 재개 업로드, 기본 비공개)·`instagramAdapter`(Graph API Reels 컨테이너 → 처리 대기 → `media_publish`). 모의 fetch로만 검증했고 `functions/index.js`는 어댑터를 붙이지 않았다. 필요: YouTube는 `youtube.upload` 범위 재동의 + Google OAuth 검수(미검수 앱 업로드는 비공개 잠김), Instagram은 비즈니스/크리에이터 계정 + Facebook 페이지 + 앱 검수(`instagram_content_publish`) + 영상의 공개 주소.
+
+**안전 장치**: ① `approved` 없는 콘텐츠 거절 ② 문서 ID `{pid}_{platform}` + 트랜잭션으로 같은 플랫폼 중복 게시·기록 차단 ③ API 게시는 `appSettings/contentPublish.live === true`(대표만 저장) + 어댑터 연결 + 대표 계정일 때만 ④ 게시 실행은 임대로 한 번만 ⑤ 업로드 시작 뒤 실패·끊김은 `unknown`(확인 필요)으로 멈추고 자동·수동 재요청을 막는다. 사람이 '올라갔어요/안 올라갔어요'로 정리 ⑥ 승인 뒤 수정하면(승인 풀림) 대기·예약 건은 올리지 않는다.
+
+**예약**: 예약 시각(60일 안) 저장과 `tick()`(시각이 된 건 처리, 끊긴 건 확인 필요 처리)까지 구현·테스트. 주기 실행(스케줄러 함수)은 PHASE 12의 `contentTick`이 맡는다.
+
+**데이터**: `contentPublish/{pid}_{platform}` { mode api|manual, state scheduled|queued|posting|posted|failed|unknown|canceled, at, meta, file, thumb, url, extId, note, ver, by }(관리자 읽기, 쓰기는 서버만). 프로젝트 `pub {youtube, instagram, thumb}`(게시 글 초안)·`publish.{platform}`(상태 요약)·`stage` scheduled/published.
+
+**테스트**: `tests/content-publish.test.mjs`(승인 필수, 중복 차단, 자동 게시 꺼짐 기본, 대표만, 예약·취소, 실패/불확실, 어댑터 모의, 게시 글·링크·묶음), 규칙 5건. **미확인**: 실제 업로드·게시 API 동작과 할당량, OAuth 검수, Instagram 영상 공개 주소 방식, AI 게시 글 품질.

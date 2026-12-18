@@ -9,6 +9,7 @@ import * as C from './cs-config.js';
 import * as D from './cs-data.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
 import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
+import { publishScreen } from './cs-pubui.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -92,6 +93,7 @@ async function create(box, ctx) {
   // 기본 화면은 결과 검토. 상세 편집(edit=1)·직접 만든 프로젝트는 기존 단계 화면(PHASE 04 PLAN 작업공간)
   if (P && !ctx.q.get('edit') && (P.plan?.boards?.some(b => [...b.scenes, ...b.pages].some(x => x.asset)) || P.auto)) {
     const info = D.aiInfo().catch(() => null), reload = () => { history.replaceState(null, '', `#/cs/create?id=${P.id}`); return create(box, { ...ctx, q: new URLSearchParams(`id=${P.id}`) }); };
+    if (P.plan && ctx.q.get('pub')) return publishScreen(box, P, { nav, info });
     if (P.plan) { await applyJob(P).catch(() => {}); return review(box, P, { nav, set_, info, reload }); }
     set(box, html`${nav('create')}<div class="csv-start"><span class="csx-ai">AI</span><h1>${P.title}</h1><p class="muted">${C.TYPES[P.type]?.label || ''} · ${outs(P).join(' · ')} · ${C.styleOf(P.style)?.[1] || ''}</p><div><button class="btn btn--main" type="button" id="csgo">제작 시작</button><a class="btn btn--text" href="#/cs/create?id=${P.id}&edit=1">직접 정하기</a></div></div>`);
     const startIt = async () => make(P, { box, set_, info: await info, onDone: reload });
@@ -209,11 +211,12 @@ async function library(box, ctx) {
 /* ---------- PUBLISH ---------- */
 async function publish(box) {
   const L = (await D.list()).filter(p => p.stage !== 'archived'), s = publishLists(L);
+  const conn = await D.pubConn().catch(() => ({})), ready = L.filter(p => p.approved?.at && p.stage !== 'published').slice(0, 8);
   set(box, html`${nav('publish')}${lead('최종 승인된 결과물만 게시합니다. 처음에는 사람이 확인한 뒤에만 외부에 올립니다.')}
     ${sec('게시 일정', schedule(s))}
-    ${sec('채널 연결', html`<div class="cs-conn"><div><b>YouTube</b><span class="muted small">채널 분석 연결은 데이터 분석 › 유튜브 분석에서 관리합니다. 업로드 권한은 PHASE 09에서 따로 동의받습니다.</span></div><a class="btn" href="#/marketing/youtube">유튜브 분석</a></div>
-      <div class="cs-conn"><div><b>Instagram</b><span class="muted small">비즈니스 계정·앱 검수 확인 후 PHASE 09에서 연결합니다.</span></div><span class="cs-off">연결 전</span></div>
-      ${later('자동 게시·예약 게시는 아직 연결 전입니다', '그 전까지는 완성된 결과물을 내려받아 직접 올리는 방식으로 씁니다(결과물 제작 PHASE 06~07).')}`)}`);
+    ${sec('채널 연결', html`<div class="cs-conn"><div><b>YouTube</b><span class="muted small">업로드 권한(youtube.upload) 동의와 Google 검수가 끝나면 자동 게시가 열려요. 지금은 콘텐츠의 '게시 준비'에서 내려받아 직접 올리고 주소를 기록해요.</span></div><span class="cs-off">${conn.live && conn.youtube ? '연결됨' : '연결 전'}</span></div>
+      <div class="cs-conn"><div><b>Instagram</b><span class="muted small">비즈니스 계정·Facebook 페이지 연결과 앱 검수(게시 권한)가 필요해요. 그 전에는 직접 올리기로 써요.</span></div><span class="cs-off">${conn.live && conn.instagram ? '연결됨' : '연결 전'}</span></div>
+      ${ready.length ? html`<h3>게시 준비할 콘텐츠</h3><ul class="cs-mini">${ready.map(p => html`<li><a href="#/cs/create?id=${p.id}&pub=1">${p.title}</a><small>검토 완료</small></li>`)}</ul>` : ''}`)}`);
 }
 
 /* ---------- ANALYTICS ---------- */

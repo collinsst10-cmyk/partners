@@ -102,3 +102,15 @@ export async function assets() { const f = await fs(), s = await f.getDocs(f.que
 export async function ledger() { const f = await fs(), t = new Date(Date.now() + 9 * 3600e3).toISOString(), [d, m] = await Promise.all([`d${t.slice(0, 10).replace(/-/g, '')}`, `m${t.slice(0, 7).replace('-', '')}`].map(id => f.getDoc(f.doc(f.db, 'contentLedger', id)).catch(() => null))); return { day: d?.exists() ? d.data().won || 0 : 0, month: m?.exists() ? m.data().won || 0 : 0 }; }
 export const fileUrl = path => api.adminUrl(path);
 export const me = () => api.currentUser()?.uid || '';
+
+/* PUBLISH(v4.76): 게시 기록은 서버만 쓴다(같은 콘텐츠·플랫폼 한 번). 읽기는 Firestore에서 바로(함수 호출 없음) */
+let pubP;
+export async function runPublish(data) {
+  if (demo) throw new Error('예시 미리보기에서는 게시를 기록하지 않아요');
+  pubP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'contentPublish', { timeout: 300000 }); })().catch(e => { pubP = null; throw e; });
+  try { return (await (await pubP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '게시를 처리하지 못했습니다'); }
+}
+export async function pubs(pid) { const f = await fs(), out = {}; for (const k of ['youtube', 'instagram']) { const s = await f.getDoc(f.doc(f.db, 'contentPublish', `${pid}_${k}`)); if (s.exists()) out[k] = s.data(); } return out; }
+export async function allPubs() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentPublish'), f.limit(300))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+export async function pubConn() { const r = await S.read('appSettings', 'contentPublish') || {}; return { live: r.live === true, youtube: r.youtube === true, instagram: r.instagram === true }; }
+export const runMeta = data => AI.call('run', { task: 'cs_meta', data });

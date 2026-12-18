@@ -460,3 +460,20 @@ button.csx-flag{cursor:pointer}
 .cse-diff{flex-basis:100%;font-size:12px}
 .cse-diff ul{margin:4px 0 0;padding-left:16px;list-style:disc;display:block}
 .cse-diff li{display:list-item}
+
+/* v4.76 PUBLISH: 게시 준비 화면 */
+.csp-pub{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;margin-top:16px}
+.csp-pub__side{display:grid;gap:12px;align-content:start}
+.csp-f{display:grid;gap:6px;margin-bottom:12px;font-size:12.5px;color:rgba(255,255,255,.75)}
+.csp-f small{opacity:.6;margin-left:6px}
+.csp-f input,.csp-f textarea{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b1b1b;color:#fff;padding:10px 12px;font:inherit;font-size:14px}
+.csp-pub code{word-break:break-all;font-size:11.5px;opacity:.85}
+.csp-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.csp-thumbs button{aspect-ratio:9/16;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#222;color:#aaa;font-size:11px;padding:0;cursor:pointer}
+.csp-thumbs button[aria-pressed="true"]{border-color:#fff}
+.csp-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.csp-pkg{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:6px;font-size:13px}
+.csp-pkg li{display:flex;justify-content:space-between;align-items:center}
+.csp-pkg a,.csp-pkg button{color:inherit;text-decoration:underline;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.csp-tabs small{opacity:.6;font-weight:400}
+@media (max-width:900px){.csp-pub{grid-template-columns:1fr}}

@@ -19,6 +19,7 @@ import { onSchedule } from 'firebase-functions/scheduler';
 import { getStorage } from 'firebase-admin/storage';
 import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
 import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
+import { createPublish, PublishError } from './lib/content-publish.js';
 import { googleTts } from './lib/content-audio.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -337,6 +338,24 @@ export const contentMotion = onCall({ ...csOpt, memory: '512MiB', cors: emulator
   } catch (e) {
     if (e instanceof MotionError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message);
     logger.error('contentMotion 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '영상 작업을 처리하지 못했습니다.');
+  }
+});
+// CONTENT STUDIO PUBLISH(v4.76): 승인된 콘텐츠의 게시 요청·직접 올린 주소 기록·취소·확인. 같은 콘텐츠·플랫폼은 한 번만.
+// 플랫폼 어댑터(YouTube 업로드·Instagram 게시)는 계정 동의·검수 뒤에 여기서 붙인다. 지금은 붙이지 않았으므로 실제 외부 게시는 일어나지 않는다
+const publisher = createPublish({ db, adapters: {}, settings: async () => (await db.doc('appSettings/contentPublish').get()).data() || {} });
+export const contentPublish = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {}, platform = d.platform === 'instagram' ? 'instagram' : 'youtube';
+  try {
+    if (d.action === 'request') { const r = await publisher.request({ pid: d.pid, platform, meta: d.meta, at: d.at ?? null, mode: d.mode === 'manual' ? 'manual' : 'api', url: String(d.url || ''), by: req.auth.uid, owner: u.owner === true }); if (r.state === 'queued') await publisher.run(d.pid, platform); return { ...(await publisher.status({ pid: d.pid })), conn: await publisher.connected() }; }
+    if (d.action === 'cancel') await publisher.cancel({ pid: d.pid, platform });
+    if (d.action === 'resolve') await publisher.resolve({ pid: d.pid, platform, posted: d.posted === true, url: String(d.url || '') });
+    return { ...(await publisher.status({ pid: d.pid })), conn: await publisher.connected() };
+  } catch (e) {
+    if (e instanceof PublishError) throw new HttpsError(e.code === 'duplicate' ? 'already-exists' : e.code === 'forbidden' ? 'permission-denied' : e.code === 'bad-request' ? 'invalid-argument' : 'failed-precondition', e.message);
+    logger.error('contentPublish 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '게시를 처리하지 못했습니다.');
   }
 });
 export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => {
