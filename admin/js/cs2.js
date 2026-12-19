@@ -159,7 +159,7 @@ export async function studio(box, ctx, { nav }) {
     <div class="s2-opts"><label><span>길이</span><select class="inp" id="s2secs">${[15, 30, 45, 60, 90].map(s => html`<option value="${s}" ${s === 30 ? 'selected' : ''}>${s}초</option>`)}</select></label><label><span>화면</span><select class="inp" id="s2ratio"><option value="9:16">세로 9:16</option><option value="16:9">가로 16:9</option><option value="1:1">정사각 1:1</option></select></label></div>
     ${b?.capWon ? html`<p class="s2-meta"><b>이 영상 상한 ${W(b.capWon)}</b> · 고품질 전용 예산으로 만들어요.</p>` : ''}
     <p class="s2-meta">${S.settings.premium.on ? `프리미엄 예산 한 달 ${W(S.settings.premium.monthWon)} 중 ${W(S.premiumMonth)} 사용` : '시네마틱·시그니처의 AI 영상은 프리미엄 예산(지금 꺼짐)이 켜져야 만들 수 있어요.'}</p>
-    <button class="btn btn--main s2-go" type="button" id="s2dir">${b?.scenes ? '스토리보드 다시 만들기' : '스토리보드 만들기'}</button><small class="muted s2-sub">글 기획 AI 1번(관리자 AI 예산). 영상은 아직 만들지 않아요.</small>`;
+    <button class="btn btn--main s2-go" type="button" id="s2dir">${b?.scenes ? '스토리보드 다시 만들기' : '스토리보드 만들기'}</button><small class="muted s2-sub"><span class="sl">글 기획 AI 1번(관리자 AI 예산)이에요.</span><span class="sl">영상은 아직 만들지 않아요.</span></small>`;
   const bindStyle = () => {
     let mode = B()?.mode || S.settings.mode;
     $$('[data-m]', box).forEach(b => b.onclick = () => { mode = b.dataset.m; $$('[data-m]', box).forEach(x => x.setAttribute('aria-checked', x === b)); });

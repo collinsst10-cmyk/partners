@@ -4,7 +4,7 @@ import { seed, SHOT_OF } from './demo-data.js';
 import { ready, shotSvg, plainSvg, videoSvg, docSvg } from './demo-art.js';
 import { toMs, uid, toast } from './util.js';
 
-const KEY = 'partners-demo-db', CACHE = 'partners-demo', VER = 5;
+const KEY = 'partners-demo-db', CACHE = 'partners-demo', VER = 6; // 6: PC HOME 운영 통계 예시(v5.150)
 class Ts {
   constructor(ms) { this.seconds = Math.floor(ms / 1000); this.nanoseconds = (ms % 1000) * 1e6; }
   toMillis() { return this.seconds * 1000 + Math.round(this.nanoseconds / 1e6); }

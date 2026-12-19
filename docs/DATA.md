@@ -40,6 +40,8 @@
 | `contentSources` | 관리자 읽기, 쓰기는 서버 함수(`contentCollect`)만. 관리자는 `verify`(원문 확인 표시)만 바꿀 수 있다 | CONTENT STUDIO 소재: 제목·요약·분류·종류(news·trend·video·listing)·매체·원문 URL·게시일·수집일·키워드·유사 소재(dup)·이미 다룬 프로젝트(made)·확인 상태. 30일 지나면 서버가 지움(확인했거나 다룬 것은 남김). 수집 상태는 `appSettings/contentCollect`(서버만 쓰기) |
 | `contentIdeas` | 차단(관리자만) | AI 아이디어 결과 묶음: 방향·설정·아이디어(제목·Hook·전개·스타일·플랫폼·평가·참고 자료·확인 필요 사실·상태 new/saved/dismissed/used)·비용(예상·실제·캐시). 다시 열 때 AI 비용 없음 |
 | `snsAccounts/{slot}` | 차단 | SNS 채널 연결(v5.100): 자리별 플랫폼·역할·SNS 계정(extId·이름·핸들·팔로워)·권한 단계·상태·마지막 확인·교체 이력. 토큰 없음. 관리자 읽기, 쓰기는 서버만 |
+| `homeStats/summary` | 차단(관리자 읽기, 쓰기는 서버만) | PC HOME 통계(v5.150, 서버 `homeStats` 30분마다): 수집 시작일 `since`, 마지막 집계 `at`, 일별 `days.{YYYY-MM-DD}` = 순방문자 `uv`·신규 `nv`·재방문 `rv`·시간대별 첫 방문 `hn[24]`·조회 `views`·관심 등록 `wish`(기기·차량 하루 1회)·웹 접수 `lead`·구매 상담 `consult`·방문 예약 `visit`·유입 `src.{youtube,instagram,naver,google,kakao,other,direct}`(하루 첫 방문 기준 기기 수, 표시 없으면 direct)·차량별 `cars.{id}=[조회, 관심]`·캠페인별 `cmp`(영상별 유입 확장용), 최근 181일만. 기간 순방문자 `uniq.w7/w30/w90 {uv,nv,rv,puv}`, SNS 사업용 채널 일별 `sns.{slot}.days`(snsDays 복사)·최근 게시물 `recent`, 운영 브리핑 `brief {day, at, src ai|rule, text, facts}`. 이름·연락처 없음 |
+| `homeWork/*`·`homeVids/*` | 차단(서버 전용) | 집계 작업용: 처리 위치 `state`(마지막 시각·겹침 구간 번호), 그날 센 기기 `d-날짜`(어제·오늘만 남김), 기기 임시 번호별 처음 본 날·최근 방문일 번호(첫 글자별 묶음, 181일) |
 | `snsMedia`·`snsComments`·`snsDays` | 차단 | v5.130 CHANNEL: 동기화한 YouTube 영상·댓글 수신함·일별 채널 지표. 관리자 읽기, 쓰기는 서버만(매물 연결·댓글 상태도 서버 함수) |
 | `snsTokens/{slot}`·`snsAuth/{id}` | 차단 | 암호화 토큰·일회용 승인 시도. 서버 전용(읽기·쓰기 모두 차단) |
 | `contentPublish/{pid}_{platform}` | 차단 | 게시 기록(v4.76): 방식(api·manual)·상태·예약 시각·게시 글·주소. 관리자 읽기, 쓰기는 서버 함수만(중복 게시 차단). `appSettings/contentPublish`(자동 게시 켜기 `live`)는 대표만 저장. 프로젝트 `pub`(게시 글 초안)·`publish`(상태 요약)·`approved`(최종 검수)·`vers[]`(이전 버전) |
