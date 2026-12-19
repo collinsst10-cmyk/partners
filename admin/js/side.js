@@ -14,8 +14,8 @@ export const sideHtml = end => html`<aside class="side" id="side">
   <div class="rail">
     <a class="rail__logo" href="#/" aria-label="관리자 HOME" title="PARTNERS BUSINESS"><span class="wordmark">P</span></a>
     <nav class="rail__nav" aria-label="관리자 메뉴">${MENU.map((g, i) => seen(g) ? html`<a class="rail__g" href="#/${tileOf(g.items[0]).to}" data-g="${i}" aria-label="${g.label}">${ico(g.icon)}<b class="rail__lbl">${g.short || g.label}</b><span class="rail__tip">${g.label}</span></a>` : '')}</nav>
-    <div class="rail__end"><a class="rail__g" href="../?view=customer" target="_blank" rel="noopener" aria-label="고객용 홈페이지 (새 탭)">${ico(EXT)}<span class="rail__tip">고객용 홈페이지</span></a>
-      <button class="rail__g" type="button" id="fold" aria-label="하위 메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg><span class="rail__tip">하위 메뉴 접기</span></button></div>
+    <div class="rail__end"><a class="rail__g" href="../?view=customer" target="_blank" rel="noopener" aria-label="고객용 홈페이지 (새 탭)">${ico(EXT)}<b class="rail__lbl">고객 화면</b><span class="rail__tip">고객용 홈페이지</span></a>
+      <button class="rail__g" type="button" id="fold" aria-label="하위 메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg><b class="rail__lbl" id="foldl">메뉴 접기</b><span class="rail__tip">하위 메뉴 접기</span></button></div>
   </div>
   <div class="pane" id="pane">
     <div class="pane__top"><p class="pane__brand"><span class="wordmark">PARTNERS</span><small>BUSINESS</small></p><h2 id="pgt"></h2></div>
@@ -29,7 +29,7 @@ export function bindSide() {
   const fb = $('#fold');
   const setFold = on => {
     document.body.classList.toggle('side-fold', on); fb.setAttribute('aria-pressed', on); const l = on ? '하위 메뉴 펼치기' : '하위 메뉴 접기';
-    fb.setAttribute('aria-label', l); $('.rail__tip', fb).textContent = l;
+    fb.setAttribute('aria-label', l); $('.rail__tip', fb).textContent = l; $('#foldl', fb).textContent = on ? '메뉴 열기' : '메뉴 접기';
     try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch {}
   };
   let saved = false; try { saved = localStorage.getItem(FOLD_KEY) === '1'; } catch {}

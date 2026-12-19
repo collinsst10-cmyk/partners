@@ -19,6 +19,8 @@ ICON.deal = 'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4.500M9 18.500h3';
 ICON.money = 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.500 12h.01M18.500 12h.01';
 ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
 ICON.spark = 'M10 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6zM18 14c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z';
+// v5.4 톱니바퀴를 더 정교한 모양으로(사용자 요청)
+ICON.gear = 'M12.220 2h-.440a2 2 0 0 0-2 2v.180a2 2 0 0 1-1 1.730l-.430.250a2 2 0 0 1-2 0l-.150-.080a2 2 0 0 0-2.730.730l-.220.380a2 2 0 0 0 .730 2.730l.150.100a2 2 0 0 1 1 1.720v.510a2 2 0 0 1-1 1.740l-.150.090a2 2 0 0 0-.730 2.730l.220.380a2 2 0 0 0 2.730.730l.150-.080a2 2 0 0 1 2 0l.430.250a2 2 0 0 1 1 1.730V20a2 2 0 0 0 2 2h.440a2 2 0 0 0 2-2v-.180a2 2 0 0 1 1-1.730l.430-.250a2 2 0 0 1 2 0l.150.080a2 2 0 0 0 2.730-.730l.220-.390a2 2 0 0 0-.730-2.730l-.150-.080a2 2 0 0 1-1-1.740v-.500a2 2 0 0 1 1-1.740l.150-.090a2 2 0 0 0 .730-2.730l-.220-.380a2 2 0 0 0-2.730-.730l-.150.080a2 2 0 0 1-2 0l-.430-.250a2 2 0 0 1-1-1.730V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
 export const SVG = {
   car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
   social: '<svg class="ico-social" viewBox="0 0 46 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.600 5.300C3.300 4.600 4.200 4.500 12 4.500s8.700.1 9.400.8c.6.6.9 1.900.9 6.700s-.3 6.100-.9 6.700c-.7.7-1.600.8-9.400.8s-8.700-.1-9.400-.8C2 18.100 1.700 16.800 1.700 12s.3-6.100.9-6.700zM9.800 8.600v6.800l5.800-3.400z"/><rect x="26" y="3" width="18" height="18" rx="5.200"/><circle cx="35" cy="12" r="4.200"/><circle cx="39.700" cy="7.300" r=".6" fill="currentColor"/></svg>',
@@ -41,7 +43,7 @@ export const MENU = [
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'CREATE' }]] },
   // v5.4 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
   { label: 'AI', short: 'AI', icon: ICON.spark, items: [['AI 설정', 'settings/ai', 'ai', { tab: 'settings' }, 'spark']] },
-  { label: '운영 관리', short: '운영', icon: ICON.gear, items: [
+  { label: '운영 관리', short: '운영관리', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
     { t: '콘텐츠', i: 'pages', kids: [['대표 소개', 'site/about', 'dealer', { groups: [0, 2] }], ['유튜브', 'site/youtube', 'contents', { type: 'youtube' }], ['고객 후기', 'site/reviews', 'contents', { type: 'review' }], ['자주 묻는 질문', 'site/faq', 'contents', { type: 'faq' }]] },
     ['미리보기', 'site/preview', 'preview', {}, 'screen'],
