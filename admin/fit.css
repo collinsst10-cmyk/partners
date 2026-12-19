@@ -21,14 +21,23 @@
 .bk__view{display:flex;gap:4px;width:fit-content;margin:0 0 14px;padding:4px;border-radius:999px;background:var(--active)}
 .bk__view button{min-height:34px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--muted-ink);font-size:14px;cursor:pointer;transition:background .18s,color .18s}
 .bk__view button:hover{color:var(--text)}
-.bk__view [aria-pressed=true]{background:#0E0E0E;color:#fff;font-weight:600}
+.bk__view button[aria-pressed=true]{background:#0E0E0E;color:#fff;font-weight:600}
 
 /* 방문 예약 달력: 흰 둥근 카드 + 가는 가로선, 오늘 = 검정 원, 고른 날 = 테두리 원 */
 .bk-st{--d:#9A9A9A;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted-ink)}
 .bk-st::before,.bke i{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--d)}
 .bk-st--new{--d:var(--st-contract)}.bk-st--confirm{--d:#111}.bk-st--done{--d:var(--st-sold)}.bk-st--follow{--d:var(--st-action)}.bk-st--contract{--d:var(--st-available)}
 .bk-st b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
-.bkc{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;min-height:560px}
+/* v5.40 기본은 달력 전체, 날짜를 누르면 오른쪽에 그날 세부가 열린다(새 창 아님). 같은 날·X·Esc로 닫기 */
+.bkc{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:560px}
+@media(min-width:861px){.bkc.is-open{grid-template-columns:minmax(0,1fr) 340px}}
+.bkp{animation:bkpin .2s ease both}
+@keyframes bkpin{from{opacity:0;transform:translateX(16px)}}
+.bkp__x{width:32px;height:32px;margin:-6px -8px -6px 4px;border-radius:50%;align-self:center}
+.bkp__x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.bkp__x:hover{background:var(--soft)}
+.bkp__h .muted{margin-left:auto}
+.ph__btns .bk__view{margin:0}
 .bkm,.bkp{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,20px)}
 .bkm{padding:14px 18px 10px}
 .bkm__h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
