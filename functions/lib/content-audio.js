@@ -142,3 +142,33 @@ export function googleTts({ fetch = globalThis.fetch, project = '' } = {}) {
     },
   };
 }
+
+// 타입캐스트(음성 전문 서비스, v4.97) 어댑터. 공식 문서 확인 2026-12-19: POST /v1/text-to-speech, X-API-KEY, text 1~2000자(글자당 1크레딧), model ssfm-v30, output.audio_tempo 0.5~2.0, WAV(16-bit mono).
+// 요금: 라이트 플랜 1,000자당 $0.075, 추가 사용 $0.09 → 예상 비용은 높은 쪽($90/100만 자)으로 잡는다. 장면별 타이밍(mark)은 받지 않아 자막은 글자 수 비율로 맞춘다
+export const TYPECAST = { usd: 90, model: 'ssfm-v30', max: 2000, base: 'https://api.typecast.ai' };
+export const tcWon = (chars, fx) => Math.max(1, Math.ceil(chars * TYPECAST.usd / 1e6 * fx));
+export const tcVoiceOk = v => /^(tc|uc)_[A-Za-z0-9]{6,40}$/.test(String(v || ''));
+// 말하는 글: 문장 사이를 한 칸으로 잇는다(쉼·억양은 서비스가 문맥으로 정한다)
+export const tcText = segs => segs.map(s => spoken(s.t)).join(' ').replace(/\s+/g, ' ').trim().slice(0, TYPECAST.max);
+export function typecastTts({ fetch = globalThis.fetch, key = async () => '' } = {}) {
+  const fail = (m, free) => Object.assign(new Error(m), { free });
+  return {
+    id: 'typecast',
+    async synth({ text, voice, rate = 1, prev = '', next = '' }) {
+      const k = await key(); if (!k) throw fail('타입캐스트 키 없음', true);
+      const r = await fetch(`${TYPECAST.base}/v1/text-to-speech`, { method: 'POST', signal: AbortSignal.timeout(60e3), headers: { 'X-API-KEY': k, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voice_id: voice, text, model: TYPECAST.model, language: 'kor', prompt: { emotion_type: 'smart', ...(prev ? { previous_text: prev.slice(0, 2000) } : {}), ...(next ? { next_text: next.slice(0, 2000) } : {}) }, output: { audio_format: 'wav', audio_tempo: Math.min(2, Math.max(0.5, +rate || 1)) } }) });
+      if (!r.ok) throw fail(`typecast ${r.status}`, r.status >= 400 && r.status < 500); // 4xx는 만들지 않은 것(과금 없음). 그 밖은 알 수 없음
+      const bytes = Buffer.from(await r.arrayBuffer()); if (bytes.length < 1000) throw new Error('typecast 빈 응답');
+      return { bytes, marks: null };
+    },
+    // 목소리 목록(무료 조회). 한국어로 쓸 수 있는 목소리를 고르는 데 쓴다
+    async voices() {
+      const k = await key(); if (!k) throw fail('타입캐스트 키 없음', true);
+      const r = await fetch(`${TYPECAST.base}/v3/voices?model=${TYPECAST.model}`, { signal: AbortSignal.timeout(20e3), headers: { 'X-API-KEY': k } });
+      if (!r.ok) throw fail(`typecast ${r.status}`, true);
+      const j = await r.json(), L = Array.isArray(j) ? j : j?.voices || j?.result || [];
+      return L.filter(v => tcVoiceOk(v?.voice_id)).slice(0, 800).map(v => ({ id: v.voice_id, name: String(v.voice_name || v.name || v.voice_id).slice(0, 40), gender: String(v.gender || '').slice(0, 10), age: String(v.age || '').slice(0, 20), tags: (Array.isArray(v.use_cases) ? v.use_cases : []).slice(0, 4).map(t => String(t).slice(0, 20)) }));
+    },
+  };
+}
