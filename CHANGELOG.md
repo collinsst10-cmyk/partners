@@ -5,8 +5,8 @@
 업데이트 사항: 버전 제목 바로 아래 `> ` 줄 1~3개 = 대표가 읽는 쉬운 설명(무엇이 좋아졌는지, 파일명·코드·기술 용어 없이). `- ` 줄 = 자세한 변경 내용. 업무앱 운영관리 › 업데이트 사항이 이 파일을 그대로 읽는다.
 
 ## v5.17 · 2026-12-19 CONTENT STUDIO 메뉴 아이콘을 정리했어요
-> AI CREATE는 AI 별, 영상 편집은 가위, LIBRARY는 영상 묶음, HOME은 현황판 모양이라 한눈에 구분돼요.
-- PC CONTENT STUDIO 하위 메뉴 타일 아이콘 교체: HOME 집 → 현황판(dash), AI CREATE + → AI 별(spark, 상위 메뉴 AI 설정과 같은 그림), 영상 편집 카메라 → 가위(scissors), LIBRARY 막대 → 영상 묶음(media).
+> AI CREATE는 AI 별, 영상 편집은 가위, LIBRARY는 영상 보관 폴더, HOME은 재생 버튼이 있는 집 모양이라 한눈에 구분돼요.
+- PC CONTENT STUDIO 하위 메뉴 타일 아이콘 교체: HOME 집 → 재생 버튼이 있는 집(cshome), AI CREATE + → AI 별(spark, 상위 메뉴 AI 설정과 같은 그림), 영상 편집 카메라 → 가위(scissors), LIBRARY 막대 → 재생 버튼 폴더(media).
 
 ## v5.15 · 2026-12-19 CONTENT STUDIO, AI CREATE 첫 화면을 스크롤 없이 한 화면에
 > AI CREATE 첫 화면을 왼쪽은 만들기, 오른쪽은 추천 목록으로 나눠 PC에서 스크롤 없이 한눈에 보이게 했습니다.
