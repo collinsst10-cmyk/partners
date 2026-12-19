@@ -46,11 +46,11 @@ export default async function (box, { label }) {
       ${on ? '' : html`<p class="note">이용 통계 수집이 꺼져 있어 새 기록이 쌓이지 않습니다. <a class="link" href="#/settings/data">데이터 연동 설정</a></p>`}
       ${kpis([['최근 30일 조회', num(tot.v)], ['현재 관심 등록', `${num(tot.n)}명`], [`관심 등록 (${P})`, `${num(tot.a)}회`], [`상담 문의 (${P})`, `${num(tot.l)}건`, null, `관심 대비 ${pct(tot.l, tot.a)}`]])}
       <div class="tabs" role="group" aria-label="보기">${Object.entries(VIEWS).map(([k, t]) => html`<button type="button" data-view="${k}" aria-pressed="${st.view === k}">${t} <b>${R.filter(PICK[k]).length}</b></button>`)}</div>
-      ${sec(VIEWS[st.view], table(['차량', '상태', { t: '총 조회', n: 1 }, { t: '7일 조회', n: 1 }, { t: '30일 조회', n: 1 }, { t: '현재 관심', n: 1 }, { t: `관심 등록 (${P})`, n: 1 }, { t: `상담 문의 (${P})`, n: 1 }, { t: '상담 전환율', n: 1 }, '확인'],
+      ${sec(VIEWS[st.view], html`<div class="mk-scroll" style="--mk-top:560px">${table(['차량', '상태', { t: '총 조회', n: 1 }, { t: '7일 조회', n: 1 }, { t: '30일 조회', n: 1 }, { t: '현재 관심', n: 1 }, { t: `관심 등록 (${P})`, n: 1 }, { t: `상담 문의 (${P})`, n: 1 }, { t: '상담 전환율', n: 1 }, '확인'],
         shown.map(r => ({ id: r.v.id, cells: [nm(r), r.v.gone ? html`<span class="muted">삭제</span>` : html`<span class="st st--${r.v.status}">${STATUS[r.v.status]}</span>${r.v.published ? '' : html`<small>비공개</small>`}`,
           num(r.s.view), num(r.s.view7), num(r.s.view30), num(r.s.now), num(r.adds), num(r.lead), r.conv == null ? html`<span class="muted">-</span>` : pct(r.lead, r.adds),
           r.s.view < RULE.minView && !r.flag.length ? html`<span class="muted">자료 부족</span>` : r.flag.map(f => html`<span class="tag">${f[1]}</span> `)] })),
-        { empty: empty('해당하는 차량이 없습니다') }))}
+        { empty: empty('해당하는 차량이 없습니다') })}</div>`)}
       <p class="muted">상담 문의는 차량을 지정해 접수된 구매·방문·문의 건입니다. 전환율은 같은 기간의 관심 등록 대비 상담 문의 비율이며 인과관계를 뜻하지 않습니다.
         고객 화면 배지: 관심 증가(최근 7일 신규 관심 ${RULE.rising}명 이상, 직전 7일의 2배 이상), 꾸준한 관심(3주 연속 신규 관심, 현재 ${RULE.steady}명 이상). 이 화면을 열 때 갱신되며 8일이 지나면 고객 화면에서 사라집니다.</p>`);
   };
