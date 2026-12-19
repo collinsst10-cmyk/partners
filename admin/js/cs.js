@@ -76,17 +76,15 @@ async function request(box, q) {
   const cv = q?.get('car') && (await api.listVehicles().catch(() => [])).find(v => v.id === q.get('car')), ct = C.TYPES[q?.get('type')] ? q.get('type') : 'listing_new';
   if (cv) { const e = estimate(ct, info, set_); R.unshift({ k: `${ct}:${cv.id}`, type: ct, vid: cv.id, v: cv, title: `${[cv.year && `${cv.year}년식`, cv.model, cv.trim].filter(Boolean).join(' ')} ${C.TYPES[ct].label}`, why: e.total == null ? 'AI 설정 확인 필요' : `판매 관리에서 선택 · 예상 ${num(e.total)}원 이하` }); }
   const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
-  set(box, html`${nav('create')}<div class="csq-page${R.length ? '' : ' csq-page--one'}"><section class="csq"><h1>무엇을 만들까요?</h1>
+  set(box, html`${nav('create')}<div class="csq-page"><section class="csq"><h1>무엇을 만들까요?</h1>
     <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
-    <p class="csq-or">또는 직접 주제 입력</p>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
-    <p class="muted small" id="csreqest"></p>
-    <p class="csq-more"><a href="#/cs/create?custom=1">직접 단계별로 만들기</a></p></section>
-    ${R.length ? html`<aside class="csq-rec"><h2>추천에서 고르기</h2><ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul></aside>` : ''}</div>`);
+    </section>
+    ${R.length ? html`<aside class="csq-rec"><div class="csq-rec__h"><h2>추천에서 고르기</h2><span class="csq-pg" hidden><button type="button" class="csq-pg__b" data-pg="-1" aria-label="이전">‹</button><em></em><button type="button" class="csq-pg__b" data-pg="1" aria-label="다음">›</button></span></div><ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul></aside>` : ''}</div>`);
   let type = types[0][0], tier = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
-  const showEst = () => { const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? `AI를 쓸 수 없어요: ${info?.err || 'AI 서비스 설정을 확인해 주세요'}` : `예상 ${won(e.total)} 이하 (기획 + AI 이미지 최대 ${e.aiMax}장${e.vid ? ' + AI 영상' : tier === 'signature' && !set_.aiVideo ? ', AI 영상은 설정에서 꺼져 있어요' : ''}) · 만들기 전에 한 번 더 확인해요`; };
+  const showEst = () => { if (!$('#csreqest', box)) return; const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? 'AI 설정 필요' : `예상 ${won(e.total)} 이하`; };
   $$('[data-tier]', box).forEach(b => b.onclick = () => { tier = b.dataset.tier; $$('[data-tier]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
   $$('[data-type]', box).forEach(b => b.onclick = () => { type = b.dataset.type; $$('[data-type]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
   showEst();
@@ -94,6 +92,16 @@ async function request(box, q) {
   $('#csreqgo', box).onclick = () => { const t = $('#csreq', box).value.trim(); if (!t) return $('#csreq', box).focus(); start({ type, title: t, text: t, cat: Object.keys(C.TYPE_OF_CAT).find(c => C.TYPE_OF_CAT[c] === type) || 'auto_know' }); };
   $('#csreq', box).onkeydown = e => { if (e.key === 'Enter') $('#csreqgo', box).click(); };
   $$('[data-rec]', box).forEach(b => b.onclick = () => start(R[+b.dataset.rec]));
+  recPager(box);
+}
+// 추천이 칸보다 많으면 스크롤 대신 들어가는 만큼씩 넘겨 본다(‹ 1 / 2 ›). 창 크기가 바뀌면 다시 나눈다
+function recPager(box) {
+  const ul = $('.csq-rec .csh-list', box), pg = $('.csq-pg', box); if (!ul || !pg) return;
+  let page = 0, per = 0;
+  const show = () => { const li = [...ul.children], n = Math.max(1, Math.ceil(li.length / per)); page = Math.min(Math.max(0, page), n - 1); li.forEach((x, i) => { x.hidden = Math.floor(i / per) !== page; }); pg.hidden = n < 2; $('em', pg).textContent = `${page + 1} / ${n}`; $$('[data-pg]', pg).forEach(b => { b.disabled = +b.dataset.pg < 0 ? page === 0 : page === n - 1; }); };
+  const fit = () => { if (!ul.isConnected) return removeEventListener('resize', fit); const li = [...ul.children]; li.forEach(x => { x.hidden = false; }); const h = box.querySelector('.csq-page').getBoundingClientRect().bottom - ul.getBoundingClientRect().top - 16, rh = (li[0]?.offsetHeight || 60) + 8; per = matchMedia('(min-width:861px) and (min-height:600px)').matches ? Math.max(1, Math.floor((h + 8) / rh)) : li.length; show(); };
+  $$('[data-pg]', pg).forEach(b => b.onclick = () => { page += +b.dataset.pg; show(); });
+  addEventListener('resize', fit); requestAnimationFrame(fit); document.fonts?.ready.then(fit);
 }
 function publishLists(L) {
   const now = Date.now(), t0 = new Date().setHours(0, 0, 0, 0), t1 = t0 + 864e5, at = p => D.ms(p.publish?.at);

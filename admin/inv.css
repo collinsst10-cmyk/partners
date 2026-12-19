@@ -169,7 +169,7 @@
 .iv-car b,.iv-car small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1500px){ .iv{--iv-w:360px} .iv-k b{font-size:21px} .iv-k>button{padding:2px 14px} .iv-tabs button{padding:0 10px;font-size:13px} .iv-t select{max-width:150px;font-size:13px} }
 /* 1366~1400: 상세 패널은 목록 위에 겹쳐 열고(목록 열 폭 유지) 고른 줄은 왼쪽에 그대로 보인다 */
-@media(min-width:861px) and (max-width:1400px){ .iv-b.has-p{grid-template-columns:minmax(0,1fr)} .iv-b.has-p .iv-p{position:absolute;top:0;right:0;bottom:0;width:var(--iv-w);box-shadow:-10px 0 28px rgba(0,0,0,.10)} .iv-k{padding:11px 6px} }
+@media(min-width:861px) and (max-width:1400px){ .iv-b.has-p{grid-template-columns:minmax(0,1fr)} .iv-b.has-p .iv-p{position:absolute;z-index:3;top:0;right:0;bottom:0;width:var(--iv-w);box-shadow:-10px 0 28px rgba(0,0,0,.10)} .iv-tabs button{padding:0 8px} .iv-t select{max-width:128px} .iv-k{padding:11px 6px} }
 @media(max-width:860px){
   .iv-h{flex-wrap:wrap}.iv-q{order:3;flex-basis:100%;max-width:none}
   .iv-k{grid-template-columns:repeat(2,1fr);row-gap:10px}.iv-k>button:nth-child(odd){border-left:0}
