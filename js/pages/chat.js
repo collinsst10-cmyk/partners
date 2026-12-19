@@ -91,13 +91,26 @@ export default async function (root, ctx) {
     document.documentElement.classList.add('kt-on'); scrollTo(0, 0); liveMark();
     const kt = $('#kt'), log = $('#log'), box = $('#box'), msg = $('#msg'), cst = $('#cst'), sendB = $('.kt__send', box);
     // 보이는 높이에 맞춘다(iOS 키보드: 화면 전체가 밀려 올라가지 않게 위치·높이를 함께 고친다)
-    const vv = window.visualViewport, fitV = () => {
-      if (!vv) return; const kb = innerHeight - vv.height > 120;
+    // v5.180: 홈 화면 앱(iOS 26)에서는 키보드가 열릴 때 innerHeight도 함께 줄어 키보드를 못 알아챘다 → 입력창 초점 + 처음 높이 대비로 판단.
+    // 키보드가 열려 있으면 아래 안전 여백(홈 막대 자리)을 없애 입력줄이 키보드에 바로 붙는다(카톡처럼)
+    const vv = window.visualViewport; let full = Math.max(innerHeight, vv?.height || 0);
+    const fitV = () => {
+      if (!vv) return; const foc = document.activeElement === msg;
+      if (!foc) full = Math.max(full, vv.height);
+      const kb = foc && (full - vv.height > 120 || innerHeight - vv.height > 120 || screen.height - vv.height > 260);
       kt.style.top = vv.offsetTop + 'px'; kt.style.height = vv.height + 'px'; kt.classList.toggle('is-kb', kb);
-      if (kb) log.scrollTop = log.scrollHeight;
     };
-    vv?.addEventListener('resize', fitV); vv?.addEventListener('scroll', fitV); fitV();
-    if (quick) msg.value = quick;
+    vv?.addEventListener('resize', fitV); vv?.addEventListener('scroll', fitV);
+    msg.addEventListener('focus', () => { fitV(); setTimeout(fitV, 350); }); msg.addEventListener('blur', () => setTimeout(fitV, 50)); fitV();
+    // 맨 아래를 보고 있었다면 키보드·입력줄 높이가 바뀌어도 마지막 메시지가 가려지지 않게 맨 아래에 붙인다
+    let stick = true;
+    log.addEventListener('scroll', () => { stick = log.scrollHeight - log.scrollTop - log.clientHeight < 40; }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (stick) log.scrollTop = log.scrollHeight; }).observe(log);
+    // 대화 영역을 누르면 키보드를 내린다(카톡처럼). 글자·링크를 누를 때는 그대로
+    log.addEventListener('click', e => { if (!e.target.closest('a,button') && !getSelection()?.toString()) msg.blur(); });
+    // 쓰다 만 글은 이 기기에 남겨 두었다가 다시 열면 이어서 쓴다
+    const DK = 'pc.chatdraft.' + id, draft = v => { try { v ? localStorage.setItem(DK, v) : localStorage.removeItem(DK); } catch { /* */ } };
+    try { msg.value = quick || localStorage.getItem(DK) || ''; } catch { if (quick) msg.value = quick; }
     let consult = null, list = [];
     const day = t => { const m = toMs(t); return m ? new Date(m).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }) : ''; };
     const draw = () => {
@@ -141,15 +154,16 @@ export default async function (root, ctx) {
     const unsub = await C.watchMessages('guest', id, (m, e) => { if (e) { console.error(e); cst.textContent = '연결이 끊겼습니다. 새로고침해 주세요.'; return; } list = m; draw(); pushUi(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && consult?.custNew) C.seen('guest', id).catch(() => {}); });
     addEventListener('pagehide', () => { unsub?.(); stUnsub?.(); }, { once: true });
-    const grow = () => { msg.style.height = 'auto'; msg.style.height = Math.min(msg.scrollHeight, 120) + 'px'; sendB.disabled = !msg.value.trim(); };
+    const grow = () => { msg.style.height = 'auto'; msg.style.height = Math.min(msg.scrollHeight, 120) + 'px'; sendB.disabled = !msg.value.trim(); draft(msg.value.trim() ? msg.value : ''); };
     msg.addEventListener('input', grow); grow();
-    // PC에서는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글 조합 중에는 보내지 않는다
+    // 휴대폰은 카톡처럼 키보드 Enter = 줄바꿈, 보내기는 노란 버튼. PC에서는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글 조합 중에는 보내지 않는다
+    if (!matchMedia('(hover:hover)').matches) msg.setAttribute('enterkeyhint', 'enter');
     msg.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); box.requestSubmit(); } });
     // 보내기를 눌러도 키보드가 내려가지 않게(입력창 초점 유지)
     sendB.addEventListener('pointerdown', e => e.preventDefault());
     box.onsubmit = async e => {
       e.preventDefault(); const t = msg.value.trim(); if (!t || closed()) return;
-      sendB.disabled = true; msg.value = ''; grow();
+      sendB.disabled = true; msg.value = ''; grow(); stick = true;
       try { await C.send('guest', id, t); log.scrollTop = log.scrollHeight; }
       catch (x) { console.error(x); msg.value = t; grow(); cst.textContent = '보내지 못했습니다. 연결을 확인하고 다시 보내 주세요.'; }
     };
