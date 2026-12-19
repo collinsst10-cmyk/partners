@@ -95,24 +95,27 @@ export default async function (box, { alive = () => true } = {}) {
   // v4.94 판매 시작 순서는 큰 칸 대신 확인 사항 한 줄(다 끝나면 나오지 않는다)
   const nowStep = start.find(x => x.state === 'now') || start.find(x => !x.done), left = start.filter(x => !x.done).length;
   if (nowStep) alerts.push([2, `판매 시작: ${nowStep.label}`, `${start.length}단계 중 ${left}단계 남음 · ${nowStep.sub}`, left, `#/${nowStep.href}`, '단계']);
-  const alertRow = ([lv, t, s, n, h, u = '건']) => html`<li><a class="al al--${lv}" href="${h}"><i aria-hidden="true"></i><span><b>${t}</b><small>${s}</small></span><em>${n}<small>${u}</small></em></a></li>`;
+  // v5.20 장기 미판매 기준은 그 항목 옆 설정 아이콘(항목이 없으면 확인 사항 제목 줄)에서 바꾼다
+  const gear = cls => html`<button class="${cls}" type="button" id="hsd" aria-label="장기 미판매 기준 바꾸기, 지금 ${staleDays}일" title="장기 미판매 기준 ${staleDays}일 (${staleFrom})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`;
+  const hasStale = T && alerts.some(a => a[4] === '#/vehicles/perf');
+  const alertRow = ([lv, t, s, n, h, u = '건']) => html`<li><a class="al al--${lv}" href="${h}"><i aria-hidden="true"></i><span><b>${t}</b><small>${s}</small></span><em>${n}<small>${u}</small></em></a>${h === '#/vehicles/perf' ? gear('al__set') : ''}</li>`;
+  // v5.20 두 칸은 기본 5개까지, 넘으면 '전체 보기'로 펼친다
+  const MAX = 5, more = (n, id) => n > MAX ? html`<button class="hm__more" type="button" data-more="${id}" aria-expanded="false">전체 보기 <span>${n}</span></button>` : '';
   const quick = [['차량 등록', '#/vehicles/new', 'M3 15l2-6h14l2 6v4H3zM7 19v2M17 19v2M12 3v4M10 5h4'], ['고객 등록', '#/crm?new=1', 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21c0-4 3-6 7-6M18 14v6M15 17h6'], ['상담 예약', '#/booking?new=1', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15h2'], ['매물 공유', '', 'M16 6l-4-3-4 3M12 3v12M6 11H4v9h16v-9h-2']];
   const ico = d => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
-  // v4.94 PC 한 화면: 업무·확인 사항 두 칸이 남은 높이를 채운다(아래 접는 칸을 열면 길이만큼 내려간다)
-  box.classList.add('fit');
+  // v5.20 HOME은 화면 높이를 강제로 채우지 않는다: 내용만큼의 높이, 남는 공간은 바깥 여백으로
   set(box, html`<div class="hm">
     <div class="hm__head"><h1>HOME</h1><p>${new Date().toLocaleDateString('ko-KR', { dateStyle: 'full' })}</p></div>
-    <nav class="hm__kpi" aria-label="핵심 사업 지표">${top.map(([l, v, h, s]) => html`<a href="${h}"><span>${l}</span><b>${v}</b><small>${s}</small></a>`)}</nav>
+    <nav class="hm__kpi" aria-label="핵심 사업 지표">${top.map(([l, v, h, s]) => html`<a href="${h}" class="${h === leadHref && v > 0 ? 'is-hot' : ''}"><span>${l}</span><b>${v}</b><small>${s}</small></a>`)}</nav>
     ${leads ? '' : html`<p class="note">상담 자료를 읽지 못했습니다. 새 보안 규칙이 서버에 배포되었는지 확인해 주세요.</p>`}
     <div class="hm__pair">
       <section class="hm__box hm__work" aria-labelledby="hwT"><div class="hm__bh"><h2 id="hwT">오늘의 업무</h2><p class="hm__stat" id="hwS"></p></div>
         <div class="hm__bar" role="progressbar" aria-labelledby="hwT" aria-valuemin="0" aria-valuemax="100"><i id="hwB"></i></div>
-        ${T ? work.length ? html`<ul class="tks" id="hwL">${work.map(workRow)}</ul>` : html`<p class="hm__none">오늘 처리할 업무가 없습니다. 새 문의와 예약이 들어오면 여기에 나옵니다.</p>` : html`<p class="hm__none">업무 자료를 읽지 못했습니다.</p>`}
+        ${T ? work.length ? html`<ul class="tks hm__l" id="hwL">${work.map(workRow)}</ul>${more(work.length, 'hwL')}` : html`<p class="hm__none">오늘 처리할 업무가 없습니다. 새 문의와 예약이 들어오면 여기에 나옵니다.</p>` : html`<p class="hm__none">업무 자료를 읽지 못했습니다.</p>`}
         <p class="hm__done" id="hwD" hidden>오늘 업무를 모두 마쳤습니다</p></section>
-      <section class="hm__box hm__alert" aria-labelledby="haT"><div class="hm__bh"><h2 id="haT">확인이 필요한 사항</h2>${alerts.length ? html`<p class="hm__stat">${alerts.length}가지</p>` : ''}</div>
-        ${alerts.length ? html`<ul class="als">${alerts.sort((a, b) => b[0] - a[0]).map(alertRow)}</ul>` : html`<p class="hm__none">${T ? '지금 확인할 사항이 없습니다.' : '자료를 읽지 못했습니다.'}</p>`}
-        ${T ? html`<p class="hm__rule">장기 미판매 기준 ${staleDays}일 (${staleFrom}) <button class="link" type="button" id="hsd">바꾸기</button></p>` : ''}</section>
+      <section class="hm__box hm__alert" aria-labelledby="haT"><div class="hm__bh"><h2 id="haT">확인이 필요한 사항</h2>${alerts.length ? html`<p class="hm__stat">${alerts.length}가지</p>` : ''}${T && !hasStale ? gear('hm__set') : ''}</div>
+        ${alerts.length ? html`<ul class="als hm__l" id="haL">${alerts.sort((a, b) => b[0] - a[0]).map(alertRow)}</ul>${more(alerts.length, 'haL')}` : html`<p class="hm__none">${T ? '지금 확인할 사항이 없습니다.' : '자료를 읽지 못했습니다.'}</p>`}</section>
     </div>
     <section class="hm__quick" aria-label="빠른 업무 실행">${quick.map(([l, h, d]) => h ? html`<a href="${h}">${ico(d)}<span>${l}</span></a>` : html`<button type="button" id="hshare">${ico(d)}<span>${l}</span></button>`)}</section>
   </div>`);
@@ -137,6 +140,8 @@ export default async function (box, { alive = () => true } = {}) {
       try { await saveConf(); } catch (er) { console.error(er); toast('완료 표시를 저장하지 못했습니다', 'bad'); }
       return;
     }
+    const m = e.target.closest('[data-more]');
+    if (m) { const open = m.getAttribute('aria-expanded') !== 'true', l = $(`#${m.dataset.more}`, box); l.classList.toggle('is-all', open); m.setAttribute('aria-expanded', open); m.firstChild.textContent = open ? '접기 ' : '전체 보기 '; m.lastElementChild.hidden = open; return; }
     if (e.target.closest('#hshare')) return shareBox(real);
     if (e.target.closest('#hsd')) {
       const o = await formBox({ title: '장기 미판매 기준', sub: '판매 가능 상태로 이 기간을 넘긴 차량을 확인이 필요한 사항에 표시합니다.', ok: '저장', data: { d: staleDays }, fields: [{ k: 'd', label: '기준 일수', type: 'num', unit: '일', req: 1, check: v => v < 7 || v > 365 ? '7일에서 365일 사이로 입력해 주세요.' : '' }] });
