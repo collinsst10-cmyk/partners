@@ -172,7 +172,7 @@ export async function ideaScreen(box, ctx, nav) {
     try { info ||= await D.aiInfo(); } catch { info = { ok: false }; }
     if (!$('#csest', box)) return;
     if (!info.ok) { set(el, html`AI 설정 필요 · <a href="#/settings/ai">AI 서비스 설정</a>`); return; }
-    const q = info.quota; el.textContent = `최대 약 ${won(estOf(payload()))} · 확인 후 실행${q ? ` · 오늘 AI ${q.dayCount || 0}/${q.dayLimit}회` : ''}`;
+    const q = info.quota; el.textContent = `최대 약 ${won(estOf(payload()))} · 확인 후 실행${B.length ? ' · 받을 때마다 새로 기획해서 비용이 들어요' : ''}${q ? ` · 오늘 AI ${q.dayCount || 0}/${q.dayLimit}회` : ''}`;
   }
   function bind() {
     $$('[data-dir]', box).forEach(b => b.onclick = () => { if (b.dataset.dir === 'custom') { location.hash = '#/cs/create?custom=1'; return; } o.dir = b.dataset.dir; $$('[data-dir]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); est(); });

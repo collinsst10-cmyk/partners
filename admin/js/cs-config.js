@@ -21,8 +21,8 @@ export const STYLES = [
 ];
 // 예산 등급(§10). 금액은 UI 가안의 '상한'이며 실제 API 가격이 아니다. PHASE 05에서 모델 단가로 예상 비용을 계산한다
 export const TIERS = [
-  ['basic', 'BASIC', 500, '기존 자료·템플릿 중심'], ['standard', 'STANDARD', 2000, '이미지·모션 그래픽'], ['premium', 'PREMIUM', 5000, '고품질 이미지·영상'],
-  ['signature', 'SIGNATURE', 15000, '프리미엄 영상 제작'], ['custom', 'CUSTOM', null, '직접 상한 입력'],
+  ['basic', 'BASIC', 500, '기존 자료·템플릿 중심'], ['standard', 'STANDARD', 2000, '이미지·모션 그래픽'], ['premium', 'PREMIUM', 2500, '고품질 이미지·영상'],
+  ['signature', 'CINEMA', 3000, '시네마 연출 · 하루 한도 전부'] /* v4.84: 하루 한도 3,000원 안으로. 내부 키는 signature 그대로 */, ['custom', 'CUSTOM', null, '직접 상한 입력'],
 ];
 // 진행 상태(§6). archived는 LIBRARY 보관함
 export const STAGES = [
@@ -115,7 +115,7 @@ export const TYPES = {
   price_drop: { label: '가격 인하 홍보', vis: ['real', 'typo', 'motion'], style: 'news', outs: ['yt_shorts', 'ig_reels', 'ig_feed'], ai: 0, why: '가격을 내린 매물', price: 1 },
   long_stock: { label: '매물 다시 소개', vis: ['real', 'typo', 'motion'], style: 'story', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 0, why: '오래 머문 매물을 새 관점으로' },
   tesla_news: { label: '테슬라 뉴스', vis: ['licensed', 'motion', 'typo'], style: 'news', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 0, why: '주요 소식' },
-  guide: { label: '구매 가이드', vis: ['ai_img', 'motion', 'typo'], style: 'infographic', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 4, why: '구매자가 자주 묻는 내용' },
+  guide: { label: '가이드·상식', vis: ['ai_img', 'motion', 'typo'], style: 'infographic', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 4, why: '구매자가 자주 묻는 내용' },
   care: { label: '차량 관리법', vis: ['ai_img', 'typo', 'motion'], style: 'minimal', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 4, why: '오너에게 도움 되는 관리 정보' },
   market: { label: '시세 분석', vis: ['motion', 'typo'], style: 'infographic', outs: ['yt_shorts', 'ig_carousel'], ai: 0, why: '실제 데이터 차트' },
   brand: { label: '브랜드 콘텐츠', vis: ['ai_img', 'img_anim', 'typo'], style: 'cinematic', outs: ['yt_shorts', 'ig_reels', 'ig_feed'], ai: 6, why: '자동차 이야기로 브랜드 알리기' },
