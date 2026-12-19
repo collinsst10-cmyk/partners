@@ -19,10 +19,10 @@ const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localSto
 export const currentUser = () => me;
 // 판매 대수·매출·수익 같은 사업 실적 숫자는 대표 계정만 본다(개발자 계정은 화면에서 숨김)
 // 임시(사용자 2026-12-19 "개발자는 우선 다 접근 가능하게"): 대표가 아닌 관리자(개발자·직원)도 대표와 같은 화면·권한.
-// 되돌릴 때는 이 값과 firestore.rules 의 devOn(), functions/lib/notify-service.js DEV_FULL을 함께 false로 바꾼다. 직원(kind staff)은 예외 없음(v4.100)
+// 되돌릴 때는 이 값과 firestore.rules 의 devOn(), functions/lib/notify-service.js DEV_FULL을 함께 false로 바꾼다. 직원(kind staff)은 예외 없음(v5.3)
 export const DEV_FULL = true;
 export const isBoss = () => me?.owner === true;
-/* 직원 권한(v4.100): users/{uid}.kind = 'staff'(직원) | 'dev'(개발자, 없으면 개발자). 직원은 개발 기간 예외(DEV_FULL)를 받지 않는다.
+/* 직원 권한(v5.3): users/{uid}.kind = 'staff'(직원) | 'dev'(개발자, 없으면 개발자). 직원은 개발 기간 예외(DEV_FULL)를 받지 않는다.
    perm = 메뉴별 켜고 끔. 화면에서만 숨긴다(사용자 선택). 매출·대표 채팅·직원 관리는 보안 규칙이 대표만 허용한다 */
 export const PERMS = [['cars', '매물관리', '보유 차량·판매·매입·옵션 사진'], ['talk', '상담·회원', '고객·상담 접수·방문 예약·MEMBERS'], ['data', '데이터 분석', '매물 성과·수요·시장·유입'], ['cs', 'CONTENT STUDIO', '콘텐츠 만들기·게시'], ['ops', '운영 관리', '홈페이지·업체 정보·설정']];
 export const PERM_DEF = { cars: true, talk: true, data: false, cs: false, ops: false };
@@ -64,7 +64,7 @@ export async function watchUser(cb, { fast = false } = {}) {
     } catch (e) { console.error(e); if (same) return; cb({ error: true, email: u.email }); }
   });
 }
-// 직원 ID(v4.100): '@'가 없으면 직원 ID로 보고 이 프로젝트의 ID 주소로 바꾼다(js/core/member.js idEmail과 같은 형식)
+// 직원 ID(v5.3): '@'가 없으면 직원 ID로 보고 이 프로젝트의 ID 주소로 바꾼다(js/core/member.js idEmail과 같은 형식)
 export const ID_RE = /^[a-z][a-z0-9]{3,19}$/;
 export const idEmail = id => `${String(id).trim().toLowerCase()}@id.${projectId}.firebaseapp.com`;
 export const idOf = email => String(email || '').match(/^([a-z0-9]+)@id\./)?.[1] || '';
@@ -394,6 +394,8 @@ export const getHome = async () => ({ ...DEFAULT_HOME, ...await one('homepageSet
 export async function dealerWithUrl() { const d = await getDealer(); return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' }; }
 export async function saveDealer(d, photo) {
   const f = await fs(), data = { ...d }; delete data.photoUrl;
+  // 값이 없는(undefined) 칸이 있으면 Firestore가 invalid-argument로 저장을 거절한다(v4.97.1)
+  for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k];
   const old = data.photoPath;
   if (photo) { data.photoPath = `site/dealer_${uid()}.jpg`; await upload(data.photoPath, photo); }
   await f.setDoc(f.doc(f.db, 'dealerProfiles', 'main'), { ...data, updatedAt: f.serverTimestamp() });

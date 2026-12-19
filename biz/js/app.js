@@ -38,7 +38,7 @@ function badge() { dispatchEvent(new Event('biz:badge')); const n = (state.unrea
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
-  // v4.100 직원 권한: 대표가 끈 메뉴는 탭에서 숨기고 주소로 들어와도 HOME을 연다(today = 누구나)
+  // v5.3 직원 권한: 대표가 끈 메뉴는 탭에서 숨기고 주소로 들어와도 HOME을 연다(today = 누구나)
   let name = VIEWS[parts[0]] ? parts[0] : 'today', tab = TAB_OF[name] || name;
   if (!api.can(PERM_TAB[tab])) { name = 'today'; tab = 'today'; }
   document.querySelectorAll('.tabbar a').forEach(a => { a.hidden = !api.can(PERM_TAB[a.dataset.tab]); a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });

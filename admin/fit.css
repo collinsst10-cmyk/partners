@@ -150,7 +150,7 @@
   .view.fit .hm__box{height:auto;min-height:0}
 }
 
-/* v4.100 직원 관리: 왼쪽 직원 목록 + 오른쪽 권한(한 화면, 목록만 칸 안에서 스크롤) */
+/* v5.3 직원 관리: 왼쪽 직원 목록 + 오른쪽 권한(한 화면, 목록만 칸 안에서 스크롤) */
 .stf{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;min-height:420px}
 .stf__list,.stf__det{min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,20px)}
 .stf__list{padding:8px;overflow:auto}

@@ -66,7 +66,7 @@ async function route() {
   const r = resolve(h);
   const my = ++seq, page = $('#page'); if (!page) return;
   markSide(r);
-  // v4.100 직원 권한: 꺼진 메뉴·대표 전용 화면은 주소로 들어와도 열지 않는다(매출·채팅·직원 관리는 보안 규칙도 막는다)
+  // v5.3 직원 권한: 꺼진 메뉴·대표 전용 화면은 주소로 들어와도 열지 않는다(매출·채팅·직원 관리는 보안 규칙도 막는다)
   if (!api.can(PERM_OF[r.group]) || (r.p?.boss && !api.isBoss())) {
     $('#mgroup').textContent = ''; $('#mtitle').textContent = r.label;
     return set(page, html`<div class="view"><div class="nodata"><b>이 메뉴는 권한이 없습니다</b><p>필요하면 대표에게 회원관리 › 직원 관리에서 켜 달라고 요청해 주세요.</p><a class="btn" href="#/">HOME으로</a></div></div>`);

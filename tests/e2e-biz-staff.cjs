@@ -27,7 +27,7 @@ const get = async path => (await (await fetch(`${FS}/${path}`, { headers: H })).
   await login(pg, 'boss@test.kr'); await pg.waitForFunction(() => !document.querySelector('.login'), null, { timeout: 15000 });
   await pg.goto(`${SITE}/biz/#/members`); await pg.waitForSelector('[data-crew]', { state: 'attached', timeout: 15000 });
   await pg.evaluate(() => document.querySelector('[data-crew]').click());
-  await pg.click('[data-crew-mem]'); // v4.100 직원 관리 › 회원에서 지정
+  await pg.click('[data-crew-mem]'); // v5.3 직원 관리 › 회원에서 지정
   await pg.waitForSelector(`[data-crew-set="${crew}"]`); await pg.screenshot({ path: '/tmp/crew-sheet.png' });
   await pg.click(`[data-crew-set="${crew}"]`); await pg.waitForTimeout(1500);
   const u = await get(`users/${crew}`); ck('직원 지정 → users 문서(직원 구분)', u?.role?.stringValue === 'admin' && u?.active?.booleanValue === true && u?.kind?.stringValue === 'staff', JSON.stringify(u));

@@ -382,7 +382,7 @@ export default async function (box, ctx) {
       });
     });
   }
-  /* 직원 한 명: 구분·메뉴 권한·사용 중지(v4.100). 바꾸면 바로 저장 */
+  /* 직원 한 명: 구분·메뉴 권한·사용 중지(v5.3). 바꾸면 바로 저장 */
   function crewOne(u) {
     const P = api.permOf(u), staffK = u.kind === 'staff';
     const d = sheet(html`<h2>${u.name || '직원'}</h2><p class="muted">${api.roleOf(u)}${u.loginId ? ` · ID ${u.loginId}` : ''} · ${u.active ? '사용 중' : '중지'}</p>
@@ -402,7 +402,7 @@ export default async function (box, ctx) {
       await busy(k || a, '저장 중', async () => { try { await api.saveStaff(u.id, patch); Object.assign(u, patch); toast('저장했어요'); d.close(); crewOne(u); } catch (x) { toast(api.errText(x), 'bad'); } });
     });
   }
-  /* 새 직원 ID: 업무앱·PC 관리자 로그인용(v4.100). 비밀번호는 저장하지 않고 이 창에서만 보여 준다 */
+  /* 새 직원 ID: 업무앱·PC 관리자 로그인용(v5.3). 비밀번호는 저장하지 않고 이 창에서만 보여 준다 */
   function crewNew(U) {
     const s = sheet(html`<h2>새 직원 ID</h2><p class="muted">업무앱 로그인 화면의 '이메일로 로그인' 칸에 ID를 그대로 넣으면 돼요. 처음에는 매물관리·상담문의만 보여요.</p>
       <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="20" required></label><label class="f"><span>ID <small>영문 소문자·숫자 4~20자</small></span><input name="id" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: staff01" required></label></div>

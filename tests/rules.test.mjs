@@ -352,7 +352,7 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('대표: 역할 변경 차단', no(updateDoc(doc(B, 'users/dev2'), { role: 'customer' })));
   await t('대표: 자기 계정 변경 차단', no(updateDoc(doc(B, 'users/boss'), { active: false })));
   await t('대표: 계정 삭제 차단', no(deleteDoc(doc(B, 'users/dev2'))));
-  // v4.100 직원 관리: 직원(kind staff)은 개발 기간 예외 없이 대표 전용(채팅·금리·계정)이 막힌다. 권한(perm)은 화면에서만
+  // v5.3 직원 관리: 직원(kind staff)은 개발 기간 예외 없이 대표 전용(채팅·금리·계정)이 막힌다. 권한(perm)은 화면에서만
   const PERM = { cars: true, talk: true, data: false, cs: false, ops: false };
   await t('대표: 직원 ID 추가(구분·권한·ID)', ok(setDoc(doc(B, 'users/st1'), { role: 'admin', active: true, name: '직원', kind: 'staff', perm: PERM, loginId: 'staff01' })));
   await t('대표: 잘못된 구분 차단', no(setDoc(doc(B, 'users/st2'), { role: 'admin', active: true, kind: 'owner' })));

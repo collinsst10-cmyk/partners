@@ -7,7 +7,7 @@ import { isBoss, can } from './api.js';
 const FOLD_KEY = 'partners-side-fold';
 const EXT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 const ico = d => SVG[d] ? raw(SVG[d]) : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const seen = g => !g.hide && (!g.boss || isBoss()) && can(PERM_OF[g.label]); // v4.100 직원은 대표가 켠 메뉴만
+const seen = g => !g.hide && (!g.boss || isBoss()) && can(PERM_OF[g.label]); // v5.3 직원은 대표가 켠 메뉴만
 const tiles = g => g.items.filter(i => !Array.isArray(i) || i[1] != null).map(tileOf).filter(t => !t.boss || isBoss());
 
 export const sideHtml = end => html`<aside class="side" id="side">

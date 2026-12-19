@@ -1,4 +1,4 @@
-// 직원 관리(v4.100): PC에서 직원 ID 만들기·메뉴 권한 → 그 ID로 PC·업무앱 로그인 시 꺼진 메뉴 숨김·주소 차단, 업무앱 대표 권한 스위치. 에뮬레이터 데이터를 지운다
+// 직원 관리(v5.3): PC에서 직원 ID 만들기·메뉴 권한 → 그 ID로 PC·업무앱 로그인 시 꺼진 메뉴 숨김·주소 차단, 업무앱 대표 권한 스위치. 에뮬레이터 데이터를 지운다
 // 실행: 에뮬레이터(auth 9099, firestore 8080) + node tests/serve.cjs 후 FB_DIR=<firebase@13.4.0 설치 폴더> node tests/e2e-staff-perm.cjs
 const { chromium } = require('playwright'); const fs = require('fs');
 const P = 'demo-partners', AU = 'http://127.0.0.1:9099', FS = `http://127.0.0.1:8080/v1/projects/${P}/databases/(default)/documents`, SITE = 'http://localhost:5520';

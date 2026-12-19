@@ -1,4 +1,4 @@
-import { $, html, set, toast, safeUrl, telHref, raw } from '../../js/core/util.js';
+import { $, html, set, toast, safeUrl, readUrl, telHref, raw } from '../../js/core/util.js';
 import { fileUrl } from '../../js/core/firebase.js';
 import { isListed } from '../../js/core/model.js';
 import * as api from './api.js';
@@ -14,7 +14,7 @@ const G = [
 ];
 export default async function (box, { alive, p = {}, label = '딜러 정보 관리' }) {
   const show = p.groups ? p.groups.map(i => G[i]) : G;
-  const d = await api.getDealer() || {}; delete d.updatedAt; let photo = null, dirty = false;
+  const d = await api.getDealer() || {}; delete d.updatedAt; for (const [, fs] of G) for (const [k, , o = {}] of fs) if (o.type === 'url' && d[k]) d[k] = readUrl(d[k]); let photo = null, dirty = false;
   guard.dirty = () => dirty && alive() && box.isConnected;
   set(box, html`<div class="ph"><div><h1>${label}</h1><p class="muted">HOME, 차량 상세, 상담 영역, 하단 정보에 함께 반영됩니다. 비워 둔 항목은 표시하지 않습니다.</p></div><div class="ph__btns"><span class="warn" id="dirty" hidden>저장 안 됨</span><button class="btn btn--main" type="button" id="save">저장</button></div></div>
     <div class="gbar" id="gbar"></div>
@@ -38,11 +38,11 @@ export default async function (box, { alive, p = {}, label = '딜러 정보 관�
   $('#pf', box).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { photo = await single(f, 640); mark(); pic(); } catch (x) { toast(x.message, 'bad'); } };
   $('#save', box).onclick = e => { const btn = e.currentTarget; return (async () => {
     let bad = ''; const err = (k, m) => { $(`[data-e="${k}"]`, box).textContent = m; bad ||= k; };
-    for (const [, fs] of show) for (const [k, , o = {}] of fs) { d[k] = (d[k] || '').trim(); if (d[k] && o.type === 'url' && !safeUrl(d[k])) err(k, 'https:// 로 시작하는 전체 주소를 입력해 주세요.'); if (d[k] && o.type === 'tel' && !telHref(d[k])) err(k, '전화번호를 확인해 주세요.'); }
+    for (const [, fs] of show) for (const [k, , o = {}] of fs) { d[k] = (d[k] || '').trim(); if (d[k] && o.type === 'url') { d[k] = readUrl(d[k]); $(`[data-k="${k}"]`, box).value = d[k]; } if (d[k] && o.type === 'url' && !safeUrl(d[k])) err(k, 'https:// 로 시작하는 전체 주소를 입력해 주세요.'); if (d[k] && o.type === 'tel' && !telHref(d[k])) err(k, '전화번호를 확인해 주세요.'); }
     if (d.kakao && safeUrl(d.kakao) && !/(^|\.)kakao\.com$|^kko\.to$/.test(new URL(d.kakao).hostname)) err('kakao', '카카오톡 채널 또는 오픈채팅 링크인지 확인해 주세요.');
     if (bad) { $(`[data-k="${bad}"]`, box).focus(); return toast('입력한 주소나 번호를 확인해 주세요', 'bad'); }
     if (!d.phone && !d.kakao && (await api.listVehicles()).some(isListed) && !await confirmBox('연락 수단이 없습니다', '공개 중인 차량에서 고객이 상담할 수 없게 됩니다. 그래도 저장할까요?', '저장', true)) return;
-    await busy(btn, '저장 중', async () => { try { const r = await api.saveDealer(d, photo); d.photoPath = r.photoPath; photo = null; dirty = false; $('#dirty', box).hidden = true; pic(); toast('저장했습니다', 'good'); } catch (x) { console.error(x); toast(api.errText(x), 'bad'); } });
+    await busy(btn, '저장 중', async () => { try { const r = await api.saveDealer(d, photo); if (r.photoPath) d.photoPath = r.photoPath; photo = null; dirty = false; $('#dirty', box).hidden = true; pic(); toast('저장했습니다', 'good'); } catch (x) { console.error(x); toast(api.errText(x), 'bad'); } });
   })(); };
   pic(); guide();
 }
