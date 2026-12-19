@@ -4,7 +4,7 @@
 // 과금이 불확실한 받아 적기(요청 뒤 응답 없음)는 자동으로 다시 부르지 않는다.
 import { ledgerOf, LIMITS as VLIM } from './content-visual.js';
 
-export const CUT = { maxSec: 1800, maxBytes: 8 * 1024 ** 3, budgetMs: 380e3, partBase: 120, partMin: 8, partsMax: 400, tries: 2, chunkSec: 55, gap: 0.45, unitChars: 26, unitSec: 4.5, minPiece: 0.25, leaseMs: 9 * 60e3 };
+export const CUT = { maxSec: 1800, maxBytes: 8 * 1024 ** 3, budgetMs: 380e3, partBase: 120, partMin: 8, partsMax: 400, tries: 2, chunkSec: 55, gap: 0.45, unitChars: 26, unitSec: 4.5, minPiece: 0.25, leaseMs: 9 * 60e3, keepDays: 3 };
 // Google Speech-to-Text V2 표준 인식 단가(공식 요금표 확인 2026-12-19, 데이터 로깅 없음, 1분당 USD). 초 단위로 셈
 export const STT_USD_MIN = 0.024;
 export const sttWon = (sec, fx) => Math.max(1, Math.ceil(sec / 60 * STT_USD_MIN * fx));
@@ -188,7 +188,7 @@ export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 145
     try {
       const src = await store.url(p.cut.src);
       if (op === 'part') return await partWork(pid, j, task, src, set);
-      if (op === 'join') return await joinWork(pid, j, task, src, set);
+      if (op === 'join') return await joinWork(pid, j, task, src, set, p);
       const info = await ff.probe(src);
       if (!info.ok) return await set({ status: 'failed', err: '영상을 읽지 못했어요. 휴대폰 기본 카메라 MP4·MOV로 올려 주세요.' });
       if (info.dur > CUT.maxSec + 1) return await set({ status: 'failed', err: `영상 길이는 ${CUT.maxSec / 60}분까지예요.` });
@@ -264,7 +264,7 @@ export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 145
     if (go) await kick(pid, 'join', { rid });
     return 'part';
   }
-  async function joinWork(pid, j, { rid }, src, set) {
+  async function joinWork(pid, j, { rid }, src, set, p = {}) {
     const R = j.render; if (!R || R.id !== rid) return 'stale';
     const files = [];
     for (const x of R.parts) { const f = tmp(`j${x.i}.mp4`); await store.get(partPath(pid, rid, x.i), f); files.push(f); await set({}); }
@@ -272,13 +272,34 @@ export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 145
     const out = tmp('final.mp4'); await ff.join({ parts: files, audio: a, out, tmp });
     const q = await ff.probe(out), name = `content/${pid}/cut/final-${rid}.mp4`;
     if (!q.ok) return await set({ status: 'failed', err: '편집본을 만들지 못했어요. 다시 시도해 주세요.' });
-    await store.put(name, out, 'video/mp4');
+    await store.put(name, out, 'video/mp4', `${String(p.title || 'partners').replace(/[\\/:*?"<>|\r\n]/g, '').slice(0, 60) || 'partners'}.mp4`); // 내려받을 때 파일 이름(PC에 저장)
     const tb = tmp('t.jpg'), th = `content/${pid}/cut/thumb-${rid}.jpg`; await ff.thumb(out, tb, Math.min(1, q.dur / 2)).then(() => store.put(th, tb, 'image/jpeg')).catch(() => {});
-    await db.doc(`contentAssets/cut_${pid}_${rid}`).set({ kind: 'video', origin: 'own', pid, path: name, thumb: th, dur: q.dur, w: q.w, h: q.h, fps: R.fps, ratio: q.h > q.w ? '9:16' : '16:9', engine: 'cut', ai: false, won: 0, renderSec: Math.round((now() - R.at) / 1000), at: new Date(now()), reusable: false });
+    // 완성본은 대표 PC에 저장하고 서버에는 쌓아 두지 않는다(보관함 자산으로 등록하지 않음, keepDays 뒤 자동 삭제)
     await set({ status: 'done', step: 'render', out: { path: name, thumb: th, dur: q.dur, w: q.w, h: q.h, fps: R.fps, at: new Date(now()) } });
     await P(pid).set({ stage: 'review', updatedAt: new Date(now()) }, { merge: true });
     if (store.del) await Promise.all(R.parts.map(x => store.del(partPath(pid, rid, x.i)).catch(() => {})));
     return 'rendered';
   }
-  return { start, render, status, work };
+  // 서버 파일 지우기: 원본·소리·조각·편집본을 모두 지운다(자막·편집 기록은 프로젝트에 남는다). PC에 저장한 뒤 대표가 누르거나 sweep이 부른다
+  async function clean({ pid }) {
+    if (!okPid(pid)) throw new CutError('bad-request', '프로젝트가 올바르지 않습니다.');
+    const [p, j] = await Promise.all([P(pid).get(), J(pid).get()]).then(x => x.map(d => d.data())); if (!p || p.kind !== 'cut') throw new CutError('bad-request', '촬영 영상 편집 프로젝트가 아닙니다.');
+    if (busy(j)) throw new CutError('busy', '처리 중에는 지울 수 없어요.');
+    await store.delPrefix(`content/${pid}/raw/`); await store.delPrefix(`content/${pid}/cut/`);
+    if (j) await J(pid).set({ status: 'cleaned', out: null, flac: '', cleanedAt: new Date(now()) }, { merge: true });
+    await P(pid).set({ cut: { src: '', gone: true }, updatedAt: new Date(now()) }, { merge: true });
+    return { ok: true };
+  }
+  // 하루 한 번: 마지막 작업 뒤 keepDays가 지난 영상 파일을 지운다(서버에 쌓이지 않게)
+  async function sweep() {
+    const ms = t => t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : +t || 0, out = [];
+    const L = await db.collection('contentProjects').where('kind', '==', 'cut').limit(300).get();
+    for (const d of L.docs) {
+      const p = d.data(); if (!p.cut?.src || p.cut.gone) continue;
+      const j = (await J(d.id).get()).data(), last = Math.max(ms(p.updatedAt), ms(p.createdAt), j?.leaseAt || 0);
+      if (now() - last > CUT.keepDays * 86400e3 && !busy(j)) { await clean({ pid: d.id }).then(() => out.push(d.id)).catch(() => {}); }
+    }
+    return out;
+  }
+  return { start, render, status, work, clean, sweep };
 }

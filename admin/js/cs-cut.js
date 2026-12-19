@@ -35,6 +35,7 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
   box.classList.remove('fit');
   if (!P) return upload();
   let J = demo ? null : await D.job(`c_${P.id}`).catch(() => null);
+  if (P.cut?.gone) return set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">서버에 있던 영상 파일은 지웠어요. 완성본은 PC에 저장한 파일을 쓰면 돼요. 다시 편집하려면 영상을 다시 올려 주세요.</p><div class="cc-go"><a class="btn btn--main" href="#/cs/cut">새 영상 올리기</a></div></section>`);
   if (P.cut?.units?.length) return editor();
   if (!J || ['failed'].includes(J.status) || (J.status === 'heard' || J.status === 'done')) return J?.units?.length ? adopt() : ready();
   return hearing();
@@ -46,8 +47,8 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
       <label class="cc-drop" id="ccdrop"><input type="file" id="ccfile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" hidden>
         <b>영상 파일을 끌어다 놓거나 눌러서 고르기</b><small>MP4·MOV · ${MAX_SEC / 60}분까지 · ${MAX_BYTES / 1024 ** 3}GB까지 · 4K·60프레임 그대로 · 말소리가 있는 영상</small></label>
       ${cars.length ? html`<label class="cc-car"><span>어느 매물 영상인가요 (선택)</span><select id="cccar"><option value="">매물 영상이 아님</option>${cars.map(v => html`<option value="${v.id}">${[v.year && `${v.year}년식`, v.model, v.trim].filter(Boolean).join(' ')}${v.plate ? ` · ${v.plate}` : ''}</option>`)}</select><small>고르면 그 차의 확인된 값(연식·주행거리·가격)만 화면 문구에 쓸 수 있어요.</small></label>` : ''}
-      <p class="cc-msg" id="ccmsg" role="status"></p><div id="ccbar" hidden></div>
-      ${recent.length ? html`<ul class="cc-recent" aria-label="최근 편집">${recent.map(p => html`<li><a href="#/cs/cut?id=${p.id}"><b>${p.title}</b><small>${mmss(p.cut?.dur || 0)} · ${p.stage === 'review' ? '편집본 완성' : p.cut?.units?.length ? '편집 중' : '준비 중'}</small></a></li>`)}</ul>` : ''}</section>`);
+      <p class="muted small">완성한 영상은 PC에 저장해요. 서버에 올린 파일은 3일 뒤 자동으로 지워져요.</p><p class="cc-msg" id="ccmsg" role="status"></p><div id="ccbar" hidden></div>
+      ${recent.length ? html`<ul class="cc-recent" aria-label="최근 편집">${recent.map(p => html`<li><a href="#/cs/cut?id=${p.id}"><b>${p.title}</b><small>${mmss(p.cut?.dur || 0)} · ${p.cut?.gone ? 'PC 저장 완료' : p.stage === 'review' ? '편집본 완성 · PC에 저장해 주세요' : p.cut?.units?.length ? '편집 중' : '준비 중'}</small></a></li>`)}</ul>` : ''}</section>`);
     const drop = $('#ccdrop', box), msg = t => { $('#ccmsg', box).textContent = t; };
     const pick = async file => {
       if (!file) return; msg('');
@@ -129,7 +130,7 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
       <section class="cc-side"><header><input id="cctitle" value="${P.title || ''}" maxlength="60" aria-label="제목"><span class="cc-opts"><label><input type="checkbox" id="ccocap" ${opt.cap ? 'checked' : ''}>자막</label><label><input type="checkbox" id="ccobold" ${opt.style === 'bold' ? 'checked' : ''}>굵게</label><label><input type="checkbox" id="ccorest" ${opt.rest ? 'checked' : ''}>긴 쉼 줄이기</label></span></header>
         ${c.aiErr ? html`<p class="cc-msg">AI 편집안을 받지 못해 말이 끊긴 곳만 줄였어요(${c.aiErr}). 아래에서 직접 고를 수 있어요.</p>` : ''}
         <ol class="cc-list" id="cclist"></ol>
-        <footer><span class="cc-keys" id="cckeys"></span><span class="cc-end"><span id="ccstate" role="status"></span>${outUrl ? html`<a class="btn" href="${outUrl}" download="${(P.title || 'partners').replace(/[\\/:*?"<>|]/g, '')}.mp4" target="_blank" rel="noopener">MP4 저장</a>` : ''}<button class="btn btn--main" type="button" id="ccmake">${out ? '다시 만들기' : '편집본 만들기'}</button></span></footer></section></div>`);
+        <footer><span class="cc-keys" id="cckeys"></span><span class="cc-end"><span id="ccstate" role="status"></span>${outUrl ? html`<button class="btn" type="button" id="ccdel" hidden>서버 파일 지우기</button><a class="btn" id="ccsave" href="${outUrl}">PC에 저장</a>` : ''}<button class="btn btn--main" type="button" id="ccmake">${out ? '다시 만들기' : '편집본 만들기'}</button></span></footer></section></div>`);
     box.classList.add('fit');
     const v = $('#ccv', box), list = $('#cclist', box);
     const save = () => { clearTimeout(timer); timer = setTimeout(() => D.save(P.id, { title: $('#cctitle', box).value.trim() || P.title, titleSet: true, cut: { ...c, units: U, texts: T, opt } }).catch(() => toast('저장하지 못했어요')), 700); };
@@ -164,6 +165,11 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
       const li = u && list.querySelector(`li[data-i="${u.i}"]`); if (li && !li.classList.contains('is-now')) { $$('.is-now', list).forEach(x => x.classList.remove('is-now')); li.classList.add('is-now'); li.scrollIntoView({ block: 'nearest' }); }
     };
     const state = t => { $('#ccstate', box).textContent = t; };
+    // 완성본은 PC에 저장하고 서버에는 쌓아 두지 않는다: 저장을 누르면 '서버 파일 지우기'가 나타나고, 안 지워도 3일 뒤 자동으로 지워진다
+    if (outUrl) {
+      $('#ccsave', box).onclick = () => { $('#ccdel', box).hidden = false; state('내려받기가 끝나면 서버 파일을 지워 주세요. 안 지워도 3일 뒤 자동으로 지워져요.'); };
+      $('#ccdel', box).onclick = async e => { if (!await confirmBox('서버 파일을 지울까요?', 'PC에 저장이 끝났는지 먼저 확인해 주세요. 서버에 있는 원본과 편집본을 지워서 보관 요금이 나오지 않게 해요. 다시 편집하려면 영상을 다시 올려야 해요.', '지우기', true)) return; busy(e.target, '지우는 중', async () => { try { await call({ action: 'clean', pid: P.id }); LOCAL.delete(P.id); toast('서버 파일을 지웠어요', 'good'); reopen(); } catch (x) { toast(x.message); } }); };
+    }
     const watch = async () => { const t0 = Date.now();
       while (box.isConnected && location.hash.includes(P.id)) {
         await new Promise(r => setTimeout(r, 3000)); J = await D.job(`c_${P.id}`).catch(() => J);

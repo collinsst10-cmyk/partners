@@ -52,13 +52,13 @@ assert.throws(() => T.check({}, { units: [] }), /받아 적은/);
 
 /* ----- 서버 작업 흐름 ----- */
 function world({ sttFail = null, dur = 100, audio = true, partFail = null } = {}) {
-  const db = memDb(), log = { stt: 0, cut: [], put: [], audio: 0, acut: [], join: [], del: [] }; let t = 1e12;
+  const db = memDb(), log = { stt: 0, cut: [], put: [], audio: 0, acut: [], join: [], del: [], delp: [] }; let t = 1e12; const clock = { add: ms => { t += ms; } };
   const ff = { probe: async f => typeof f === 'string' ? { ok: true, dur: 40, w: 1080, h: 1920 } : { ok: true, dur, w: 1080, h: 1920, fps: 59.94, acodec: audio ? 'aac' : null, hdr: false }, fit: i => ({ w: i.w, h: i.h }), fpsOf: () => 60, rateOf: () => 14, audio: async () => { log.audio++; }, silences: async () => [[30, 32]], slice: async () => {}, read: async () => Buffer.from('x'), thumb: async () => {},
     part: async a => { if (partFail && a.tag === partFail.i && log.cut.filter(x => x.tag === a.tag).length < partFail.times) { log.cut.push(a); throw new Error('boom'); } log.cut.push(a); }, audioCut: async a => { log.acut.push(a); }, join: async a => { log.join.push(a); } };
   const stt = () => ({ id: 'mock', recognize: async () => { log.stt++; if (sttFail && log.stt === sttFail.at) throw Object.assign(new Error('x'), { free: sttFail.free }); return [{ w: '주행거리는', s: 1, e: 2 }, { w: '흠집이', s: 2.1, e: 2.6 }, { w: '있어요.', s: 2.6, e: 3 }]; } });
-  const c = S.createCut({ db, FieldValue: db.FieldValue, ff, stt, fx: async () => 1450, tmp: n => `/tmp/x/${n}`, now: () => t += 1000, store: { url: async p => ({ url: `https://x/${p}`, headers: {} }), get: async () => {}, put: async p => { log.put.push(p); }, del: async p => { log.del.push(p); } } });
+  const c = S.createCut({ db, FieldValue: db.FieldValue, ff, stt, fx: async () => 1450, tmp: n => `/tmp/x/${n}`, now: () => t += 1000, store: { url: async p => ({ url: `https://x/${p}`, headers: {} }), get: async () => {}, put: async p => { log.put.push(p); }, del: async p => { log.del.push(p); }, delPrefix: async p => { log.delp.push(p); } } });
   const drain = async () => { const r = []; while (db.queue.length) { const [, d] = db.queue.shift(); r.push(await c.work('proj0001', d)); } return r; };
-  return { db, log, c, drain, J: async () => (await db.doc('contentJobs/c_proj0001').get()).data(), led: async () => (await db.doc(`contentLedger/m${new Date(t + 9 * 3600e3).toISOString().slice(0, 7).replace('-', '')}`).get()).data() };
+  return { db, log, c, drain, clock, J: async () => (await db.doc('contentJobs/c_proj0001').get()).data(), led: async () => (await db.doc(`contentLedger/m${new Date(t + 9 * 3600e3).toISOString().slice(0, 7).replace('-', '')}`).get()).data() };
 }
 const proj = (db, cut = {}) => db.doc('contentProjects/proj0001').set({ kind: 'cut', title: 't', cut: { src: 'content/proj0001/raw/src.mp4', dur: 100, ...cut } });
 { // 시작 조건
@@ -81,6 +81,14 @@ const proj = (db, cut = {}) => db.doc('contentProjects/proj0001').set({ kind: 'c
   assert.match(w.log.cut[0].ass, /주행거리는 흠집이 있어요/); assert.match(w.log.cut[0].ass, /0:00:00\.50,0:00:02\.50,Cap/); assert.equal(w.log.cut[0].ranges.length, 2); assert.equal(w.log.cut[0].fps, 60); assert.equal(w.log.cut[0].src.url, 'https://x/content/proj0001/raw/src.mp4');
   assert.equal(w.log.cut[0].frames, Math.round(S.lenOf(w.log.cut[0].ranges) * 60)); assert.equal(w.log.acut.length, 1); assert.equal(w.log.join[0].parts.length, 1); assert.equal(w.log.del.length, 1); assert.equal(w.log.audio, 1);
   assert.equal((await w.db.doc('contentProjects/proj0001').get()).data().stage, 'review');
+  assert.equal(w.log.put.filter(x => /final/.test(x)).length, 1); assert.equal((await w.db.doc(`contentAssets/cut_proj0001_${k.render.id}`).get()).exists, false); // 서버 보관함에 쌓지 않는다
+  // 3일 안에는 그대로, 3일 뒤 자동 삭제(원본·편집본), 편집 기록은 남는다
+  assert.deepEqual(await w.c.sweep(), []); w.clock.add(3 * 86400e3 + 60e3); assert.deepEqual(await w.c.sweep(), ['proj0001']);
+  assert.deepEqual(w.log.delp, ['content/proj0001/raw/', 'content/proj0001/cut/']); const g = (await w.db.doc('contentProjects/proj0001').get()).data(); assert.equal(g.cut.gone, true); assert.equal(g.cut.src, ''); assert.equal((await w.J()).status, 'cleaned'); assert.equal((await w.J()).units.length, 2);
+  assert.deepEqual(await w.c.sweep(), []); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 58 }), /원본 영상/);
+}
+{ // 처리 중에는 지울 수 없다, 끝나면 바로 지울 수 있다
+  const w = world(); await proj(w.db); await w.c.start({ pid: 'proj0001', approvedWon: 58 }); await assert.rejects(w.c.clean({ pid: 'proj0001' }), /처리 중/); await w.drain(); await w.c.clean({ pid: 'proj0001' }); assert.equal(w.log.delp.length, 2);
 }
 { // 받아 적기 거절(4xx) → 환불, 다시 시작 가능
   const w = world({ sttFail: { at: 1, free: true } }); await proj(w.db); await w.c.start({ pid: 'proj0001', approvedWon: 58 });

@@ -460,7 +460,9 @@ v4.82 배포 뒤 같은 프로젝트를 '실패한 장면만 다시'로 재시�
 
 **흐름**: 올리기(브라우저 → Storage `content/{pid}/raw/src.{mp4|mov|m4v|webm}`, 30분·8GB까지, 이어 올리기) → `contentCut` start(승인액 확인) → `contentCutWork`(트리거 `contentJobs/c_{pid}/cuts/*`)가 원본을 내려받지 않고 Storage 주소에서 바로 읽어 소리 추출(FLAC 16kHz, `cut/audio.flac`에 보관)·무음 찾기 → 55초 조각으로 Google Speech-to-Text V2 받아 적기(380초마다 끊고 이어서) → 자막 단위(`unitsOf`: 쉼 0.45초·26자·4.5초·문장 끝, 군말 분리) → 브라우저가 `cs_cut`(Claude, 150줄씩)으로 편집안(뺄 줄·자막 다듬기·핵심 문구·제목) → 대표가 줄마다 남김/뺌·자막·문구 수정(프로젝트 `cut.units`·`cut.texts`·`cut.opt`에 자동 저장) → `contentCut` render.
 
-**편집본 만들기(긴 고화질 영상)**: `render` 작업이 편집본을 조각으로 나눈다(`partsOf`·`partSecOf`: 1080p30 120초, 4K30 30초, 4K60 15초, HDR은 1/3, 최소 8초, 최대 400조각). 조각마다 트리거 문서를 내어 여러 인스턴스(16GiB·4vCPU, 동시에 6)가 동시에 처리: 원본의 해당 지점부터 읽기 → 남길 구간만 선택 → 크기 맞춤 → ASS 자막 → H.264(CRF 20, 최대 전송률 10~45Mbps) → `cut/p/`에 저장. 조각의 프레임 수를 정확히 맞춰 이어도 소리와 어긋나지 않는다. 실패한 조각은 한 번 다시. 모두 끝나면 `join`이 소리(구간 선택 + 음량 -14 LUFS, 한 번에)를 만들고 조각을 다시 인코딩 없이 이어 `content/{pid}/cut/final-*.mp4`(faststart, `contentAssets` kind video·origin own)로 올린 뒤 조각을 지운다. 결과는 원본 비율·해상도(최대 4K)·프레임 수(24~60).
+**편집본 만들기(긴 고화질 영상)**: `render` 작업이 편집본을 조각으로 나눈다(`partsOf`·`partSecOf`: 1080p30 120초, 4K30 30초, 4K60 15초, HDR은 1/3, 최소 8초, 최대 400조각). 조각마다 트리거 문서를 내어 여러 인스턴스(16GiB·4vCPU, 동시에 6)가 동시에 처리: 원본의 해당 지점부터 읽기 → 남길 구간만 선택 → 크기 맞춤 → ASS 자막 → H.264(CRF 20, 최대 전송률 10~45Mbps) → `cut/p/`에 저장. 조각의 프레임 수를 정확히 맞춰 이어도 소리와 어긋나지 않는다. 실패한 조각은 한 번 다시. 모두 끝나면 `join`이 소리(구간 선택 + 음량 -14 LUFS, 한 번에)를 만들고 조각을 다시 인코딩 없이 이어 `content/{pid}/cut/final-*.mp4`(faststart)로 올린 뒤 조각을 지운다. 결과는 원본 비율·해상도(최대 4K)·프레임 수(24~60).
+
+**보관(사용자 결정 2026-12-19)**: 완성본은 대표 PC에 저장하고 서버에 쌓아 두지 않는다. 편집본은 내려받기 이름(Content-Disposition)을 붙여 올리고 `contentAssets`에 등록하지 않는다. 'PC에 저장' 뒤 '서버 파일 지우기'(`contentCut` clean)로 원본·소리·편집본을 바로 지우거나, 마지막 작업 3일 뒤 `contentCollectDaily`가 `sweep`으로 지운다. 편집 기록(`cut.units` 등)은 남고 다시 편집하려면 다시 올린다.
 
 **재사용**: 비용 원장·하루/월 한도(`ledgerOf`, 종류 `stt`), Pretendard 글꼴, ffmpeg-static, 작업 문서·임대 방식, `ai` 함수의 작업 구조·예산·기록, 대기 표시(`cs-prog.js`). 자막은 영상 위에 직접 입히므로(libass) 기존 장면 렌더러를 거치지 않는다.
 

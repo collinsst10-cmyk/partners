@@ -293,6 +293,8 @@ export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins
 export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
   // AUTO PILOT(v4.79): 같은 스케줄러에서 하루 한 번(새 스케줄러·새 비용 없음). 유료 호출 없이 게시 예약 처리·성과 수집·오늘 작업 예약만 한다
+  // 영상 편집(v5.2): 3일 지난 원본·편집본을 지운다(서버에 쌓아 두지 않음, 완성본은 대표 PC에 저장)
+  try { const r = await cutOf(tmpdir(), null).sweep(); if (r.length) logger.info('cutSweep', { n: r.length }); } catch (e) { logger.error('cutSweep 실패', { msg: String(e?.message || '').slice(0, 160) }); }
   try { const r = await pilot().tick(); logger.info('contentPilot', { day: r.day, task: r.task?.title || '', why: r.why }); } catch (e) { logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); }
 });
 
@@ -395,8 +397,8 @@ export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }
 // CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 관리자가 올린 원본(content/{pid}/raw/) → 받아 적기(유료, 승인액·한도 안) → 잘라 붙이기·자막(무료). 작업 contentJobs/c_{pid}, 트리거 문서 cuts/*
 const gcsUrl = async path => { const b = getStorage().bucket(), r = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', { headers: { 'Metadata-Flavor': 'Google' } }), t = await r.json(); return { url: `https://storage.googleapis.com/storage/v1/b/${b.name}/o/${encodeURIComponent(path)}?alt=media`, headers: { Authorization: `Bearer ${t.access_token}` } }; };
 const cutOf = (dir, ff) => createCut({ db, FieldValue, ff, tmp: n => pjoin(dir, n), stt: () => googleStt({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450,
-  store: { url: gcsUrl, get: (path, file) => getStorage().bucket().file(path).download({ destination: file }), del: path => getStorage().bucket().file(path).delete({ ignoreNotFound: true }),
-    put: (path, file, mime) => getStorage().bucket().upload(file, { destination: path, resumable: true, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000' } }) } });
+  store: { url: gcsUrl, get: (path, file) => getStorage().bucket().file(path).download({ destination: file }), del: path => getStorage().bucket().file(path).delete({ ignoreNotFound: true }), delPrefix: prefix => getStorage().bucket().deleteFiles({ prefix, force: true }),
+    put: (path, file, mime, name) => getStorage().bucket().upload(file, { destination: path, resumable: true, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000', ...(name ? { contentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } : {}) } }) } });
 export const contentCut = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
@@ -404,6 +406,7 @@ export const contentCut = onCall({ ...csOpt, cors: emulator ? true : origins }, 
   const d = req.data || {}, c = cutOf(tmpdir(), null);
   try {
     if (d.action === 'start') return await c.start({ pid: d.pid, approvedWon: d.approvedWon, by: req.auth.uid });
+    if (d.action === 'clean') return await c.clean({ pid: d.pid });
     if (d.action === 'render') return await c.render({ pid: d.pid, ranges: d.ranges, caps: d.caps, texts: d.texts, style: d.style, by: req.auth.uid });
     return await c.status({ pid: d.pid });
   } catch (e) {
