@@ -67,11 +67,13 @@ async function request(box) {
   const [L, set_] = await Promise.all([D.list(), D.settings()]), info = await D.aiInfo().catch(() => null), R = await recommend(L);
   const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
   set(box, html`${nav('create')}<section class="csq"><h1>무엇을 만들까요?</h1>
-    <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn btn--main" type="button" id="csreqgo">AI에게 맡기기</button></div>
+    <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제를 정하지 않아도 돼요. AI가 요즘 소재에서 골라 6개를 제안해요. 비용은 실행 전에 확인해요.</small></span><i aria-hidden="true">→</i></a>
+    <p class="csq-or">또는 만들 주제를 직접 적기</p>
+    <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
     <p class="muted small" id="csreqest"></p>
-    <p class="csq-more"><a href="#/cs/create?ideas=1">AI 아이디어 여러 개 받기</a> · <a href="#/cs/create?custom=1">직접 단계별로 만들기</a></p></section>
+    <p class="csq-more"><a href="#/cs/create?custom=1">직접 단계별로 만들기</a></p></section>
     ${R.length ? sec('추천에서 고르기', html`<ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul>`) : ''}`);
   let type = types[0][0], tier = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
   const showEst = () => { const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? `AI를 쓸 수 없어요: ${info?.err || 'AI 서비스 설정을 확인해 주세요'}` : `예상 ${won(e.total)} 이하 (기획 + AI 이미지 최대 ${e.aiMax}장${e.vid ? ' + AI 영상' : tier === 'signature' && !set_.aiVideo ? ', AI 영상은 설정에서 꺼져 있어요' : ''}) · 만들기 전에 한 번 더 확인해요`; };

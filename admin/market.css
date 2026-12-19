@@ -8,10 +8,23 @@
 .mk-bar--warn{border-left-color:var(--st-contract)}
 .mk-bar--bad{border-left-color:var(--st-action)}
 .mk-test{padding:9px 16px;margin-bottom:10px;border:1px dashed var(--st-contract);border-radius:var(--r-ctl);background:var(--st-contract-bg);color:var(--st-contract-ink);font-weight:600;font-size:14px}
-.mk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.mk-card{border:1px solid var(--line);border-radius:var(--r-card);padding:13px 16px;background:var(--panel);min-width:0}
-.mk-card svg{display:block;width:100%;max-width:150px;height:44px;color:#8A97A8}
-.mk-card h3{margin:6px 0 2px}
+.mk-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.mk-card{display:block;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);min-width:0;overflow:hidden;color:inherit;text-decoration:none;transition:border-color .18s,transform .18s}
+.mk-card:hover{border-color:#111;transform:translateY(-1px)}
+.mk-card__b{padding:8px 14px 10px}
+/* 모델 사진: 검정 배경 라인업 사진을 카드 위에 꽉 채운다(흐린 채움 없음) */
+.mk-ph{margin:0;aspect-ratio:16/7;background:#0B0B0B;overflow:hidden;display:grid;place-items:center}
+.mk-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 66%}
+.mk-ph span{color:#EDEDED;font-size:15px;font-weight:600;letter-spacing:.28em;text-transform:uppercase}
+.mk-card h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;font-size:14.5px;font-weight:600}.mk-card h3 b{font-size:19px;white-space:nowrap}.mk-card h3 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-share{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;margin:6px 0 2px;font-size:13px;color:var(--muted-ink)}
+.mk-share i{height:6px;border-radius:3px;background:#EDEDED;overflow:hidden}.mk-share em{display:block;height:100%;background:#111;border-radius:3px}
+.mk-bar__note{margin-left:10px;color:var(--muted-ink);font-size:12.5px;font-style:normal}
+.kpi .mk-chg span{display:inline;font-size:inherit;color:inherit}.kpi .mk-chg .up{color:var(--up)}.kpi .mk-chg .down{color:var(--down)}
+.kpi .mk-chg{display:grid!important;grid-template-columns:repeat(3,auto);justify-content:start;gap:10px;margin-top:4px;font-size:13.5px;font-weight:600;white-space:nowrap}.kpi .mk-chg>span{display:grid!important}.mk-chg em{font-style:normal;font-weight:400;font-size:12px;color:var(--muted-ink)}
+.mk-cols .hbars{gap:5px}.mk-cols .hbars li{font-size:13.5px}.mk-cols .hbars i{height:10px}
+.mk-bar--ok small,.mk-bar--warn small{display:inline;margin-left:10px}.mk-bar--ok p,.mk-bar--warn p{white-space:normal}
+.mk-days{margin-top:6px}.mk-days summary{cursor:pointer;font-size:13.5px;color:var(--muted-ink)}.mk-days .tblw{max-height:300px;overflow:auto;margin-top:8px}
 .mk-card b{font-size:21px;letter-spacing:-.02em;font-feature-settings:"tnum"}
 .mk-card dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin-top:6px;font-size:13.5px}
 .mk-card dt{color:var(--muted-ink)}.mk-card dd{margin:0;text-align:right;font-feature-settings:"tnum"}
@@ -46,7 +59,41 @@
 .mk-line .ln2{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .mk-line .now{stroke:currentColor;stroke-width:1;stroke-dasharray:3 3;opacity:.45}.mk-line .end{fill:currentColor;stroke:#fff;stroke-width:2}
 .mk-line .tag rect{fill:currentColor}.mk-line .tag text{fill:#fff;font-weight:700}
-.mk-line .pt rect{fill:transparent}.mk-line .pt line,.mk-line .pt circle{opacity:0}.mk-line .pt line{stroke:#AEB6C2}.mk-line .pt circle{fill:currentColor;stroke:#fff;stroke-width:1.5}
+.mk-line .pt rect{fill:transparent;stroke:none}.mk-line .pt line,.mk-line .pt circle{opacity:0}.mk-line .pt line{stroke:#AEB6C2}.mk-line .pt circle{fill:currentColor;stroke:#fff;stroke-width:1.5}
 .mk-line .pt:hover line,.mk-line .pt:hover circle{opacity:1}
 .mk-line figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:6px;color:var(--ink,#14203A)}.mk-line figcaption b{font-size:18px}.mk-line figcaption small{flex-basis:100%;color:var(--muted-ink);font-size:13px}
 .mk-tbl td .link{margin-left:8px;font-size:13px}
+/* 시장 현황 한 화면: 아래 두 칸을 낮게 */
+.mk-cols .mk-line figcaption{display:none}
+.mk-cols .sec__h{margin-bottom:2px}
+.mk-bar{padding:9px 16px}
+.mk-histo{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;height:140px;margin-top:6px}
+.mk-histo li{display:grid;grid-template-rows:auto 1fr auto;gap:4px;text-align:center;min-width:0}
+.mk-histo b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.mk-histo i{display:flex;align-items:flex-end;background:#F2F2F2;border-radius:6px;overflow:hidden}.mk-histo em{display:block;width:100%;background:#111;border-radius:6px 6px 0 0;min-height:2px}
+.mk-histo span{font-size:12px;color:var(--muted-ink);white-space:nowrap}
+.mk-top{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;align-items:stretch;margin-bottom:var(--gap)}.mk-top .kpi{margin:0}
+.mk-src{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto auto;column-gap:14px;align-content:center;padding:10px 16px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
+.mk-src>span,.mk-src>b,.mk-src>small{grid-column:1}.mk-src span{font-size:13.5px;color:var(--muted-ink)}.mk-src b{grid-row:2;font-size:17px;font-weight:600}.mk-src small{color:var(--muted-ink);font-size:12.5px}
+.mk-src small{white-space:nowrap}.mk-src p{grid-column:2;grid-row:1/4;display:flex;flex-direction:column;gap:6px;justify-content:center}.mk-src .btn{min-height:34px;padding:0 14px;font-size:13.5px}
+.mk-top .kpi{grid-template-columns:1fr 1fr 1fr 1.45fr}
+.mk-kept{margin-top:10px;color:var(--muted-ink);font-size:13px}.mk-kept b{color:var(--text);font-weight:600}
+.mk-cond{display:flex;gap:12px;align-items:flex-end;padding:12px 16px}.mk-cond .mk-filter{flex:1;grid-template-columns:1fr 1fr .8fr .8fr 1.3fr 1.3fr 1.3fr;gap:8px 10px}.mk-cond .f>span{font-size:12.5px}
+.mk-split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:stretch}.mk-split>.sec{margin:0}
+.mk-side{display:flex;flex-direction:column}.mk-side .seg{margin-bottom:10px}.mk-side__b{flex:1;min-height:0;max-height:300px;overflow:auto}.mk-side__b td:first-child{white-space:nowrap}.mk-side__b .sec{border:0;padding:0;margin:0}
+.seg--fill{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr}
+.kpi small .mk-conf{font-size:12px}
+.mk-cond--2{display:block}.mk-cond--2 .mk-opts{margin-top:10px}
+/* 긴 목록은 화면 높이에 맞춘 칸 안에서만 스크롤(머리줄 고정) */
+.mk-scroll{max-height:max(320px,calc(100dvh - var(--mk-top,520px)));overflow:auto}.mk-scroll .tblw{overflow:visible}.mk-scroll thead th{position:sticky;top:0;z-index:1}
+.mk-scroll--nw .mk-tbl td,.mk-scroll--nw .mk-tbl th{white-space:nowrap}.mk-scroll .mk-tbl{font-size:13.5px}.mk-scroll td>a+.link{display:inline;margin:0 0 0 6px;padding:0;border:0;font-size:12.5px;text-decoration:underline}.mk-scroll td>a{display:inline}
+.mk-scroll .mk-conf{white-space:nowrap}.mk-scroll--nw .mk-tbl td:first-child{min-width:150px;white-space:normal}.mk-scroll .mk-tbl th{white-space:nowrap}
+/* 데이터 분석 카드 배치: PC에서 여러 칸으로 놓아 세로 길이를 줄인다 */
+@media(min-width:1100px){.cols--3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dx-grid>.sec .hbars{gap:5px}
+.dx-more>summary{cursor:pointer;font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}.dx-more>summary::before{content:'+';display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;font-size:14px}.dx-more[open]>summary::before{content:'−'}.dx-more[open]>summary{margin-bottom:12px}
+@media(max-width:1399px){.mk-top{grid-template-columns:minmax(0,1fr) 300px}.mk-src{padding:10px 12px;column-gap:10px}.mk-src small{display:none}.mk-top .kpi>*{padding:10px 12px!important}.mk-top .kpi span{white-space:nowrap;font-size:12.5px}.mk-top .kpi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi .mk-chg{gap:6px;font-size:12.5px}.mk-card__b{padding:8px 10px 10px}.mk-card h3 b{font-size:16px}.mk-card dl,.mk-share{font-size:12px}}
+@media(max-width:860px){.mk-cards{grid-template-columns:1fr 1fr!important}.mk-top,.mk-split{grid-template-columns:1fr}}
+.mk-src>span,.mk-src>b{white-space:nowrap}.mk-card dd{white-space:nowrap}
+.mk-scroll .mk-tbl td small .link{display:inline;margin-left:6px;padding:0;border:0;background:none;font-size:12.5px;text-decoration:underline;color:var(--text)}
+@media(max-width:1399px){.mk-scroll .mk-tbl{font-size:12.5px}.mk-scroll .mk-tbl td,.mk-scroll .mk-tbl th{padding-left:7px;padding-right:7px}}

@@ -56,7 +56,7 @@ export const SCORES = [['pop', '대중성'], ['cur', '호기심'], ['share', '�
 export const KINDS = { news: '뉴스', trend: '검색 트렌드', video: '인기 영상', listing: 'PARTNERS 매물' };
 // 수집 출처 이름(서버 functions/lib/content-sources.js FEEDS 키)
 export const FEEDS = { auto: '자동차 뉴스', tech: '자동차 기술', ev: '전기차·미래', used: '중고차 시장', global: '해외 자동차', teslaGlobal: 'Electrek(테슬라)', season: '계절 관리', trends: '구글 트렌드', videos: 'YouTube 인기 영상', teslaNews: '회원 테슬라 소식', listings: 'PARTNERS 매물' };
-export const IDEA_MAX_OUT = 4200; // 서버 cs_ideas maxOut과 같게(예상 비용 계산)
+export const IDEA_MAX_OUT = 6000; // 서버 cs_ideas maxOut과 같게(예상 비용 계산)
 export const dirOf = k => DIRS.find(d => d[0] === k);
 
 /* ---------- PHASE 04 AI CREATIVE DIRECTOR (v4.71) ---------- */

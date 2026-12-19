@@ -43,7 +43,7 @@ export default async function (box, { p, label, alive }) {
   const fs90 = () => findStats(ev, leads, biz.vehicles || []);
   const byBars = r => r.length ? hbars(r.map(x => [x.label, x.ppl, `요청 ${x.req}건`]), { fmt: v => `${v}명` }) : empty('응답 없음', '');
   const findSec = F => sec('찾기에서 고른 구매 조건 (명시적 희망)', !F.req ? empty('찾기 응답 전', home.analytics === true ? '고객이 ‘나에게 맞는 테슬라 찾기’를 마치면 쌓입니다.' : '이용 통계 수집이 꺼져 있습니다.') : html`<p class="muted">요청 ${F.req}건 · 고객 ${F.ppl}명 · 맞는 재고 없음 ${F.none}건. 막대는 고객 수(같은 사람 반복은 한 번)입니다.</p>
-    <div class="cols">${[['model', '희망 모델'], ['budget', '예산'], ['purpose', '용도'], ['timing', '구매 시기'], ['prio', '중요 조건']].map(([k, t]) => sec(t, byBars(F.by[k])))}</div>`, own);
+    <div class="cols cols--3">${[['model', '희망 모델'], ['budget', '예산'], ['purpose', '용도'], ['timing', '구매 시기'], ['prio', '중요 조건']].map(([k, t]) => sec(t, byBars(F.by[k])))}</div>`, own);
   const gapSec = F => sec('희망 조건과 현재 재고', F.gaps.length ? table(['희망 조건', { t: '고객', n: 1 }, { t: '요청', n: 1 }, { t: '재고 없음 경험', n: 1 }, { t: '3개월 내 구매', n: 1 }, { t: '판매 중 재고', n: 1 }, '판단'], F.gaps.map(g => [g.label, g.ppl, g.req, g.none, g.hot, g.stock, g.buy ? html`<b class="warn">매입 검토</b>` : '충족'])) : empty('비교할 응답이 없습니다', ''), html`${own}${aiOn ? html`<button class="btn" type="button" data-ai>AI 전략 분석</button>` : ''}`);
   let aiOn = false, aiText = '';
   import('./ai-service.js').then(async m => { aiOn = m.ready(await m.settings()); if (aiOn && alive() && ['models', 'funnel'].includes(tab)) draw(); }).catch(() => {});
@@ -52,14 +52,14 @@ export default async function (box, { p, label, alive }) {
       const n = k => I.filter(x => x.kind === k).length, f = funnel();
       return html`${head(label, '외부 조사와 자체 데이터를 나눠서 봅니다. 자체 데이터가 쌓이면 전략을 조정하세요.', btns)}
         ${kpis([['외부 조사', `${n('external')}건`], ['가설·전략', `${n('hypothesis')}건`], ['누적 상담', `${leads.length}건`], ['희망 매물', `${leads.filter(l => l.type === 'want').length}건`, '#/customers/want'], ['최근 90일 방문', home.analytics ? f.visit : '-', '#/demand/funnel', home.analytics ? '' : '수집 꺼짐']])}
-        ${Object.entries(SECTIONS).filter(([k]) => k !== 'strategy').map(([k, l]) => sec(l, I.some(x => x.section === k) ? html`${I.filter(x => x.section === k).slice(0, 2).map(item)}` : empty('등록된 자료가 없습니다', '', html`<button class="btn" type="button" data-imp>파일 불러오기</button>`), html`<a class="link muted" href="#/demand/${k}">자세히</a>`))}`;
+        <div class="cols dx-grid">${Object.entries(SECTIONS).filter(([k]) => k !== 'strategy').map(([k, l]) => sec(l, I.some(x => x.section === k) ? html`${I.filter(x => x.section === k).slice(0, 2).map(item)}` : empty('등록된 자료가 없습니다', '', html`<button class="btn" type="button" data-imp>파일 불러오기</button>`), html`<a class="link muted" href="#/demand/${k}">자세히</a>`))}</div>`;
     },
     segments: () => html`${head(label, '핵심 고객층 가정: 30~40대. 자체 고객 데이터가 확보되면 조정합니다.', btns)}${sec('조사 자료와 페르소나', listOf('segments'))}${sec('자체 고객', empty('데이터 수집 전', '상담에서 연령과 성별을 수집하지 않습니다. 필요하면 동의 항목을 추가한 뒤 집계할 수 있습니다.'), own)}`,
     psychology: () => html`${head(label, '', btns)}${sec('구매 동기와 망설임', listOf('psychology'))}`,
     models() {
       const F = fs90(), none = count(ev.filter(e => e.t === 'empty'), e => Object.values(e.q || {}).join(', ')), views = count(ev.filter(e => e.t === 'view'), e => e.v).slice(0, 8), name = id => { const v = biz.vehicles.find(x => x.id === id); return v ? `${v.model} ${v.trim}` : '삭제된 차량'; };
       return html`${head(label, '자체 데이터는 최근 90일 검색·조회와 누적 희망 매물 기준입니다.', btns)}
-        <p class="muted">아래는 관심 행동(조회·검색·희망 매물)입니다. 찾기에서 직접 고른 구매 조건은 그 아래에 따로 봅니다.</p><div class="cols">${wantTbl('model', '모델별 관심')}${wantTbl('budget', '가격대별 관심')}${wantTbl('year', '연식별 관심')}${wantTbl('trim', '등급별 관심')}
+        <p class="muted">아래는 관심 행동(조회·검색·희망 매물)입니다. 찾기에서 직접 고른 구매 조건은 그 아래에 따로 봅니다.</p><div class="cols cols--3">${wantTbl('model', '모델별 관심')}${wantTbl('budget', '가격대별 관심')}${wantTbl('year', '연식별 관심')}${wantTbl('trim', '등급별 관심')}
         ${sec('HOME 모델 선택', (m => m.length ? hbars(m, { fmt: v => `${v}회` }) : off(home))(count(ev.filter(e => e.t === 'model'), e => e.q?.model)), own)}${sec('검색했지만 없던 매물', none.length ? hbars(none.slice(0, 8), { fmt: v => `${v}회` }) : off(home), own)}${sec('많이 본 차량', views.length ? hbars(views.map(([id, n]) => [name(id), n]), { fmt: v => `${v}회` }) : off(home), own)}</div>${findSec(F)}${gapSec(F)}${aiText ? sec('AI 전략 분석 (가설)', html`${aiText.split('\n').filter(Boolean).map(t => html`<p>${t}</p>`)}<p class="muted">집계 숫자만 보내 만든 제안입니다. 확인 후 필요하면 전략 자료로 저장하세요.</p><button class="btn" type="button" data-aisave>전략 자료로 저장</button>`) : ''}${sec('조사 자료', listOf('models'))}`;
     },
     funnel() {

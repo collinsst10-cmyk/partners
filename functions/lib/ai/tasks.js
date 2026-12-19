@@ -195,6 +195,32 @@ TASKS.photos = {
   },
 };
 
+// 옵션 사진 자동 분류(v4.93). PC 옵션 사진 화면에 끌어다 놓은 사진마다 모델·세대·옵션을 고른다
+// 옵션 목록(data.opts: 공통 목록 + 대표가 전에 새로 만든 옵션)에 맞는 것이 없으면 k='new'와 짧은 새 이름. 확신(sure)이 낮은 사진은 화면에서 대표가 확인한다
+const OA_GENS = { 'Model 3': { 1: '2019~2023', 2: '2024~ 하이랜드(앞뒤 램프 얇음, 실내 앰비언트·2열 화면)' }, 'Model Y': { 1: '2020~2024', 2: '2025~ 주니퍼(앞뒤 일자 라이트바)' }, 'Model S': { 1: '~2020(세로 원형 운전대, 세로 화면)', 2: '2021~ 리프레시(가로 화면, 요크 가능)' }, 'Model X': { 1: '~2020(세로 화면)', 2: '2021~ 리프레시(가로 화면, 요크 가능)' } };
+const oaOpts = v => (Array.isArray(v) ? v : []).slice(0, 80).flatMap(x => Array.isArray(x) && /^[\w:-]{1,24}$/.test(x[0]) ? [[x[0], str(x[1], 30)]] : []);
+TASKS.optart = {
+  budget: 'admin', maxIn: 4000, maxOut: 900, cacheSec: 0,
+  images: TASKS.photos.images,
+  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 테슬라 차량의 옵션·사양을 보여 주는 참고 사진이다. 사진마다 답한다.
+- model: 사진 속 차종(data.gens의 키). 알 수 없으면 빈 문자열.
+- gen: data.gens의 세대 번호 "1" 또는 "2". 실내·외 디자인 단서로 판단하고, 두 세대가 같아 구분이 안 되면 빈 문자열.
+- k: data.opts([코드, 이름]) 중 사진이 보여 주는 옵션의 코드 하나. 목록에 맞는 옵션이 없으면 "new".
+- name: k가 "new"일 때만 새 옵션 이름(한국어, 12자 이내, 고객이 알아보는 일반 명칭, 과장·추천 표현 금지). 아니면 빈 문자열.
+- sure: 모델·세대·옵션 판단 전체의 확신 0~100. 사진만으로 확실하지 않으면 낮게 준다. 추측을 사실처럼 높게 주지 않는다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), gens: OA_GENS, opts: oaOpts(d?.opts) } }),
+  json: { name: 'optart', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'model', 'gen', 'k', 'name', 'sure'], properties: { i: { type: 'integer' }, model: { type: 'string', enum: [...Object.keys(OA_GENS), ''] }, gen: { type: 'string', enum: ['1', '2', ''] }, k: { type: 'string' }, name: { type: 'string' }, sure: { type: 'integer' } } } } } } },
+  check(o, d) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const n = Math.min(8, Math.max(1, d?.count | 0)), keys = new Set(oaOpts(d?.opts).map(x => x[0])), seen = new Set();
+    return { items: o.items.flatMap(x => {
+      if (!Number.isInteger(x?.i) || x.i < 0 || x.i >= n || seen.has(x.i)) return [];
+      const model = Object.hasOwn(OA_GENS, x.model) ? x.model : '', gen = model && ['1', '2'].includes(x.gen) ? x.gen : '';
+      const name = x.k === 'new' ? str(x.name, 12).replace(/추천|최고|!/g, '').trim() : '', k = keys.has(x.k) ? x.k : name ? 'new' : '';
+      seen.add(x.i); return [{ i: x.i, model, gen, k, name, sure: Math.min(100, Math.max(0, Math.round(+x.sure) || 0)) }];
+    }) };
+  },
+};
+
 // 관리자 수요 전략 분석(P2-B). 관리자가 버튼을 누를 때만 호출. 집계 숫자만 보내고 개인 단위 기록은 보내지 않는다
 const row = r => ({ label: str(r?.label, 40), req: +r?.req || 0, ppl: +r?.ppl || 0, ...(r?.stock != null ? { stock: +r.stock || 0, none: +r.none || 0, hot: +r.hot || 0 } : {}) });
 TASKS.demand = {
@@ -463,7 +489,7 @@ const csPerf = p => {
   return { n: Math.round(+p.n), avg: Math.max(0, Math.round(+p.avg || 0)), best: (Array.isArray(p.best) ? p.best.slice(0, 3) : []).map(row), weak: (Array.isArray(p.weak) ? p.weak.slice(0, 3) : []).map(row), notes: list(p.notes, 5, 140) };
 };
 TASKS.cs_ideas = {
-  budget: 'admin', maxIn: 12000, maxOut: 4200, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
+  budget: 'admin', maxIn: 12000, maxOut: 6000, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
   build(d) {
     const dir = Object.hasOwn(CS.dirs, d?.dir) ? d.dir : 'auto', mode = ['new', 'similar', 'reframe'].includes(d?.mode) ? d.mode : 'new', n = CS_N(d?.n, 3, 8);
     const base = d?.base && typeof d.base === 'object' ? { title: str(d.base.title, 80), core: str(d.base.core, 200), hook: str(d.base.hook, 120) } : null;
@@ -538,11 +564,13 @@ TASKS.cs_plan = {
 - 연출 설계(영상): 먼저 영상 전체의 색감 look을 하나 고르고(${CS_LOOKS.join('|')}, 스타일에 맡기려면 auto) 모든 장면이 그 분위기를 따른다. 장면마다 화면이 하는 일이 달라야 한다: 같은 vis를 세 장면 연속으로 쓰지 않고, 장면 길이도 내용에 따라 다르게 한다. 첫 장면은 3초 이하로 인사·채널 소개 없이 질문·숫자·대비로 시작한다.
   · motion·typo 장면의 sub는 화면 그래픽이 된다. 한 숫자를 강조하려면 sub에 '숫자+단위'를 넣는다(예: 20만 km에도 88% 유지 → 숫자가 올라가는 연출). 둘을 비교하려면 '여름 480km vs 겨울 384km' 형식으로 쓴다(비교 막대 연출). 여러 값의 흐름은 data에 이름 l, 값 v, 표시 글자 t를 2~6개 넣는다(막대 도표). data는 data.refs나 확인된 사실의 값만, 없으면 빈 배열.
   · sub는 시청자가 화면에서 읽는 글이다. 18자 안팎의 짧은 문장으로 쓰고 제작 메모·괄호 주석·'≈'·'기준' 같은 안내를 넣지 않는다. 단계나 목록(3~6개)은 sub에 'A / B / C' 형식으로 쓴다(항목이 하나씩 나타나는 단계 화면, 항목마다 12자 이내). 한 장면이 7초를 넘으면 둘로 나누거나 단계·도표 화면으로 만든다.
+  · say는 읽는 글이 아니라 말하는 글이다. 사람이 옆에서 이야기하듯 '~요' 말투로, 한 문장은 한 호흡(25자 안팎)에 끝내고, 문어체·명사 나열·'~입니다만' 같은 딱딱한 표현을 쓰지 않는다. 숫자는 말로 읽기 쉽게 쓴다.
   · say는 장면 dur 1초당 5자 이내로 쓴다(8초 장면이면 40자 이내). 넘치면 문장을 줄이고 dur를 늘리지 않는다. 전체 say 글자 수는 영상 길이(초)×5를 넘지 않는다.
   · 사진·이미지 장면은 cam으로 카메라 움직임을 정한다(in 다가감, out 물러남, left·right 옆으로, up·down 위아래, 맡기려면 auto). 연속된 장면에 같은 움직임을 반복하지 않는다. kick은 장면 위에 붙는 짧은 머리말(예: '01 캠프 모드', 6~12자, 필요 없으면 빈 문자열).
 - 사실 확인: 숫자·기록·날짜·성능 주장이 들어간 장면은 fact=true, refs에 근거 자료 번호(data.refs의 i). checks에 확인할 사실 목록. data.refs에 없는 최신 사실·숫자를 지어내지 않는다. 확실하지 않으면 말하지 않는다.
 - 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
-- data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.
+- data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.${boards.some(b => b.k === 'long' && b.len > 120) ? `
+- 긴 영상(long) 분량 제한: 응답이 길면 중간에 끊긴다. long의 장면은 20개 이하로 하고(장면당 10~40초), script에는 전체 대본 대신 흐름 요약 3문장만 쓴다(장면의 say가 대본이다). shot·fx·sfx는 한 구절로 짧게, imgP·vidP는 25단어 이내.` : ''}
 - 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
       data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
   },
