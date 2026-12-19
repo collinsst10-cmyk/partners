@@ -624,7 +624,7 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-tab em{font-style:normal;font-size:12px;margin-left:2px}
 .cs-wip{margin-left:auto;font-size:13px;color:var(--muted-ink);text-decoration:underline;text-underline-offset:3px}
 .cs-wip+select{margin-left:12px}
-/* v5.70.2 AI CREATE 첫 화면 비용대: 세 카드 같은 크기, 등급은 버튼 디자인으로 구분(LITE 기본 → PRO 빛 스침 → MASTER 검정 + 금속 테두리 + 빛 스침) */
+/* v5.70.2 AI CREATE 첫 화면 비용대: 세 카드 같은 크기, 등급은 버튼 디자인으로 구분(LITE 기본 → PRO 빛 스침 → ULTRA 검정 + 금속 테두리 + 빛 스침) */
 .csq-page .csq{width:100%}
 .csq-bands{grid-template-columns:repeat(3,minmax(0,1fr))}
 .csq-bands button{position:relative;overflow:hidden;isolation:isolate;padding:12px 14px;transition:transform .15s,box-shadow .2s,border-color .2s}
@@ -633,17 +633,19 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-bands [data-band=lite]{background:#FAFAF8}
 .csq-bands [data-band=lite] b{color:#555}
 .csq-bands [data-band=pro]{border-color:#BDBDB5;box-shadow:0 4px 14px rgba(0,0,0,.06)}
-.csq-bands [data-band=master]{background:#111;color:#fff;border-color:transparent;box-shadow:0 8px 26px rgba(0,0,0,.22)}
+.csq-bands [data-band=master]{background:#0d0d0c;color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(60,45,15,.28)}
+.csq-bands [data-band=master] b{background:linear-gradient(100deg,#B8995A,#F3E2B4 45%,#C9AE72 70%,#F7EBC8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.csq-bands [data-band=master] i{color:#E9D9AE}
 .csq-bands [data-band=master] small{color:#BDBDB5}
 /* 금속 테두리(회전) */
-.csq-bands [data-band=master]::before{content:'';position:absolute;inset:-60%;z-index:-2;background:conic-gradient(from 0deg,#2a2a2a,#e9e6dc,#6f6f6a,#fff,#2a2a2a);animation:csqSpin 6s linear infinite}
+.csq-bands [data-band=master]::before{content:'';position:absolute;inset:-60%;z-index:-2;background:conic-gradient(from 0deg,#3a3122,#F3E2B4,#8C7444,#FFF6DD,#B8995A,#3a3122);animation:csqSpin 6s linear infinite}
 .csq-bands [data-band=master] > *{position:relative}
 .csq-bands [data-band=master]{background-clip:padding-box}
 .csq-bands [data-band=master]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#111}
-/* 빛 스침: PRO 은은하게, MASTER 밝게 */
+/* 빛 스침: PRO 은은하게, ULTRA 밝게 */
 .csq-bands [data-band=pro] i::after,.csq-bands [data-band=master] i::after{content:'';position:absolute;top:-200%;bottom:-200%;left:-40%;width:30%;pointer-events:none;transform:skewX(-20deg);animation:csqSweep 4.5s ease-in-out infinite}
 .csq-bands [data-band=pro] i::after{background:linear-gradient(90deg,transparent,rgba(0,0,0,.06),transparent)}
-.csq-bands [data-band=master] i::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);animation-duration:3.6s}
+.csq-bands [data-band=master] i::after{background:linear-gradient(90deg,transparent,rgba(243,226,180,.28),transparent);animation-duration:3.6s}
 .csq-bands i{position:static}
 /* 선택 = 바깥 링 + 체크(색은 등급 디자인 그대로) */
 .csq-bands [aria-checked=true]{outline:2px solid #191919;outline-offset:3px}

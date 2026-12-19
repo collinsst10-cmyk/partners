@@ -49,9 +49,9 @@
 - 회사를 알 수 없는 금액(이번 버전 전 콘텐츠 기록, 기록 문서를 남기지 않는 AI 기능)은 '회사 구분 전 기록'으로 따로 보임. 지어내지 않음.
 - 배포: 서버 함수 ai·contentVisual·contentMotion·contentMotionWork·contentCut·contentCutWork → 사이트. 규칙 변경 없음.
 
-## v5.70.2 · 2026-12-19 AI CREATE 비용대 카드 크기·디자인 정리
-> 첫 화면 폭을 예전 크기로 되돌리고, LITE · PRO · MASTER 카드를 같은 크기로 맞췄어요.
-> 등급은 디자인으로 구분해요. PRO는 은은한 빛이 지나가고, MASTER는 검정 카드에 빛나는 테두리가 돌아요.
+## v5.70.2 · 2026-12-19 AI CREATE 비용대 LITE · PRO · ULTRA
+> 첫 화면 폭을 예전 크기로 되돌리고, 비용대 이름을 LITE · PRO · ULTRA로 바꿔 같은 크기로 맞췄어요.
+> 등급은 디자인으로 구분해요. PRO는 은은한 빛이 지나가고, ULTRA는 검정 카드에 샴페인 골드 테두리가 빛나요.
 - .csq 폭 100%(최대 760px, 글꼴에 따라 줄어들던 문제), 비용대 3칸 같은 너비·LITE→PRO→MASTER 순서, 선택 = 바깥 링 + 체크, 움직임 줄이기 설정이면 효과 끔.
 
 ## v5.70.1 · 2026-12-19 AI CREATE 첫 화면도 PRO · MASTER · LITE로
