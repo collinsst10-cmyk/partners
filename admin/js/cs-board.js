@@ -34,7 +34,7 @@ export function resources(plan) {
 export function normItem(x) { return { ...x, id: x.id || uid(8), fact: typeof x.fact === 'string' ? x.fact : x.fact ? 'need' : 'none', edited: false }; }
 export function fromAi(o, src, cost) {
   const plan = { v: C.PLAN_V, at: Date.now(), title: o.title, goal: o.goal, message: o.message, hook: o.hook, script: o.script, ending: o.ending, cta: o.cta, music: o.music,
-    src, refs: o.refs || [], checks: (o.checks || []).map(t => ({ t, ok: false })), cost, log: [{ t: 'plan', won: cost.actual || 0, cached: !!cost.cached, at: Date.now() }],
+    src, refs: o.refs || [], cast: o.cast || [], checks: (o.checks || []).map(t => ({ t, ok: false })), cost, log: [{ t: 'plan', won: cost.actual || 0, cached: !!cost.cached, at: Date.now() }],
     boards: (o.boards || []).map(b => ({ k: b.k, outs: b.outs, len: b.len, scenes: (b.scenes || []).map(normItem), pages: (b.pages || []).map(normItem), text: b.text || '' })) };
   plan.boards.forEach(retime); plan.res = resources(plan); return plan;
 }

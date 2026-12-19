@@ -122,6 +122,7 @@ export const TYPES = {
   care: { label: '차량 관리법', vis: ['ai_img', 'typo', 'motion'], style: 'minimal', outs: ['yt_shorts', 'ig_reels', 'ig_carousel'], ai: 4, why: '오너에게 도움 되는 관리 정보' },
   market: { label: '시세 분석', vis: ['motion', 'typo'], style: 'infographic', outs: ['yt_shorts', 'ig_carousel'], ai: 0, why: '실제 데이터 차트' },
   brand: { label: '브랜드 콘텐츠', vis: ['ai_img', 'img_anim', 'typo'], style: 'cinematic', outs: ['yt_shorts', 'ig_reels', 'ig_feed'], ai: 6, why: '자동차 이야기로 브랜드 알리기' },
+  battle: { label: '차 배틀 애니메이션', vis: ['ai_vid'], style: 'cinematic', outs: ['yt_shorts', 'ig_reels'], ai: 0, why: '차의 실제 특징으로 겨루는 애니메이션', anime: 1 }, // v4.98: 설정에서 애니메이션 제작을 켠 경우에만 보인다. 모든 장면 AI 영상(최상위 모델)
   review: { label: '판매 후기', vis: ['real', 'typo'], style: 'story', outs: ['ig_carousel', 'ig_story'], ai: 0, why: '동의받은 실제 사진만' },
 };
 export const TYPE_OF_CAT = { tesla_news: 'tesla_news', auto_news: 'tesla_news', tesla_tech: 'guide', auto_tech: 'guide', tesla_guide: 'guide', auto_know: 'guide', compare: 'guide', tesla_life: 'care', market: 'market', partners: 'listing_new', auto_culture: 'brand', fun: 'brand', future: 'brand' };
@@ -131,6 +132,7 @@ export const IMG_DEFAULT = 'gemini-2.5-flash-image';
 // v4.73 MOTION ENGINE: AI 영상(Vertex Veo 3.1, 1초당 USD, 소리 없이 · 공식 요금표 확인 2026-12-18). 서버 VID_MODELS와 같게. 기본은 꺼짐(설정 aiVideo)
 export const VID_PRICE = { 'veo-3.1-lite-generate-001': ['Veo 3.1 Lite', 0.03, 0.05], 'veo-3.1-fast-generate-001': ['Veo 3.1 Fast', 0.08, 0.10], 'veo-3.1-generate-001': ['Veo 3.1', 0.20, 0.20] };
 export const VID_DEFAULT = 'veo-3.1-lite-generate-001';
+export const ANIME = { model: 'veo-3.1-generate-001', usd: 0.20, scenes: 8, secs: 8, takes: 1 }; // 서버 content-motion.js ANIME와 같게. 1초 $0.20(소리 없이, 공식 요금표 확인 2026-12-18)
 export const VID_PER = { guide: 1, care: 1, brand: 3 }; // 유형별 AI 영상 장면 최대(나머지는 코드 연출). 매물·뉴스·시세는 0
 export const RENDER_WON = 10; // 영상 1개 렌더(서버 계산) 예상 상한
 export const IMG_LIMITS = { dayWon: 3000, monthWon: 30000 }; // 서버 LIMITS 기본값과 같게(설정이 덮어씀)
