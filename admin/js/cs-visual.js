@@ -135,8 +135,9 @@ async function listingPhotos(vid) {
 function progress(box) {
   const STEPS = ['기획', '사진·그래픽', 'AI 이미지', '영상·음향·자막', '검토'];
   const el = document.createElement('div'); el.className = 'csv-run'; el.setAttribute('role', 'status');
-  el.innerHTML = String(html`<div class="csv-run__in"><span class="csv-run__orb" aria-hidden="true"></span><b id="csvrunt">준비하고 있어요</b><ol>${STEPS.map(s => html`<li>${s}</li>`)}</ol><p class="muted small">창을 닫아도 서버 작업(AI 이미지)은 계속돼요. 다시 열면 이어서 보여 드려요.</p></div>`);
-  box.append(el);
+  el.innerHTML = String(html`<div class="csv-run__in"><span class="csv-run__orb" aria-hidden="true"></span><b id="csvrunt">준비하고 있어요</b><ol>${STEPS.map(s => html`<li>${s}</li>`)}</ol><p class="muted small"><span class="sl">창을 닫아도 AI 이미지는 서버에서 계속 만들어요.</span><span class="sl">다시 열면 이어서 보여 드려요.</span></p></div>`);
+  document.body.append(el); // 화면 정가운데: 움직이는 상위 요소 안에 두면 fixed 기준이 틀어진다
+  addEventListener('hashchange', () => el.remove(), { once: true });
   return { step(i, t) { $('#csvrunt', el).textContent = t; $$('li', el).forEach((li, k) => { li.className = k < i ? 'is-done' : k === i ? 'is-on' : ''; }); if (i === 4) setTimeout(() => el.remove(), 700); },
     fail(t) { $('#csvrunt', el).textContent = t; el.classList.add('is-fail'); setTimeout(() => el.remove(), 2600); toast(t, 'bad'); } };
 }
