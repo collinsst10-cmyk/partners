@@ -21,18 +21,21 @@ ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
 ICON.spark = 'M10 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6zM18 14c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z';
 // v5.4 톱니바퀴를 더 정교한 모양으로(사용자 요청)
 ICON.gear = 'M12.220 2h-.440a2 2 0 0 0-2 2v.180a2 2 0 0 1-1 1.730l-.430.250a2 2 0 0 1-2 0l-.150-.080a2 2 0 0 0-2.730.730l-.220.380a2 2 0 0 0 .730 2.730l.150.100a2 2 0 0 1 1 1.720v.510a2 2 0 0 1-1 1.740l-.150.090a2 2 0 0 0-.730 2.730l.220.380a2 2 0 0 0 2.730.730l.150-.080a2 2 0 0 1 2 0l.430.250a2 2 0 0 1 1 1.730V20a2 2 0 0 0 2 2h.440a2 2 0 0 0 2-2v-.180a2 2 0 0 1 1-1.730l.430-.250a2 2 0 0 1 2 0l.150.080a2 2 0 0 0 2.730-.730l.220-.390a2 2 0 0 0-.730-2.730l-.150-.080a2 2 0 0 1-1-1.740v-.500a2 2 0 0 1 1-1.740l.150-.090a2 2 0 0 0 .730-2.730l-.220-.380a2 2 0 0 0-2.730-.730l-.150.080a2 2 0 0 1-2 0l-.430-.250a2 2 0 0 1-1-1.730V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
+// v5.4 회원관리 = 회원증(사람 + 정보 줄): 회원 명단을 관리하는 느낌
+ICON.memcard = 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8.500 12a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400zM5 16.500c.400-1.700 1.800-2.700 3.500-2.700s3.100 1 3.500 2.700M14.500 9.500h4.500M14.500 12.500h4.500M14.500 15.500h3';
 export const SVG = {
+  memcard: `<svg viewBox="1.200 4.200 21.600 15.600" aria-hidden="true"><path d="${ICON.memcard}"/></svg>`,
   car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
   social: '<svg class="ico-social" viewBox="0 0 46 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.600 5.300C3.300 4.600 4.200 4.500 12 4.500s8.700.1 9.400.8c.6.6.9 1.900.9 6.700s-.3 6.100-.9 6.700c-.7.7-1.600.8-9.400.8s-8.700-.1-9.400-.8C2 18.100 1.700 16.800 1.700 12s.3-6.100.9-6.700zM9.800 8.600v6.800l5.800-3.400z"/><rect x="26" y="3" width="18" height="18" rx="5.200"/><circle cx="35" cy="12" r="4.200"/><circle cx="39.700" cy="7.300" r=".6" fill="currentColor"/></svg>',
 };
 export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
   { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'car'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'deal'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'money'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'gallery']] },
-  { label: '회원관리', short: '회원관리', icon: ICON.members, items: [['고객 관리', 'crm', 'crm', {}, 'user'],
+  { label: '회원관리', short: '회원관리', icon: 'memcard', items: [['고객 관리', 'crm', 'crm', {}, 'user'],
     { t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
     ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat'],
     { t: 'MEMBERS', i: 'card', kids: [['회원 인증', 'customers/members', 'members'], ['회원 요청', 'customers/member-req', 'members', { tab: 'req' }], ['상품·혜택', 'customers/member-cat', 'members', { tab: 'cat' }], ['지인 추천', 'customers/member-ref', 'members', { tab: 'ref' }], ['회원 분석', 'customers/member-stat', 'members', { tab: 'stat' }]] }] },
-  { label: '데이터 분석', short: '데이터', icon: ICON.bars, items: [['매물 성과', 'vehicles/perf', 'perf', { tab: 'list' }, 'trend'], ['관심도', 'vehicles/interest', 'interest', {}, 'eye'],
+  { label: '데이터 분석', short: '데이터분석', icon: ICON.bars, items: [['매물 성과', 'vehicles/perf', 'perf', { tab: 'list' }, 'trend'], ['관심도', 'vehicles/interest', 'interest', {}, 'eye'],
     { t: '수요', i: 'people', kids: [['개요', 'demand', 'demand', { tab: 'overview' }], ['모델별 수요', 'demand/models', 'demand', { tab: 'models' }], ['구매 전환', 'demand/funnel', 'demand', { tab: 'funnel' }]] },
     { t: '시장', i: 'bars', kids: [['시장 현황', 'market', 'mkt', { tab: 'overview' }], ['시세', 'market/prices', 'mkt', { tab: 'prices' }], ['경쟁 매물', 'market/rivals', 'mkt', { tab: 'rivals' }], ['재고 경쟁력', 'market/stock', 'mkt', { tab: 'stock' }]] },
     { t: '유입', i: 'inflow', kids: [['홈페이지', 'marketing/traffic', 'marketing', { tab: 'traffic' }], ['유튜브', 'marketing/youtube', 'marketing', { tab: 'youtube' }]] },
