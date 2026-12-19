@@ -25,9 +25,17 @@
 - 테스트 계정: `autoPost` 항상 false. 게시마다 별도 명시 승인(PHASE 06).
 - 같은 SNS 계정을 두 자리에 연결 불가.
 
-## 3. 메뉴
+## 3. 메뉴 (v5.130)
 
-HOME · AI CREATE · 영상 편집 · LIBRARY · **PUBLISH** · **ANALYTICS** (v5.100에서 PUBLISH·ANALYTICS를 설정 안에서 독립 타일로 승격). 오른쪽 위 설정 안: SETTINGS, **채널 연결**(`#/cs/channels`), 매물 세로 영상.
+HOME · AI CREATE · 영상 편집 · LIBRARY · **CHANNEL** · PUBLISH · ANALYTICS. 설정(톱니바퀴) 안: SETTINGS, 채널 연결(`#/cs/channels`), AI 설정, 장면 스튜디오, 매물 세로 영상.
+
+| 메뉴 | 맡는 일 (중복 금지) |
+|---|---|
+| LIBRARY | PARTNERS에서 만든 원본·자산 |
+| **CHANNEL** (`#/cs/channel?p=youtube|instagram`) | 실제 SNS 계정과 이미 올라간 게시물: 영상·댓글·재생목록·브랜딩·진단 |
+| PUBLISH | 새 게시·예약 |
+| ANALYTICS | 성과·전환 분석 |
+| 설정 › 채널 연결 | 계정 연결·권한(PHASE 01). CHANNEL은 연결 안 됐으면 이리로 안내 |
 
 ## 4. 데이터
 
@@ -35,6 +43,9 @@ HOME · AI CREATE · 영상 편집 · LIBRARY · **PUBLISH** · **ANALYTICS** (v
 |---|---|---|
 | `snsAccounts/{slot}` | platform, role, label, extId, name, handle, avatar, type, followers, media, scopes, stage(read·publish), state(connected·reauth·limited·error·disconnected), err, tokenExp, connectedAt, lastSync, by, autoPost, gen, history[] | 관리자 읽기, 서버만 씀 |
 | `snsTokens/{slot}` | AES-256-GCM 암호문 box, extId, exp | 서버 전용 |
+| `snsMedia/{slot}__{videoId}` | 동기화한 영상: kind, title, desc, tags, thumb, privacy, publishedAt, sec, views·likes·comments, carId(매물 연결), h(변경 감지) | 관리자 읽기, 서버만 씀 |
+| `snsComments/{slot}__{commentId}` | 댓글 수신함: videoId, author, text, at, replied, cat, prio, state(open·done·ignored·spam), catBy | 관리자 읽기, 서버만 씀 |
+| `snsDays/{slot}__{YYYYMMDD}` | 일별 스냅숏: followers, views, media, watchMin(연동 전 null) — PC HOME도 읽음 | 관리자 읽기, 서버만 씀 |
 | `snsAuth/{sha(state)}` | 일회용 승인 시도(10분, PKCE verifier) | 서버 전용 |
 | `contentPublish/{pid}_{platform}` | 기존 + state `held`, (PHASE 06) `acct` 자리 | 기존과 같음 |
 
@@ -49,13 +60,40 @@ HOME · AI CREATE · 영상 편집 · LIBRARY · **PUBLISH** · **ANALYTICS** (v
 | PHASE | 내용 | 재사용 | 상태 |
 |---|---|---|---|
 | 01 계정 연결·인증 | 위 §2·§4, 채널 연결 화면, 메뉴 승격 | youtube-oauth.js, secrets.js | **v5.100 구현** |
-| 02 YouTube 데이터 | 채널 지표(구독·조회·시청 시간) 일별 스냅숏, 기존 영상 목록·성과 동기화 | content-stats.js, business-home.js | 예정 |
-| 03 Instagram 데이터 | 프로필·미디어 목록·미디어 인사이트(도달·저장·공유·조회), 계정 일별 지표 | content-stats.js `instagramInsights` 모의 어댑터 | 예정 |
-| 04 HOME 개편 | 상단 채널 KPI(연결 전·수집 전·실제 0 구분), 7/30/90일 그래프, 승인 대기·예약·우수 콘텐츠. AI 모델 정보 → 설정, 제작비 소형 요약, 중복 바로가기 제거 | cs.js home, cs-pilotui.js | 예정 |
+| 02 YouTube 동기화·CHANNEL | §5-1 02-A~F | content-stats.js, business-home.js | **02-A·B(읽기)·C(수신함) v5.130 구현** |
+| 03 Instagram 동기화·CHANNEL | 프로필·게시물·Reels·인사이트, 댓글·AI 초안, 최근 12개 피드 미리보기·새 게시물 적용 시뮬레이션, 색감·차종·구도·소재 중복, 브랜드 일관성. instagram_test 자동 게시 항상 OFF, 테스트 계정 개인 데이터 접근 범위 점검(basic·insights만, 메시지·댓글 관리 권한 요청 안 함) | content-stats.js `instagramInsights` 모의 어댑터 | 예정 (Meta 설정 후) |
+| 04 HOME 개편 | 운영 현황만(매출·계약 금액 금지): 구독자·조회수, 팔로워·도달, 채널별 추이, 미답변 댓글, 확인 필요 문의, 예약·제작 현황, 인기 콘텐츠, AI 추천 소재, 연결 오류. 좌측 메뉴와 겹치는 바로가기 제거 | snsAccounts·snsDays·snsComments 읽기 (PC HOME 스레드 v5.150과 같은 문서) | 예정 |
 | 05 채널별 파생본 | 원본 프로젝트 1개 → YouTube 일반·Shorts·Reels·피드·카드뉴스. 화면비·자막 안전영역·CTA·제목·해시태그. 생성 결과 재사용(원장 해시) | cs-plan, content-visual/motion, cs-pub metaOf | 예정 |
 | 06 게시·예약 | 복수 채널 선택, 채널별 미리보기·수정, 즉시·예약·취소, 캘린더, 상태 6종, 실패 채널만 재시도, 대표 승인 기본, 미지원 = 수동 업로드 묶음. 실제 어댑터 연결(YouTube 재개 업로드, IG 컨테이너→publish) | content-publish.js(모의 어댑터 완성) | 예정 · **실게시 전 승인** |
 | 07 매출 전환 추적 | 조회 → 유입 → 매물 조회 → 상담 → 방문 예약 → 계약 → 오너. UTM(`utm_campaign=cs&utm_content=프로젝트ID`) + 채널별 클릭 가능한 링크 위치(YouTube 설명·고정 댓글, IG 프로필 링크·스토리 링크). 추적 불가 = 미확인. 제작비·상담당·계약당 비용 | track.js, cs-stats convOf, 데이터 분석·판매 관리 | 예정 |
 | 08 AI 성과 추천 | 상담·계약 기여 우선, 조회수 보조. 최소 표본 3 | cs-opt.js, contentPilot | 예정 |
+
+### 5-1. PHASE 02 YouTube 세부 (사용자 보완 2026-12-19)
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 02-A 동기화 | 채널 지표 + 업로드 영상 전체(최대 1,000개), 바뀐 영상만 씀(증분), 일별 스냅숏 `snsDays`, 매일 06:10 자동 + '지금 불러오기' | **v5.130** |
+| 02-B 기존 영상 관리 | 일반·Shorts·라이브 구분(API에 Shorts 표시 없음: 3분 이하 + 소유자 화면비 세로 = Shorts, 화면비 모르면 'Shorts(추정)'), 검색·종류·정렬, 관련 매물 연결(PARTNERS 기록). **다음**: 제목·설명·태그·공개 상태 수정, 맞춤 썸네일, AI 개선 제안, 변경 전후 비교·승인, 수정 전 원본 보관 | 읽기·매물 연결 v5.130 |
+| 02-C 댓글 | 통합 수신함, 미답변 우선, 구매·가격·차량 질문·일반·불만·스팸 후보 규칙 분류(무료), 채널 답글 여부, 처리 상태·분류 수정. **다음**: 구매 문의 우선 알림, 매물 DB 검색 + AI 답변 초안, 대표 확인 후 답글 등록(`comments.insert`, youtube.force-ssl), AI 자동 답글 기본 OFF. 댓글 본문은 신뢰하지 않는 입력(지시로 쓰지 않음, 화면은 글자로만) | 수신함 v5.130 |
+| 02-D 재생목록 | 조회·생성·수정·영상 추가/제외, 차종·주제별 AI 분류 제안, 기존 재생목록 유지 | 예정 |
+| 02-E 브랜딩 | 채널 정보·배너·키워드 조회(동기화 때 `brand` 저장), 소개·키워드 수정(`channels.update`), AI 배너 제작(`channelBanners.insert`). 프로필 사진 변경은 API 미지원 → YouTube Studio 링크 | 조회 v5.130 |
+| 02-F AI 채널 진단 | 인기 영상·주제, 구독 기여 영상, 차종별 관심, 시청 유지·이탈(Analytics `audienceRetention` 영상별), 댓글 반복 질문, 후속·재활용 후보, 제목·썸네일 제안. 제공되지 않는 통계는 추정하지 않음. 결과 → AI CREATE 추천 | 예정 |
+
+쓰기 작업(영상 수정·답글·재생목록·채널 정보)은 `manage` 권한 단계(youtube.force-ssl)를 따로 받고, 대표 승인 전에는 실행하지 않는다.
+
+### 5-2. YouTube AI 자동 운영 YT-1~YT-7
+
+| 단계 | 내용 | 재사용 |
+|---|---|---|
+| YT-1 기존 채널·콘텐츠 분석 | 02-F 진단 결과 | snsMedia, Analytics |
+| YT-2 소재 수집·선정 | 뉴스·매물·점검 리포트·댓글 반복 질문·진단 추천 | content-sources, teslaNews, cs_ideas |
+| YT-3 일반 영상 기획·제작 | 구매 가이드·실매물 리뷰·모델 비교·대표 검수 리포트·기능 정보 | cs_plan, contentVisual/Motion, 영상 편집(대표 촬영) |
+| YT-4 Shorts 자동 제작 | 일반 영상·IG Reels·CINEMATIC에서 파생(9:16, 자막 안전영역) | PHASE 05 파생본 |
+| YT-5 기존 원본 재활용 | 원본 파일이 확보된 영상만 재편집(YouTube에서 내려받지 않음) | 영상 편집(cut) |
+| YT-6 썸네일·제목·설명·예약 | 대표 승인 후 게시 | content-publish |
+| YT-7 성과·후속 추천 | 상담·계약 기여 우선, 조회수 보조 | cs-opt, PHASE 07 |
+
+대표 직접 촬영 영상과 AI 제작물이 공존하고, 기존 채널의 전문성·신뢰 톤을 유지한다.
 
 ## 6. 안전 원칙
 
@@ -102,4 +140,20 @@ YouTube Data·Analytics, Instagram Graph API 호출은 무료(할당 안). 동�
 | 중복 분석·주간 성과 분석 | - | 약 2,000원 |
 | **합계** | | **약 36,000원/월** (AI 영상 없이 CINEMATIC을 실사진 렌더로 하면 약 10,000원) |
 
-지금 CONTENT STUDIO 한도는 하루 3,000원·월 30,000원이고 YouTube 제작과 같이 쓴다. AI 영상 CINEMATIC을 하려면 월 한도 변경이 필요하다. **결정(2026-12-19)**: AI 영상으로 만들고 월 한도 50,000원(하루 한도는 그대로 3,000원 — 영상 1편이 넘으면 그날 확인 요청). Instagram·YouTube API 자체는 무료.
+AI 영상 CINEMATIC을 하려면 월 한도 변경이 필요하다. **결정(2026-12-19)**: AI 영상으로 만들고 월 한도 50,000원(하루 한도는 그대로 3,000원 — 영상 1편이 넘으면 그날 확인 요청). Instagram·YouTube API 자체는 무료.
+
+## 10. 공통 예산 (YouTube + Instagram, 월 50,000원)
+
+월 50,000원은 두 채널 합산 총예산이다(사용자 2026-12-19). 하루 한도 3,000원은 그대로라 AI 영상 1편(약 4,500원)을 만드는 날은 대표 확인이 한 번 필요하다(IG-1에서 정리).
+
+| 항목 (월) | 개수 | 1개 | 합계 |
+|---|---|---|---|
+| Instagram 계획(§9, CINEMATIC 6편 포함) | 30 | - | 약 36,000원 |
+| YouTube 일반 영상(가이드·비교, 이미지 8장 + 음성 4분) | 4 | 약 1,000원 | 약 4,000원 |
+| YouTube 매물 리뷰(실사진·대표 촬영, 글·음성만) | 4 | 약 200원 | 약 800원 |
+| YouTube Shorts(CINEMATIC·Reels 재사용, 렌더만) | 12 | 약 100원 | 약 1,200원 |
+| 댓글 AI 답변 초안 | 약 150 | 약 5원 | 약 750원 |
+| 채널 진단·주간 성과 분석 | 4 | 약 300원 | 약 1,200원 |
+| **합계** | | | **약 44,000원** (여유 약 6,000원) |
+
+절약 원칙: Veo 영상은 한 번 만들어 Reels·Shorts·YouTube 일반 영상에 함께 쓰기(원장 해시로 같은 생성 재사용), 실매물 사진·대표 촬영 원본 우선, 기존 렌더 엔진 사용. 예산이 모자라면 우선순위 IN STOCK·구매 가이드 > CINEMATIC > LIFE. 실행 중·예약 작업의 예상 비용을 남은 예산에서 먼저 빼고, 넘기 전에 자동 중단(서버 원장 예약). 채널별·전체 예상 비용과 남은 예산 기반 제작 계획 화면은 PHASE 05에서 만든다. 단가는 실측(글 약 60원/회) + 공식 요금(이미지 $0.067/장, Veo 3.1 $0.20/초, 타입캐스트 $0.09/1천 자), 환율 1,450원 가정.

@@ -28,7 +28,23 @@ async function names() {
   return { L: new Map(L.map(l => [l.id, l])), C: new Map(C.map(c => [c.id, c])) };
 }
 const who = (N, k) => k.name || (k.kind === 'C' ? N.C.get(k.sid)?.name : N.L.get(k.sid)?.name) || '(원본 없음)';
-const off = (box, title, s) => page(box, html`${head(title, 'AI AGENT')}<div class="fit__main">${empty('AI AGENT가 꺼져 있습니다', '켜면 신규 구매 문의와 후속 연락을 놓치지 않게 업무로 모아 드립니다. 고객에게 자동으로 보내는 것은 없습니다.', s?.owner ? html`<a class="btn btn--main" href="#/ai/agent/settings">설정에서 켜기</a>` : html`<p class="muted">대표 계정에서 켤 수 있습니다.</p>`)}</div>`);
+// v5.160 구성도: AI AGENT 1.0이 실제로 하는 일(한 서버 기능 안의 역할)을 조직도처럼. 아직 없는 것은 '다음 단계'로만 구분
+const NEXT = ['신규 입고·희망 고객 매칭', '장기 재고 진단', '품질 검수', 'CRM·시장·매입·콘텐츠'];
+function org(c, items = []) {
+  const on = c.enabled && !c.paused, st = !c.enabled ? '꺼짐' : c.paused ? '일시 멈춤' : '켜짐';
+  const n = t => `${items.filter(k => k.type === t).length}건`;
+  const kids = [['문의 응답', '새 구매 문의 첫 연락', on ? n('reply') : '-', `기한 ${c.replyMin < 60 ? `${c.replyMin}분` : `${c.replyMin / 60}시간`}`],
+    ['후속 연락', '연락일 지남·오늘 예정', on ? n('follow') : '-', '기한 순서'],
+    ['AI 정리', '질문·사실·확인 필요', c.aiAuto ? '자동' : '누를 때만', '저비용 자동'],
+    ['아침 브리핑', '하루 한 번 건수 요약', `${c.briefHour}시`, c.briefPush ? '푸시 켬' : '화면만'],
+    ['비용 지킴이', '월 한도·알림·긴급 정지', '한도 지킴', '넘으면 멈춤']];
+  return html`<div class="aic-card ag-org ${on ? '' : 'is-off'}"><div class="aic-card__h"><h2>AI AGENT 구성</h2><span class="muted">고객에게 자동으로 보내는 것은 없습니다</span></div>
+    <div class="ag-org__node ag-org__boss"><b>대표</b><small>확인하고 직접 연락</small></div><i class="ag-org__stem"></i>
+    <div class="ag-org__node ag-org__head"><b>AI AGENT</b><small>${st}</small></div><i class="ag-org__stem"></i>
+    <div class="ag-org__kids">${kids.map(([t, d, v, f]) => html`<div class="ag-org__node"><b>${t}</b><small>${d}</small><span><em>${v}</em><i>${f}</i></span></div>`)}</div>
+    <p class="ag-org__next"><span>다음 단계</span>${NEXT.map(t => html`<i>${t}</i>`)}</p></div>`;
+}
+const off = (box, title, s) => page(box, html`${head(title, 'AI AGENT')}<div class="fit__main">${org(s.conf)}${empty('AI AGENT가 꺼져 있습니다', '켜면 신규 구매 문의와 후속 연락을 놓치지 않게 업무로 모아 드립니다.', s?.owner ? html`<a class="btn btn--main" href="#/ai/agent/settings">설정에서 켜기</a>` : html`<p class="muted">대표 계정에서 켤 수 있습니다.</p>`)}</div>`);
 
 async function work(box, ctx, view = 'open') {
   const title = view === 'review' ? '검토 대기' : 'AI AGENT 업무';
@@ -41,8 +57,8 @@ async function work(box, ctx, view = 'open') {
     k.run !== 'idle' ? pill(G.RUN[k.run] || k.run, ['check', 'failed', 'approval'].includes(k.run) ? 'warn' : k.run === 'ok' ? 'ok' : 'off') : html`<span class="muted">-</span>`,
     html`<span class="ag-acts"><button class="btn btn--sm" type="button" data-src="${k.id}">원문 열기</button><button class="btn btn--sm btn--main" type="button" data-done="${k.id}">연락 완료</button><button class="btn btn--sm" type="button" data-open="${k.id}">자세히</button></span>`] });
   page(box, html`${head(title, view === 'review' ? 'AI 실행이 멈췄거나 과금 확인이 필요한 문의입니다. 연락은 그대로 직접 하시면 됩니다.' : '놓치면 안 되는 연락만 모았습니다. 완료는 실제 응대 기록이나 연락 완료 입력으로만 처리됩니다.', s.conf.paused ? pill('일시 멈춤', 'warn') : '')}
-    <div class="fit__main">${view === 'open' ? html`<div class="aic-stats"><div><span>기한 지남</span><b>${n('late')}</b><small>먼저 연락할 건</small></div><div><span>미응답 문의</span><b>${items.filter(k => k.type === 'reply').length}</b><small>응답 기한 ${s.conf.replyMin}분</small></div><div><span>오늘 연락</span><b>${n('today')}</b><small>오늘 예정·응답 기한 남음</small></div><div><span>이후 예정</span><b>${n('later')}</b><small>다음 연락일 기준</small></div></div>` : ''}
-      <div class="aic-card">${table(['기한', '고객', '유형', '담당', 'AI', ''], items.map(row), { empty: html`<p class="aic-empty">${view === 'review' ? '검토할 건이 없습니다.' : '지금 처리할 연락이 없습니다.'}</p>` })}</div></div>`);
+    <div class="fit__main ag-work">${view === 'open' ? html`${org(s.conf, items)}` : ''}
+      <div class="aic-card">${view === 'open' ? html`<p class="ag-sum"><span class="is-late">기한 지남 <b>${n('late')}</b></span><span>미응답 문의 <b>${items.filter(k => k.type === 'reply').length}</b></span><span>오늘 연락 <b>${n('today')}</b></span><span>이후 예정 <b>${n('later')}</b></span></p>` : ''}${table(['기한', '고객', '유형', '담당', 'AI', ''], items.map(row), { empty: html`<p class="aic-empty">${view === 'review' ? '검토할 건이 없습니다.' : '지금 처리할 연락이 없습니다.'}</p>` })}</div></div>`);
   const find = id => items.find(k => k.id === id), reload = () => { G.dropHome(); go(); };
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-src],[data-done],[data-open]'); if (!b) return;

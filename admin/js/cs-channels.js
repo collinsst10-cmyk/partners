@@ -19,7 +19,7 @@ const ICON = {
 const NAME = { youtube: 'YouTube', instagram: 'Instagram' };
 const STATE = { connected: ['연결됨', 'on'], reauth: ['재승인 필요', 'bad'], limited: ['API 한도', 'warn'], error: ['확인 실패', 'warn'], disconnected: ['연결 해제됨', 'off'], none: ['연결 전', 'off'] };
 const RESULT = { connected: ['연결했어요', 'good'], swapped: ['계정을 바꿨어요. 예전 계정의 예약 게시는 멈췄어요', 'good'], denied: ['승인을 취소했거나 권한이 없어요', 'bad'], scope: ['필요한 권한이 모두 허용되지 않았어요. 다시 연결해 모두 허용해 주세요', 'bad'], channel: ['대표 채널이 아닌 계정이에요. 채널을 소유한 Google 계정(브랜드 계정)을 골라 주세요', 'bad'], type: ['Instagram 프로페셔널(비즈니스·크리에이터) 계정만 연결할 수 있어요', 'bad'], dup: ['이미 다른 자리에 연결된 계정이에요', 'bad'], expired: ['연결 시간이 지났어요. 다시 눌러 주세요', 'bad'], error: ['연결하지 못했어요. 잠시 뒤 다시 시도해 주세요', 'bad'] };
-const STAGE = { read: '정보·성과', publish: '정보·성과·게시' };
+const STAGE = { read: '정보·성과', publish: '정보·성과·게시', manage: '전체 관리' };
 const when = t => { if (!t) return '-'; const d = new Date(+t); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const left = t => { if (!t) return ''; const d = Math.floor((+t - Date.now()) / 86400e3); return d < 0 ? '권한 만료' : `권한 ${d}일 남음 · 자동 연장`; };
 const n = v => v == null ? '-' : num(v);
