@@ -481,7 +481,7 @@ export function renderSnap(root, data, opt = {}) {
   // 한 화면에 들어가도록: 목록은 뒤에서부터 숨기고 '+N'으로 나머지를 연다
   // 첫 화면이 빨리 뜨게(v4.57): 처음엔 보고 있는 화면만 맞추고 나머지는 쉬는 틈에. 사진이 늦게 오면 그 사진이 있는 화면만 다시 맞춘다
   const fit = only => (only ? [only] : secs).forEach(s => {
-    const b = $('.sx__b', s); if (!b) return; s.classList.remove('is-tight');
+    const b = $('.sx__b', s); if (!b) return; s.classList.remove('is-tight', 'is-tight2');
     if (s.dataset.k === 'why') {
       const lead = $('.why2__lead', s), full = $('.why2__full', s);
       if (full) {
@@ -504,6 +504,7 @@ export function renderSnap(root, data, opt = {}) {
     for (let g = 0; g < 60 && over(); g++) { const per = x => x.classList.contains('og') ? 3 : x.classList.contains('vd__l') ? 2 : 1, l = lists.find(x => [...x.children].filter(y => !y.hidden).length > per(x)); if (!l) break; const vis = [...l.children].filter(y => !y.hidden); for (let k = (vis.length % per(l)) || per(l); k > 0 && vis.length > per(l); k--) vis.pop().hidden = true; }
     // 옵션은 3열이 꽉 차게 맞춘다
     lists.filter(l => l.classList.contains('og')).forEach(l => { const vis = [...l.children].filter(y => !y.hidden); if (vis.length < l.children.length) { let k = vis.length % 3; while (k-- > 0) vis.pop().hidden = true; } });
+    if (over() && (s.dataset.k === 'price' || s.dataset.k === 'spec')) s.classList.add('is-tight2'); // 시세·상세정보: 영역 간격은 두고 글자·안쪽 여백을 한 번 더 줄인다
     const hid = lists.reduce((a, l) => a + [...l.children].filter(y => y.hidden).length, 0);
     if (more) { more.hidden = !hid; $('span', more).textContent = hid ? `+${hid}` : ''; }
   });
