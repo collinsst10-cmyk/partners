@@ -152,7 +152,7 @@ export async function ideaScreen(box, ctx, nav) {
   function draw() {
     const b = batch(), I = b ? (b.ideas || []).map((i, k) => [i, k]).filter(([i]) => i.state !== 'dismissed') : [];
     const saved = B.filter(x => x !== b).flatMap(x => (x.ideas || []).map((i, k) => [x, i, k])).filter(([, i]) => i.state === 'saved');
-    set(box, html`${nav('create', html`<a class="btn csx-custom" href="#/cs/create?custom=1">직접 주제 입력 <i aria-hidden="true">→</i></a>`)}
+    set(box, html`<div class="csx-page">${nav('create', html`<a class="btn csx-custom" href="#/cs/create?custom=1">직접 주제 입력 <i aria-hidden="true">→</i></a>`)}
       <section class="csx-hero"><h2>어떤 콘텐츠를 기획할까요?</h2>
         <div class="cs-pick csx-dirs" role="group" aria-label="기획 방향">${C.DIRS.filter(([k]) => k !== 'custom').map(([k, l, d]) => html`<button type="button" data-dir="${k}" aria-pressed="${o.dir === k}"><b>${l}</b><small>${k === 'auto' ? '종합 추천' : d}</small></button>`)}</div>
         ${showOpt ? html`<div class="csx-opt">
@@ -160,7 +160,7 @@ export async function ideaScreen(box, ctx, nav) {
             <div class="csx-opt__row"><div><h4>추천 개수</h4><div class="seg">${[5, 6, 7, 8].map(n => html`<button type="button" data-n="${n}" aria-pressed="${o.n === n}">${n}개</button>`)}</div></div>
               <div><h4>대상 시청자</h4><div class="seg">${C.AUD.map(([k, l]) => html`<button type="button" data-aud="${k}" aria-pressed="${o.aud === k}">${l}</button>`)}</div></div>
               <label class="chk"><input type="checkbox" id="csdedupe" ${o.dedupe ? 'checked' : ''}> 기존 콘텐츠·받은 아이디어와 겹치지 않게</label></div></div></div>` : ''}
-        <div class="csx-go"><button class="btn btn--main csx-gobtn" type="button" id="csgo">${B.length ? '새 아이디어 받기' : 'AI 아이디어 받기'}</button><span class="muted small" id="csest">예상 비용 확인 중</span>
+        <div class="csx-go"><button class="btn btn--main csx-gobtn" type="button" id="csgo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z" fill="currentColor"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/></svg>${B.length ? '새 아이디어 받기' : 'AI 아이디어 받기'}</button><span class="muted small" id="csest">예상 비용 확인 중</span>
           <span class="csx-gap"></span>${showAdv || !S.length ? html`<span class="muted small">${S.length ? `AI가 참고하는 최신 글 ${S.length}개 · ${st?.at ? ago(st.at) : ''} 자동 수집` : '참고할 최신 글이 아직 없어요'}</span>${S.length ? html`<button class="btn btn--text" type="button" id="cssrc">${showSrc ? '글 목록 닫기' : '글 목록 보기'}</button><button class="btn btn--text" type="button" id="csopt">${showOpt ? '조건 닫기' : '조건 바꾸기'}</button>` : ''}<button class="btn" type="button" id="cscol">${S.length ? '지금 다시 모으기' : '지금 모으기'}</button>` : ''}${S.length ? html`<button class="btn btn--text csx-adv" type="button" id="csadv">${showAdv ? '닫기' : '고급 옵션'}</button>` : ''}</div>
         <p class="csx-stat" id="csstat" role="status" hidden></p></section>
       ${showSrc ? srcPanel() : ''}
@@ -168,7 +168,7 @@ export async function ideaScreen(box, ctx, nav) {
           ${B.length > 1 ? html`<select id="csbatch" aria-label="이전 결과">${B.map(x => html`<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${when(x.at)} · ${C.dirOf(x.dir)?.[1] || ''} ${(x.ideas || []).length}개</option>`)}</select>` : ''}</div>
         ${I.length ? html`<div class="csx-cards" data-b="${b.id}">${I.map(([i, k]) => ideaCard(b, i, k))}</div>` : empty('남은 아이디어가 없습니다', '새 아이디어를 받아 보세요.')}</section>`
       : html`<section class="csx-empty">${empty('아직 받은 아이디어가 없습니다', '방향을 고르고 \'AI 아이디어 받기\'를 누르면 비용을 확인한 뒤 AI가 기획합니다.')}</section>`}
-      ${saved.length ? sec(`저장한 아이디어 ${saved.length}개`, html`<div class="csx-cards csx-cards--saved">${saved.map(([x, i, k]) => html`<div data-b="${x.id}">${ideaCard(x, i, k)}</div>`)}</div>`) : ''}`);
+      ${saved.length ? sec(`저장한 아이디어 ${saved.length}개`, html`<div class="csx-cards csx-cards--saved">${saved.map(([x, i, k]) => html`<div data-b="${x.id}">${ideaCard(x, i, k)}</div>`)}</div>`) : ''}</div>`);
     bind(); est();
     if (focus) { const [bid, k] = focus.split('.'); focus = null; const el = $(`#idea-${bid}-${k}`, box); if (el) { el.classList.add('is-focus'); $('details', el).open = true; requestAnimationFrame(() => el.scrollIntoView({ block: 'center' })); } }
   }
