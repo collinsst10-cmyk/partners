@@ -106,6 +106,11 @@ for (const c of ['aiCenter/h-202612', 'aiCenterHistory/x', 'aiCompare/x']) for (
 await t('관리자(대표 포함): appSettings/aiCenter 직접 쓰기 차단(서버만)', no(setDoc(doc(D, 'appSettings/aiCenter'), { stop: false, totalMonthWon: 999999 })));
 await t('비로그인: appSettings/aiCenter 읽기 차단', no(getDoc(doc(A, 'appSettings/aiCenter'))));
 await t('관리자: aiKnowledge 읽기', ok(getDoc(doc(D, 'aiKnowledge/x'))));
+// AI AGENT(v5.60): 업무·기록·브리핑·비용 원장·설정은 서버만
+for (const c of ['agentTasks/x', 'agentLog/x', 'agentBrief/2026-12-19', 'agentLedger/m202612']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
+  await t(`${who}: ${c} 읽기 차단`, no(getDoc(doc(F, c)))); await t(`${who}: ${c} 쓰기 차단`, no(setDoc(doc(F, c), { st: 'done' })));
+}
+await t('관리자(대표 포함): appSettings/agent 직접 쓰기 차단(서버만)', no(setDoc(doc(D, 'appSettings/agent'), { enabled: true, aiAuto: true })));
 await t('비로그인: aiKnowledge 읽기 차단', no(getDoc(doc(A, 'aiKnowledge/x'))));
 await t('관리자: aiKnowledge 직접 쓰기 차단(승인 우회 방지)', no(setDoc(doc(D, 'aiKnowledge/x'), { status: 'approved', body: 'x' })));
 const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights', 'contentProjects', 'contentIdeas'];

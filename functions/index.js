@@ -17,7 +17,7 @@ import { sharePage, listed, ID_RE } from './lib/share.js';
 import { createPayService, PayError } from './lib/pay.js';
 import { createBusinessHome } from './lib/business-home.js';
 import { createYouTubeOAuth, oauthClient, tokenRequest, YOUTUBE_CHANNEL_ID } from './lib/youtube-oauth.js';
-import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from 'firebase-functions/firestore';
 import { onSchedule } from 'firebase-functions/scheduler';
 import { getStorage } from 'firebase-admin/storage';
 import { createVisual, geminiImage, openaiImage, isOpenAi, VisualError } from './lib/content-visual.js';
@@ -38,6 +38,7 @@ import { collect as collectNews } from './lib/tesla-news.js';
 import { collectSources } from './lib/content-sources.js';
 import { studioPhoto } from './lib/studio.js';
 import { createShopService, ShopError } from './lib/shop-service.js';
+import { createAgent, AgentError } from './lib/agent/service.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -242,7 +243,22 @@ const notify = createNotify({
 });
 const nOpt = { region: 'asia-northeast3', maxInstances: 2, memory: '256MiB', timeoutSeconds: 60, ...(emulator ? {} : { serviceAccount: 'notify-fn@' }) };
 const quiet = (what, fn) => async ev => { try { await fn(ev); } catch (e) { logger.error(`notify ${what} 실패`, { name: e?.name, code: e?.code, msg: String(e?.message).slice(0, 120) }); } };
-export const notifyLead = onDocumentCreated({ ...nOpt, document: 'leads/{id}' }, quiet('lead', ev => ev.data?.data()?.origin === 'web' && notify.push('lead', ev.data.data(), ev.params.id)));
+// AI AGENT(v5.60, docs/AI_AGENT.md): 같은 접수 이벤트를 한 함수에서 처리한다(푸시는 기존대로, 업무 생성은 따로 실패해도 푸시·접수에 영향 없음). 기본 꺼짐(appSettings/agent.enabled)
+const agent = createAgent({ db, FieldValue, ai: aiService, site: SITE, push: (to, m) => notify.pushTo(to, m), log: (m, d) => logger.warn(m, d) });
+export const notifyLead = onDocumentCreated({ ...nOpt, document: 'leads/{id}' }, async ev => {
+  await Promise.all([quiet('lead', () => ev.data?.data()?.origin === 'web' && notify.push('lead', ev.data.data(), ev.params.id))(ev), quiet('agent-lead', () => agent.onLead(ev.params.id))(ev)]);
+});
+// 상담 기록·상태·다음 연락일이 바뀌면 업무를 다시 맞춘다(현재 문서 기준이라 늦거나 순서가 바뀐 이벤트도 결과가 같다). 꺼져 있으면 설정 한 번만 읽고 끝
+export const agentLead = onDocumentUpdated({ ...nOpt, maxInstances: 1, document: 'leads/{id}' }, quiet('agent-lead-upd', ev => {
+  const b = ev.data?.before?.data() || {}, a = ev.data?.after?.data() || {};
+  if (b.status === a.status && b.nextAt === a.nextAt && (b.log?.length || 0) === (a.log?.length || 0) && b.noContact === a.noContact) return; // AI 정리·메모 등은 무시
+  return agent.sync('L', ev.params.id);
+}));
+export const agentCustomer = onDocumentWritten({ ...nOpt, maxInstances: 1, document: 'customers/{id}' }, quiet('agent-cust', ev => {
+  const b = ev.data?.before?.data() || {}, a = ev.data?.after?.data() || {};
+  if (ev.data?.before?.exists && ev.data?.after?.exists && b.stage === a.stage && b.nextAt === a.nextAt && b.noContact === a.noContact) return;
+  return agent.sync('C', ev.params.id);
+}));
 export const notifyConsult = onDocumentCreated({ ...nOpt, document: 'consults/{id}' }, quiet('consult', ev => notify.push('consult', ev.data?.data() || {}, ev.params.id)));
 // 진행 중인 상담에 고객이 새 글(관심차량 문의를 이어서 보낸 경우 포함)을 남기면 대표에게. 대표가 읽은 뒤 첫 글만
 // 대표가 답하면(고객이 알림을 켠 대화만, 고객이 읽은 뒤 첫 답장) 고객 휴대폰에(v4.46). 같은 함수라 새 서비스·권한 설정이 없다
@@ -253,7 +269,11 @@ export const notifyConsultMsg = onDocumentUpdated({ ...nOpt, document: 'consults
 }));
 export const notifyVehicle = onDocumentUpdated({ ...nOpt, document: 'vehicles/{id}' }, quiet('vehicle', ev => notify.onVehicle(ev.params.id, ev.data?.before?.data(), ev.data?.after?.data())));
 // 회원 관리 일정 알림: 매일 오전 10시(한국) 한 번. 예약(Cloud Scheduler)은 실행 계정 전체 주소만 받는다. 알림 동의 회원 문서만 읽어 7일 전·하루 전 일정을 푸시. 재시도 없음(중복 발송 방지)
-export const notifyCare = onSchedule({ ...nOpt, ...(emulator ? {} : { serviceAccount: 'notify-fn@partners-8333e.iam.gserviceaccount.com' }), maxInstances: 1, schedule: '0 10 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, quiet('care', () => notify.careReminders()));
+// v5.60: 같은 예약 작업을 매시 실행으로 바꿔 AI AGENT 기한 확인·브리핑에 함께 쓴다(새 예약 작업 없음). 회원 일정 알림은 그대로 10시 한 번
+export const notifyCare = onSchedule({ ...nOpt, ...(emulator ? {} : { serviceAccount: 'notify-fn@partners-8333e.iam.gserviceaccount.com' }), maxInstances: 1, schedule: '0 * * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
+  if (new Date(Date.now() + 9 * 36e5).getUTCHours() === 10) await quiet('care', () => notify.careReminders())();
+  await quiet('agent-sweep', () => agent.sweep())();
+});
 // 회원 요청(v4.29): 업무앱에 알리고, 제휴 매장 예약이면 그 매장 휴대폰에도(매장이 /shop/ 링크에서 알림을 켠 경우)
 const shopSvc = createShopService({ db, FieldValue, site: SITE, messaging: emulator ? null : getMessaging(), log: (m, d) => logger.warn(m, d) });
 export const notifyMemberReq = onDocumentCreated({ ...nOpt, document: 'memberRequests/{id}' }, quiet('mreq', async ev => { const d = ev.data?.data() || {}; await Promise.all([notify.push('mreq', d, ev.params.id), shopSvc.onRequest(ev.params.id, d)]); }));
@@ -278,6 +298,24 @@ export const notifyAdmin = onCall({ ...nOpt, maxInstances: 1, cors: emulator ? t
   catch (e) {
     if (e instanceof NotifyError || e instanceof MarketError) throw new HttpsError(e.grpc, e.message);
     logger.error('notifyAdmin 처리 실패', { action: String(action).slice(0, 20), name: e?.name });
+    throw new HttpsError('internal', '서버에서 처리하지 못했습니다.');
+  }
+});
+
+// AI AGENT 화면(PC·업무앱): 요청마다 users 문서를 다시 읽어 권한을 정한다. owner는 owner == true 계정만(개발 기간 예외를 적용하지 않음)
+// 예시 미리보기(demo)는 화면이 가짜 자료로만 그리며, 서버는 demo 요청을 받으면 아무것도 읽거나 쓰지 않는다
+export const agentApi = onCall({ ...nOpt, maxInstances: 1, timeoutSeconds: 120, ...(emulator ? {} : { serviceAccount: 'ai-func@' }), cors: emulator ? true : origins }, async req => {
+  if (req.data?.demo === true) throw new HttpsError('failed-precondition', '예시 미리보기에서는 서버를 쓰지 않습니다.');
+  if (!req.auth || req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const perm = { talk: true, ...(u.perm || {}) };
+  const me = { uid: req.auth.uid, email: req.auth.token.email || '', who: `a:${req.auth.uid}`, role: u.owner === true ? 'owner' : u.kind === 'staff' ? 'staff' : 'admin', talk: perm.talk === true };
+  const { action, ...args } = req.data || {};
+  try { return await agent.run(action, args, me); }
+  catch (e) {
+    if (e instanceof AgentError) throw new HttpsError(e.grpc, e.message, { code: e.code });
+    logger.error('agent 처리 실패', { action: String(action).slice(0, 20), name: e?.name, code: e?.code });
     throw new HttpsError('internal', '서버에서 처리하지 못했습니다.');
   }
 });
