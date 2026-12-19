@@ -108,3 +108,32 @@
 .aic-tiers th,.aic-tiers td{padding:7px 10px}
 .aic-route th,.aic-route td{padding:7px 10px}
 .aic-grid2{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* OVERVIEW: 대표가 정하는 3가지 — 같은 높이 카드 3개, 제목선 맞춤 */
+.aic-dec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap);align-items:stretch}
+.aic-dec>.aic-card{display:flex;flex-direction:column}
+.aic-dec .aic-row{margin-top:auto;padding-top:12px}
+.aic-big{margin:4px 0 0;display:flex;align-items:baseline;gap:8px}
+.aic-big b{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums}
+.aic-big span{color:var(--muted);font-size:15px}
+.aic-meter--lg{height:10px;border-radius:5px;margin:12px 0 10px}
+.aic-kv{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aic-kv li{display:flex;flex-direction:column}.aic-kv span{color:var(--muted);font-size:13px}.aic-kv b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.aic-smart{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px;cursor:pointer;font-weight:600;font-size:14.5px}
+.aic-smart small,.aic-jobs small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:1px}
+.aic-smart .sw{min-height:0}
+.aic-qual{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aic-qual button{text-align:left;border:1px solid var(--line-strong);background:var(--panel);border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--text)}
+.aic-qual button b{display:block;font-size:15px}.aic-qual small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+.aic-qual button[aria-checked=true]{background:var(--text);color:#fff;border-color:var(--text)}.aic-qual button[aria-checked=true] small{color:#D9D9D9}
+.aic-qual button:disabled{opacity:.45;cursor:not-allowed}
+.aic-jobs{list-style:none;margin:0;padding:0}
+.aic-jobs li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:14px}
+.aic-jobs li+li{border-top:1px solid var(--line)}
+.aic-jobs .sw{min-height:0}
+.aic-cols--even{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.aic-dev{margin-top:8px;font-size:13px;color:var(--muted)}.aic-dev summary{cursor:pointer;padding:4px 0}
+.aic-bars--sm{height:90px}
+@media (max-height:860px){.aic-bars--sm{height:56px}.aic-big b{font-size:28px}.aic-jobs li{padding:2px 0}.aic-dec .aic-note{margin-top:6px}.aic-qual button{padding:8px 10px}}
+@media (max-width:1180px){.aic-dec{grid-template-columns:1fr}}
+.aic-simple .dev{display:none}
+.ph__btns .sw{min-height:38px;margin-right:6px;font-size:13.5px}
