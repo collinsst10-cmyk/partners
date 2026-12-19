@@ -246,7 +246,30 @@ function biz(D) {
   D['users/demo'] = { role: 'admin', active: true, name: by };
   ['임대료', '광고비'].forEach((note, i) => { D[`expenses/demo0com0${i}`] = { vehicleId: '', category: '기타', amount: 80 + i * 40, date: day(10 + i), note, createdAt: ago(10) }; });
 }
-export function seed() { const D = {}; cars(D); site(D); people(D); biz(D); return D; }
+// PC HOME 운영 대시보드(v5.150) 예시: 서버 homeStats가 만드는 요약과 같은 모양(최근 120일, 정해진 규칙으로 만든 가짜 숫자) + SNS 채널 예시
+function home(D) {
+  const K = 9 * 3600e3, kd = ms => new Date(ms + K).toISOString().slice(0, 10), now = Date.now(), days = {}, yt = { days: {} }, live = CARS.map((c, n) => [id(n), c]).filter(([, c]) => c[12] !== 'sold');
+  const r = n => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  let subs = 1180, views = 152000;
+  for (let i = 119; i >= 0; i--) {
+    const d = kd(now - i * DAY), wk = new Date(now - i * DAY + K).getUTCDay(), base = 38 + (119 - i) * 0.18 + (wk === 0 || wk === 6 ? 14 : 0), uv = Math.round(base * (0.8 + r(i) * 0.4) * (i === 0 ? new Date(now + K).getUTCHours() / 24 : 1));
+    const hn = Array(24).fill(0); for (let k = 0; k < uv; k++) hn[Math.min(23, 9 + Math.floor(r(i * 31 + k) * 13))]++;
+    const cars = {}; live.forEach(([vid, c], n) => { const w = [9, 6, 3, 2, 5, 4, 2, 1][n] || 1, v = Math.round(uv * w / 30 * (0.6 + r(i * 7 + n) * 0.8)); if (v) cars[vid] = [v, Math.round(v * 0.12 * r(i + n))]; });
+    const yv = Math.round(uv * 0.22), iv = Math.round(uv * 0.12), nv = Math.round(uv * 0.62);
+    days[d] = { uv, nv, rv: uv - nv, hn, views: Object.values(cars).reduce((a, x) => a + x[0], 0), wish: Object.values(cars).reduce((a, x) => a + x[1], 0), lead: Math.round(uv / 22), consult: Math.round(uv / 30), visit: Math.round(uv / 60), cars, cmp: {},
+      src: { youtube: yv, instagram: iv, naver: Math.round(uv * 0.16), google: Math.round(uv * 0.07), kakao: Math.round(uv * 0.14), other: Math.round(uv * 0.04), direct: Math.max(0, uv - yv - iv - Math.round(uv * 0.41)) } };
+    subs += Math.round(r(i + 3) * 6); views += Math.round(900 + r(i + 9) * 1400 + (wk === 6 ? 900 : 0));
+    if (i <= 60) yt.days[d] = { f: subs, v: views, w: null, r: null, e: null, m: 86 };
+  }
+  yt.recent = [['Model Y 롱레인지 실차 리뷰', 2, 4210], ['Model 3 하이랜드 출고 전 점검', 6, 2870], ['테슬라 중고 고를 때 배터리 보는 법', 11, 9120], ['Model S 플래드 시승기', 17, 3560]].map(([title, d, v], i) => ({ id: `demo0yt${i}`, kind: 'video', title, thumb: '', at: now - d * DAY, views: v, likes: Math.round(v / 30), comments: Math.round(v / 200) }));
+  const today = kd(now), at = now - 12 * 60e3;
+  D['homeStats/summary'] = { v: 1, since: kd(now - 119 * DAY), at, days, sns: { youtube_main: yt }, more: false,
+    uniq: { day: today, w7: { uv: 268, nv: 181, rv: 87, puv: 241 }, w30: { uv: 1043, nv: 702, rv: 341, puv: 918 }, w90: { uv: 2690, nv: 1876, rv: 814, puv: 2104 } },
+    brief: { day: today, at: now - 3 * 3600e3, src: 'ai', text: '어제 홈페이지 방문자는 46명으로 지난 7일 평균과 비슷했고, YouTube에서 10명이 들어왔습니다. 최근 7일 가장 많이 본 차량은 Model 3 Long Range AWD입니다. 오늘은 미응답 문의 2건과 방문 예약 1건을 먼저 확인해 주세요.', why: '', facts: {} } };
+  D['snsAccounts/youtube_main'] = { platform: 'youtube', role: 'main', name: 'PARTNERS 테슬라', handle: '@partners-demo', avatar: '', state: 'connected', extId: 'demo-channel', followers: subs, media: 86, views, lastSync: now - 2 * 3600e3, videoSync: { at: now - 2 * 3600e3 } };
+  D['contentPublish/demo0p1_youtube'] = { pid: 'demo0p1', platform: 'youtube', mode: 'api', state: 'scheduled', at: { $ms: now + 5 * 3600e3 } };
+}
+export function seed() { const D = {}; cars(D); site(D); people(D); biz(D); home(D); return D; }
 // 시세 차트 예시: 시장분석 서버가 날마다 쌓는 기록과 같은 모양(최근 1년, 사흘 간격). 외부 시세를 부르지 않는다
 export function marketSnap() {
   // 모델: [대표 시세, {등급: 시세}, 예시 매물 수]. 매물은 고정 씨앗으로 만들어 열 때마다 같은 목록이 나온다

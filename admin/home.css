@@ -1,25 +1,133 @@
-/* 관리자 HOME: 지표 → 오늘의 업무·확인 사항 → 빠른 실행 순서. 관리자 화면에서만 불러온다.
-   v5.20 PC: 화면 높이를 강제로 채우지 않고 내용만큼, 남는 공간은 카드가 아닌 바깥 여백으로(콘텐츠 최대 1600px) */
-.hm{--hm-gap:22px;--hm-sec:28px;--hm-pad:26px;display:grid;gap:var(--gap)}
+/* 관리자 HOME(v5.150 운영 대시보드): 운영 현황 → AI BRIEFING → 채널 운영(WEBSITE·SOCIAL) → 고객 관심 → 오늘의 업무·확인 사항.
+   밝은 회색 바탕 + 흰 카드, 숫자는 크고 선명하게·설명은 작고 차분하게, 그래프는 검정·회색(YouTube 빨강은 로고에만). 관리자 화면에서만 불러온다 */
+.hm{--hm-gap:20px;--hm-sec:32px;--hm-pad:26px;--hm-r:20px;display:grid;gap:var(--gap)}
 .hm>*{margin:0}
 .hm__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .hm__head h1{font-size:21px}
 .hm__head p{color:var(--muted-ink);font-size:14px;white-space:nowrap}
+.hm__card{min-width:0;padding:var(--hm-pad);border:1px solid #E8E8E8;border-radius:var(--hm-r);background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.03);animation:hmup .32s ease both}
+.hm h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--muted-ink)}
+.hm__sk{border-radius:12px;background:linear-gradient(90deg,#F1F1F1 0,#F7F7F7 40%,#F1F1F1 80%) 0 0/200% 100%;animation:hmsk 1.2s linear infinite}
+.hm__err{margin:0;padding:18px;color:var(--muted-ink);font-size:14px}
+@keyframes hmsk{to{background-position:-200% 0}}
+@keyframes hmup{from{opacity:0;transform:translateY(4px)}}
 
-/* 핵심 지표: 숫자가 먼저 보이게 */
-.hm__kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.hm__kpi a{display:grid;gap:2px;padding:14px 18px 13px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);min-width:0;transition:border-color var(--ease),background var(--ease)}
-.hm__kpi a:hover{border-color:#BDBDBD;background:var(--hover)}
-.hm__kpi span{color:var(--muted-ink);font-size:13.5px}
-.hm__kpi b{font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text)}
-.hm__kpi a.is-hot b{color:var(--st-action-ink)}
-.hm__kpi small{color:var(--muted-ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ROW 01 운영 현황 */
+.hm__kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--hm-gap)}
+.hm__k{display:grid;align-content:start;gap:6px;color:var(--text);transition:border-color var(--ease),box-shadow var(--ease)}
+.hm__k:hover{border-color:#CFCFCF;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.hm__k>span{color:var(--muted-ink);font-size:14.5px;font-weight:500}
+.hm__k>b{font-size:40px;font-weight:650;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hm__k>b small{margin-left:3px;font-size:15px;font-weight:500;letter-spacing:0;color:var(--muted-ink)}
+.hm__k>em{font-style:normal;color:var(--muted-ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm__k>em b{color:var(--text);font-weight:600}
+.hm__k.is-hot>b{color:var(--st-action-ink)}
+.hm__k.is-hot{border-color:#EFD9D8}
+.hm__d{display:inline-block;font-size:12.5px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hm__d.is-na{font-weight:400;color:var(--muted)}
+.hm__d.is-down{color:var(--muted-ink)}
+
+/* ROW 02 AI BRIEFING: 낮고 간결한 가로 카드 */
+.hm__brief{display:flex;align-items:center;gap:22px;min-height:76px;padding:16px var(--hm-pad);border:1px solid #E8E8E8;border-radius:var(--hm-r);background:var(--panel);animation:hmup .32s ease both}
+.hm__bl{flex:none;padding:5px 10px;border-radius:8px;background:#111;color:#fff;font-size:11.5px;font-weight:700;letter-spacing:.08em}
+.hm__bt{flex:1;min-width:0;margin:0;font-size:15.5px;line-height:1.6;color:var(--text)}
+.hm__bm{flex:none;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.hm__brief .hm__sk{flex:1}
+
+/* 구역 제목 + 기간 선택 */
+.hm__sh{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hm__sh h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.hm__sub{margin:0;color:var(--muted);font-size:13px}
+.hm__seg{display:inline-flex;padding:3px;border:0;background:#E6E6E6;border-radius:10px}
+.hm__seg button{min-width:58px;min-height:32px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--muted-ink);font-size:13.5px;font-weight:500;cursor:pointer;transition:background var(--ease),color var(--ease)}
+.hm__seg button[aria-pressed=true]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+/* ROW 03 채널 운영 통계: 좌우 같은 높이 */
+.hm__ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--hm-gap);align-items:stretch}
+.hm__ch>.hm__card{display:flex;flex-direction:column;gap:16px}
+.hm__ct{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.hm__sync{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.hm__big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hm__big>b{font-size:36px;font-weight:650;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.hm__big>b small{margin-left:4px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted-ink)}
+.hm__big>span:not(.hm__d){color:var(--muted-ink);font-size:13px}
+.hm__stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px 14px;margin-top:auto;padding-top:14px;border-top:1px solid #EFEFEF}
+.hm__stats>div{display:grid;gap:2px;min-width:0}
+.hm__stats span{color:var(--muted-ink);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm__stats b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.hm__na{font-style:normal;font-size:13px;font-weight:400;color:var(--muted)}
+.hm__note{margin:0;color:var(--muted);font-size:12.5px}
+.hm__none2{flex:1;display:grid;place-content:center;justify-items:center;gap:8px;min-height:240px;text-align:center}
+.hm__none2 b{font-size:15px}
+.hm__none2 p{margin:0 0 4px;max-width:340px;color:var(--muted-ink);font-size:13.5px;line-height:1.55}
+.hm__tabs{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:#F0F0F0}
+.hm__tabs button{min-height:30px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--muted-ink);font-size:13px;font-weight:500;cursor:pointer;transition:background var(--ease),color var(--ease)}
+.hm__tabs button[aria-selected=true],.hm__tabs button[aria-pressed=true]{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hm__prof{display:flex;align-items:center;gap:12px}
+.hm__prof img,.hm__av{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;background:#F0F0F0;display:grid;place-items:center}
+.hm__prof>span:nth-child(2){flex:1;min-width:0;display:grid}
+.hm__prof b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm__prof small{color:var(--muted);font-size:12.5px}
+.hm__yt{width:22px;height:22px;fill:#FF0000}
+.hm__rec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+.hm__rec a{display:grid;gap:4px;color:var(--text)}
+.hm__rec img,.hm__rec i{display:block;width:100%;aspect-ratio:16/9;border-radius:10px;object-fit:cover;background:#EFEFEF}
+.hm__rec span{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hm__rec small{color:var(--muted);font-size:12px}
+.hm__rec a:hover span{text-decoration:underline;text-underline-offset:2px}
+
+/* 작은 선 차트: 검정 선 + 옅은 채움, 기준선 하나, 마우스를 올리면 값 */
+.hc{position:relative;height:150px;margin:2px 0 0}
+.hm__ch .hc{flex:1;min-height:150px}
+.hc svg{display:block;width:100%;height:100%;overflow:visible}
+.hc__l{fill:none;stroke:#111;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.hc__f{fill:rgba(17,17,17,.05)}
+.hc__b{stroke:#E4E4E4;stroke-width:1}
+.hc circle{fill:#111}
+.hc__x{stroke:#BDBDBD;stroke-width:1;opacity:0}
+.hc.is-on .hc__x{opacity:1}
+.hc__t{position:absolute;left:0;right:0;bottom:0;height:16px}
+.hc__t span{position:absolute;transform:translateX(-50%);color:var(--muted);font-size:11.5px;white-space:nowrap}
+.hc__t span:first-child{transform:none}.hc__t span:last-child{transform:translateX(-100%)}
+.hc__dot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border:2px solid #fff;border-radius:50%;background:#111;box-shadow:0 0 0 1px #111;opacity:0;pointer-events:none}
+.hc.is-on .hc__dot:not([hidden]){opacity:1}
+.hc__tip{position:absolute;top:-6px;transform:translate(-50%,-100%);margin:0;padding:5px 9px;border-radius:8px;background:#111;color:#fff;font-size:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+
+/* ROW 04 고객 관심: 40 / 30 / 30 */
+.hm__int{display:grid;grid-template-columns:4fr 3fr 3fr;gap:var(--hm-gap);align-items:stretch}
+.hm__int>.hm__card{display:flex;flex-direction:column;gap:14px}
+.hm__more2{color:var(--muted-ink);font-size:12.5px}
+.hm__more2:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.hm__top{display:grid;margin:0;padding:0;list-style:none}
+.hm__top li+li{border-top:1px solid #F0F0F0}
+.hm__top a{display:flex;align-items:center;gap:12px;padding:8px 4px;border-radius:10px;color:var(--text);transition:background var(--ease)}
+.hm__top a:hover{background:var(--hover)}
+.hm__top em{flex:none;width:16px;font-style:normal;font-size:13px;font-weight:600;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.hm__th{flex:none;width:64px;height:44px;border-radius:8px;background:#EFEFEF center/cover no-repeat}
+.hm__tn{flex:1;min-width:0;display:grid}
+.hm__tn b{font-size:14.5px;font-weight:600}
+.hm__tn small{color:var(--muted-ink);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm__tv{flex:none;display:grid;justify-items:end;min-width:44px}
+.hm__tv b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.hm__tv small{color:var(--muted);font-size:11.5px}
+.hm__bars{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.hm__bars li{position:relative;display:grid;grid-template-columns:104px minmax(0,1fr) 40px 40px;align-items:center;gap:10px;font-size:13.5px}
+.hm__bars span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm__bars i{height:8px;border-radius:4px;background:#F0F0F0;overflow:hidden}
+.hm__bars em{display:block;height:100%;border-radius:4px;background:#111;transform-origin:left;animation:hmbar .5s ease both}
+.hm__bars b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.hm__bars small{color:var(--muted);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.hm__bars li:hover::after{content:attr(data-tip);position:absolute;left:114px;bottom:calc(100% + 4px);z-index:2;padding:5px 9px;border-radius:8px;background:#111;color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}
+@keyframes hmbar{from{transform:scaleX(0)}}
+.hm__tot{margin:auto 0 0;padding-top:12px;border-top:1px solid #EFEFEF;color:var(--muted-ink);font-size:12.5px}
+.hm__tot b{color:var(--text);font-variant-numeric:tabular-nums}
+.hm__ok{display:block;width:30px;height:30px;margin:0 auto 8px;fill:none;stroke:var(--st-sold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* 오늘의 업무와 확인이 필요한 사항: 내용만큼의 높이, 기본 5개 + 전체 보기 */
 .hm__pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap)}
 .hm__box{display:flex;flex-direction:column;min-width:0;padding:14px 18px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
 .hm__box>ul{margin:0}
-.hm__l:not(.is-all)>li:nth-child(n+6){display:none}
+.hm__l:not(.is-all)>li:nth-child(n+5){display:none}
 .hm__more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:40px;margin-top:4px;border:0;border-top:1px solid #EDEDED;background:none;color:var(--muted-ink);font-size:13.5px;font-weight:500;cursor:pointer;transition:color var(--ease)}
 .hm__more:hover{color:var(--text)}
 .hm__more span{font-variant-numeric:tabular-nums}
@@ -66,77 +174,58 @@ a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-of
 .al__set svg,.hm__set svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .hm__set{width:30px;height:30px;margin:-4px -6px -4px 0}
 
-/* 빠른 업무 실행 */
-.hm__quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.hm__quick a,.hm__quick button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);color:var(--text);font-size:14.5px;font-weight:600;cursor:pointer;transition:border-color var(--ease),background var(--ease),transform .12s ease}
-.hm__quick a:hover,.hm__quick button:hover{border-color:#BDBDBD;background:var(--hover)}
-.hm__quick a:active,.hm__quick button:active{background:var(--soft);transform:scale(.985)}
-.hm__quick svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-
-/* v5.20 PC HOME: 바깥 여백 확대, 카드 안 빈 공간 제거, 큰 모니터에서도 1600px까지만 */
+/* v5.150 PC: 중앙 정렬, 최대 1560px, 바깥 여백 48~80px, 카드 간격 20~24px. 첫 화면에 운영 현황·브리핑·채널 통계, 아래는 자연스러운 스크롤 */
 @media(min-width:861px){
   .page:has(>.view>.hm){padding:0}
-  .hm{box-sizing:content-box;max-width:1600px;margin-inline:auto;padding:clamp(32px,5vh,56px) clamp(32px,5vw,100px);gap:0}
+  .hm{box-sizing:content-box;max-width:1560px;margin-inline:auto;padding:clamp(32px,4.5vh,52px) clamp(48px,4.6vw,80px) 64px;gap:0}
   .hm__head{margin-bottom:24px}
   .hm__head h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
-  .hm__head p{font-size:14px}
-  .hm__kpi{gap:var(--hm-gap)}
-  .hm__kpi a{align-content:center;gap:4px;min-height:136px;padding:22px var(--hm-pad);border-radius:18px}
-  .hm__kpi span{font-size:15px}
-  .hm__kpi b{font-size:36px;line-height:1.15}
-  .hm__kpi small{font-size:13px}
-  .hm>.note{margin-top:var(--hm-sec)}
+  .hm__brief{margin-top:var(--hm-gap)}
+  .hm__sh{margin:var(--hm-sec) 0 14px}
   .hm__pair{gap:var(--hm-gap);margin-top:var(--hm-sec)}
   .hm__more{margin-top:auto}
-  .hm__box{padding:22px var(--hm-pad) 12px;border-radius:18px}
+  .hm__box{padding:22px var(--hm-pad) 12px;border-radius:var(--hm-r);border-color:#E8E8E8}
   .hm__bh{margin-bottom:10px}
   .hm__bh h2{font-size:16px}
-  .tk,.al{min-height:62px}
+  .tk,.al{min-height:60px}
   .tk__b{padding:0;align-self:stretch;align-items:center}
   .tk__b b,.al b{font-size:15px}
   .al{padding:0 4px}
   .hm__none{min-height:124px}
-  .hm__quick{gap:var(--hm-gap);margin-top:var(--hm-sec)}
-  .hm__quick a,.hm__quick button{min-height:60px;border-radius:18px;font-size:15px}
 }
+@media(min-width:1700px){.hm{--hm-gap:24px;--hm-pad:30px}}
 /* 낮은 화면: 카드 크기보다 간격·여백부터 줄인다 */
 @media(min-width:861px) and (max-height:820px){
-  .hm{--hm-gap:16px;--hm-sec:16px;--hm-pad:22px;padding-block:20px}
-  .hm__head{margin-bottom:14px}
-  .hm__kpi a{min-height:118px;padding-block:14px}
-  .hm__box{padding-top:18px}
-  .tk,.al{min-height:58px}
-  .hm__quick a,.hm__quick button{min-height:56px}
+  .hm{--hm-sec:24px;--hm-pad:22px;padding-top:22px}
+  .hm__head{margin-bottom:16px}
+  .hm__k>b{font-size:34px}
+  .hc{height:128px}
+  .hm__ch .hc{min-height:128px}
+}
+@media(max-width:1280px){
+  .hm__k>b{font-size:32px}
+  .hm__int{grid-template-columns:1fr 1fr}
+  .hm__i1{grid-column:1/-1}
+  .hm__rec{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* 매물 공유 창 */
-.shl{display:grid;margin:12px 0 4px;max-height:min(420px,55dvh);overflow-y:auto}
-.shl li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
-.shl li:first-child{border-top:0}
-.shl b{display:block;font-weight:600}
-.shl small{color:var(--muted-ink);font-size:13px}
-.shl__b{display:flex;gap:6px;flex:none}
-
-@media(max-width:1180px){
-  .hm__kpi b{font-size:26px}
-}
 /* 휴대폰: 지표와 긴급 업무를 먼저, 높이는 내용만큼 */
 @media(max-width:860px){
   .hm__head h1{font-size:20px}
-  .hm__kpi{grid-template-columns:1fr 1fr;gap:8px}
-  .hm__kpi a{padding:11px 13px}
-  .hm__kpi b{font-size:24px}
+  .hm{--hm-pad:16px;--hm-gap:10px}
+  .hm__kpi{grid-template-columns:1fr 1fr}
+  .hm__k>b{font-size:26px}
+  .hm__brief{flex-wrap:wrap;gap:8px 12px}
+  .hm__bt{flex-basis:100%;order:2;font-size:14.5px}
+  .hm__ch,.hm__int{grid-template-columns:1fr}
+  .hm__stats{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
   .hm__pair{grid-template-columns:1fr}
   .hm__alert{order:-1}
-  /* 현장에서 바로 쓰는 실행 버튼을 지표 바로 아래로 */
-  .hm__pair{order:1}
-  .hm__quick{grid-template-columns:1fr 1fr;gap:8px}
-  .hm__quick a,.hm__quick button{min-height:52px}
   .tk__b{flex-wrap:wrap;row-gap:0}
   .tk__b b{white-space:normal}
   .tk__c{width:28px;height:28px}
-  .shl li{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){
   .hm *,.hm__done{transition:none!important;animation:none!important}
+  .hm__sk{background:#F1F1F1}
 }

@@ -26,6 +26,7 @@ export const GROUPS = {
   assist: { label: '상담 지원·질문 분석', tasks: ['talk', 'reply', 'leadnote', 'qa', 'faq'], tier: 'BALANCED', budget: 'admin' },
   market: { label: '수요·시장 분석', tasks: ['demand'], tier: 'BALANCED', budget: 'admin' },
   research: { label: '월간 수요 조사(웹 검색)', tasks: ['dresearch'], tier: 'PRO', budget: 'admin' },
+  brief: { label: 'HOME 운영 브리핑', tasks: ['homebrief'], tier: 'ECO', budget: 'admin' },
   news: { label: '뉴스 수집', tasks: ['tnews'], tier: 'ECO', budget: 'admin' },
   member: { label: '회원 화면 촬영 읽기', tasks: ['mscan'], tier: 'BALANCED', budget: 'admin' },
   content: { label: '콘텐츠 기획', tasks: ['cs_ideas', 'cs_plan', 'cs_scene', 'cs_meta', 'cs_cut', 'cs_direct'], tier: 'PRO', budget: 'admin' },

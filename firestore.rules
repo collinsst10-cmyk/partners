@@ -641,6 +641,10 @@ service cloud.firestore {
     match /snsAccounts/{id} { allow read: if isAdmin(); allow write: if false; }
     match /snsTokens/{id} { allow read, write: if false; }
     match /snsAuth/{id} { allow read, write: if false; }
+    // PC HOME 운영 통계(v5.150): 서버(homeStats)가 30분마다 쓰는 일별 요약은 관리자 읽기, 집계 작업 문서(그날 센 기기 번호)는 서버 전용
+    match /homeStats/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /homeWork/{id} { allow read, write: if false; }
+    match /homeVids/{id} { allow read, write: if false; }
     // 외부 업체에서 받은 매물 누적·날짜별 통계: 서버 함수만 읽고 쓴다(관리자도 서버 함수를 거쳐 본다)
     match /marketData/{rest=**} { allow read, write: if false; }
     match /marketDaily/{id} { allow read, write: if false; }
