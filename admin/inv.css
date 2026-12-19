@@ -184,3 +184,20 @@
 /* 매입 위험 점검 */
 .iv-rk__h{display:block;margin-top:12px;font-size:14px}
 .iv-rk{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
+/* 매입 관리 한 화면(v5.50): 표 칸은 줄바꿈하지 않고, 두 목록이 화면을 나눠 각자 스크롤 */
+.pu-b td{white-space:nowrap}
+.pu-b td:first-child,.pu-b .sec:first-child td:nth-child(2){white-space:normal}
+.pu-b .sec:first-child td:nth-child(2){min-width:220px}
+.pu-b td:last-child .btn{min-height:32px;padding:0 10px;font-size:13px}
+.pu-b td:first-child small,.pu-b td a small{display:block;white-space:nowrap}
+.pu-b td:first-child{min-width:110px}
+.pu-b .sec:last-child td:first-child{min-width:190px}
+@media(min-width:861px) and (min-height:600px){
+  .pu-b{display:flex;flex-direction:column;gap:16px}
+  .pu-b>.sec{display:flex;flex-direction:column;min-height:0;margin:0}
+  .pu-b>.sec:first-child{flex:0 1 auto;max-height:42%}
+  .pu-b>.sec:last-child{flex:1 1 0}
+  .pu-b .tblw{flex:1;min-height:0;overflow:auto}
+  .pu-b thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
+}
+@media(max-width:1400px){.pu-b .sec:last-child td:last-child .ph__btns{flex-direction:column;align-items:stretch;gap:4px}.pu-b .sec:last-child td:first-child{min-width:170px}}
