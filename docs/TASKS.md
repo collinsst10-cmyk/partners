@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 차량 상세 시세·상세정보 화면 여백(v5.11) | 브랜치 `claude/project-thread-qqdy1v` | 영역 사이 간격을 화면 높이에 비례해 넓힘(좁은 화면은 기존 간격). 사이트만, 규칙 변경 없음. 2026-12-19 배포 |
 | CONTENT STUDIO 촬영한 영상 AI 편집(v5.2) | 브랜치 `claude/project-thread-42cvlh` | 하위 메뉴 '영상 편집'. 올리기(30분·8GB) → 받아 적기 → AI 편집안 → 확인 → 조각 나눠 편집본(최대 4K). 유료 호출 0원(미실행). 배포 전: Speech-to-Text API 사용 설정, 저장 규칙 → 함수 `contentCut`·`contentCutWork`·`ai` → 사이트. 배포 뒤 실제 영상 1개로 정확도·처리 시간 확인 |
 | 직원 관리: 직원 ID·메뉴별 권한(v5.3) | 브랜치 `claude/project-thread-rx6p7o` | PC 회원관리 › 직원 관리 + 업무앱 회원 › 직원 관리. 보안 규칙(users kind·perm·loginId, 직원은 개발 기간 예외 없음)과 서버 함수(채팅 알림) 바뀜 → 배포 순서 규칙 → 함수 → 사이트. 실제 서버에서 직원 ID 만들기는 Firebase 이메일/비밀번호 로그인·가입 허용이 켜져 있어야 함(미확인) |
 | PC 데이터 분석 화면 전반 개선(v4.95) | 브랜치 `claude/project-thread-tutaqq` | 시장 현황 실제 차 사진·한 화면, 시세·경쟁 매물·재고 경쟁력·매물 성과·관심도 칸 안 스크롤, 수요·유입 여러 열, 예시 모드 시장 오류 수정. 사이버트럭 사진은 사용자가 ChatGPT로 만들면 `assets/lineup/cybertruck.webp`로 추가. 배포 승인 대기(사이트만) |
