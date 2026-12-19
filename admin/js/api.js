@@ -18,6 +18,9 @@ let me = null;
 const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localStorage.removeItem(ADMIN_HINT); } catch {} };
 export const currentUser = () => me;
 // 판매 대수·매출·수익 같은 사업 실적 숫자는 대표 계정만 본다(개발자 계정은 화면에서 숨김)
+// 임시(사용자 2026-12-19 "개발자는 우선 다 접근 가능하게"): 대표가 아닌 관리자(개발자·직원)도 대표와 같은 화면·권한.
+// 되돌릴 때는 이 값과 firestore.rules 의 devFull()을 함께 false로 바꾼다
+export const DEV_FULL = true;
 export const isBoss = () => me?.owner === true;
 // fast(업무 앱): 이 기기에서 지난번 확인된 계정(이름·대표 여부만)으로 화면을 먼저 열고, 로그인 복원과 권한 확인은 뒤에서 한다.
 // 자료 읽기는 Firestore가 로그인 복원을 기다렸다가 보내므로 그대로 보안 규칙이 지킨다. 다른 계정·로그아웃·권한 없음이면 바로 로그인 화면으로 바꾼다.
@@ -43,7 +46,7 @@ export async function watchUser(cb, { fast = false } = {}) {
     try {
       const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
       if (d?.role === 'admin' && d.active === true) {
-        const next = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true }, changed = !same || next.owner !== me.owner || next.name !== me.name || next.email !== me.email;
+        const next = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true || DEV_FULL }, changed = !same || next.owner !== me.owner || next.name !== me.name || next.email !== me.email;
         me = next; hint(true); if (fast) keepMe(me);
         return changed && cb(me);
       }
