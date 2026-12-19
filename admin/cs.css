@@ -349,13 +349,13 @@ button.csx-flag{cursor:pointer}
 .csv-start h1{margin:0;font-size:22px;color:#fff}.csv-start .muted{color:#A9A9A2}
 .csv-start>div{display:flex;gap:8px;margin-top:6px}.csv-start .btn--main{background:#fff;color:#111;border-color:#fff}.csv-start .btn--text{color:#D8D8D2}
 /* 진행 오버레이 */
-.csv-run{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(10,10,10,.72);backdrop-filter:blur(6px);animation:csvIn .25s ease}
-.csv-run__in{width:min(420px,88vw);display:grid;justify-items:center;gap:14px;padding:30px 26px;border-radius:24px;background:#121212;color:#F4F4F0;text-align:center}
-.csv-run__in b{font-size:17px;font-weight:600}.csv-run__in .muted{color:#8E8E88;margin:0}
-.csv-run__orb{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,#fff,#5a5a5a,#fff);-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%);animation:csvSpin 1.1s linear infinite}
+.csv-run{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(238,238,234,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:csvIn .25s ease}
+.csv-run__in{width:min(500px,90vw);display:grid;justify-items:center;gap:14px;padding:32px 28px;border-radius:24px;background:#fff;color:#111;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.12)}
+.csv-run__in b{font-size:17px;font-weight:600}.csv-run__in .muted{color:#77776f;margin:0;line-height:1.6}
+.csv-run__orb{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,#111,#d6d6d0,#111);-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%);animation:csvSpin 1.1s linear infinite}
 .csv-run ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
-.csv-run li{font-size:12px;color:#6f6f6a;padding-top:8px;border-top:2px solid #2a2a2a;transition:color .3s,border-color .3s}
-.csv-run li.is-on{color:#fff;border-color:#fff}.csv-run li.is-done{color:#B9B9B2;border-color:#7a7a74}
+.csv-run li{font-size:12px;color:#a3a39c;padding-top:8px;border-top:2px solid #e4e4df;transition:color .3s,border-color .3s;white-space:nowrap}
+.csv-run li.is-on{color:#111;border-color:#111}.csv-run li.is-done{color:#55554f;border-color:#8a8a84}
 .csv-run.is-fail .csv-run__orb{animation:none;background:#b3261e}
 @keyframes csvSpin{to{transform:rotate(360deg)}}@keyframes csvIn{from{opacity:0}}
 .csv-dot{width:8px;height:8px;border-radius:50%;background:#2e7d32;display:inline-block;animation:csvPulse 1.2s ease-in-out infinite}
@@ -662,3 +662,7 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-bands [data-band] b::after{-webkit-text-fill-color:currentColor}
 @media (prefers-reduced-motion:reduce){.csq-bands [data-band=pro]::before,.csq-bands [data-band=master]::before,.csq-bands i::after{animation:none}}
 @media (max-width:560px){.csq-bands{grid-template-columns:1fr}}
+
+/* 가운데 정렬 글: 문장마다 한 줄, 낱말 중간에서 끊지 않는다 */
+.sl{display:block}
+.csq,.csv-start,.csv-run__in,.csv-wait,.s2-sub,.s2-pv__empty,.s2-run,.csp-page{word-break:keep-all;text-wrap:balance}
