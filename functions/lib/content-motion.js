@@ -4,6 +4,7 @@
 // 과금이 불확실한 AI 영상(요청 뒤 응답을 못 받음)은 자동으로 다시 부르지 않는다: 저장된 외부 작업 ID로 상태만 다시 조회한다.
 import { createHash, randomUUID } from 'node:crypto';
 import { ledgerOf, LIMITS as VLIM } from './content-visual.js';
+import { tcWon, tcVoiceOk, tcText, TYPECAST } from './content-audio.js';
 import { voiceOf, capOf, segments, ssmlOf, ttsKey, ttsWon, timing, sceneDur, captionTrack, sfxPlan, pickMusic, regroup, srt, vtt, spoken, SOUND, MIX, MOODS, TTS_VOICES } from './content-audio.js';
 
 // AI 영상 모델(Vertex AI Veo 3.1, 공식 요금표 확인 2026-12-18, 생성 1초당 USD, 오디오 없이). 교체 가능 — 같은 start/poll 모양의 어댑터만 더하면 된다
@@ -99,17 +100,17 @@ export function timeline(P, b, opt = {}) {
 }
 
 // 예상 비용: AI 영상(생성 초 × 단가) + 렌더(컴퓨팅, 따로). 원 단위 올림
-export function estimate(tl, { model = VID_DEFAULT, res = '720p', fx = 1450 } = {}) {
+export function estimate(tl, { model = VID_DEFAULT, res = '720p', fx = 1450, tc = false } = {}) {
   const m = VID_MODELS[model] || VID_MODELS[VID_DEFAULT], vSecs = tl.filter(s => s.engine === 'ai_video').reduce((a, s) => a + s.vid.secs, 0);
   const frames = tl.reduce((a, s) => a + (s.dur + 1) * FPS, 0);
   const sayChars = tl.reduce((a, s) => a + String(s.say || '').replace(/\s/g, '').length, 0);
-  return { ttsWon: sayChars ? Math.ceil(sayChars * 1.6 * 16 / 1e6 * fx) + tl.filter(s => s.say).length : 0, sayChars, vidWon: won(vSecs * (m.usd[res] || m.usd['720p']), fx), vidSecs: vSecs, renderWon: Math.max(1, won(frames * 0.03 * RENDER_USD_PER_SEC * 1.5, fx)), frames };
+  return { ttsWon: sayChars ? Math.ceil(sayChars * 1.6 * (tc ? TYPECAST.usd : 16) / 1e6 * fx) + tl.filter(s => s.say).length : 0, sayChars, vidWon: won(vSecs * (m.usd[res] || m.usd['720p']), fx), vidSecs: vSecs, renderWon: Math.max(1, won(frames * 0.03 * RENDER_USD_PER_SEC * 1.5, fx)), frames };
 }
 
 /* ---------- 작업 관리 ----------
   contentJobs/m_{pid}: { status queued|running|assembling|done|failed|canceled, runId, board, w,h,ratio,fps, order[], scenes{sid:{…state…}}, final{}, est{}, approvedWon, spentWon, audio:'none' }
   contentJobs/m_{pid}/scenes/{tid}: 트리거 문서({sid}|{final}) — 만들 때마다 장면 하나를 서버가 처리한다(클라이언트 접근 없음) */
-export function createMotion({ db, FieldValue, store, render, veo, tts, fx = async () => 1450, now = Date.now, newId = () => randomUUID().replace(/-/g, '').slice(0, 20), tmp }) {
+export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = null, secrets = null, fx = async () => 1450, now = Date.now, newId = () => randomUUID().replace(/-/g, '').slice(0, 20), tmp }) {
   const { reserve, settle } = ledgerOf({ db, FieldValue, now });
   const conf = async () => (await db.doc('appSettings/contentStudio').get()).data() || {};
   const jref = pid => db.doc(`contentJobs/m_${pid}`);
@@ -135,9 +136,9 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
     if (tl.reduce((a, x) => a + x.dur, 0) > MLIM.maxSec) throw new MotionError('bad-request', `영상은 ${MLIM.maxSec / 60}분까지 만들 수 있습니다.`);
     const approved = Math.max(0, Math.round(+approvedWon || 0)), cap = s.tiers?.signature ? Math.max(+s.tiers.signature, 15000) : 15000;
     if (approved > cap) throw new MotionError('bad-request', `한 콘텐츠의 승인액은 ${cap.toLocaleString()}원까지입니다.`);
-    let est = estimate(tl, { model, res, fx: rate });
+    let est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) });
     // 승인액이 AI 영상 비용보다 작으면 AI 영상 장면을 사진·그래픽으로 바꾼다(저비용 대체)
-    if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false, capStyle: aud.cap }); est = estimate(tl, { model, res, fx: rate }); }
+    if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false, capStyle: aud.cap }); est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) }); }
     const ref = jref(pid), runId = newId();
     const ok = await db.runTransaction(async t => {
       const j = (await t.get(ref)).data() || {};
@@ -317,22 +318,23 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
           const f = tmp(`r-${sid}`), w = tmp(`rv-${sid}.wav`); await store.get(a.path, f); await render.trimVoice(f, w); const dur = await render.audioDur(w); if (!(dur > 0.2)) throw new Error('rec');
           const path = `content/${pid}/a/${sid}-rec-${a.id.slice(0, 6)}.wav`; await store.put(path, w, 'audio/wav'); v = { path, dur, marks: null, assetId: a.id, won: 0, recorded: true };
         } else {
-          const { ssml, billed } = ssmlOf(segs, pre), key = ttsKey(pre.voice, ssml), hit = await db.collection('contentAssets').where('key', '==', key).limit(1).get();
+          const tc = st.voiceEngine === 'typecast' && tcVoiceOk(st.tcVoice) && tcast ? st.tcVoice : null, engine = tc || pre.voice; // 음성 엔진(v4.97): 설정에서 타입캐스트를 고르고 목소리를 정한 경우만. 아니면 기존 Google 음성
+          const { ssml, billed } = tc ? { ssml: tcText(segs), billed: tcText(segs).length } : ssmlOf(segs, pre), key = ttsKey(tc ? `typecast:${tc}:${pre.rate}` : pre.voice, ssml), hit = await db.collection('contentAssets').where('key', '==', key).limit(1).get();
           if (!hit.empty) { const a = hit.docs[0].data(); v = { path: a.path, dur: a.dur, marks: a.marks || null, assetId: hit.docs[0].id, won: 0, reused: true }; }
           else {
             if (prev?.state === 'calling' && prev.key === key) { voice[sid] = { state: 'unknown', key, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; continue; } // 다시 부르지 않는다
-            const price = ttsWon(billed, pre.voice, rate);
+            const price = tc ? tcWon(billed, rate) : ttsWon(billed, pre.voice, rate);
             if ((J.spentWon || 0) + spent + price > J.approvedWon) { voice[sid] = { state: 'none', note: '승인액 부족으로 음성 생략' }; continue; }
             if ((await reserve(price, caps(st), 'tts')) !== 'ok') { voice[sid] = { state: 'none', note: '한도에 닿아 음성 생략' }; continue; }
             await ref.set({ voice: { [sid]: { state: 'calling', key } } }, { merge: true });
-            let g; try { g = await tts().synth({ ssml, voice: pre.voice }); }
+            let g; try { g = tc ? await tcast().synth({ text: ssml, voice: tc, rate: pre.rate }) : await tts().synth({ ssml, voice: pre.voice }); }
             catch (e) { if (e.free) { await settle(-price, 'tts'); voice[sid] = { state: 'failed', note: '음성을 만들지 못함' }; } else { spent += price; voice[sid] = { state: 'unknown', key, won: price, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; } continue; }
             spent += price;
             const raw = tmp(`t-${sid}.wav`), w = tmp(`v-${sid}.wav`); await store.write(raw, g.bytes); await render.trimVoice(raw, w); const dur = await render.audioDur(w);
             if (!(dur > 0.2)) { voice[sid] = { state: 'failed', won: price, note: '음성 파일이 비어 있음' }; continue; }
             const id = newId(), path = `content/${pid}/a/${sid}-${id.slice(0, 6)}.wav`, cps = spoken(say).replace(/\s/g, '').length / dur; await store.put(path, w, 'audio/wav');
-            await db.doc(`contentAssets/${id}`).set({ kind: 'narration', origin: 'tts', path, key, pid, scene: sid, model: pre.voice, settings: { rate: pre.rate, pitch: pre.pitch, pause: pre.pause, emph: pre.emph }, text: say, spoken: spoken(say), chars: billed, dur, marks: g.marks || [],
-              estWon: price, won: price, wonBy: 'chars', rights: { src: 'Google Cloud TTS 합성 음성', ai: true, commercial: '미확인' }, qc: { auto: true, dur, cps: +cps.toFixed(1), notes: cps > MIX.maxCps ? ['말이 빠름'] : [] }, reusable: true, at: new Date(now()) });
+            await db.doc(`contentAssets/${id}`).set({ kind: 'narration', origin: 'tts', path, key, pid, scene: sid, model: engine, engine: tc ? 'typecast' : 'google', settings: { rate: pre.rate, pitch: pre.pitch, pause: pre.pause, emph: pre.emph }, text: say, spoken: spoken(say), chars: billed, dur, marks: g.marks || [],
+              estWon: price, won: price, wonBy: 'chars', rights: { src: tc ? '타입캐스트 합성 음성' : 'Google Cloud TTS 합성 음성', ai: true, commercial: '미확인' }, qc: { auto: true, dur, cps: +cps.toFixed(1), notes: cps > MIX.maxCps ? ['말이 빠름'] : [] }, reusable: true, at: new Date(now()) });
             v = { path, dur, marks: g.marks || null, assetId: id, won: price };
           }
         }
@@ -433,7 +435,27 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
     }
     throw new MotionError('bad-request', '알 수 없는 종류입니다.');
   }
-  return { start, status, cancel, retry, work, view, addAudio };
+  // 음성 서비스(타입캐스트, v4.97): 키는 서버 비밀 저장소에만 둔다(브라우저·DB에 남기지 않는다). 목록 조회는 무료, 미리 듣기는 짧은 한 문장만(한도 안에서, 과금)
+  const VOICE_TEST = '안녕하세요, 파트너스예요. 테슬라 중고차, 이것만 보고 고르시면 돼요.';
+  async function voice({ op, key = '', voice: vid = '' }) {
+    if (!tcast || !secrets) throw new MotionError('bad-request', '음성 서비스를 쓸 수 없습니다.');
+    if (op === 'key') { const k = String(key).trim(); if (!/^[\x21-\x7e]{16,200}$/.test(k)) throw new MotionError('bad-request', 'API 키 형식을 확인해 주세요.'); await secrets.set('typecast', k); return { hasKey: true }; }
+    if (op === 'removeKey') { await secrets.remove('typecast'); return { hasKey: false }; }
+    const hasKey = await secrets.has('typecast').catch(() => false);
+    if (op === 'state') return { hasKey, testChars: VOICE_TEST.length, testWon: tcWon(VOICE_TEST.length, await fx()) };
+    if (!hasKey) throw new MotionError('bad-request', '타입캐스트 API 키를 먼저 등록해 주세요.');
+    try {
+      if (op === 'list') return { voices: await tcast().voices() };
+      if (op === 'test') {
+        if (!tcVoiceOk(vid)) throw new MotionError('bad-request', '목소리를 먼저 골라 주세요.');
+        const price = tcWon(VOICE_TEST.length, await fx()); if ((await reserve(price, caps(await conf()), 'tts')) !== 'ok') throw new MotionError('busy', '오늘 또는 이번 달 한도에 닿았습니다.');
+        let g; try { g = await tcast().synth({ text: VOICE_TEST, voice: vid }); } catch (e) { if (e.free) await settle(-price, 'tts'); throw e; }
+        return { b64: g.bytes.toString('base64'), mime: 'audio/wav', won: price, text: VOICE_TEST };
+      }
+    } catch (e) { if (e instanceof MotionError) throw e; throw new MotionError('bad-request', /401|403/.test(e.message) ? '타입캐스트 키가 거부되었습니다. 키를 확인해 주세요.' : /402/.test(e.message) ? '타입캐스트 크레딧이 부족합니다.' : /429/.test(e.message) ? '타입캐스트 호출 한도에 닿았습니다. 잠시 후 다시 해 주세요.' : '타입캐스트에 연결하지 못했습니다.'); }
+    throw new MotionError('bad-request', '지원하지 않는 요청입니다.');
+  }
+  return { start, status, cancel, retry, work, view, addAudio, voice };
 }
 
 // Vertex AI Veo 어댑터(서비스 계정 토큰). start → 외부 작업 이름, poll → { done, bytes?, err? }. 다른 영상 API도 같은 모양으로 더한다

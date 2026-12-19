@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { typecastTts, tcText, tcWon, tcVoiceOk, segments } from '../functions/lib/content-audio.js';
+let sent; const wav = Buffer.alloc(4000, 1);
+const f = async (u, o) => { sent = { u, o }; if (u.includes('/v3/voices')) return { ok: true, json: async () => [{ voice_id: 'tc_abcdef123456', voice_name: '지후', gender: 'male', age: 'young_adult' }, { voice_id: 'bad' }] }; return { ok: true, arrayBuffer: async () => wav }; };
+const t = typecastTts({ fetch: f, key: async () => 'k'.repeat(20) });
+const segs = segments('겨울엔 주행거리가 줄어요. 얼마나 줄까요?', 10), text = tcText(segs);
+assert.equal(text, '겨울엔 주행거리가 줄어요. 얼마나 줄까요?');
+const g = await t.synth({ text, voice: 'tc_abcdef123456', rate: 0.96 }); const b = JSON.parse(sent.o.body);
+assert.equal(sent.u, 'https://api.typecast.ai/v1/text-to-speech'); assert.equal(sent.o.headers['X-API-KEY'].length, 20); assert.deepEqual([b.voice_id, b.model, b.output.audio_format, b.output.audio_tempo, b.prompt.emotion_type], ['tc_abcdef123456', 'ssfm-v30', 'wav', 0.96, 'smart']);
+assert.equal(g.marks, null); assert.equal(g.bytes.length, 4000);
+assert.deepEqual(await t.voices(), [{ id: 'tc_abcdef123456', name: '지후', gender: 'male', age: 'young_adult', tags: [] }]);
+await assert.rejects(typecastTts({ fetch: f, key: async () => '' }).synth({ text, voice: 'tc_abcdef123456' }), e => e.free === true);
+await assert.rejects(typecastTts({ fetch: async () => ({ ok: false, status: 402 }), key: async () => 'x' }).synth({ text, voice: 'tc_a' }), e => e.free === true);
+await assert.rejects(typecastTts({ fetch: async () => ({ ok: false, status: 500 }), key: async () => 'x' }).synth({ text, voice: 'tc_a' }), e => e.free === false);
+assert.equal(tcWon(300, 1450), 40); assert.ok(tcVoiceOk('tc_abcdef123456') && !tcVoiceOk('x'));
+console.log('typecast: 요청 형식·목록·오류 구분·비용 OK');

@@ -45,7 +45,7 @@ async function home(box) {
   const R = await recommend(L, perf?.R), I = await info, LG = await D.ledger().catch(() => null);
   // AI 사용 현황(v4.85): 지금 쓰는 모델과 쓴 금액. 글·기획은 관리자 AI 예산(다른 관리자 AI 기능 포함), 이미지·음성·영상은 CONTENT STUDIO 원장
   const q = I?.quota, txt = I?.model ? String(I.model).replace(/^claude-/, 'Claude ').replace(/-(\d)-(\d)$/, ' $1.$2').replace(/\b[a-z]/g, c => c.toUpperCase()) : '', mm = k => String(k || '').replace(/-/g, ' ');
-  const use = html`<section class="csu" aria-label="AI 사용 현황"><div class="csu-models"><span><small>글·기획</small><b>${txt || 'AI 설정 필요'}</b></span><span><small>이미지</small><b>${mm(set_.imgModel || C.IMG_DEFAULT)}</b></span><span><small>음성</small><b>Google Neural2</b></span><span><small>AI 영상</small><b>${set_.aiVideo ? mm(set_.vidModel || 'Veo') : '꺼짐'}</b></span></div>
+  const use = html`<section class="csu" aria-label="AI 사용 현황"><div class="csu-models"><span><small>글·기획</small><b>${txt || 'AI 설정 필요'}</b></span><span><small>이미지</small><b>${mm(set_.imgModel || C.IMG_DEFAULT)}</b></span><span><small>음성</small><b>${set_.voiceEngine === 'typecast' && set_.tcVoice ? `타입캐스트 · ${set_.tcName || '선택한 목소리'}` : 'Google Neural2'}</b></span><span><small>AI 영상</small><b>${set_.aiVideo ? mm(set_.vidModel || 'Veo') : '꺼짐'}</b></span></div>
     <div class="csu-cost"><span><small>오늘 제작</small><b>${LG ? won(LG.day) : '확인 전'}</b><i>한도 ${won(set_.dayWon > 0 ? set_.dayWon : C.IMG_LIMITS.dayWon)}</i></span><span><small>이번 달 제작</small><b>${LG ? won(LG.month) : '확인 전'}</b><i>한도 ${won(set_.monthWon > 0 ? set_.monthWon : C.IMG_LIMITS.monthWon)}</i></span><span><small>이번 달 글·기획</small><b>${q ? won(Math.round(q.monthWon || 0)) : '확인 전'}</b><i>${q ? `한도 ${won(q.monthLimit)}` : ''}</i></span><span><small>누적 제작비</small><b>${won(st.total || 0)}</b><i>전체 기간</i></span></div></section>`;
   const PH = await pilotHome().catch(() => ({ html: '', bind() {} }));
   set(box, html`${nav('', newBtn())}
@@ -254,6 +254,11 @@ async function settings(box) {
       <label class="f"><span>콘텐츠 1개 최대</span><span class="unit"><input name="t_signature" inputmode="numeric" value="${s.tiers.signature}" ${dis}><i>원</i></span></label></div>
       <p class="muted small">한도는 서버가 지킵니다. 넘을 것 같으면 만들기 전에 멈추고 물어봐요. AI 글 기획 비용은 AI 서비스 설정의 관리자 한도로 따로 셉니다.</p>`)}
     ${sec('이미지 모델', html`<label class="f"><span>AI 이미지 모델 (Google Vertex AI)</span><select name="imgModel" ${dis}>${Object.entries(C.IMG_PRICE).map(([k, usd]) => html`<option value="${k}" ${model === k ? 'selected' : ''}>${k} · 장당 약 $${usd}</option>`)}</select><small class="hint">공식 가격표 기준(1024px 1장). gemini-2.5-flash-image는 2027-03-15 종료 예정입니다. 실제 매물 사진은 어떤 모델로도 바꾸지 않습니다.</small></label>`)}
+    ${sec('음성', html`<div class="grid grid--2"><label class="f"><span>내레이션 음성</span><select name="voiceEngine" ${dis}><option value="google" ${s.voiceEngine !== 'typecast' ? 'selected' : ''}>Google 기본 음성</option><option value="typecast" ${s.voiceEngine === 'typecast' ? 'selected' : ''}>타입캐스트 (사람 같은 음성)</option></select></label>
+      <label class="f"><span>타입캐스트 목소리</span><select name="tcVoice" ${dis}>${s.tcVoice ? html`<option value="${s.tcVoice}" selected>${s.tcName || s.tcVoice}</option>` : html`<option value="">목소리 불러오기를 눌러 주세요</option>`}</select></label></div>
+      <div class="cs-links" id="csvo" style="margin-top:10px;align-items:center"><span class="muted small" id="csvostate">확인 중</span>${boss ? html`<input type="password" id="csvokey" autocomplete="off" placeholder="타입캐스트 API 키" aria-label="타입캐스트 API 키" style="flex:1;min-width:180px"><button class="btn" type="button" data-vo="key">키 등록</button>` : ''}<button class="btn" type="button" data-vo="list">목소리 불러오기</button><button class="btn" type="button" data-vo="test">미리 듣기</button></div>
+      <audio id="csvoau" controls hidden style="width:100%;margin-top:8px"></audio>
+      <p class="muted small">키는 서버 비밀 저장소에만 보관하고 화면이나 DB에 남기지 않아요. 타입캐스트를 고르면 내레이션 비용이 1,000자당 약 $0.09로 계산돼요(30초 영상 한 편 약 20~30원). 대표 직접 스타일은 계속 실제 녹음만 써요. 미리 듣기는 한 문장을 실제로 만들어 몇 원이 들어요.</p>`)}
     ${sec('AI 영상 (선택)', html`<label class="cs-check"><input type="checkbox" name="aiVideo" ${s.aiVideo === true ? 'checked' : ''} ${dis}><span><b>꼭 필요한 장면에만 AI 영상 쓰기</b><small>꺼 두면 모든 영상을 사진 움직임과 그래픽으로만 만들어요(추가 비용 없음). 켜도 실제 매물 콘텐츠에는 쓰지 않고, 구매 가이드·관리법 1장면, 브랜드 3장면까지만 써요.</small></span></label>
       <div class="grid grid--2"><label class="f"><span>AI 영상 모델 (Google Vertex AI)</span><select name="vidModel" ${dis}>${Object.entries(C.VID_PRICE).map(([k, [l, a, b]]) => html`<option value="${k}" ${(C.VID_PRICE[s.vidModel] ? s.vidModel : C.VID_DEFAULT) === k ? 'selected' : ''}>${l} · 1초 $${a}(720p) / $${b}(1080p)</option>`)}</select></label>
       <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
@@ -268,6 +273,17 @@ async function settings(box) {
         <div class="modal__btns"><button class="btn">음악 등록</button></div></form>` : ''}`)}
     ${sec('다른 도구', html`<div class="cs-links"><a class="btn" href="#/cs/publish">게시 일정</a><a class="btn" href="#/cs/analytics">성과 자세히</a><a class="btn" href="#/video">매물 세로 영상</a><a class="btn" href="#/cs/create?custom=1">단계별로 직접 만들기</a><a class="btn" href="#/settings/ai">AI 서비스 설정</a></div>`)}`);
   const f = $('#csset', box);
+  // 음성 서비스(v4.97): 키 등록·목소리 목록·미리 듣기는 서버가 처리한다
+  const vo = (op, x = {}) => D.runMotion({ action: 'voice', op, ...x }), voState = async () => { const el = $('#csvostate', box); try { const r = await vo('state'); el.textContent = r.hasKey ? '타입캐스트 키 등록됨' : '타입캐스트 키 없음'; return r; } catch (e) { el.textContent = e.message; return null; } };
+  voState();
+  $$('[data-vo]', box).forEach(b => b.onclick = () => busy(b, '처리 중', async () => {
+    const op = b.dataset.vo, sel = f.elements.tcVoice;
+    try {
+      if (op === 'key') { const i = $('#csvokey', box), k = i.value.trim(); if (!k) return i.focus(); await vo('key', { key: k }); i.value = ''; toast('키를 등록했습니다', 'good'); await voState(); }
+      if (op === 'list') { const { voices } = await vo('list'), cur = sel.value; sel.innerHTML = voices.map(v => `<option value="${v.id}"${v.id === cur ? ' selected' : ''}>${[v.name, v.gender, v.age].filter(Boolean).join(' · ').replace(/[<>&"]/g, '')}</option>`).join(''); toast(`목소리 ${voices.length}개를 불러왔어요. 고른 뒤 미리 듣고 저장해 주세요`, 'good'); }
+      if (op === 'test') { if (!sel.value) return toast('목소리를 먼저 골라 주세요', 'bad'); const st = await vo('state'); if (!await confirmBox('이 목소리로 한 문장을 들어 볼까요?', `약 ${won(st.testWon)} (타입캐스트 크레딧 ${st.testChars}자). 콘텐츠 한도에서 차감돼요.`, '듣기')) return; const r = await vo('test', { voice: sel.value }), au = $('#csvoau', box); au.src = `data:${r.mime};base64,${r.b64}`; au.hidden = false; au.play().catch(() => {}); }
+    } catch (e) { toast(e.message, 'bad'); }
+  }));
   PS.bind(box, () => settings(box));
   // 배경음악(v4.74): 등록은 서버가 받는다(권리 정보 없으면 거절). 목록은 자산 보관함의 music
   const mlist = async () => { const L = (await D.assets().catch(() => [])).filter(a => a.kind === 'music'), el = $('#csmlist', box); if (el) el.innerHTML = String(L.length ? L.map(m => html`<li><b>${m.name}</b><span class="muted small">${[m.rights?.src, m.rights?.youtube ? '유튜브' : '', m.rights?.instagram ? '인스타그램' : ''].filter(Boolean).join(' · ')}${m.rights?.youtube && m.rights?.instagram ? '' : ' · 두 곳 모두 확인되지 않아 자동 선택에서 빠져요'}</span></li>`).join('') : html`<li class="muted small">등록된 음악이 없어요. 지금은 음악 없이 만들어요.</li>`); };
@@ -282,6 +298,6 @@ async function settings(box) {
     e.preventDefault(); if (!boss) return;
     const n = k => { const v = f.elements[k].value.replace(/[^0-9]/g, ''); return v ? +v : null; };
     const mode = f.querySelector('[name=mode]:checked')?.value || 'oneclick';
-    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
+    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, voiceEngine: f.elements.voiceEngine.value === 'typecast' && f.elements.tcVoice.value ? 'typecast' : 'google', tcVoice: f.elements.tcVoice.value || null, tcName: f.elements.tcVoice.selectedOptions[0]?.textContent?.slice(0, 60) || null, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
   };
 }
