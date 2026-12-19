@@ -61,6 +61,8 @@ CONTENT STUDIO
 
 **v4.72 (사용자 결정 2026-12-18)**: 대표에게 보이는 메뉴는 HOME·CREATE·LIBRARY 3개. 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘(`#/cs/settings`) 안에서 연다(주소 유지, 메뉴 `hide`).
 
+**v5.100**: PUBLISH·ANALYTICS를 독립 타일로 승격, 설정 안 '채널 연결'(`#/cs/channels`) 추가. SNS 연동 설계는 `docs/SNS_OPERATIONS.md`.
+
 주소: `#/cs`, `#/cs/create`, `#/cs/library`, `#/cs/publish`, `#/cs/analytics`, `#/cs/settings`, 프로젝트 `#/cs/create?id=…`. 예전 `#/video`는 그대로 열린다.
 
 ## 5. 데이터 구조

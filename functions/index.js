@@ -40,6 +40,9 @@ import { research as demandRun } from './lib/demand-research.js';
 import { studioPhoto } from './lib/studio.js';
 import { createShopService, ShopError } from './lib/shop-service.js';
 import { createAgent, AgentError } from './lib/agent/service.js';
+import { createSns, SnsAccountError } from './lib/sns/accounts.js';
+import { PROVIDERS as SNS_PROVIDERS } from './lib/sns/providers.js';
+import { sealer as snsSealer } from './lib/sns/seal.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -71,6 +74,41 @@ export const youtubeOAuthCallback = onRequest({ ...bizOptions, invoker: 'public'
   try { url = await youtubeOAuth.finish(req.query); }
   catch { return res.status(503).send('YouTube 연결을 저장하지 못했습니다. 앱에서 다시 시도해 주세요.'); }
   return res.redirect(303, url);
+});
+/* SNS 채널 연결(v5.100 PHASE 01, docs/SNS_OPERATIONS.md): 기존 YouTube 함수와 같은 서버 계정(biz-home)·비밀 저장소(biz-*).
+   토큰은 AES-GCM으로 봉해 snsTokens(서버 전용)에, 암호화 키는 biz-sns-crypt-key, Instagram 앱 값은 biz-instagram-app-key */
+const SNS_REDIRECT = 'https://asia-northeast3-partners-8333e.cloudfunctions.net/snsOAuthCallback';
+const sns = createSns({ db, secrets: bizSecrets, sealer: snsSealer(bizSecrets), providers: SNS_PROVIDERS, redirect: SNS_REDIRECT,
+  returnPage: 'https://collinsst10-cmyk.github.io/partners/admin/', expect: { youtube_main: YOUTUBE_CHANNEL_ID },
+  legacy: async refresh => { await bizSecrets.set('youtube-oauth', JSON.stringify({ refresh_token: refresh })); await db.doc('businessIntegrations/youtube').set({ connectedAt: Date.now() }, { merge: true }); } });
+export const snsAuth = onCall({ ...bizOptions, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {}, slot = String(d.slot || '');
+  try {
+    if (d.action === 'start') return await sns.start(req.auth.uid, { slot, stage: d.stage === 'publish' ? 'publish' : 'read' });
+    if (d.action === 'disconnect') return await sns.disconnect(req.auth.uid, slot);
+    if (d.action === 'check') return await sns.check(slot);
+    if (d.action === 'setup') return await sns.setup();
+    if (d.action === 'appKey') return await sns.appKey(req.auth.uid, { appId: d.appId, appSecret: d.appSecret });
+  } catch (e) {
+    if (e instanceof SnsAccountError) throw new HttpsError(e.code === 'bad-request' ? 'invalid-argument' : e.code, e.message);
+    logger.error('snsAuth 실패', { action: d.action, msg: String(e?.message || '').slice(0, 120) }); throw new HttpsError('internal', '채널 연결을 처리하지 못했습니다.');
+  }
+  throw new HttpsError('invalid-argument', '알 수 없는 요청입니다.');
+});
+export const snsOAuthCallback = onRequest({ ...bizOptions, invoker: 'public' }, async (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
+  if (req.method !== 'GET' || emulator) return res.status(405).send('Method not allowed');
+  let url;
+  try { url = await sns.finish(req.query); }
+  catch { return res.status(503).send('채널 연결을 저장하지 못했습니다. 관리자 화면에서 다시 시도해 주세요.'); }
+  return res.redirect(303, url);
+});
+// 매일 06:10 연결 상태 확인·Instagram 토큰 미리 갱신(만료 20일 전). API 호출은 계정당 2~3회(무료)
+export const snsDaily = onSchedule({ ...bizOptions, timeoutSeconds: 120, schedule: '10 6 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
+  const r = await sns.checkAll(); logger.info('snsDaily', { r: r.map(x => `${x.slot}:${x.state}`).join(',') });
 });
 const service = createService({
   store: createStore(db),

@@ -13,6 +13,7 @@ import { publishScreen } from './cs-pubui.js';
 import { pilotHome, pilotSettings } from './cs-pilotui.js';
 import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
 import { cutScreen } from './cs-cut.js';
+import { channelsScreen, channelSummary } from './cs-channels.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -35,7 +36,7 @@ export default async function (box, ctx) {
   if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
   // CONTENT STUDIO 2.0(v5.70): 장면별 멀티 AI 제작(studio)·AI 설정(ai). 처음 열 때만 불러온다
   if (tab === 'studio' || tab === 'ai') { box.classList.add('cst'); const m = await import('./cs2.js'); return tab === 'ai' ? m.aiSettings(box, ctx, { nav }) : m.studio(box, ctx, { nav }); }
-  const V = { home, create, library, publish, analytics, settings }[tab] || home;
+  const V = { home, create, library, publish, analytics, settings, channels }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
 }
@@ -250,13 +251,15 @@ async function library(box, ctx) {
 /* ---------- PUBLISH ---------- */
 async function publish(box) {
   const L = (await D.list()).filter(p => p.stage !== 'archived'), s = publishLists(L);
-  const conn = await D.pubConn().catch(() => ({})), ready = L.filter(p => p.approved?.at && p.stage !== 'published').slice(0, 8);
+  const ready = L.filter(p => p.approved?.at && p.stage !== 'published').slice(0, 8);
   set(box, html`${nav('publish')}${lead('최종 승인된 결과물만 게시합니다. 처음에는 사람이 확인한 뒤에만 외부에 올립니다.')}
     ${sec('게시 일정', schedule(s))}
-    ${sec('채널 연결', html`<div class="cs-conn"><div><b>YouTube</b><span class="muted small">업로드 권한(youtube.upload) 동의와 Google 검수가 끝나면 자동 게시가 열려요. 지금은 콘텐츠의 '게시 준비'에서 내려받아 직접 올리고 주소를 기록해요.</span></div><span class="cs-off">${conn.live && conn.youtube ? '연결됨' : '연결 전'}</span></div>
-      <div class="cs-conn"><div><b>Instagram</b><span class="muted small">비즈니스 계정·Facebook 페이지 연결과 앱 검수(게시 권한)가 필요해요. 그 전에는 직접 올리기로 써요.</span></div><span class="cs-off">${conn.live && conn.instagram ? '연결됨' : '연결 전'}</span></div>
+    ${sec('채널 연결', html`${await channelSummary()}
       ${ready.length ? html`<h3>게시 준비할 콘텐츠</h3><ul class="cs-mini">${ready.map(p => html`<li><a href="#/cs/create?id=${p.id}&pub=1">${p.title}</a><small>검토 완료</small></li>`)}</ul>` : ''}`)}`);
 }
+
+/* ---------- 채널 연결 관리(v5.100 SNS PHASE 01, 설정 아이콘 안) ---------- */
+const channels = box => channelsScreen(box, { nav, lead });
 
 /* ---------- ANALYTICS ---------- */
 const analytics = box => analyticsScreen(box, { nav, lead });

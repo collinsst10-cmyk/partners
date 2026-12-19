@@ -62,7 +62,7 @@ export function instagramAdapter({ fetch = globalThis.fetch, token, userId, publ
   } };
 }
 
-/* 데이터: contentPublish/{pid}_{platform} { pid, platform, mode: api|manual, state: scheduled|queued|posting|posted|failed|unknown|canceled, at(예약), meta, file, thumb, url, extId, note, lease, by, createdAt, postedAt } */
+/* 데이터: contentPublish/{pid}_{platform} { pid, platform, mode: api|manual, state: scheduled|queued|posting|posted|failed|unknown|canceled|held(v5.100 채널 교체·해제로 멈춤, 다시 승인), at(예약), meta, file, thumb, url, extId, note, lease, by, createdAt, postedAt } */
 export function createPublish({ db, adapters = {}, settings = async () => ({}), now = () => Date.now() }) {
   const ref = (pid, platform) => db.doc(`contentPublish/${pubId(pid, platform)}`);
   const project = async pid => { const s = await db.doc(`contentProjects/${String(pid || '').replace(/[^\w-]/g, '').slice(0, 40)}`).get(); if (!s.exists) throw new PublishError('bad-request', '프로젝트를 찾지 못했습니다.'); return s.data(); };
@@ -117,7 +117,7 @@ export function createPublish({ db, adapters = {}, settings = async () => ({}), 
     return out;
   }
   async function cancel({ pid, platform }) {
-    const r = ref(pid, platform), ok = await db.runTransaction(async t => { const c = (await t.get(r)).data(); if (!c || !['scheduled', 'queued', 'failed'].includes(c.state)) return false; t.set(r, { state: 'canceled', lease: 0 }, { merge: true }); return true; });
+    const r = ref(pid, platform), ok = await db.runTransaction(async t => { const c = (await t.get(r)).data(); if (!c || !['scheduled', 'queued', 'failed', 'held'].includes(c.state)) return false; t.set(r, { state: 'canceled', lease: 0 }, { merge: true }); return true; });
     if (!ok) throw new PublishError('bad-request', '취소할 수 있는 상태가 아닙니다.');
     await mark(pid, platform, { state: 'canceled' }); return { ok: true };
   }
