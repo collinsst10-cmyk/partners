@@ -443,3 +443,33 @@ export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'conten
   catch (e) { logger.error('contentMotionWork 실패', { jid, msg: String(e?.message || '').slice(0, 200) }); }
   finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+// CONTENT STUDIO 2.0(v5.70): 멀티 AI 영상 제작 — 공급자·모델 레지스트리, 장면별 추천, AI DIRECTOR 스토리보드, STYLE LOCK, MODEL ARENA, 음성 설정, 프리미엄 예산, 품질 검사, 성과.
+// 관리자만. 키 등록·모델 켜기·프리미엄 예산·프리미엄 승인은 대표만(서버에서 확인). 유료 생성은 견적 → 승인 → 예약 → 제출 순서로만
+import { createStudio, StudioError } from './lib/cs2/service.js';
+import { AdapterError } from './lib/cs2/adapters.js';
+import { spawn } from 'node:child_process';
+const ffRun = async args => { const ff = (await import('ffmpeg-static')).default; return new Promise((ok, no) => { const p = spawn(ff, args); let e = ''; p.stderr.on('data', d => { e += d; if (e.length > 4e6) e = e.slice(-2e6); }); p.on('close', () => ok(e)); p.on('error', no); }); };
+const studioOf = me => createStudio({ db, FieldValue, secrets: voiceSecrets, fetch: globalThis.fetch,
+  put: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
+  ai: async (task, data) => { const r = await aiService.run('run', { task, data }, me); return { text: r.text, won: r.won || 0 }; },
+  fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450,
+  veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), tcast: () => typecastTts({ key: () => voiceSecrets.get('typecast') }), ff: ffRun,
+  fetchFile: async path => { const f = pjoin(await mkdtemp(pjoin(tmpdir(), 'qc-')), 'final.mp4'); await getStorage().bucket().file(path).download({ destination: f }); return f; },
+  // 참고 이미지 주소(15분). 서명에는 ai-func의 서명 권한(iam.serviceAccounts.signBlob)이 필요 → 배포 때 확인(없으면 참고 이미지 없이 만들지 않고 실패로 보임)
+  signUrl: async path => (await getStorage().bucket().file(path).getSignedUrl({ action: 'read', expires: Date.now() + 15 * 60e3 }))[0] });
+export const studio = onCall({ ...csOpt, memory: '1GiB', timeoutSeconds: 300, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const me = { role: 'admin', uid: req.auth.uid, email: req.auth.token.email || '', who: `a:${req.auth.uid}`, owner: u.owner === true || (DEV_FULL && u.kind !== 'staff') };
+  const { action, ...args } = req.data || {}, S = studioOf(me), f = typeof action === 'string' && Object.hasOwn(S, action) ? S[action] : null;
+  if (!f) throw new HttpsError('invalid-argument', '지원하지 않는 요청입니다.');
+  try { return await f(args, me); }
+  catch (e) {
+    if (e instanceof StudioError) throw new HttpsError(e.code === 'denied' ? 'permission-denied' : e.code === 'busy' ? 'failed-precondition' : e.code === 'unavailable' ? 'unavailable' : 'invalid-argument', e.message);
+    if (e instanceof AiError) throw new HttpsError(e.grpc, e.message, { code: e.code });
+    if (e instanceof AdapterError || e instanceof MarketError) throw new HttpsError('failed-precondition', e.message);
+    logger.error('studio 실패', { action: String(action).slice(0, 20), msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '처리하지 못했습니다.');
+  }
+});

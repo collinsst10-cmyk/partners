@@ -30,6 +30,9 @@ export const STAGES = [
   ['revising', '수정 중'], ['scheduled', '예약 게시'], ['published', '게시 완료'], ['failed', '실패'],
 ];
 export const STAGE = Object.fromEntries([...STAGES, ['archived', '보관']]);
+// v5.70 완성 기준: LIBRARY = 완성본만(최종 검토 승인·예약·게시, 촬영 영상은 편집본 완성). 나머지는 AI CREATE '만드는 중'에서 이어서 끝낸다
+export const isDone = p => !!p && p.stage !== 'archived' && (!!p.approved?.at || ['scheduled', 'published'].includes(p.stage) || (p.kind === 'cut' && (p.stage === 'review' || !!p.cut?.gone)));
+export const openOf = p => p.kind === 'cut' ? `#/cs/cut?id=${p.id}` : p.studio && !p.plan ? `#/cs/studio?id=${p.id}` : `#/cs/create?id=${p.id}`;
 // CREATE 단계(§5). on: 이번 단계에서 연결됨. 나머지는 해당 PHASE에서 연결하며 화면에서 누를 수 없다
 export const STEPS = [
   ['topic', '아이디어', 1], ['format', '플랫폼·유형', 1], ['style', '스타일', 1], ['budget', '예산', 1], ['plan', '제작 계획', 1],

@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| CONTENT STUDIO 2.0(v5.70) | 브랜치 `claude/project-thread-m2nglh`, `docs/CONTENT_STUDIO_2.md` | 멀티 AI 어댑터·모델 목록·자동 조합·스토리보드·비교·음성·예산·검수·성과(서버), AI 설정 6탭·장면 스튜디오·PRO/MASTER/LITE 고르기·LIBRARY 완성본만(화면). Mock 검증만, 실제 호출 0원. 배포 전(보관함 → 규칙 → 함수 studio·ai → 사이트) |
 | PC 관리 화면 전체 여백(v5.40) | 브랜치 `claude/project-thread-9f6txx` | 모든 메뉴 좌우·위아래 넉넉한 여백, 본문 가운데 최대 1480px(admin/space.css). 사이트만 배포 필요 |
 | AI CENTER 통합(v5.30) | 브랜치 `claude/project-thread-3ek63k`, `docs/AI_CENTER.md` | PHASE 01~05·07·09·14·15 구현, 06·08·10·11 부분(엔진·서버 완료, 화면 연결 다음 단계), 12·13 기존 엔진 재사용. 배포 전(규칙 → 함수 → 사이트). 테스트 aicenter 27·ai 83·규칙 667 |
 | PC HOME 여백·정돈(v5.20) | 브랜치 `claude/project-thread-io9612` | 바깥 여백·최대 1600px, 강제 높이 제거, 5개+전체 보기, 장기 미판매 기준 톱니 아이콘. 사이트만, 배포 완료(2026-12-19) |

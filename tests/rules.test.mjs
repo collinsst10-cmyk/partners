@@ -108,6 +108,13 @@ await t('비로그인: appSettings/aiCenter 읽기 차단', no(getDoc(doc(A, 'ap
 await t('관리자: aiKnowledge 읽기', ok(getDoc(doc(D, 'aiKnowledge/x'))));
 await t('비로그인: aiKnowledge 읽기 차단', no(getDoc(doc(A, 'aiKnowledge/x'))));
 await t('관리자: aiKnowledge 직접 쓰기 차단(승인 우회 방지)', no(setDoc(doc(D, 'aiKnowledge/x'), { status: 'approved', body: 'x' })));
+// CONTENT STUDIO 2.0(v5.70): 모델·비교·작업·예산 예약·알림은 관리자 읽기만, 쓰기는 서버만
+for (const c of ['studioModels/x', 'studioArena/x', 'studioJobs/x', 'studioLedger/r_x', 'studioRadar/x']) {
+  await t(`관리자: ${c} 읽기`, ok(getDoc(doc(D, c))));
+  await t(`비로그인: ${c} 읽기 차단`, no(getDoc(doc(A, c))));
+  await t(`관리자: ${c} 직접 쓰기 차단(서버만)`, no(setDoc(doc(D, c), { a: 1 })));
+}
+await t('관리자(대표 포함): appSettings/studio2 직접 쓰기 차단(프리미엄 예산은 서버만)', no(setDoc(doc(D, 'appSettings/studio2'), { premium: { on: true, monthWon: 999999 } })));
 const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights', 'contentProjects', 'contentIdeas'];
 await t('접수 꺼짐: 고객 접수 거부', no(setDoc(doc(A, 'leads/l0'), LEAD())));
 await t('통계 꺼짐: 기록 거부', no(addDoc(collection(A, 'events'), EVT())));
