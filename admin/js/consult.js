@@ -22,7 +22,7 @@ export default async function (box, { alive, q }) {
     $$('#csf [data-f]', box).forEach(b => { const n = all.filter(F[b.dataset.f]).length; b.setAttribute('aria-pressed', b.dataset.f === f); b.textContent = `${{ open: '진행 중', new: '답변 대기', closed: '종료' }[b.dataset.f]} ${n}`; });
     set($('#csl', box), rows.length ? html`${rows.map(x => html`<li><a href="#/customers/chat?id=${x.id}" data-id="${x.id}" class="${x.id === cur ? 'is-on' : ''}" ${x.id === cur ? raw('aria-current="true"') : ''}>
       <b>${x.name}${x.ownerNew ? html`<i class="cs__new">새 글</i>` : ''}</b><time>${C.clock(x.lastAt)}</time>
-      <span>${x.lastFrom === 'o' ? '나: ' : ''}${x.lastText || ''}</span>${x.topic || x.vehicleName ? html`<small>${[C.TOPICS[x.topic], x.vehicleName].filter(Boolean).join(' · ')}</small>` : ''}</a></li>`)}`
+      <span>${x.lastFrom === 'o' ? '나: ' : ''}${x.lastText || ''}</span>${x.topic || x.vehicleName ? html`<small>${[C.topicText(x), x.vehicleName].filter(Boolean).join(' · ')}</small>` : ''}</a></li>`)}`
       : html`<li class="cs__none">${f === 'new' ? '답변을 기다리는 상담이 없습니다' : f === 'closed' ? '종료한 상담이 없습니다' : '진행 중인 상담이 없습니다'}</li>`);
   };
   const drawRoom = () => {
@@ -44,7 +44,7 @@ export default async function (box, { alive, q }) {
       };
       watchRoom();
     }
-    set($('#csmeta', r), html`${x.phone ? html`<a class="link" href="${telHref(x.phone)}">${phoneText(x.phone)}</a> · ` : '연락처 없음 · '}${[C.TOPICS[x.topic], x.vehicleName].filter(Boolean).join(' · ') || '주제 없음'} · 시작 ${C.clock(x.createdAt)}${x.status === 'closed' ? ' · 종료' : ''}`);
+    set($('#csmeta', r), html`${x.phone ? html`<a class="link" href="${telHref(x.phone)}">${phoneText(x.phone)}</a> · ` : '연락처 없음 · '}${[C.topicText(x), x.vehicleName].filter(Boolean).join(' · ') || '주제 없음'} · 시작 ${C.clock(x.createdAt)}${x.status === 'closed' ? ' · 종료' : ''}`);
     set($('#csbtn', r), html`${sms ? html`<a class="btn" href="${sms}" title="이 기기의 문자 앱으로 답변 알림을 보냅니다">문자 보내기</a>` : html`<span class="muted">연락처를 남기지 않아 문자를 보낼 수 없습니다</span>`}
       <button class="btn" type="button" data-st="${x.status === 'closed' ? 'open' : 'closed'}">${x.status === 'closed' ? '다시 열기' : '상담 종료'}</button><button class="btn btn--bad" type="button" data-del>삭제</button>`);
     $('#csbox', r).hidden = x.status === 'closed';

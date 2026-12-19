@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 채팅 상담 전 상담 종류 고르기(v5.80) | 브랜치 `claude/project-thread-tzqxtn` | 채팅 시작 화면 6종류(선택)·미리 선택·예시 문구, 안 고르면 낱말 규칙으로 짐작('추정'). 보안 규칙 바뀜 → 배포 순서 규칙 → 사이트(함수 변경 없음). 배포 승인 대기 |
 | AI CENTER 통합(v5.30) | 브랜치 `claude/project-thread-3ek63k`, `docs/AI_CENTER.md` | PHASE 01~05·07·09·14·15 구현, 06·08·10·11 부분(엔진·서버 완료, 화면 연결 다음 단계), 12·13 기존 엔진 재사용. 배포 전(규칙 → 함수 → 사이트). 테스트 aicenter 27·ai 83·규칙 667 |
 | 매물관리 통합 고도화 1차(v5.50) | 브랜치 `claude/project-thread-oevm7m` | 판매 관리 재구성·원가·가격 비교·매입 확정·판매 완료→오너 초대·CONTENT STUDIO 연결·등록 완성도·입력 시간 측정. 계획·남은 단계 `docs/INVENTORY_MANAGEMENT.md`. 사이트만, 배포 승인 대기 |
 | PC 관리 화면 전체 여백(v5.40) | 브랜치 `claude/project-thread-9f6txx` | 모든 메뉴 좌우·위아래 넉넉한 여백, 본문 가운데 최대 1480px(admin/space.css). 사이트만 배포 필요 |

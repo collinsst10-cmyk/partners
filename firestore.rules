@@ -389,11 +389,13 @@ service cloud.firestore {
 
     /* ---------- 대표와 상담하기: 고객은 이 기기(익명 로그인)의 자기 대화만, 대표만 모든 대화와 답변 ---------- */
     function consultOk(d) {
-      return d.keys().hasOnly(['uid', 'name', 'phone', 'topic', 'vehicleId', 'vehicleName', 'sid', 'status', 'consent', 'consentVer', 'createdAt', 'lastAt', 'lastText', 'lastFrom', 'ownerNew', 'custNew'])
+      return d.keys().hasOnly(['uid', 'name', 'phone', 'topic', 'vehicleId', 'vehicleName', 'sid', 'status', 'consent', 'consentVer', 'createdAt', 'lastAt', 'lastText', 'lastFrom', 'ownerNew', 'custNew', 'topicGuess'])
         && d.uid == request.auth.uid && d.status == 'open' && d.consent == true && d.consentVer is string && d.consentVer.size() <= 20
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 40
         && (!('phone' in d) || (d.phone is string && d.phone.matches('^[0-9]{9,12}$')))
-        && (!('topic' in d) || d.topic in ['buy', 'sell', 'other', 'wish'])
+        && (!('topic' in d) || d.topic in ['find', 'cond', 'pay', 'visit', 'sell', 'other', 'buy', 'wish'])
+        // 상담 종류를 첫 메시지로 짐작한 경우(v5.80)
+        && (!('topicGuess' in d) || (d.topicGuess == true && 'topic' in d))
         && str(d, 'vehicleId', 40) && str(d, 'vehicleName', 80) && str(d, 'sid', 20)
         && d.createdAt == request.time && d.lastAt == request.time && d.lastFrom == 'c' && d.ownerNew == true && d.custNew == false
         && d.lastText is string && d.lastText.size() <= 200;

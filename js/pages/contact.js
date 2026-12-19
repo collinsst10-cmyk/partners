@@ -89,7 +89,7 @@ export default async function (root, ctx) {
       visitCar = null;
       if (configured && /^[a-z0-9]{6,40}$/i.test(vid)) try { const x = await api.getCarInfo(vid); if (x && x.status !== 'sold') visitCar = { ...x, id: vid }; } catch (e) { console.error(e); }
     }
-    openVisit({ v: visitCar, media: visitCar?.cover?.mid ? [{ ...api.urls(visitCar.id, visitCar.cover.mid), actual: true }] : [], contact: visitWays, consult: menuOn(home, 'chat') ? () => { location.href = to(`chat/${visitCar ? `?v=${visitCar.id}` : ''}`); } : null });
+    openVisit({ v: visitCar, media: visitCar?.cover?.mid ? [{ ...api.urls(visitCar.id, visitCar.cover.mid), actual: true }] : [], contact: visitWays, consult: menuOn(home, 'chat') ? () => { location.href = to(`chat/?topic=visit${visitCar ? `&v=${visitCar.id}` : ''}`); } : null });
   };
   const goalBtn = k => html`<button type="button" class="cx__goal" data-goal="${k}">${GOALS[k][0]}<b>${GOALS[k][1]}</b>${I.up}</button>`;
   const live = home.askLive === true;

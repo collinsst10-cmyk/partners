@@ -5,7 +5,29 @@ import { uid, toMs } from './util.js';
 import { CONSENT } from './model.js';
 import { cached as cachedMember } from './member.js';
 
-export const TOPICS = { buy: '차량 구매', sell: '내 차 판매', other: '기타 문의', wish: '관심차량 문의' };
+// 상담 종류(v5.80): 고객이 채팅 시작 화면에서 고른다(선택). buy·wish는 예전 대화·관심차량 문의용으로 이름만 남긴다
+export const TOPICS = { find: '차량 찾기', cond: '차량 상태', pay: '가격·할부', visit: '방문·시승', sell: '내 차 판매', other: '기타', buy: '차량 구매', wish: '관심차량 문의' };
+export const PICK = ['find', 'cond', 'pay', 'visit', 'sell', 'other'];
+// 고른 상담에 맞춘 입력창 예시 문구
+export const HINT = {
+  find: '예: 예산 5천만원, 가족용으로 탈 모델Y를 찾고 있어요',
+  cond: '예: 배터리 상태와 사고 이력이 궁금해요',
+  pay: '예: 선수금 30%로 할부하면 월 얼마인가요?',
+  visit: '예: 이번 주 토요일 오후에 보러 가도 될까요?',
+  sell: '예: 2021년 모델3 롱레인지, 6만km 타던 차 팔고 싶어요',
+  other: '예: 궁금한 점을 편하게 적어 주세요'
+};
+// 고르지 않았으면 첫 메시지 낱말로 짐작한다(대표 화면에 '추정'으로만 보인다. 확정하지 않는다)
+const GUESS = [
+  ['sell', /내\s?차|타던\s?차|매입|팔(고|려|아)|처분/],
+  ['visit', /방문|시승|보러|실차|직접\s?보|위치|주소/],
+  ['pay', /할부|리스|대출|금리|월\s?납|선수금|가격|얼마|할인|네고|견적/],
+  ['cond', /배터리|soh|주행\s?거리|사고|수리|이력|상태|타이어|보증|침수|하자/i],
+  ['find', /예산|찾(고|아|는)|어떤\s?차|모델\s?[3ysx]|가족|출퇴근|입고/i]
+];
+export const guessTopic = t => GUESS.find(([, r]) => r.test(String(t || '')))?.[0] || '';
+// 대표 화면 표시: 고객이 고른 것은 그대로, 짐작한 것은 '(추정)'
+export const topicText = c => TOPICS[c?.topic] ? `${TOPICS[c.topic]}${c.topicGuess ? ' (추정)' : ''}` : '';
 const DEMO_UID = 'demo-guest';
 
 const rtP = {};
@@ -72,6 +94,7 @@ export async function start(me, d, text) {
   const f = await rt('guest'), id = uid(20), now = f.serverTimestamp(), b = f.writeBatch(f.db);
   const c = { uid: me, name: d.name, status: 'open', consent: true, consentVer: CONSENT.ver, createdAt: now, lastAt: now, lastText: text.slice(0, 200), lastFrom: 'c', ownerNew: true, custNew: false };
   for (const k of ['phone', 'topic', 'vehicleId', 'vehicleName', 'sid']) if (d[k]) c[k] = d[k];
+  if (!c.topic) { const g = guessTopic(text); if (g) { c.topic = g; c.topicGuess = true; } }
   b.set(f.doc(f.db, 'consults', id), c);
   b.set(f.doc(f.db, 'consults', id, 'messages', uid(20)), { from: 'c', text, at: now });
   await b.commit();
