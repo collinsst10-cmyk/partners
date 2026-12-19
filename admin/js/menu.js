@@ -14,9 +14,9 @@ export const ICON = {
 // 아이콘 바 전용 그림(v4.90): 매물관리 = 차, 회원관리 = 여러 회원, 콘텐츠 = 유튜브 + 인스타그램 로고(채움 모양이라 path 하나로는 못 그린다)
 ICON.car = 'M3.5 16.5H3a1 1 0 0 1-1-1v-2.6a1.5 1.5 0 0 1 1.1-1.4L6 10.6l2.6-3a2 2 0 0 1 1.5-.6h4.6a2 2 0 0 1 1.5.7l2.3 2.9 2.4.6a1.5 1.5 0 0 1 1.1 1.4v3.5a1 1 0 0 1-1 1h-.5M9.5 16.5h5M6 10.6h14M7 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z';
 ICON.members = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M5.500 11.500a2.500 2.500 0 1 1 1.500-4.500M2 18c0-2.200 1.300-3.700 3.300-4.200M18.500 11.500a2.500 2.500 0 1 0-1.500-4.500M22 18c0-2.200-1.300-3.700-3.300-4.200';
-// v4.90.2 매물관리 하위 메뉴: 판매 = 차 키 건네기, 매입 = 돈(원), 옵션 사진 = 사진 여러 장
-ICON.key = 'M7.500 16.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9zM12 12h9.500M18.500 12v3M21.500 12v2.500M6 12h.01';
-ICON.wonc = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM7.500 8.500l2 7 2.500-6 2.500 6 2-7M6.500 11.500h11';
+// v4.90.2 매물관리 하위 메뉴: 판매 = 계약서에 완료 체크(가격·상태·판매 완료), 매입 = 영수증(매입가·매입처·비용), 옵션 사진 = 사진 여러 장
+ICON.deal = 'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4.500M9 18.500h3';
+ICON.receipt = 'M6 3h12v18l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500L6 21zM9 8h6M9 12h6M9 16h3';
 ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
 export const SVG = {
   car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
@@ -24,7 +24,7 @@ export const SVG = {
 };
 export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
-  { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'car'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'key'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'wonc'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'gallery']] },
+  { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'car'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'deal'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'receipt'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'gallery']] },
   { label: '회원관리', short: '회원관리', icon: ICON.members, items: [['고객 관리', 'crm', 'crm', {}, 'user'],
     { t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
     ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat'],
