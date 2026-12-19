@@ -241,6 +241,8 @@ export async function review(box, P, O) {
   on('mretry', async el => { el.disabled = true; try { await D.runMotion({ action: 'retry', pid: P.id }); s.i = -1; } catch (e) { toast(e.message, 'bad'); } again(); });
   on('mcancel', async el => { el.disabled = true; try { await D.runMotion({ action: 'cancel', pid: P.id }); } catch (e) { toast(e.message, 'bad'); } again(); });
   if (mrun) { const h = location.hash; clearTimeout(st.timer); st.timer = setTimeout(async () => { if (location.hash !== h || !box.isConnected) return; await D.runMotion({ action: 'status', pid: P.id }).catch(() => {}); if (location.hash === h) review(box, P, O); }, 5000); }
+  // 멈춘 작업 이어가기(v4.86): 서버 작업이 중간에 죽으면 상태가 '만드는 중'에 남는다. 화면을 다시 열었을 때 한 번 상태를 물어 서버가 이어서 만들게 한다
+  else if (mine && RUN.includes(mj.status) && !(st.kicked ||= {})[`${P.id}:${mj.runId || ''}`]) { st.kicked[`${P.id}:${mj.runId || ''}`] = 1; const h = location.hash; D.runMotion({ action: 'status', pid: P.id }).then(() => { if (location.hash === h && box.isConnected) review(box, P, O); }).catch(() => {}); }
   if (b) bindEditor(box, { P, b, cur: s.i, info, mest, again });
   on('redo', async () => make(P, { box, set_, info: await info, redo: true, onDone: reload }));
   on('png', async () => { try { const a = document.createElement('a'); a.href = await png(b, x, P, urls); a.download = `${(P.plan.title || 'partners').slice(0, 20)}-${s.i + 1}.png`; a.click(); } catch { toast('이미지를 저장하지 못했어요', 'bad'); } });
