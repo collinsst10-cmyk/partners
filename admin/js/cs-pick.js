@@ -1,13 +1,13 @@
 // 제작 스타일·예산 고르기(v5.70, CONTENT STUDIO 2.0 AI CREATE 2단계). 아이디어·추천에서 '제작'을 누르면 바로 시작하지 않고
-// 비용대 3개(LITE 테스트용 · PRO · MASTER)를 먼저 보여 주고, 고르면 그 안의 세부 선택지가 뜬다. 자주 쓰는 PRO·MASTER를 크게 둔다.
-// 고른 뒤에도 실제 시작 전에 비용 확인 창이 한 번 더 뜬다(LITE = 기존 make 흐름, PRO·MASTER = 장면 스튜디오의 장면별 견적).
+// 비용대 3개(LITE 테스트용 · PRO · ULTRA)를 먼저 보여 주고, 고르면 그 안의 세부 선택지가 뜬다. 자주 쓰는 PRO·ULTRA를 크게 둔다.
+// 고른 뒤에도 실제 시작 전에 비용 확인 창이 한 번 더 뜬다(LITE = 기존 make 흐름, PRO·ULTRA = 장면 스튜디오의 장면별 견적).
 import { $, $$, html, num } from '../../js/core/util.js';
 import { modal } from './ui.js';
 import * as C from './cs-config.js';
 import { estimate } from './cs-visual.js';
 
 const won = n => n == null ? '확인 전' : `${num(Math.round(n))}원`;
-// PRO·MASTER: 하루 3,000원·월 30,000원 기본 한도와 따로 쓰는 '고품질 전용 예산'으로만 만든다(대표가 켜기 전엔 잠김).
+// PRO·ULTRA: 하루 3,000원·월 30,000원 기본 한도와 따로 쓰는 '고품질 전용 예산'으로만 만든다(대표가 켜기 전엔 잠김).
 // '부터' = 30초 전 장면 AI·1회 생성 기준 공식 단가(2026-12-19 확인, 환율 1,450원 가정): Veo 3.1 1080p 소리 없이 $0.20/s ≈ 8,700원,
 // Kling 3.0 4K $0.42/s ≈ 18,300원(둘 비교 ≈ 36,600원), Seedance 2.5 1080p $1.164/s ≈ 50,600원. cap = 이 영상 상한(서버가 막는다)
 export const HQ = [
@@ -18,7 +18,7 @@ export const HQ = [
 ];
 export const GROUPS = [
   { g: 'pro', l: 'PRO', d: '실제로 올릴 고품질 영상', big: 1 },
-  { g: 'master', l: 'MASTER', d: '브랜드 필름 · 최고급 연출', big: 1 },
+  { g: 'master', l: 'ULTRA', d: '브랜드 필름 · 최고급 연출', big: 1 },
   { g: 'lite', l: 'LITE', d: '테스트용 · 하루 한도 안' },
 ];
 // r: { type, title, ... }(createFrom 입력). 돌려줌: { tier } | { studio: true, mode?, capWon?, hq? } | null(취소)
