@@ -232,6 +232,14 @@ await t('실제 기록 없는 초기 상태: 가짜 통계 없이 0·빈 값, �
   const m = await C.models({}, ADMIN); assert.ok(m.models.filter(x => x.kind === 'text').every(x => x.state === '미등록'));
   const p = await C.perf({}, ADMIN); assert.equal(p.suggestions[0].k, 'none');
 });
+await t('회사별 비용: 글 AI는 모델 기록, 콘텐츠는 원장 회사별 합, 모르는 금액은 따로', async () => {
+  const { C, db } = await centerOf();
+  await db.doc('aiCenter/h-202612').set({ m: { 'claude-sonnet-5-5': { n: 2, won: 40 }, 'claude-haiku-5-5': { n: 1, won: 5 } } });
+  await db.doc('contentLedger/m202612').set({ won: 300, vid: 200, img: 100, pv: { google: { vid: 200 } } });
+  const o = await C.overview({}, ADMIN), by = Object.fromEntries(o.byProvider.map(p => [p.id, p]));
+  assert.equal(by.claude.won, 45); assert.equal(by.claude.items[0].won, 40); assert.equal(by.google.won, 200); assert.equal(by.google.items[0].label, '영상');
+  assert.equal(by.unknown.won, 100, '회사 기록 없는 이미지 100원'); assert.equal(o.byProvider.at(-1).id, 'unknown');
+});
 await t('등급 후보 모델은 모두 카탈로그의 글 모델', () => { for (const tp of Object.values(TIERS)) for (const id of tp.models) assert.equal(modelOf(id)?.kind, 'text'); assert.ok(Object.keys(GROUPS).length >= 10); });
 
 console.log(`\n${n}건 통과, ${bad}건 실패`); if (bad) process.exit(1);
