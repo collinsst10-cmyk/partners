@@ -146,6 +146,12 @@ await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users/boss')
     b.update(doc(F, 'consults', id), { lastText: text, lastAt: serverTimestamp(), lastFrom: from, ownerNew: from === 'c', custNew: from === 'o' }); return b.commit(); };
   await t('상담하기: 비로그인 시작 차단', no(open(A, 'k0', C({ uid: 'x' }))));
   await t('상담하기: 고객 시작', ok(open(g1, 'k1')));
+  // 상담 종류(v5.80): 새 종류, 짐작 표시, 잘못된 값
+  await t('상담하기: 새 상담 종류로 시작', ok(open(g1, 'k1t', C({ topic: 'pay' }))));
+  await t('상담하기: 짐작한 상담 종류로 시작', ok(open(g1, 'k1g', C({ topic: 'visit', topicGuess: true }))));
+  await t('상담하기: 없는 상담 종류 차단', no(open(g1, 'k1x', C({ topic: 'vip' }))));
+  await t('상담하기: 종류 없이 짐작 표시 차단', no(open(g1, 'k1y', (({ topic, ...r }) => ({ ...r, topicGuess: true }))(C()))));
+  await t('상담하기: 짐작 표시 값 위조 차단', no(open(g1, 'k1z', C({ topicGuess: 'yes' }))));
   await t('상담하기: 다른 사람 번호로 시작 차단', no(open(g1, 'k2', C({ uid: 'g2' }))));
   for (const [n2, o] of Object.entries({ '동의 없음': { consent: false }, '종료 상태': { status: 'closed' }, '잘못된 번호': { phone: '12' }, '허용 외 항목': { memo: 'x' }, '시각 위조': { createdAt: new Date(2020, 1, 1) } }))
     await t(`상담하기: ${n2} 차단`, no(open(g1, 'k3', C(o))));

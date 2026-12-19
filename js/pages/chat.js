@@ -8,6 +8,16 @@ import { track, sid } from '../core/track.js';
 import * as C from '../core/chat.js';
 import { to } from '../core/site.js';
 
+// 상담 종류 아이콘(자동차 모양은 쓰지 않는다)
+const ico = p => raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`);
+const TI = {
+  find: ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  cond: ico('<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M7 10v4M11 10v4"/>'),
+  pay: ico('<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>'),
+  visit: ico('<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>'),
+  sell: ico('<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>'),
+  other: ico('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/>')
+};
 const lines = t => raw(esc(t).replace(/\n/g, '<br>'));
 export default async function (root, ctx) {
   const { home, dealer: d } = ctx, c = contactLinks(d, home), q = new URLSearchParams(location.search);
@@ -35,15 +45,18 @@ export default async function (root, ctx) {
   // 문의 차량(?v=)이 있으면 함께 보낸다
   let vehicle = null; const vid = q.get('v') || '';
   if (/^[a-z0-9]{6,40}$/.test(vid)) try { const x = await api.getCarInfo(vid); if (x) vehicle = { id: vid, name: `${fullName(x)} (${x.stockNo})`.slice(0, 80) }; } catch (e) { console.error(e); }
-  const topic0 = ['buy', 'sell', 'other'].includes(q.get('topic')) ? q.get('topic') : q.get('q') === 'sell' ? 'sell' : vehicle ? 'buy' : '';
-  // 한 화면: 주제 → 이름·연락처 한 줄 → 질문 → 동의 한 줄(자세히는 펼쳐 보기) → 보내기
+  // 상담 종류(v5.80, 선택): 들어온 곳에 맞춰 미리 골라 둔다. 차량에서 오면 '차량 상태', 자주 묻는 질문은 그 종류
+  const QT = { soh: 'cond', range: 'cond', hist: 'cond', visit: 'visit', fin: 'pay', sell: 'sell' }, tq = q.get('topic') === 'buy' ? 'find' : q.get('topic');
+  const topic0 = C.PICK.includes(tq) ? tq : QT[q.get('q')] || (cb ? '' : vehicle ? 'cond' : '');
+  const hint = k => cb ? (k ? C.HINT[k] : '예: 배터리 상태와 할부 조건을 전화로 듣고 싶어요') : C.HINT[k] || '예: 이 차량 배터리 상태와 사고 이력이 궁금해요';
+  // 한 화면: 상담 종류(선택) → 이름·연락처 한 줄 → 질문 → 동의 한 줄(자세히는 펼쳐 보기) → 보내기
   shell(html`<form class="chat__start" novalidate>
     ${vehicle ? html`<p class="lead__car">문의 차량 <b>${vehicle.name}</b></p>` : ''}
     ${cb ? html`<div class="chips chips--type" role="group" aria-label="전화 받기 편한 시간">${Object.entries(C.CALLBACK).map(([k, l], i) => html`<button type="button" data-slot="${k}" aria-pressed="${!i}">${l}</button>`)}</div>` : ''}
-    <div class="chips chips--type" role="group" aria-label="상담 주제">${Object.entries(C.TOPICS).filter(([k]) => k !== 'wish').map(([k, l]) => html`<button type="button" data-topic="${k}" aria-pressed="${k === topic0}">${l}</button>`)}</div>
+    <div class="chat__pick"><p><span>어떤 상담인가요?</span><small>선택</small></p><div role="group" aria-label="상담 종류 (선택)">${C.PICK.map(k => html`<button type="button" data-topic="${k}" aria-pressed="${k === topic0}">${TI[k]}<span>${C.TOPICS[k]}</span></button>`)}</div></div>
     <div class="chat__who"><label class="fld"><span class="sr">이름(필수)</span><input name="name" maxlength="40" autocomplete="name" required placeholder="이름"></label>
     <label class="fld"><span class="sr">연락처(${cb ? '필수' : '선택'})</span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="${cb ? '연락처' : '연락처 (선택)'}" value="${acct?.phone || ''}"></label></div>
-    <label class="fld"><span class="sr">${cb ? '미리 전할 말(선택)' : '질문(필수)'}</span><textarea name="text" rows="3" maxlength="900" placeholder="${cb ? '예: 배터리 상태와 할부 조건을 전화로 듣고 싶어요' : '예: 이 차량 배터리 상태와 사고 이력이 궁금해요'}">${quick}</textarea></label>
+    <label class="fld"><span class="sr">${cb ? '미리 전할 말(선택)' : '질문(필수)'}</span><textarea name="text" rows="3" maxlength="900" placeholder="${hint(topic0)}">${quick}</textarea></label>
     <div class="consent chat__ok"><label><input type="checkbox" name="consent" required><span>개인정보 수집·이용 동의 <i>필수</i></span></label>
       <details><summary aria-label="개인정보 수집·이용 자세히">자세히</summary><dl><div><dt>수집 항목</dt><dd>이름, 연락처(선택), 상담 대화</dd></div><div><dt>이용 목적</dt><dd>${CONSENT.purpose}</dd></div><div><dt>보유 기간</dt><dd>${CONSENT.keep}</dd></div></dl><p>${CONSENT.deny}</p></details></div>
     <p class="err" role="alert"></p><button class="btn btn--light chat__go">${cb ? '전화 예약하기' : '대표에게 보내기'}</button></form>`);
@@ -52,7 +65,7 @@ export default async function (root, ctx) {
   let topic = topic0, slot = 'am';
   f.addEventListener('click', e => {
     const t = e.target.closest('[data-slot]'); if (t) { slot = t.dataset.slot; f.querySelectorAll('[data-slot]').forEach(x => x.setAttribute('aria-pressed', x.dataset.slot === slot)); return; }
-    const b = e.target.closest('[data-topic]'); if (!b) return; topic = topic === b.dataset.topic ? '' : b.dataset.topic; f.querySelectorAll('[data-topic]').forEach(x => x.setAttribute('aria-pressed', x.dataset.topic === topic)); });
+    const b = e.target.closest('[data-topic]'); if (!b) return; topic = topic === b.dataset.topic ? '' : b.dataset.topic; f.querySelectorAll('[data-topic]').forEach(x => x.setAttribute('aria-pressed', x.dataset.topic === topic)); f.text.placeholder = hint(topic); });
   f.onsubmit = async e => {
     e.preventDefault(); err.textContent = '';
     const name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, ''), memo = f.text.value.trim();
