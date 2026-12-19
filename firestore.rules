@@ -10,8 +10,10 @@ service cloud.firestore {
       return request.auth != null && userDoc().role == 'admin' && userDoc().active == true;
     }
     // 대표: 관리자 중 users 문서에 owner == true 가 있는 계정(Firebase 콘솔에서만 지정). owner가 없는 관리자 = 개발자
+    // 임시(사용자 2026-12-19): 개발 기간에는 대표가 아닌 관리자(개발자·직원)도 대표와 같은 권한. 되돌릴 때 false로(admin/js/api.js DEV_FULL도 함께)
+    function devFull() { return true; }
     function isOwner() {
-      return isAdmin() && userDoc().get('owner', false) == true;
+      return isAdmin() && (userDoc().get('owner', false) == true || devFull());
     }
     // AI 예산(사업 결정)은 대표만 바꾼다. 개발자는 공급자·모델·단가 등 기술 설정만
     function aiBudgetSame() {

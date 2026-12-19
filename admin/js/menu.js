@@ -11,23 +11,30 @@ export const ICON = {
   inflow: 'M14 4h6v16h-6M3 12h11M10 8l4 4-4 4', won: 'M4 7l3 10 3-10 3 10 3-10M3 11h18', site: 'M4 5h16v14H4zM4 9h16M9 9v10',
   pages: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4', screen: 'M3 4h18v12H3zM8 20h8M12 16v4', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2 1-2 4-2-.5-2 1.500-.5 2h-5l-.5-2-2-1.500-2 .5-2-4 2-1v-2l-2-1 2-4 2 .5 2-1.500.5-2h5l.5 2 2 1.500 2-.5 2 4-2 1z', video: 'M3 6h13v12H3zM16 10l5-3v10l-5-3', plus: 'M12 5v14M5 12h14', lib: 'M4 4h5v16H4zM11 4h4v16h-4zM17 5l3 .8-3.6 14.5-3-.8z', send: 'M12 19V5M5 12l7-7 7 7',
 };
+// 아이콘 바 전용 그림(v4.90): 매물관리 = 차, 회원관리 = 여러 회원, 콘텐츠 = 유튜브 + 인스타그램 로고(채움 모양이라 path 하나로는 못 그린다)
+ICON.car = 'M3.5 16.5H3a1 1 0 0 1-1-1v-2.6a1.5 1.5 0 0 1 1.1-1.4L6 10.6l2.6-3a2 2 0 0 1 1.5-.6h4.6a2 2 0 0 1 1.5.7l2.3 2.9 2.4.6a1.5 1.5 0 0 1 1.1 1.4v3.5a1 1 0 0 1-1 1h-.5M9.5 16.5h5M6 10.6h14M7 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z';
+ICON.members = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M5.500 11.500a2.500 2.500 0 1 1 1.500-4.500M2 18c0-2.200 1.300-3.700 3.300-4.200M18.500 11.500a2.500 2.500 0 1 0-1.500-4.500M22 18c0-2.200-1.300-3.700-3.300-4.200';
+export const SVG = {
+  car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
+  social: '<svg class="ico-social" viewBox="0 0 46 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.600 5.300C3.300 4.600 4.200 4.500 12 4.500s8.700.1 9.400.8c.6.6.9 1.900.9 6.700s-.3 6.100-.9 6.700c-.7.7-1.600.8-9.400.8s-8.700-.1-9.400-.8C2 18.100 1.700 16.800 1.700 12s.3-6.100.9-6.700zM9.800 8.600v6.800l5.800-3.400z"/><rect x="26" y="3" width="18" height="18" rx="5.200"/><circle cx="35" cy="12" r="4.200"/><circle cx="39.700" cy="7.300" r=".6" fill="currentColor"/></svg>',
+};
 export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
-  { label: '매물관리', icon: ICON.list, items: [['보유 차량', 'vehicles', 'vehicles', {}, 'list'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'tag'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'buy'], ['PARTNERS REPORT', 'report', 'report', {}, 'doc'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'photo']] },
-  { label: '회원관리', icon: ICON.user, items: [['고객 관리', 'crm', 'crm', {}, 'user'],
+  { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'list'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'tag'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'buy'], ['PARTNERS REPORT', 'report', 'report', {}, 'doc'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'photo']] },
+  { label: '회원관리', short: '회원관리', icon: ICON.members, items: [['고객 관리', 'crm', 'crm', {}, 'user'],
     { t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
     ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat'],
     { t: 'MEMBERS', i: 'card', kids: [['회원 인증', 'customers/members', 'members'], ['회원 요청', 'customers/member-req', 'members', { tab: 'req' }], ['상품·혜택', 'customers/member-cat', 'members', { tab: 'cat' }], ['지인 추천', 'customers/member-ref', 'members', { tab: 'ref' }], ['회원 분석', 'customers/member-stat', 'members', { tab: 'stat' }]] }] },
-  { label: '데이터 분석', icon: ICON.bars, items: [['매물 성과', 'vehicles/perf', 'perf', { tab: 'list' }, 'trend'], ['관심도', 'vehicles/interest', 'interest', {}, 'eye'],
+  { label: '데이터 분석', short: '데이터', icon: ICON.bars, items: [['매물 성과', 'vehicles/perf', 'perf', { tab: 'list' }, 'trend'], ['관심도', 'vehicles/interest', 'interest', {}, 'eye'],
     { t: '수요', i: 'people', kids: [['개요', 'demand', 'demand', { tab: 'overview' }], ['모델별 수요', 'demand/models', 'demand', { tab: 'models' }], ['구매 전환', 'demand/funnel', 'demand', { tab: 'funnel' }]] },
     { t: '시장', i: 'bars', kids: [['시장 현황', 'market', 'mkt', { tab: 'overview' }], ['시세', 'market/prices', 'mkt', { tab: 'prices' }], ['경쟁 매물', 'market/rivals', 'mkt', { tab: 'rivals' }], ['재고 경쟁력', 'market/stock', 'mkt', { tab: 'stock' }]] },
     { t: '유입', i: 'inflow', kids: [['홈페이지', 'marketing/traffic', 'marketing', { tab: 'traffic' }], ['유튜브', 'marketing/youtube', 'marketing', { tab: 'youtube' }]] },
     { t: '매출', i: 'won', boss: 1, kids: [['매출 현황', 'finance', 'finance', { tab: 'sales', boss: 1 }], ['차량별 수익', 'finance/vehicles', 'finance', { tab: 'vehicles', boss: 1 }]] }] },
   // CONTENT STUDIO(v4.68, docs/CONTENT_STUDIO.md): 모듈 cs에 tab 값을 넘긴다. v4.66 매물 세로 영상은 도구로 남는다
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
-  { label: 'CONTENT STUDIO', icon: ICON.video, items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
+  { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'CREATE' }]] },
-  { label: '운영 관리', icon: ICON.gear, items: [
+  { label: '운영 관리', short: '운영', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
     { t: '콘텐츠', i: 'pages', kids: [['대표 소개', 'site/about', 'dealer', { groups: [0, 2] }], ['유튜브', 'site/youtube', 'contents', { type: 'youtube' }], ['고객 후기', 'site/reviews', 'contents', { type: 'review' }], ['자주 묻는 질문', 'site/faq', 'contents', { type: 'faq' }]] },
     ['미리보기', 'site/preview', 'preview', {}, 'screen'],

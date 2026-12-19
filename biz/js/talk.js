@@ -26,13 +26,15 @@ export default async function (box, ctx) {
   // 매입관리(내 차 판매 접수)
   if (kind === 'b' && id) { markLeadRead(id); return (await import('./buy.js')).detail(box, ctx, id); }
   if (kind === 'buy') return (await import('./buy.js')).list(box, { ...ctx, seg: seg('buy', ctx.me.owner) });
+  if (kind === 'c' && !ctx.me.owner) { set(box, html`${bar('상담문의')}<section class="pad">${seg('chat', false)}${empty('채팅은 대표 계정에서만 보여요', '지금 로그인한 계정은 대표 계정이 아니라서 고객 채팅과 채팅 알림이 오지 않아요. 대표 계정으로 로그인하면 바로 보여요.')}</section>`); return; }
   if (kind === 'leads' || !ctx.me.owner) return leads(box, ctx);
   if (!kind && !app.unread && app.newLeads) return app.newLeads === app.newBuy ? (await import('./buy.js')).list(box, { ...ctx, seg: seg('buy', ctx.me.owner), parts: ['talk', 'buy', 'new'] }) : leads(box, { ...ctx, parts: ['talk', 'leads', 'new'] });
   return rooms(box, ctx);
 }
 // 탭 이름 옆 숫자 = 답을 기다리는 채팅 / 새 문의·예약(하단 배지와 같은 수)
 const segN = (n, k) => html`<i class="seg__n" data-n="${k}" ${n ? '' : 'hidden'}>${n > 9 ? '9+' : n || ''}</i>`;
-export const seg = (on, owner) => html`<div class="seg" role="tablist">${owner ? html`<a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${segN(app.unread, 'chat')}</a>` : ''}<a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN((app.newLeads || 0) - (app.newBuy || 0), 'leads')}</a><a href="#/talk/buy" role="tab" aria-selected="${on === 'buy'}">매입${segN(app.newBuy, 'buy')}</a><a href="#/members" role="tab" aria-selected="${on === 'members'}">회원</a></div>`;
+// 채팅 칸은 모든 계정에 보인다(v4.79.2). 대표가 아닌 계정은 눌렀을 때 '대표 계정만' 안내(고객 채팅이 안 오는 것으로 오해하지 않게)
+export const seg = (on, owner) => html`<div class="seg" role="tablist"><a href="#/talk/c" role="tab" aria-selected="${on === 'chat'}">채팅${owner ? segN(app.unread, 'chat') : ''}</a><a href="#/talk/leads/new" role="tab" aria-selected="${on === 'leads'}">문의·예약${segN((app.newLeads || 0) - (app.newBuy || 0), 'leads')}</a><a href="#/talk/buy" role="tab" aria-selected="${on === 'buy'}">매입${segN(app.newBuy, 'buy')}</a><a href="#/members" role="tab" aria-selected="${on === 'members'}">회원</a></div>`;
 
 /* ---------- 채팅 목록 ---------- */
 // 지금 상담 가능 스위치(고객 상담문의 화면에 표시). chat.js 에 기능이 있을 때만 보인다

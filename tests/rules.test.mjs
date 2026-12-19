@@ -29,6 +29,8 @@ await env.withSecurityRulesDisabled(async c => {
 });
 const anon = env.unauthenticatedContext(), adm = env.authenticatedContext('adm');
 const A = anon.firestore(), D = adm.firestore();
+// 임시 개발 기간(firestore.rules devFull() == true): 대표가 아닌 관리자도 대표 권한. 그 동안 '개발자 차단' 항목은 허용으로 확인한다
+const DEV_FULL = /function devFull\(\) \{ return true; \}/.test(readFileSync(R + '/firestore.rules', 'utf8')), devNo = p => DEV_FULL ? ok(p) : no(p);
 let n = 0; const t = async (name, p) => { try { await p; n++; console.log('  통과', name); } catch (e) { console.log('  실패', name, e.message); process.exitCode = 1; } };
 
 for (const [who, c] of [['비로그인', anon], ['일반 계정', env.authenticatedContext('cust')], ['가입만 한 계정', env.authenticatedContext('nobody')], ['중지된 관리자', env.authenticatedContext('off')]]) {
@@ -150,10 +152,10 @@ await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'users/boss')
   await t('상담하기: 메시지 수정 차단', no(updateDoc(doc(g1, 'consults/k1/messages/m1'), { text: 'x' })));
   await t('상담하기: 고객 삭제 차단', no(deleteDoc(doc(g1, 'consults/k1'))));
   for (const [who, F] of [['다른 고객', g2], ['비로그인', A], ['일반 관리자', D]]) {
-    await t(`상담하기: ${who} 대화 조회 차단`, no(getDoc(doc(F, 'consults/k1'))));
-    await t(`상담하기: ${who} 메시지 조회 차단`, no(getDocs(collection(F, 'consults/k1/messages'))));
-    await t(`상담하기: ${who} 전체 목록 차단`, no(getDocs(collection(F, 'consults'))));
-    await t(`상담하기: ${who} 답변 차단`, no(say(F, 'k1', 'o')));
+    await t(`상담하기: ${who} 대화 조회 차단`, (who === '일반 관리자' ? devNo : no)(getDoc(doc(F, 'consults/k1'))));
+    await t(`상담하기: ${who} 메시지 조회 차단`, (who === '일반 관리자' ? devNo : no)(getDocs(collection(F, 'consults/k1/messages'))));
+    await t(`상담하기: ${who} 전체 목록 차단`, (who === '일반 관리자' ? devNo : no)(getDocs(collection(F, 'consults'))));
+    await t(`상담하기: ${who} 답변 차단`, (who === '일반 관리자' ? devNo : no)(say(F, 'k1', 'o')));
   }
   await t('상담하기: 대표 전체 목록', ok(getDocs(collection(B, 'consults'))));
   await t('상담하기: 대표 메시지 조회', ok(getDocs(collection(B, 'consults/k1/messages'))));
@@ -275,11 +277,11 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   const AI0 = { enabled: true, model: 'm', admin: { day: 30, monthWon: 10000, userDay: 30 }, customer: { enabled: false, model: '', day: 100, monthWon: 10000, sessionDay: 3, appCheck: false } };
   await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'appSettings/ai'), AI0); await setDoc(doc(c.firestore(), 'users/dev2'), { role: 'admin', active: true }); });
   await t('개발자: AI 모델·고객 모델 변경', ok(setDoc(doc(D, 'appSettings/ai'), { ...AI0, model: 'm2', customer: { ...AI0.customer, model: 'h', appCheck: true } })));
-  await t('개발자: 관리자 AI 예산 변경 차단', no(setDoc(doc(D, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 99999 } })));
-  for (const k of ['enabled', 'day', 'monthWon', 'sessionDay']) await t(`개발자: 고객 AI ${k} 변경 차단`, no(setDoc(doc(D, 'appSettings/ai'), { ...AI0, customer: { ...AI0.customer, [k]: k === 'enabled' ? true : 1 } })));
-  await t('개발자: AI 설정 삭제 차단', no(deleteDoc(doc(D, 'appSettings/ai'))));
+  await t('개발자: 관리자 AI 예산 변경 차단', devNo(setDoc(doc(D, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 99999 } })));
+  for (const k of ['enabled', 'day', 'monthWon', 'sessionDay']) await t(`개발자: 고객 AI ${k} 변경 차단`, devNo(setDoc(doc(D, 'appSettings/ai'), { ...AI0, customer: { ...AI0.customer, [k]: k === 'enabled' ? true : 1 } })));
+  await t('개발자: AI 설정 삭제 차단', devNo(deleteDoc(doc(D, 'appSettings/ai'))));
   await t('개발자: 다른 앱 설정 저장', ok(setDoc(doc(D, 'appSettings/homeTasks'), { staleDays: 3 })));
-  await t('개발자: 콘텐츠 예산 변경 차단', no(setDoc(doc(D, 'appSettings/contentStudio'), { monthWon: 99999 })));
+  await t('개발자: 콘텐츠 예산 변경 차단', devNo(setDoc(doc(D, 'appSettings/contentStudio'), { monthWon: 99999 })));
   await t('개발자: 콘텐츠 예산 읽기', ok(getDoc(doc(D, 'appSettings/contentStudio'))));
   await t('대표: 콘텐츠 예산 변경', ok(setDoc(doc(B, 'appSettings/contentStudio'), { monthWon: 30000, tier: 'standard' })));
   await t('개발자: 콘텐츠 프로젝트 저장', ok(setDoc(doc(D, 'contentProjects/p1'), { title: 't', stage: 'idea' })));
@@ -311,7 +313,7 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 게시 기록 읽기', ok(getDoc(doc(D, 'contentPublish/p1_youtube'))));
   await t('관리자: 게시 기록 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPublish/p1_youtube'), { state: 'failed' })));
   await t('대표: 게시 기록 새로 만들기 차단(서버만)', no(setDoc(doc(B, 'contentPublish/p2_youtube'), { state: 'posted' })));
-  await t('관리자: 자동 게시 켜기 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPublish'), { live: true })));
+  await t('관리자: 자동 게시 켜기 차단(대표만)', devNo(setDoc(doc(D, 'appSettings/contentPublish'), { live: true })));
   await t('대표: 자동 게시 설정 저장', ok(setDoc(doc(B, 'appSettings/contentPublish'), { live: false })));
   // v4.77 ANALYTICS: 성과 기록·수집 상태는 서버만
   await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentStats/p1_youtube'), { views: 10 }); });
@@ -322,7 +324,7 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'contentPilot/20261221'), { state: 'proposed' }); });
   await t('관리자: 자동 운영 작업 읽기', ok(getDoc(doc(D, 'contentPilot/20261221'))));
   await t('관리자: 자동 운영 작업 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPilot/20261221'), { state: 'made' })));
-  await t('관리자: 운영 방향 저장 차단(대표만)', no(setDoc(doc(D, 'appSettings/contentPilot'), { on: true })));
+  await t('관리자: 운영 방향 저장 차단(대표만)', devNo(setDoc(doc(D, 'appSettings/contentPilot'), { on: true })));
   await t('대표: 운영 방향 저장', ok(setDoc(doc(B, 'appSettings/contentPilot'), { on: false })));
   await t('대표: 자동 운영 실행 기록 쓰기 차단(서버만)', no(setDoc(doc(B, 'appSettings/contentPilotState'), { made: 0 })));
   await t('관리자: 영상 작업 읽기', ok(getDoc(doc(D, 'contentJobs/m_p1'))));
@@ -333,14 +335,14 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 영상 파일 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/m/x.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
   await t('비로그인: 영상 파일 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/m/final-1.mp4'))));
   await t('대표: AI 예산 변경', ok(setDoc(doc(B, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 20000 } })));
-  await t('개발자: 상담 가능 스위치 차단', no(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
-  await t('개발자: 금리 기본값 차단', no(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));
+  await t('개발자: 상담 가능 스위치 차단', devNo(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
+  await t('개발자: 금리 기본값 차단', devNo(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));
   await t('개발자: 예약 설정 저장', ok(setDoc(doc(D, 'homepageSettings/booking'), { on: true })));
   await t('대표: 상담 가능 스위치', ok(setDoc(doc(B, 'homepageSettings/live'), { on: true })));
   await t('대표: 금리 기본값', ok(setDoc(doc(B, 'homepageSettings/cost'), { rate: 5 })));
-  await t('개발자: 계정 중지 차단', no(updateDoc(doc(D, 'users/dev2'), { active: false })));
+  await t('개발자: 계정 중지 차단', devNo(updateDoc(doc(D, 'users/dev2'), { active: false })));
   await t('개발자: 자기 대표 지정 차단', no(updateDoc(doc(D, 'users/adm'), { owner: true })));
-  await t('개발자: 계정 추가 차단', no(setDoc(doc(D, 'users/new1'), { role: 'admin', active: true })));
+  await t('개발자: 계정 추가 차단', devNo(setDoc(doc(D, 'users/new1'), { role: 'admin', active: true })));
   await t('대표: 개발자 추가', ok(setDoc(doc(B, 'users/new1'), { role: 'admin', active: true, name: '개발자' })));
   await t('대표: 대표 권한 부여 차단', no(setDoc(doc(B, 'users/new2'), { role: 'admin', active: true, owner: true })));
   await t('대표: 개발자 중지', ok(updateDoc(doc(B, 'users/dev2'), { active: false })));
@@ -545,7 +547,7 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('가격 알림: 온라인 접수 꺼지면 차단', no(setDoc(doc(A, 'priceAlerts/p5'), pa())));
   const NC = { on: true, from: '0212345678', pfId: '', tpl: { stock: '', price: '' } };
   await t('문자 설정: 대표 저장', ok(setDoc(doc(B, 'appSettings/notify'), NC)));
-  await t('문자 설정: 개발자 저장 차단', no(setDoc(doc(D, 'appSettings/notify'), NC)));
+  await t('문자 설정: 개발자 저장 차단', devNo(setDoc(doc(D, 'appSettings/notify'), NC)));
   await t('문자 설정: 모르는 필드 차단', no(setDoc(doc(B, 'appSettings/notify'), { ...NC, key: 'secret' })));
   await t('발송 기록: 관리자 쓰기 차단', no(setDoc(doc(B, 'notifyLogs/l1'), { status: 'sent' })));
   await t('발송 기록: 관리자 조회', ok(getDocs(collection(D, 'notifyLogs'))));
