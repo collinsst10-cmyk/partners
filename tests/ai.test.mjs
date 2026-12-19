@@ -284,7 +284,7 @@ await t('회원 화면 촬영: memberScan과 같은 호출 형식(run, 관리자
 });
 console.log(`\n${n}건 통과, ${bad}건 실패`); process.exit(bad ? 1 : 0);
 
-// v4.99 콘텐츠 기획 전용 모델: cs_ 작업만 설정한 모델·그 공급자로 보낸다(다른 작업은 기본 모델 그대로). Astra는 추론 여유와 low 강도
+// v5.5 콘텐츠 기획 전용 모델: cs_ 작업만 설정한 모델·그 공급자로 보낸다(다른 작업은 기본 모델 그대로). Astra는 추론 여유와 low 강도
 await t('콘텐츠 기획 모델(Astra)은 cs_ 작업에만 적용', async () => {
   const { providerOfModel, normalize, PRICES } = await import('../functions/lib/ai/budget.js'), { openai } = await import('../functions/lib/ai/providers.js');
   assert.equal(providerOfModel('gpt-6.3-astra', 'claude'), 'openai'); assert.equal(providerOfModel('claude-sonnet-5-5', 'openai'), 'claude'); assert.equal(providerOfModel('x', 'claude'), 'claude');

@@ -9,7 +9,7 @@ export const IMG_MODELS = {
   'gemini-2.5-flash-image': { usd: 0.039, out: 30, in: 0.3, retire: '2027-03-15' },
   'gemini-3.1-flash-lite-image': { usd: 0.034, out: 30.36, in: 0.25 },
   'gemini-3.1-flash-image': { usd: 0.067, out: 60, in: 0.5 },
-  // OpenAI 이미지(v4.99, ChatGPT와 같은 계열). 공식 모델 문서 확인 2026-12-19: 이미지 출력 100만 토큰 $30, 글 입력 $5. 1장 단가는 공식 표를 확인하지 못해 높은 품질 세로 1장 추정치(예약용)이고, 실제 비용은 응답의 사용 토큰으로 계산한다
+  // OpenAI 이미지(v5.5, ChatGPT와 같은 계열). 공식 모델 문서 확인 2026-12-19: 이미지 출력 100만 토큰 $30, 글 입력 $5. 1장 단가는 공식 표를 확인하지 못해 높은 품질 세로 1장 추정치(예약용)이고, 실제 비용은 응답의 사용 토큰으로 계산한다
   'gpt-image-2.5-flare': { usd: 0.20, out: 30, in: 5, by: 'openai', est: true },
 };
 export const isOpenAi = model => IMG_MODELS[model]?.by === 'openai';
@@ -67,7 +67,7 @@ export function geminiImage({ project, model, fetch = globalThis.fetch, loc = 'g
   };
 }
 
-// OpenAI 이미지 어댑터(v4.99). 키는 서버 비밀 저장소(ai-openai-key, 글 기획용 OpenAI 키와 같은 것)에서만 읽는다. POST /v1/images/generations → data[0].b64_json
+// OpenAI 이미지 어댑터(v5.5). 키는 서버 비밀 저장소(ai-openai-key, 글 기획용 OpenAI 키와 같은 것)에서만 읽는다. POST /v1/images/generations → data[0].b64_json
 // 크기는 정사각·세로·가로 3가지뿐이라 가장 가까운 것으로 만들고 화면에서 맞춰 자른다. usage는 Gemini와 같은 모양으로 바꿔 돌려준다(비용 계산 공용)
 export const OPENAI_SIZE = ratio => { const [w, h] = String(ratio).split(':').map(Number); return w === h ? '1024x1024' : w < h ? '1024x1536' : '1536x1024'; };
 export function openaiImage({ model, key = async () => '', fetch = globalThis.fetch }) {
