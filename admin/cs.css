@@ -599,7 +599,7 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 @media (prefers-reduced-motion:reduce){.csx-gobtn,.csx-gobtn svg,.csx-gobtn::after{animation:none}}
 @media (max-width:1100px){.csx-page{padding:0 8px 56px}}
 
-/* v5.18 AI CREATE 첫 화면: 한 줄 배치 유지, PC에서는 화면 높이에 맞추고 추천 칸은 남은 높이만 쓴다. 넘치는 추천은 스크롤 대신 ‹ 1 / 2 › 로 넘긴다 */
+/* v5.20 AI CREATE 첫 화면: 한 줄 배치 유지, PC에서는 화면 높이에 맞추고 추천 칸은 남은 높이만 쓴다. 넘치는 추천은 스크롤 대신 ‹ 1 / 2 › 로 넘긴다 */
 .csq-foot{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--muted-ink)}.csq-foot a{color:var(--muted-ink)}
 .csq-rec{background:#fff;border-radius:var(--r-card,20px);padding:14px 16px;margin-top:18px}
 .csq-rec__h{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;min-height:30px}.csq-rec__h h2{font-size:15px;margin:0}
