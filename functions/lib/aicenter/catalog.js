@@ -25,6 +25,7 @@ export const GROUPS = {
   photo: { label: '매물 사진', tasks: ['photos', 'optart', 'caption'], tier: 'PRO', budget: 'admin' },
   assist: { label: '상담 지원·질문 분석', tasks: ['talk', 'reply', 'leadnote', 'qa', 'faq'], tier: 'BALANCED', budget: 'admin' },
   market: { label: '수요·시장 분석', tasks: ['demand'], tier: 'BALANCED', budget: 'admin' },
+  research: { label: '월간 수요 조사(웹 검색)', tasks: ['dresearch'], tier: 'PRO', budget: 'admin' },
   news: { label: '뉴스 수집', tasks: ['tnews'], tier: 'ECO', budget: 'admin' },
   member: { label: '회원 화면 촬영 읽기', tasks: ['mscan'], tier: 'BALANCED', budget: 'admin' },
   content: { label: '콘텐츠 기획', tasks: ['cs_ideas', 'cs_plan', 'cs_scene', 'cs_meta', 'cs_cut', 'cs_direct'], tier: 'PRO', budget: 'admin' },
@@ -44,7 +45,7 @@ let C;
 export const catalog = () => C ??= [
   text('claude-haiku-5-5', 'Claude Haiku 5.5', PRICES['claude-haiku-5-5'], SRC.claude, { tasks: ['consult', 'recommend', 'news', 'assist', 'member', 'system'], alt: ['claude-sonnet-5-5'] }),
   text('claude-sonnet-5-5', 'Claude Sonnet 5.5', PRICES['claude-sonnet-5-5'], SRC.claude, { tasks: Object.keys(GROUPS), alt: ['claude-opus-5-5', 'claude-haiku-5-5'] }),
-  text('claude-opus-5-5', 'Claude Opus 5.5', PRICES['claude-opus-5-5'], SRC.claude, { tasks: ['listing', 'verify', 'photo', 'content', 'market', 'system'], alt: ['claude-sonnet-5-5'] }),
+  text('claude-opus-5-5', 'Claude Opus 5.5', PRICES['claude-opus-5-5'], SRC.claude, { tasks: ['listing', 'verify', 'photo', 'content', 'market', 'research', 'system'], alt: ['claude-sonnet-5-5'] }),
   // Astra: 영상 이해(검수·총괄 감독)는 공식 지원 여부를 확인하지 못해 글 기획에만 둔다(미검증 상태 유지)
   text('gpt-6.3-astra', 'GPT-6.3 Astra', PRICES['gpt-6.3-astra'], SRC.astra, { tasks: ['content', 'system'], alt: ['claude-opus-5-5', 'claude-sonnet-5-5'], note: '영상 이해 지원 미확인' }),
   ...Object.entries(IMG_MODELS).map(([id, m]) => ({ id, label: id, kind: 'image', provider: m.by === 'openai' ? 'openai' : 'google', io: '글·이미지 → 이미지', unit: '이미지 1장', price: { each: m.usd }, est: !!m.est, retire: m.retire || '', src: m.by === 'openai' ? SRC.astra + ', 1장 단가 추정' : SRC.vertexImg, tasks: ['content', 'photo'], via: 'contentVisual' })),

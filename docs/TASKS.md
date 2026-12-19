@@ -7,6 +7,7 @@
 |---|---|---|
 | CONTENT STUDIO 2.0(v5.70) | 브랜치 `claude/project-thread-m2nglh`, `docs/CONTENT_STUDIO_2.md` | 멀티 AI 어댑터·모델 목록·자동 조합·스토리보드·비교·음성·예산·검수·성과(서버), AI 설정 6탭·장면 스튜디오·PRO/MASTER/LITE 고르기·LIBRARY 완성본만(화면). Mock 검증만, 실제 호출 0원. 배포 전(보관함 → 규칙 → 함수 studio·ai → 사이트) |
 | PC 시장 현황 사진 잘림·정돈(v5.120) | 브랜치 `claude/project-thread-6n92z2` | 모델 카드 차 전체 보이기, 마지막 조회 버튼 넘침, 분포 칸 높이, 큰 7일 변화 흐리게. 사이트만, 배포 승인 대기 |
+| 수요 분석 월간 자동 조사(v5.110) | 브랜치 `claude/project-thread-nthrr5` | 서버 예약·지금 조사·출처 숫자 확인·검토 대기 반영 화면 구현. 배포 순서: 보안 규칙 → 서버 함수(`demandResearch`, `demandResearchMonthly`) → 사이트. 실제 웹 검색 호출·비용은 첫 실행 때 확인(미확인) |
 | AI AGENT 1.0(v5.60) | PR 290 위 브랜치 `claude/project-thread-60sgxv`, `docs/AI_AGENT.md` | 0~3단계 구현(기본 꺼짐). 배포 전: PR 290 → 규칙 → 함수(ai·notifyLead·agentLead·agentCustomer·notifyCare·agentApi) → 사이트. 실데이터·실기기 미검증 |
 | AI CENTER 통합(v5.30) | 브랜치 `claude/project-thread-3ek63k`, `docs/AI_CENTER.md` | PHASE 01~05·07·09·14·15 구현, 06·08·10·11 부분(엔진·서버 완료, 화면 연결 다음 단계), 12·13 기존 엔진 재사용. 배포 전(규칙 → 함수 → 사이트). 테스트 aicenter 27·ai 83·규칙 667 |
 | 매물관리 통합 고도화 1차(v5.50) | 브랜치 `claude/project-thread-oevm7m` | 판매 관리 재구성·원가·가격 비교·매입 확정·판매 완료→오너 초대·CONTENT STUDIO 연결·등록 완성도·입력 시간 측정. 계획·남은 단계 `docs/INVENTORY_MANAGEMENT.md`. 사이트만, 배포 승인 대기 |

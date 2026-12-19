@@ -30,9 +30,10 @@ const NO_THINK = { 'claude-haiku-5-5': { type: 'disabled' }, 'claude-sonnet-5-5'
 export const claude = {
   id: 'claude', name: 'Claude', base: 'https://api.anthropic.com', verified: false,
   pad: model => Object.hasOwn(NO_THINK, model) ? 0 : 4000,
-  request({ key, model, instructions, text, images = [], maxOut, json, effort }) {
+  request({ key, model, instructions, text, images = [], maxOut, json, effort, tools }) {
     const content = [...images.map(s => { const m = img(s); return { type: 'image', source: { type: 'base64', media_type: m.type, data: m.data } }; }), { type: 'text', text }];
     const body = { model, system: instructions, max_tokens: maxOut, messages: [{ role: 'user', content }] }, oc = {};
+    if (tools?.length) body.tools = tools; // 서버 도구(웹 검색, v5.110). 결과는 같은 응답 안에 온다
     if (['low', 'medium', 'high'].includes(effort)) oc.effort = effort;
     if (json) oc.format = { type: 'json_schema', schema: json.schema };
     if (Object.keys(oc).length) body.output_config = oc;
@@ -41,7 +42,19 @@ export const claude = {
   },
   parse(j) {
     const u = j?.usage || {};
-    return { text: (j?.content || []).filter(c => c?.type === 'text').map(c => c.text).join(''), inTok: (+u.input_tokens || 0) + (+u.cache_creation_input_tokens || 0) + (+u.cache_read_input_tokens || 0), outTok: +u.output_tokens || 0, cut: j?.stop_reason === 'max_tokens', refusal: j?.stop_reason === 'refusal' };
+    return { text: (j?.content || []).filter(c => c?.type === 'text').map(c => c.text).join(''), inTok: (+u.input_tokens || 0) + (+u.cache_creation_input_tokens || 0) + (+u.cache_read_input_tokens || 0), outTok: +u.output_tokens || 0, cut: j?.stop_reason === 'max_tokens', refusal: j?.stop_reason === 'refusal',
+      blocks: Array.isArray(j?.content) ? j.content : [], searches: +u.server_tool_use?.web_search_requests || 0 };
+  },
+  // 서버 도구가 반복 한도에 닿으면(pause_turn) 받은 내용을 그대로 붙여 이어서 요청한다. 컨테이너(동적 필터링)는 같은 것을 쓴다
+  resume(req, j) {
+    const body = { ...req.body, messages: [...req.body.messages, { role: 'assistant', content: j.content }] };
+    if (j.container?.id) body.container = j.container.id;
+    return { ...req, body };
+  },
+  // 이어서 받은 응답들을 하나로(내용은 이어 붙이고 사용량은 더한다)
+  merge(list) {
+    const last = list[list.length - 1], u = k => list.reduce((a, j) => a + (+j?.usage?.[k] || 0), 0);
+    return { ...last, content: list.flatMap(j => j?.content || []), usage: { input_tokens: u('input_tokens'), output_tokens: u('output_tokens'), cache_creation_input_tokens: u('cache_creation_input_tokens'), cache_read_input_tokens: u('cache_read_input_tokens'), server_tool_use: { web_search_requests: list.reduce((a, j) => a + (+j?.usage?.server_tool_use?.web_search_requests || 0), 0) } } };
   },
 };
 

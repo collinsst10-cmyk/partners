@@ -4,7 +4,8 @@ import { $, html, set, safeUrl, toast } from '../../js/core/util.js';
 import { list, save, remove, listLeads, listEvents, loadBiz, count, pct } from './data.js';
 import * as api from './api.js';
 import { head, empty, formBox, act, sec, hbars, kpis, table, confirmBox } from './kit.js';
-import { busy } from './ui.js';
+import { busy, modal } from './ui.js';
+import { SDK, fs, getApp, demo, emulator } from '../../js/core/firebase.js';
 import { findStats } from './demandcalc.js';
 
 const SECTIONS = { segments: '고객층', psychology: '구매 심리', models: '모델별 수요', funnel: '구매 전환', strategy: '마케팅 전략' };
@@ -12,11 +13,18 @@ const KIND = { external: '외부 조사', hypothesis: '가설·전략' };
 const tag = k => html`<span class="tag ${k === 'external' ? 'tag--ext' : 'tag--hyp'}">${KIND[k]}</span>`;
 const own = html`<span class="tag tag--own">자체 데이터</span>`;
 // "30대:37.7, 40대:37.3" 형식을 그래프로
+// 월간 자동 조사(v5.110): 서버가 매달 16일 검토 대기(draft)로 쓰고, 여기서 반영·버리기. 상태는 appSettings/demandResearch(서버만 쓴다)
+const getRun = async () => { const f = await fs(), d = await f.getDoc(f.doc(f.db, 'appSettings', 'demandResearch')); return d.exists() ? d.data() : {}; };
+let runFn;
+const runNow = () => (runFn ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'demandResearch', { timeout: 545000 }); })().catch(e => { runFn = null; throw e; }))
+  .then(f => f({})).then(r => r.data);
+const md = t => t ? `${new Date(t + 9 * 36e5).getUTCMonth() + 1}월 ${new Date(t + 9 * 36e5).getUTCDate()}일` : '';
+const nextRun = (t = Date.now()) => { const d = new Date(t + 9 * 36e5), m = d.getUTCDate() < 16 || (d.getUTCDate() === 16 && d.getUTCHours() < 9) ? d.getUTCMonth() : d.getUTCMonth() + 1; return `${(m % 12) + 1}월 16일`; };
 const parse = s => String(s || '').split(/[\n,]+/).map(x => x.split(':').map(y => y.trim())).filter(x => x.length === 2 && x[1] !== '' && Number.isFinite(+x[1])).map(([k, v]) => [k, +v]);
 
 export default async function (box, { p, label, alive }) {
-  const tab = p.tab; let I = [], leads = [], ev = [], biz, home;
-  const load = async () => { [I, leads, ev, biz, home] = await Promise.all([list('insights'), listLeads(), listEvents(90), loadBiz(), api.getHome()]); I.sort((a, b) => (a.order ?? 99) - (b.order ?? 99)); };
+  const tab = p.tab; let I = [], D = [], run = {}, leads = [], ev = [], biz, home;
+  const load = async () => { let all; [all, leads, ev, biz, home, run] = await Promise.all([list('insights'), listLeads(), listEvents(90), loadBiz(), api.getHome(), getRun().catch(() => ({}))]); D = all.filter(x => x.draft === true); I = all.filter(x => x.draft !== true && !x.archived); I.sort((a, b) => (a.order ?? 99) - (b.order ?? 99)); };
   await load();
   const reload = async () => { await load(); if (alive()) draw(); };
   async function edit(x = {}) {
@@ -27,8 +35,9 @@ export default async function (box, { p, label, alive }) {
     if (o !== 'delete' && ext(o.kind) && !(o.period && o.sample && o.source && o.asOf)) return toast('외부 조사는 조사 기간, 조사 대상, 출처, 기준일이 모두 필요합니다', 'bad');
     if (await act(() => o === 'delete' ? remove('insights', x.id) : save('insights', x.id, o), o === 'delete' ? '삭제했습니다' : '저장했습니다')) reload();
   }
-  const item = x => html`<article class="ins"><div class="ins__h">${tag(x.kind)}<b>${x.title}</b><button class="btn" type="button" data-e="${x.id}">수정</button></div>${x.body ? html`${String(x.body).split('\n').map(t => html`<p>${t}</p>`)}` : ''}${parse(x.series).length ? hbars(parse(x.series), { fmt: v => `${v.toLocaleString()}${x.unit || ''}`, max: x.unit === '%' ? 100 : 0 }) : ''}
+  const card = (x, act) => html`<article class="ins"><div class="ins__h">${tag(x.kind)}<b>${x.title}</b>${x.ai ? html`<small class="muted">AI 작성</small>` : ''}${act}</div>${x.body ? html`${String(x.body).split('\n').map(t => html`<p>${t}</p>`)}` : ''}${parse(x.series).length ? hbars(parse(x.series), { fmt: v => `${v.toLocaleString()}${x.unit || ''}`, max: x.unit === '%' ? 100 : 0 }) : ''}
     ${x.kind === 'external' ? html`<p class="ins__src">조사 기간 ${x.period}, 대상 ${x.sample}, 출처 ${safeUrl(x.url) ? html`<a href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer">${x.source}</a>` : x.source}, 기준일 ${x.asOf}</p>` : ''}</article>`;
+  const item = x => card(x, html`<button class="btn" type="button" data-e="${x.id}">수정</button>`);
   const listOf = s => { const L = I.filter(x => x.section === s); return L.length ? html`${L.map(item)}` : empty('등록된 자료가 없습니다', '조사 자료를 추가하거나 파일로 불러오세요.', html`<button class="btn" type="button" data-imp>파일 불러오기</button>`); };
   const btns = html`<button class="btn" type="button" data-imp>파일 불러오기</button><button class="btn btn--main" type="button" data-add>자료 추가</button><input type="file" accept="application/json,.json" id="impf" class="sr">`;
   const off = home => home.analytics === true ? empty('데이터 수집 전', '고객이 홈페이지를 이용하면 쌓입니다.') : empty('데이터 수집 전', '이용 통계 수집이 꺼져 있습니다.', html`<a class="btn" href="#/settings/data">데이터 연동 설정</a>`);
@@ -50,7 +59,10 @@ export default async function (box, { p, label, alive }) {
   const V = {
     overview() {
       const n = k => I.filter(x => x.kind === k).length, f = funnel();
-      return html`${head(label, '외부 조사와 자체 데이터를 나눠서 봅니다. 자체 데이터가 쌓이면 전략을 조정하세요.', btns)}
+      const auto = `자동 조사 매달 16일${run.at ? ` · 지난 조사 ${md(run.at)}` : ''} · 다음 ${nextRun()}`;
+      const top = D.length ? html`<button class="btn btn--main" type="button" data-review>새 조사 ${D.length}건 검토</button><button class="btn" type="button" data-imp>파일 불러오기</button><button class="btn" type="button" data-add>자료 추가</button><input type="file" accept="application/json,.json" id="impf" class="sr">`
+        : html`<button class="btn" type="button" data-run>지금 조사</button>${btns}`;
+      return html`${head(label, html`외부 조사와 자체 데이터를 나눠서 봅니다. <span class="dr-auto">${auto}</span>`, top)}
         ${kpis([['외부 조사', `${n('external')}건`], ['가설·전략', `${n('hypothesis')}건`], ['누적 상담', `${leads.length}건`], ['희망 매물', `${leads.filter(l => l.type === 'want').length}건`, '#/customers/want'], ['최근 90일 방문', home.analytics ? f.visit : '-', '#/demand/funnel', home.analytics ? '' : '수집 꺼짐']])}
         <div class="cols dx-grid">${Object.entries(SECTIONS).filter(([k]) => k !== 'strategy').map(([k, l]) => sec(l, I.some(x => x.section === k) ? html`${I.filter(x => x.section === k).slice(0, 2).map(item)}` : empty('등록된 자료가 없습니다', '', html`<button class="btn" type="button" data-imp>파일 불러오기</button>`), html`<a class="link muted" href="#/demand/${k}">자세히</a>`))}</div>`;
     },
@@ -84,7 +96,28 @@ export default async function (box, { p, label, alive }) {
       if (await act(async () => { for (const r of fresh) await save('insights', null, Object.fromEntries(KEYS.filter(k => r[k] != null).map(k => [k, r[k]]))); }, `${fresh.length}건을 추가했습니다`)) reload();
     };
   };
+  // 새 조사 검토: 출처로 숫자를 확인한 자료만 온다. 반영하면 화면 자료가 되고, 같은 주제의 예전 자료는 화면에서 내려 기록으로 남긴다
+  function review() {
+    const old = id => I.find(y => y.id === id);
+    const paint = d => set(d, html`<div class="modal__in dr"><h2>새 조사 검토</h2><p class="muted">AI가 공개 자료에서 출처로 숫자를 확인한 것만 가져왔습니다. 반영한 자료만 화면에 보입니다.</p>
+      <div class="dr__list">${D.length ? D.map(x => html`<div class="dr__it">${card(x, html`<span class="dr__acts"><button class="btn" type="button" data-drop="${x.id}">버리기</button><button class="btn btn--main" type="button" data-ok="${x.id}">반영</button></span>`)}${x.replaces && old(x.replaces) ? html`<p class="dr__rep">반영하면 ‘${old(x.replaces).title}’ 자료를 대신합니다.</p>` : ''}</div>`) : empty('검토할 자료가 없습니다', '')}</div>
+      ${run.dropped?.length ? html`<details class="dx-more"><summary>출처로 확인되지 않아 뺀 자료 ${run.dropped.length}건</summary>${run.dropped.map(z => html`<p class="muted">${z.title} · ${z.why}</p>`)}</details>` : ''}
+      <div class="modal__btns">${run.won ? html`<small class="muted dr__cost">이번 조사 비용 약 ${Math.ceil(run.won).toLocaleString()}원 · 검색 ${run.searches || 0}회</small>` : ''}<button class="btn" type="button" data-close>닫기</button>${D.length > 1 ? html`<button class="btn btn--main" type="button" data-all>모두 반영</button>` : ''}</div></div>`);
+    const ok = x => Promise.all([save('insights', x.id, { draft: false }), ...(x.replaces && old(x.replaces) ? [save('insights', x.replaces, { archived: new Date().toISOString().slice(0, 10) })] : [])]);
+    const d = modal('', 'modal--wide'); paint(d);
+    d.addEventListener('click', async e => {
+      const a = e.target.closest('[data-ok],[data-drop],[data-all]'); if (!a) return;
+      const L = a.dataset.all != null ? [...D] : [D.find(x => x.id === (a.dataset.ok || a.dataset.drop))].filter(Boolean);
+      if (await act(() => Promise.all(L.map(x => a.dataset.drop ? remove('insights', x.id) : ok(x))), a.dataset.drop ? '버렸습니다' : `${L.length}건을 반영했습니다`)) { await load(); if (!alive()) return; draw(); if (D.length) paint(d); else d.close(); }
+    });
+  }
   box.addEventListener('click', async e => {
+    if (e.target.closest('[data-review]')) return review();
+    const rb = e.target.closest('[data-run]'); if (rb) {
+      if (demo) return toast('예시 미리보기에서는 조사하지 않습니다');
+      if (!await confirmBox('지금 조사', 'AI가 웹에서 공개 자료를 찾아 정리합니다. 2~5분 걸리고 AI 비용(약 1~2천 원)이 듭니다. 결과는 검토 후 반영됩니다.', '조사 시작')) return;
+      return busy(rb, '조사 중…', async () => { try { const r = await runNow(); toast(r.added ? `새 조사 ${r.added}건이 왔습니다` : '이번에 새로 확인된 공개 자료가 없습니다'); await reload(); if (D.length) review(); } catch (err) { toast(err.message, 'bad'); } });
+    }
     const ab = e.target.closest('[data-ai]'); if (ab) { const F = fs90(); const m = await import('./ai-service.js'); return busy(ab, '분석 중…', async () => { try { aiText = await m.ask({ task: 'demand', data: { total: { req: F.req, ppl: F.ppl, none: F.none, intent: F.intent }, funnel: F.funnel, by: F.by, gaps: F.gaps } }); draw(); } catch (err) { toast(err.message, 'bad'); } }); }
     if (e.target.closest('[data-aisave]')) { if (await act(() => save('insights', null, { section: 'strategy', kind: 'hypothesis', title: `AI 전략 분석 ${new Date().toLocaleDateString('ko-KR')}`, body: aiText }), '전략 자료로 저장했습니다')) { aiText = ''; reload(); } return; }
     if (e.target.closest('[data-add]')) edit(); if (e.target.closest('[data-imp]')) $('#impf', box).click(); const x = e.target.closest('[data-e]'); if (x) edit(I.find(y => y.id === x.dataset.e)); });
