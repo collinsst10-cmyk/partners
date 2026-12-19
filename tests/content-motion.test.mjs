@@ -170,4 +170,16 @@ function setup({ veoFail = 0, sceneFail = {}, ttsFail = 0 } = {}) {
   await z.M.start({ pid: 'proj06', approvedWon: 0 }); await z.drain(); J = await z.M.status({ pid: 'proj06' });
   assert.equal(z.log.tts, 0); assert.equal(J.final.audio, true); assert.equal(z.db.m.get('contentJobs/m_proj06').tl[0].caps[0].by, 'ratio'); // 실제 녹음: 합성 없음, 자막은 글자 비율로
 }
+{ // 애니메이션(v4.98): 꺼져 있으면 시작 불가, 기준 그림 필수, 모든 장면 AI 영상 + 최상위 모델, 승인액이 모자라면 그래픽으로 낮추지 않고 멈춘다
+  const { db, M } = setup(); const A = { type: 'battle', style: 'cinematic', plan: {}, cast: [{ name: 'A', path: 'content/p/cast-a.png' }] };
+  const ab = { k: 'vert', scenes: [1, 2, 3].map(i => sc(`b${i}`, 'body', 8, 'typo', `대결 ${i}`, { vidP: `battle ${i}` })) };
+  const T = timeline(A, ab, { aiVideo: true }); assert.ok(T.every(x => x.engine === 'ai_video')); assert.match(T[0].vid.prompt, /anime/); assert.deepEqual(T[0].vid.cast, ['content/p/cast-a.png']);
+  await db.doc('contentProjects/anime1').set({ ...A, plan: { boards: [ab] } });
+  await assert.rejects(M.start({ pid: 'anime1', approvedWon: 50000 }), /설정에서 켜고/);
+  await db.doc('appSettings/contentStudio').set({ anime: { on: true, capWon: 60000 } });
+  await assert.rejects(M.start({ pid: 'anime1', approvedWon: 100 }), /AI 영상 장면이 꼭 필요/);
+  await assert.rejects(M.start({ pid: 'anime1', approvedWon: 70000 }), /60,000원까지/);
+  const r = await M.start({ pid: 'anime1', approvedWon: 50000 }); assert.equal(r.est.model, 'veo-3.1-generate-001'); assert.equal(r.est.vidWon, Math.ceil(24 * 0.20 * 1400));
+  await db.doc('contentProjects/anime2').set({ ...A, cast: [], plan: { boards: [ab] } }); await assert.rejects(M.start({ pid: 'anime2', approvedWon: 50000 }), /기준 그림/);
+}
 console.log('content-motion: 방식 결정·매물 AI 영상 금지·이어서·실패 장면만 다시·중복 과금 방지·재사용·비용·음성·자막·믹스 OK');

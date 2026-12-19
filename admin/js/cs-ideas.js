@@ -110,8 +110,11 @@ export async function ideaScreen(box, ctx, nav) {
     const i = b.ideas[k];
     // 기본(원클릭): AI가 형식·스타일·장면 출처까지 정하고 비용 확인 한 번으로 만든다. 수동 모드만 단계 화면으로
     if (set_.mode !== 'manual') {
-      const { createFrom } = await import('./cs-visual.js'); let id;
-      if (await act(async () => { id = await createFrom({ type: C.TYPE_OF_CAT[i.cat] || 'guide', title: i.title, idea: { ...i, bid: b.id, k } }, set_); })) location.hash = `#/cs/create?id=${id}&go=1`;
+      // v5.70: 바로 시작하지 않고 제작 스타일·예산 카드에서 고른다(장면별 멀티 AI 포함)
+      const [{ createFrom }, { pickPlan }] = await Promise.all([import('./cs-visual.js'), import('./cs-pick.js')]); let id;
+      const r = { type: C.TYPE_OF_CAT[i.cat] || 'guide', title: i.title, idea: { ...i, bid: b.id, k } }, p = await pickPlan(r, set_, await D.aiInfo().catch(() => null));
+      if (!p) return;
+      if (await act(async () => { id = await createFrom(r, set_, p.tier || ''); if (p.capWon) await D.save(id, { studio: { mode: p.mode, capWon: p.capWon, hq: p.hq } }); })) location.hash = p.studio ? `#/cs/studio?id=${id}` : `#/cs/create?id=${id}&go=1`;
       else draw();
       return;
     }
