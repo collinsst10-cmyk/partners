@@ -43,6 +43,7 @@ export function markSide(r) {
   $$('.rail__g[data-g]').forEach(a => { const on = +a.dataset.g === gi; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (gi !== lastG) {
     lastG = gi; $('#pgt').textContent = g ? g.label : '';
+    document.body.classList.toggle('side-home', g?.label === 'HOME'); // v4.90 PC: HOME은 하위 메뉴 판 없이 아이콘 바만
     // HOME은 하위 메뉴가 없으므로 다른 메뉴로 바로 가는 타일을 보여 준다
     const list = g?.label === 'HOME' ? MENU.filter(m => seen(m) && m !== g).map(m => ({ t: m.label, to: tileOf(m.items[0]).to, d: m.icon })) : g ? tiles(g).map(t => ({ ...t, d: ICON[t.i] || g.icon })) : [];
     set($('#ptiles'), html`${list.map(t => html`<a class="tile" href="#/${t.to}" data-t="${t.t}">${ico(t.d)}<span>${t.t}</span></a>`)}`);
