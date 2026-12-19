@@ -24,6 +24,8 @@ ICON.gear = 'M12.220 2h-.440a2 2 0 0 0-2 2v.180a2 2 0 0 1-1 1.730l-.430.250a2 2 
 // v5.4 회원관리 = 회원증(사람 + 정보 줄): 회원 명단을 관리하는 느낌
 ICON.memcard = 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8.500 12a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400zM5 16.500c.400-1.700 1.800-2.700 3.500-2.700s3.100 1 3.500 2.700M14.500 9.500h4.500M14.500 12.500h4.500M14.500 15.500h3';
 export const SVG = {
+  // v5.4 사용자: 상담 접수 = 테슬라 T 로고(업무앱 하단 탭과 같은 그림, 관리자 전용)
+  tesla: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2.6 4.6C8.2 2.3 15.8 2.3 21.4 4.6L20.9 5.6C15.5 3.6 8.5 3.6 3.1 5.6ZM3.3 6.5C5.6 5.7 8.2 5.3 10.4 5.3L12 8.1 13.6 5.3C15.8 5.3 18.4 5.7 20.7 6.5 19.6 6.9 18.6 7.7 18 8.7 16.8 8.1 15.4 7.9 14.2 8L12 21.6 9.8 8C8.6 7.9 7.2 8.1 6 8.7 5.4 7.7 4.4 6.9 3.3 6.5Z"/></svg>',
   memcard: `<svg viewBox="1.200 4.200 21.600 15.600" aria-hidden="true"><path d="${ICON.memcard}"/></svg>`,
   car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
   social: '<svg class="ico-social" viewBox="0 0 46 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.600 5.300C3.300 4.600 4.200 4.500 12 4.500s8.700.1 9.400.8c.6.6.9 1.900.9 6.700s-.3 6.100-.9 6.700c-.7.7-1.600.8-9.400.8s-8.700-.1-9.400-.8C2 18.100 1.700 16.800 1.700 12s.3-6.100.9-6.700zM9.800 8.600v6.800l5.800-3.400z"/><rect x="26" y="3" width="18" height="18" rx="5.200"/><circle cx="35" cy="12" r="4.200"/><circle cx="39.700" cy="7.300" r=".6" fill="currentColor"/></svg>',
@@ -32,7 +34,7 @@ export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
   { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'car'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'deal'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'money'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'gallery']] },
   { label: '회원관리', short: '회원관리', icon: 'memcard', items: [['고객 관리', 'crm', 'crm', {}, 'user'],
-    { t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
+    { t: '상담 접수', i: 'tesla', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
     ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat'],
     { t: 'MEMBERS', i: 'card', kids: [['회원 인증', 'customers/members', 'members'], ['회원 요청', 'customers/member-req', 'members', { tab: 'req' }], ['상품·혜택', 'customers/member-cat', 'members', { tab: 'cat' }], ['지인 추천', 'customers/member-ref', 'members', { tab: 'ref' }], ['회원 분석', 'customers/member-stat', 'members', { tab: 'stat' }]] }] },
   { label: '데이터 분석', short: '데이터분석', icon: ICON.bars, items: [['매물 성과', 'vehicles/perf', 'perf', { tab: 'list' }, 'trend'], ['관심도', 'vehicles/interest', 'interest', {}, 'eye'],
