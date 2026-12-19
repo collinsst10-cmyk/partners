@@ -44,7 +44,7 @@ export function estimate(type, info, set_, tier = '') {
   const plan = info?.ok ? info.est(5200, C.PLAN_MAX_OUT) : null, img = imgWon(aiMax, model, info?.fx);
   // 영상(v4.73): 렌더는 서버 계산 비용만, AI 영상은 설정에서 켠 경우에만 유형별 몇 장면
   const hasVid = (T.outs || []).some(o => ['yt_shorts', 'ig_reels', 'yt_video'].includes(o)), vp = C.VID_PRICE[set_?.vidModel] || C.VID_PRICE[C.VID_DEFAULT];
-  const vid = hasVid && set_?.aiVideo === true && !T.vis?.includes('real') && (!tier || ['premium', 'signature', 'custom'].includes(tier)) ? Math.ceil((C.VID_PER[type] || 0) * 8 * vp[set_?.vidRes === '1080p' ? 2 : 1] * (info?.fx || 1450)) : 0, render = hasVid ? C.RENDER_WON : 0, tts = hasVid ? C.TTS_WON : 0;
+  const vid = hasVid && set_?.aiVideo === true && !T.vis?.includes('real') && (!tier || ['premium', 'signature', 'custom'].includes(tier)) ? Math.ceil((C.VID_PER[type] || 0) * 8 * vp[set_?.vidRes === '1080p' ? 2 : 1] * (info?.fx || 1450)) : 0, render = hasVid ? C.RENDER_WON : 0, tts = hasVid ? set_?.voiceEngine === 'typecast' && set_?.tcVoice ? C.TTS_WON_TC : C.TTS_WON : 0;
   return { plan, img, vid, render, tts, total: plan == null ? null : plan + img + vid + render + tts, aiMax, model };
 }
 

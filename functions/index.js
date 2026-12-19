@@ -22,7 +22,7 @@ import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
 import { createPublish, PublishError } from './lib/content-publish.js';
 import { createPilot, PilotError } from './lib/content-pilot.js';
 import { createStats, youtubePublic, youtubePrivate, StatsError } from './lib/content-stats.js';
-import { googleTts } from './lib/content-audio.js';
+import { googleTts, typecastTts } from './lib/content-audio.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join as pjoin } from 'node:path';
@@ -325,8 +325,9 @@ const motionStore = dir => ({
   write: (file, bytes) => writeFile(file, bytes),
   putBytes: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
 });
+const voiceSecrets = emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'ai' }); // 음성 서비스 키: ai-typecast-key
 const motionOf = (dir, render) => createMotion({ db, FieldValue, store: motionStore(dir), render, tmp: n => pjoin(dir, n),
-  veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), tts: () => googleTts({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
+  veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), tts: () => googleTts({ project: process.env.GCLOUD_PROJECT }), secrets: voiceSecrets, tcast: () => typecastTts({ key: () => voiceSecrets.get('typecast') }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
 const noRender = { scene: () => { throw new Error('no'); } };
 export const contentMotion = onCall({ ...csOpt, memory: '512MiB', cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
@@ -338,6 +339,7 @@ export const contentMotion = onCall({ ...csOpt, memory: '512MiB', cors: emulator
     if (d.action === 'cancel') return await m.cancel({ pid: d.pid });
     if (d.action === 'retry') return await m.retry({ pid: d.pid, force: d.force === true });
     if (d.action === 'addAudio') return await m.addAudio({ ...d, by: req.auth.uid });
+    if (d.action === 'voice') return await m.voice({ op: d.op, key: d.key, voice: d.voice });
     return await m.status({ pid: d.pid });
   } catch (e) {
     if (e instanceof MotionError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : e.code === 'bad-request' ? 'invalid-argument' : 'unavailable', e.message);
