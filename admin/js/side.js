@@ -35,6 +35,11 @@ export function bindSide() {
   let saved = false; try { saved = localStorage.getItem(FOLD_KEY) === '1'; } catch {}
   setFold(saved);
   fb.onclick = () => setFold(!folded());
+  // v5.14 사용자: 메뉴를 누르면 항상 그 메뉴의 첫 화면부터. 지금 보는 주소와 같아도(화면 안에서 단계가 바뀐 경우) 처음 상태로 다시 연다
+  $('#side').addEventListener('click', e => {
+    const a = e.target.closest('a.rail__g[data-g], a.tile'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (a.getAttribute('href') === location.hash) { e.preventDefault(); dispatchEvent(new CustomEvent('admin:reenter')); }
+  });
 }
 // 현재 화면의 그룹·타일을 표시하고 하위 메뉴 판을 그 그룹 타일로 다시 그린다
 let lastG = -1;
