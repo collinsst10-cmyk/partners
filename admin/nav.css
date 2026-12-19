@@ -69,6 +69,7 @@ body:not(.side-fold) .rail__g[data-g] .rail__tip{display:none}
   /* v4.90 HOME은 하위 메뉴 판을 띄우지 않는다(접힌 모양과 같게, 접기 버튼도 숨김) */
   .side-home{--sw:var(--rail-w)}
   .side-home .pane,.side-home #fold{display:none}
+  .side-home .view{max-width:none} /* v4.90.1 판이 없으니 본문이 오른쪽 끝까지 */
   .side-home .rail__g.is-on{background:var(--bg)}
   .side-home .rail__g.is-on::before{background:radial-gradient(circle at 0 0,transparent 19.5px,var(--bg) 20px) 0 0/20px 20px no-repeat,radial-gradient(circle at 0 100%,transparent 19.5px,var(--bg) 20px) 0 100%/20px 20px no-repeat}
   .side-home .rail__g[data-g] .rail__tip{display:block}

@@ -352,7 +352,7 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, fx = asy
   async function assemble(pid, body) {
     const ref = jref(pid), J = (await ref.get()).data();
     if (!J || J.runId !== body.runId || !['assembling', 'running'].includes(J.status) || !J.order.every(id => J.scenes[id].state === 'ready')) return 'skip';
-    await ref.set({ status: 'assembling', finalLease: now() + MLIM.leaseMs }, { merge: true });
+    await ref.set({ status: 'assembling', finalLease: now() + MLIM.leaseMs, at: new Date(now()) }, { merge: true });
     const t0 = now(), files = [];
     for (const id of J.order) { const f = tmp(`f-${id}.mp4`); await store.get(J.scenes[id].path, f); files.push(f); }
     const tl = J.tl, trans = tl[0]?.preset?.trans || PRESETS.minimal.trans, pic = tmp('picture.mp4'), out = tmp('final.mp4'), th = tmp('final.jpg');

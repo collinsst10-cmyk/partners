@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import fsp from 'node:fs/promises';
 
 import * as C from './cinema.js';
 const FONT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'fonts');
@@ -248,14 +249,29 @@ function cta(x, W, H, S, u, text, t, P) {
 }
 
 // 장면들을 전환 효과로 잇는다(xfade). 각 장면 파일은 '길이 + 전환' 만큼 렌더되어 있어 전체 길이는 스토리보드 합계와 같다
+// 장면 잇기(v4.86): 예전에는 모든 장면을 한 번의 ffmpeg에 넣어 xfade로 이었는데, 뒤 장면 프레임이 메모리에 쌓여 11장면에서 2GB를 넘었다.
+// 이제 '몸통'과 '전환 구간'을 조각으로 따로 인코딩(입력 최대 2개)한 뒤 다시 인코딩하지 않고 붙인다. 메모리는 장면 수와 무관하다
 export async function concat(files, durs, trans, out, { fps = 30 } = {}) {
-  const k = await kit(); const T = trans.sec;
-  const args = ['-v', 'error', '-y']; files.forEach(f => args.push('-i', f));
-  let fl = '', prev = '[0:v]', off = 0;
-  for (let i = 1; i < files.length; i++) { off += durs[i - 1]; const o = `[v${i}]`; fl += `${prev}[${i}:v]xfade=transition=${trans.kind[i % trans.kind.length]}:duration=${T}:offset=${off.toFixed(3)}${o};`; prev = o; }
-  if (files.length === 1) args.push('-c', 'copy', '-movflags', '+faststart', out);
-  else args.push('-filter_complex', fl.replace(/;$/, ''), '-map', prev, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(fps), '-movflags', '+faststart', out);
-  await run(k.ffmpeg, args);
+  const k = await kit(), T = trans.sec, n = files.length;
+  if (n === 1) { await run(k.ffmpeg, ['-v', 'error', '-y', '-i', files[0], '-c', 'copy', '-movflags', '+faststart', out]); return; }
+  const enc = ['-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(fps)]; // 조각은 mp4(같은 인코더 설정). 이 ffmpeg 빌드는 ts 조각을 mp4로 복사할 때 죽는다
+  const parts = [], seg = i => `${out}.p${String(i).padStart(3, '0')}.mp4`, cut = (a, b) => `trim=start_frame=${a}${b == null ? '' : `:end_frame=${b}`},setpts=PTS-STARTPTS,fps=${fps}`;
+  // 프레임 단위로 자른다(반올림 오차가 쌓여 음성과 어긋나지 않게). B[i] = i번 장면이 시작하는 전체 프레임
+  const Tf = Math.max(1, Math.round(T * fps)), B = [0]; for (let i = 0; i < n; i++) B.push(Math.round(durs.slice(0, i + 1).reduce((a, b) => a + b, 0) * fps));
+  try {
+    for (let i = 0; i < n; i++) {
+      const a = i === 0 ? 0 : Tf, d = B[i + 1] - B[i], last = i === n - 1; // 몸통: 앞 전환이 끝난 뒤부터 다음 전환이 시작하기 전까지(마지막 장면은 끝까지)
+      if (last || d > a) { const body = seg(parts.length); await run(k.ffmpeg, ['-v', 'error', '-y', '-i', files[i], '-vf', cut(a, last ? null : d), ...enc, body]); parts.push(body); }
+      if (!last) { // 전환: 이 장면의 마지막 Tf프레임과 다음 장면의 첫 Tf프레임을 겹친다
+        const tr = seg(parts.length), s0 = Math.max(a, d);
+        await run(k.ffmpeg, ['-v', 'error', '-y', '-i', files[i], '-i', files[i + 1], '-filter_complex', `[0:v]${cut(s0, s0 + Tf)}[a];[1:v]${cut(0, Tf)}[b];[a][b]xfade=transition=${trans.kind[(i + 1) % trans.kind.length]}:duration=${(Tf / fps).toFixed(4)}:offset=0[v]`, '-map', '[v]', '-frames:v', String(Tf), ...enc, tr]);
+        parts.push(tr);
+      }
+    }
+    const list = `${out}.list.txt`; await fsp.writeFile(list, parts.map(f => `file '${f.replace(/'/g, "'\\''")}'`).join('\n'));
+    parts.push(list);
+    await run(k.ffmpeg, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', out]);
+  } finally { await Promise.all(parts.map(f => fsp.unlink(f).catch(() => {}))); }
 }
 // 자동 품질 검사: 재생(전체 디코드)·해상도·프레임·길이·빈 화면. 영상 품질·사실성은 대표 검토로 남긴다
 export async function probe(file) {
@@ -270,7 +286,7 @@ export async function probe(file) {
 // 미리보기 썸네일(JPEG 1장)
 export async function thumb(file, out, at = 0.5) { const k = await kit(); await run(k.ffmpeg, ['-v', 'error', '-y', '-ss', String(at), '-i', file, '-frames:v', '1', '-vf', 'scale=540:-2', '-q:v', '4', out]); }
 function run(bin, args, onErr) {
-  return new Promise((res, rej) => { const p = spawn(bin, args); let e = ''; p.stderr.on('data', d => { e += d; onErr?.(String(d)); }); p.on('close', c => c === 0 ? res() : rej(new Error(`ffmpeg ${c} ${e.slice(-300)}`))); });
+  return new Promise((res, rej) => { const p = spawn(bin, args); let e = ''; p.stderr.on('data', d => { e += d; onErr?.(String(d)); }); p.on("close", (c, sig) => c === 0 ? res() : rej(new Error(`ffmpeg ${c ?? sig} ${e.slice(-300)} :: ${args.slice(-14).join(" ").slice(0, 300)}`))); });
 }
 
 /* ---------- 오디오(v4.74) ---------- */

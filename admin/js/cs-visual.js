@@ -39,23 +39,23 @@ export async function recThumbs(root) {
   for (const el of $$('[data-cover]', root)) { const v = (await api.listVehicles().catch(() => [])).find(x => x.id === el.dataset.cover); const u = v && await api.coverUrl(v)?.catch?.(() => ''); if (u) el.style.backgroundImage = `url("${u}")`; }
 }
 // 예상 비용(원): 제작 계획 AI + AI 이미지 최대 장 수
-export function estimate(type, info, set_) {
-  const T = C.TYPES[type] || C.TYPES.guide, model = set_?.imgModel && C.IMG_PRICE[set_.imgModel] ? set_.imgModel : C.IMG_DEFAULT;
-  const plan = info?.ok ? info.est(5200, C.PLAN_MAX_OUT) : null, img = imgWon(T.ai, model, info?.fx);
+export function estimate(type, info, set_, tier = '') {
+  const T = C.TYPES[type] || C.TYPES.guide, aiMax = tier ? C.tierAi(tier, type) : T.ai, model = set_?.imgModel && C.IMG_PRICE[set_.imgModel] ? set_.imgModel : C.IMG_DEFAULT;
+  const plan = info?.ok ? info.est(5200, C.PLAN_MAX_OUT) : null, img = imgWon(aiMax, model, info?.fx);
   // 영상(v4.73): 렌더는 서버 계산 비용만, AI 영상은 설정에서 켠 경우에만 유형별 몇 장면
   const hasVid = (T.outs || []).some(o => ['yt_shorts', 'ig_reels', 'yt_video'].includes(o)), vp = C.VID_PRICE[set_?.vidModel] || C.VID_PRICE[C.VID_DEFAULT];
-  const vid = hasVid && set_?.aiVideo === true && !T.vis?.includes('real') ? Math.ceil((C.VID_PER[type] || 0) * 8 * vp[set_?.vidRes === '1080p' ? 2 : 1] * (info?.fx || 1450)) : 0, render = hasVid ? C.RENDER_WON : 0, tts = hasVid ? C.TTS_WON : 0;
-  return { plan, img, vid, render, tts, total: plan == null ? null : plan + img + vid + render + tts, aiMax: T.ai, model };
+  const vid = hasVid && set_?.aiVideo === true && !T.vis?.includes('real') && (!tier || ['premium', 'signature', 'custom'].includes(tier)) ? Math.ceil((C.VID_PER[type] || 0) * 8 * vp[set_?.vidRes === '1080p' ? 2 : 1] * (info?.fx || 1450)) : 0, render = hasVid ? C.RENDER_WON : 0, tts = hasVid ? C.TTS_WON : 0;
+  return { plan, img, vid, render, tts, total: plan == null ? null : plan + img + vid + render + tts, aiMax, model };
 }
 
 /* ---------- 원클릭 제작 ---------- */
 // 추천·요청으로 프로젝트를 만들고(자동 결정) 바로 제작 흐름으로 보낸다
-export async function createFrom(r, set_) {
-  const s = autoSetup({ type: r.type, idea: r.idea }), v = r.v; if (r.follow && r.style) s.style = r.style;
+export async function createFrom(r, set_, tier = '') {
+  const s = autoSetup({ type: r.type, idea: r.idea }), v = r.v; if (tier && C.tierOf(tier)) { s.aiMax = C.tierAi(tier, s.type); if (!s.vis.includes('real')) s.vis = C.TIER_VIS[tier] || s.vis; } if (r.follow && r.style) s.style = r.style;
   const facts = v ? [v.km && `주행 ${num(v.km)}km`, v.price && `판매가 ${num(v.price)}만원`, r.type === 'price_drop' && v.priceWas && `이전 가격 ${num(v.priceWas)}만원`, v.ev?.soh && `배터리 건강도 ${v.ev.soh}%`, v.ev?.range && `완충 주행가능거리 ${v.ev.range}km`, v.extColor && `색상 ${v.extColor}`].filter(Boolean) : [];
   const cat = r.idea?.cat || (v ? 'partners' : r.cat || 'auto_know');
   const data = { title: r.title, topic: r.idea?.core || (v ? `${carName(v)} 실제 매물. 확인된 정보: ${facts.join(', ')}` : r.follow ? `'${r.base?.title || ''}'의 후속편. 같은 주제를 이어 가되 새로운 내용으로.${r.base?.hook ? ` 앞 콘텐츠 첫 장면: ${r.base.hook}` : ''}` : r.text || r.title), cat, type: s.type, vis: s.vis, aiMax: s.aiMax, outs: s.outs, style: s.style, vid: r.vid || null,
-    stage: 'planning', step: 'plan', budget: { tier: set_.tier }, auto: true, ...(r.follow ? { follow: r.follow } : {}),
+    stage: 'planning', step: 'plan', budget: { tier: tier && C.tierOf(tier) ? tier : set_.tier }, auto: true, ...(r.follow ? { follow: r.follow } : {}),
     ...(r.idea ? { idea: { core: r.idea.core, type: r.idea.type, why: r.idea.why, aud: r.idea.aud, hook: r.idea.hook, flow: r.idea.flow, diff: r.idea.diff, styleHow: r.idea.styleHow, len: r.idea.len, sources: r.idea.src || [], checks: r.idea.checks || [], score: r.idea.score, outs: r.idea.outs, style: r.idea.style, from: `${r.idea.bid}.${r.idea.id}` } } : {}),
     ...(v ? { car: { name: carName(v), facts, price: v.price || null, priceWas: r.type === 'price_drop' ? v.priceWas || null : null } } : {}) };
   const id = await D.create(data);
@@ -64,7 +64,7 @@ export async function createFrom(r, set_) {
 }
 // 제작 흐름: 비용 확인 1번 → 계획(AI) → 사진 배정 → AI 이미지(서버, 승인액 안) → 검토 대기
 export async function make(P, { box, set_, info, redo = false, onDone }) {
-  const type = typeOf(P), est = estimate(type, info, set_), needPlan = !P.plan || redo;
+  const type = typeOf(P), est = estimate(type, info, set_, P.aiMax != null && P.aiMax !== C.TYPES[type]?.ai ? P.budget?.tier : ''), needPlan = !P.plan || redo;
   if (needPlan && !info?.ok) { toast(info?.err || 'AI를 쓸 수 없어요. AI 서비스 설정을 확인해 주세요', 'bad'); return; }
   const imgOnly = needPlan ? est.img : imgWon(Math.max(0, aiNeeded(P)), est.model, info?.fx);
   const total = (needPlan ? est.plan : 0) + imgOnly + est.vid + est.render + est.tts;
@@ -241,6 +241,8 @@ export async function review(box, P, O) {
   on('mretry', async el => { el.disabled = true; try { await D.runMotion({ action: 'retry', pid: P.id }); s.i = -1; } catch (e) { toast(e.message, 'bad'); } again(); });
   on('mcancel', async el => { el.disabled = true; try { await D.runMotion({ action: 'cancel', pid: P.id }); } catch (e) { toast(e.message, 'bad'); } again(); });
   if (mrun) { const h = location.hash; clearTimeout(st.timer); st.timer = setTimeout(async () => { if (location.hash !== h || !box.isConnected) return; await D.runMotion({ action: 'status', pid: P.id }).catch(() => {}); if (location.hash === h) review(box, P, O); }, 5000); }
+  // 멈춘 작업 이어가기(v4.86): 서버 작업이 중간에 죽으면 상태가 '만드는 중'에 남는다. 화면을 다시 열었을 때 한 번 상태를 물어 서버가 이어서 만들게 한다
+  else if (mine && RUN.includes(mj.status) && !(st.kicked ||= {})[`${P.id}:${mj.runId || ''}`]) { st.kicked[`${P.id}:${mj.runId || ''}`] = 1; const h = location.hash; D.runMotion({ action: 'status', pid: P.id }).then(() => { if (location.hash === h && box.isConnected) review(box, P, O); }).catch(() => {}); }
   if (b) bindEditor(box, { P, b, cur: s.i, info, mest, again });
   on('redo', async () => make(P, { box, set_, info: await info, redo: true, onDone: reload }));
   on('png', async () => { try { const a = document.createElement('a'); a.href = await png(b, x, P, urls); a.download = `${(P.plan.title || 'partners').slice(0, 20)}-${s.i + 1}.png`; a.click(); } catch { toast('이미지를 저장하지 못했어요', 'bad'); } });
