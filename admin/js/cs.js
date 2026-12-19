@@ -34,6 +34,8 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
   if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
+  // CONTENT STUDIO 2.0(v5.70): 장면별 멀티 AI 제작(studio)·AI 설정(ai). 처음 열 때만 불러온다
+  if (tab === 'studio' || tab === 'ai') { box.classList.add('cst'); const m = await import('./cs2.js'); return tab === 'ai' ? m.aiSettings(box, ctx, { nav }) : m.studio(box, ctx, { nav }); }
   const V = { home, create, library, publish, analytics, settings, channels }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
@@ -65,9 +67,9 @@ async function home(box) {
   recThumbs(box);
   PH.bind(box, { set_, reload: () => home(box) });
   $$('[data-rec]', box).forEach(b => b.onclick = () => busy(b, '준비 중', async () => {
-    const r = R[+b.dataset.rec]; let id;
-    if (!await act(async () => { id = await createFrom(r, set_); })) return;
-    go(`#/cs/create?id=${id}&go=1`);
+    const r = R[+b.dataset.rec]; let id; const p = await (await import('./cs-pick.js')).pickPlan(r, set_, I); if (!p) return; // v5.70: 스타일·예산을 고른 뒤 시작
+    if (!await act(async () => { id = await createFrom(r, set_, p.tier || ''); if (p.capWon) await D.save(id, { studio: { mode: p.mode, capWon: p.capWon, hq: p.hq } }); })) return;
+    go(p.studio ? `#/cs/studio?id=${id}` : `#/cs/create?id=${id}&go=1`);
   }));
 }
 // CREATE 첫 화면: 무엇을 만들지 한 줄로 요청하거나 추천에서 고른다. AI가 형식·스타일·길이를 정한다
@@ -76,14 +78,16 @@ async function request(box, q) {
   // v5.50 판매 관리에서 차량을 골라 들어오면 그 차량 콘텐츠를 맨 위에 두고 예상 비용을 함께 보여 준다(제작은 대표가 눌러야 시작)
   const cv = q?.get('car') && (await api.listVehicles().catch(() => [])).find(v => v.id === q.get('car')), ct = C.TYPES[q?.get('type')] ? q.get('type') : 'listing_new';
   if (cv) { const e = estimate(ct, info, set_); R.unshift({ k: `${ct}:${cv.id}`, type: ct, vid: cv.id, v: cv, title: `${[cv.year && `${cv.year}년식`, cv.model, cv.trim].filter(Boolean).join(' ')} ${C.TYPES[ct].label}`, why: e.total == null ? 'AI 설정 확인 필요' : `판매 관리에서 선택 · 예상 ${num(e.total)}원 이하` }); }
-  const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
+  // v5.70: 완성 전 콘텐츠는 여기서 골라 이어서 끝낸다(완성본만 LIBRARY). 촬영 영상은 '영상 편집'에서
+  const W = L.filter(p => p.stage !== 'archived' && p.kind !== 'cut' && !C.isDone(p)); const tab = (sessionStorage.getItem('csqTab') === 'wip' && W.length) || !R.length ? 'wip' : 'rec';
+  const types = Object.entries(C.TYPES).filter(([k, t]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k) && (!t.anime || (set_.anime?.on === true && +set_.anime.capWon > 0)));
   set(box, html`${nav('create')}<div class="csq-page"><section class="csq"><h1>무엇을 만들까요?</h1>
     <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
     </section>
-    ${R.length ? html`<aside class="csq-rec"><div class="csq-rec__h"><h2>추천에서 고르기</h2><span class="csq-pg" hidden><button type="button" class="csq-pg__b" data-pg="-1" aria-label="이전">‹</button><em></em><button type="button" class="csq-pg__b" data-pg="1" aria-label="다음">›</button></span></div><ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul></aside>` : ''}</div>`);
+    ${R.length || W.length ? html`<aside class="csq-rec"><div class="csq-rec__h">${W.length ? html`<div class="csq-tab" role="tablist">${R.length ? html`<button type="button" role="tab" data-tab="rec" aria-selected="${tab === 'rec'}">추천에서 고르기</button>` : ''}<button type="button" role="tab" data-tab="wip" aria-selected="${tab === 'wip'}">만드는 중 <em>${W.length}</em></button></div>` : html`<h2>추천에서 고르기</h2>`}<span class="csq-pg" hidden><button type="button" class="csq-pg__b" data-pg="-1" aria-label="이전">‹</button><em></em><button type="button" class="csq-pg__b" data-pg="1" aria-label="다음">›</button></span></div><ul class="csh-list">${tab === 'wip' ? W.map(p => html`<li><a href="${C.openOf(p)}"><b>${p.title || '제목 없음'}</b><small>${[C.STAGE[p.stage], day(p.updatedAt)].filter(Boolean).join(' · ')}</small><span class="btn">이어서</span></a></li>`) : R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul></aside>` : ''}</div>`);
   let type = types[0][0], tier = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
   const showEst = () => { if (!$('#csreqest', box)) return; const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? 'AI 설정 필요' : `예상 ${won(e.total)} 이하`; };
   $$('[data-tier]', box).forEach(b => b.onclick = () => { tier = b.dataset.tier; $$('[data-tier]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
@@ -93,6 +97,7 @@ async function request(box, q) {
   $('#csreqgo', box).onclick = () => { const t = $('#csreq', box).value.trim(); if (!t) return $('#csreq', box).focus(); start({ type, title: t, text: t, cat: Object.keys(C.TYPE_OF_CAT).find(c => C.TYPE_OF_CAT[c] === type) || 'auto_know' }); };
   $('#csreq', box).onkeydown = e => { if (e.key === 'Enter') $('#csreqgo', box).click(); };
   $$('[data-rec]', box).forEach(b => b.onclick = () => start(R[+b.dataset.rec]));
+  $$('[data-tab]', box).forEach(b => b.onclick = () => { sessionStorage.setItem('csqTab', b.dataset.tab); request(box, q); });
   recPager(box);
 }
 // 추천이 칸보다 많으면 스크롤 대신 들어가는 만큼씩 넘겨 본다(‹ 1 / 2 ›). 창 크기가 바뀌면 다시 나눈다
@@ -128,7 +133,7 @@ async function create(box, ctx) {
     const info = D.aiInfo().catch(() => null), reload = () => { history.replaceState(null, '', `#/cs/create?id=${P.id}`); return create(box, { ...ctx, q: new URLSearchParams(`id=${P.id}`) }); };
     if (P.plan && ctx.q.get('pub')) return publishScreen(box, P, { nav, info });
     if (P.plan) { await applyJob(P).catch(() => {}); return review(box, P, { nav, set_, info, reload }); }
-    set(box, html`${nav('create')}<div class="csv-start"><span class="csx-ai">AI</span><h1>${P.title}</h1><p class="muted">${C.TYPES[P.type]?.label || ''} · ${outs(P).join(' · ')} · ${C.styleOf(P.style)?.[1] || ''}</p><div><button class="btn btn--main" type="button" id="csgo">제작 시작</button><a class="btn btn--text" href="#/cs/create?id=${P.id}&edit=1">직접 정하기</a></div></div>`);
+    set(box, html`${nav('create')}<div class="csv-start"><span class="csx-ai">AI</span><h1>${P.title}</h1><p class="muted">${C.TYPES[P.type]?.label || ''} · ${outs(P).join(' · ')} · ${C.styleOf(P.style)?.[1] || ''}</p><div><button class="btn btn--main" type="button" id="csgo">제작 시작</button><a class="btn btn--text" href="#/cs/create?id=${P.id}&edit=1">직접 정하기</a><a class="btn btn--text" href="#/cs/studio?id=${P.id}">장면별 AI로 만들기</a></div></div>`);
     const startIt = async () => make(P, { box, set_, info: await info, onDone: reload });
     $('#csgo', box).onclick = startIt; if (ctx.q.get('go')) startIt();
     return;
@@ -177,7 +182,7 @@ async function create(box, ctx) {
   const env = { P, put, box, set_, get info() { return infoP ||= D.aiInfo(); }, draw: () => draw() };
   let infoP = null;
   function draw() {
-    set(box, html`${nav('create')}<div class="cs-top"><div><h1>${P.title || '새 콘텐츠'}</h1></div><span class="cs-save muted small" id="cssave" aria-live="polite">${P.id ? (savedAt ? `저장됨 ${day(savedAt)}` : '자동 저장') : '제목과 분류를 정하면 자동 저장을 시작합니다'}</span>${P.id ? stageTag(P.stage) : ''}</div>
+    set(box, html`${nav('create', P.id ? html`<a class="btn" href="#/cs/studio?id=${P.id}">장면별 AI로 만들기</a>` : '')}<div class="cs-top"><div><h1>${P.title || '새 콘텐츠'}</h1></div><span class="cs-save muted small" id="cssave" aria-live="polite">${P.id ? (savedAt ? `저장됨 ${day(savedAt)}` : '자동 저장') : '제목과 분류를 정하면 자동 저장을 시작합니다'}</span>${P.id ? stageTag(P.stage) : ''}</div>
       <div class="cs-create ${step === 'plan' && P.plan ? 'cs-create--wide' : ''}">${stepper()}<div class="cs-work">${body[step]()}
         <div class="cs-foot">${step !== 'topic' ? html`<button class="btn" type="button" id="csprev">이전</button>` : html`<span></span>`}${step !== 'plan' ? html`<button class="btn btn--main" type="button" id="csnext" ${valid[step]?.() ? '' : 'disabled'}>다음</button>` : html`<a class="btn" href="#/cs/library">LIBRARY로</a>`}</div></div></div>`);
     bind();
@@ -210,23 +215,24 @@ async function create(box, ctx) {
 
 /* ---------- LIBRARY ---------- */
 async function library(box, ctx) {
-  let L = await D.list(), q = '', f = ctx.q.get('stage') || 'live', sort = 'upd';
-  const F = [['live', '진행 중'], ['published', '게시 완료'], ['archived', '보관함'], ['all', '전체']];
-  const match = p => (f === 'all' || (f === 'live' ? !['archived', 'published'].includes(p.stage) : p.stage === f))
+  // v5.70: LIBRARY는 완성본만 보관한다. 만드는 중인 것은 AI CREATE(촬영 영상은 영상 편집)에서 이어서 끝낸다
+  let L = await D.list(), q = '', f = ['published', 'archived'].includes(ctx.q.get('stage')) ? ctx.q.get('stage') : 'done', sort = 'upd';
+  const F = [['done', '완성'], ['published', '게시 완료'], ['archived', '보관함']], wip = L.filter(p => p.stage !== 'archived' && !C.isDone(p) && p.kind !== 'cut').length;
+  const match = p => (f === 'done' ? C.isDone(p) : p.stage === f)
     &&(!q || `${p.title} ${p.topic} ${catLabel(p.cat)}`.toLowerCase().includes(q));
   const rows = () => L.filter(match).sort((a, b) => sort === 'new' ? D.ms(b.createdAt) - D.ms(a.createdAt) : sort === 'title' ? (a.title || '').localeCompare(b.title || '', 'ko') : D.ms(b.updatedAt) - D.ms(a.updatedAt));
   const set_ = await D.settings(), st = D.stats(L, set_), pub = L.filter(p => p.stage === 'published').length;
   const perf = pub ? await loadPerf(L).catch(() => null) : null;
   set(box, html`${nav('library', newBtn())}
-    <nav class="kpi kpi--auto cs-kpi"><div><span>만든 콘텐츠</span><b>${st.live.length}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>성과 자세히</small></a></nav>
+    <nav class="kpi kpi--auto cs-kpi"><div><span>완성한 콘텐츠</span><b>${L.filter(C.isDone).length}</b></div><div><span>게시 완료</span><b>${pub}</b></div><div><span>이번 달 제작비</span><b>${won(st.month)}</b></div><a href="#/cs/analytics"><span>조회수 · 상담</span><b>${perf?.T.views != null ? `${num(perf.T.views)} · ${num(perf.T.lead)}` : html`<span class="cs-off">연결 전</span>`}</b><small>성과 자세히</small></a></nav>
     <div class="cs-tools"><input type="search" id="csq" placeholder="제목·주제 검색" aria-label="검색"><div class="seg" role="group" aria-label="상태">${F.map(([k, l]) => html`<button type="button" data-f="${k}" aria-pressed="${f === k}">${l}</button>`)}${C.STAGE[f] && !F.some(x => x[0] === f) ? html`<button type="button" data-f="${f}" aria-pressed="true">${C.STAGE[f]}</button>` : ''}</div>
-      <select id="cssort" aria-label="정렬"><option value="upd">최근 수정순</option><option value="new">만든 날순</option><option value="title">제목순</option></select></div>
+      ${wip ? html`<a class="cs-wip" href="#/cs/create">만드는 중 ${wip}개는 AI CREATE에서</a>` : ''}<select id="cssort" aria-label="정렬"><option value="upd">최근 수정순</option><option value="new">만든 날순</option><option value="title">제목순</option></select></div>
     <div id="cslib"></div>`);
   const draw = () => {
     const R = rows();
-    set($('#cslib', box), R.length ? html`<ul class="cs-list cs-list--lib">${R.map(p => html`<li data-id="${p.id}">${thumb(p)}<div class="cs-list__t"><b>${p.title || '제목 없음'}</b><small>${[catLabel(p.cat), outs(p).join(' · '), C.styleOf(p.style)?.[1]].filter(Boolean).join(' · ')}</small></div>${stageTag(p.stage)}<span class="cs-list__n">${won(p.cost?.actualWon || 0)}</span><span class="cs-list__d">${day(p.updatedAt)}</span>
-      <span class="cs-acts">${p.stage === 'archived' ? html`<button class="btn" type="button" data-a="restore">복원</button><button class="btn btn--text" type="button" data-a="del">삭제</button>` : html`<a class="btn" href="#/cs/create?id=${p.id}">이어서 작업</a><button class="btn btn--text" type="button" data-a="dup">복제</button><button class="btn btn--text" type="button" data-a="arch">보관</button>`}</span></li>`)}</ul>`
-      : empty(L.length ? '조건에 맞는 프로젝트가 없습니다' : '아직 만든 콘텐츠가 없습니다', '', L.length ? '' : newBtn()));
+    set($('#cslib', box), R.length ? html`<ul class="cs-list cs-list--lib">${R.map(p => html`<li data-id="${p.id}">${thumb(p)}<div class="cs-list__t"><b>${p.title || '제목 없음'}</b><small>${[catLabel(p.cat), outs(p).join(' · '), C.styleOf(p.style)?.[1]].filter(Boolean).join(' · ')}</small></div>${C.isDone(p) && !['scheduled', 'published'].includes(p.stage) ? html`<span class="cs-st cs-st--ready">완성</span>` : stageTag(p.stage)}<span class="cs-list__n">${won(p.cost?.actualWon || 0)}</span><span class="cs-list__d">${day(p.updatedAt)}</span>
+      <span class="cs-acts">${p.stage === 'archived' ? html`<button class="btn" type="button" data-a="restore">복원</button><button class="btn btn--text" type="button" data-a="del">삭제</button>` : html`<a class="btn" href="${C.openOf(p)}">열기</a><button class="btn btn--text" type="button" data-a="dup">복제</button><button class="btn btn--text" type="button" data-a="arch">보관</button>`}</span></li>`)}</ul>`
+      : empty(f === 'done' && !L.some(C.isDone) ? '아직 완성한 콘텐츠가 없어요' : '조건에 맞는 콘텐츠가 없어요', f === 'done' && !L.some(C.isDone) ? '최종 검토를 마치면 여기에 모여요.' : '', f === 'done' && wip ? html`<a class="btn" href="#/cs/create">만드는 중 이어서 하기</a>` : ''));
   };
   $('#csq', box).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
   $('#cssort', box).onchange = e => { sort = e.target.value; draw(); };
@@ -264,8 +270,7 @@ async function settings(box) {
   const dis = boss ? '' : 'disabled', cap = (v, d) => +v > 0 ? +v : d, model = C.IMG_PRICE[s.imgModel] ? s.imgModel : C.IMG_DEFAULT;
   const dayCap = cap(s.dayWon, C.IMG_LIMITS.dayWon), monCap = cap(s.monthWon, C.IMG_LIMITS.monthWon);
   const PS = await pilotSettings(boss);
-  set(box, html`${nav('settings', html`<a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
-    ${sec('채널 연결', await channelSummary())}
+  set(box, html`${nav('settings', html`<a class="btn" href="#/cs/ai">AI 설정(공급자·모델·예산)</a><a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
     <form id="csset">
     ${sec('제작 방식', html`<div class="cs-pick cs-pick--mode" role="radiogroup" aria-label="제작 방식">${C.AUTO.map(([k, l, d, on]) => html`<label class="${on ? '' : 'is-off'}"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''} ${on && boss ? '' : 'disabled'}><b>${l}</b><small>${d}</small></label>`)}</div>`)}
     ${sec('AI 이미지·영상 예산', html`<div class="cs-use"><div><span>오늘 사용</span><b>${won(U.day)}</b><small>하루 한도 ${won(dayCap)}</small><i style="--v:${Math.min(100, U.day / dayCap * 100)}%"></i></div><div><span>이번 달 사용</span><b>${won(U.month)}</b><small>월 한도 ${won(monCap)}</small><i style="--v:${Math.min(100, U.month / monCap * 100)}%"></i></div></div>
@@ -279,6 +284,9 @@ async function settings(box) {
       <div class="cs-links" id="csvo" style="margin-top:10px;align-items:center"><span class="muted small" id="csvostate">확인 중</span>${boss ? html`<input type="password" id="csvokey" autocomplete="off" placeholder="타입캐스트 API 키" aria-label="타입캐스트 API 키" style="flex:1;min-width:180px"><button class="btn" type="button" data-vo="key">키 등록</button>` : ''}<button class="btn" type="button" data-vo="list">목소리 불러오기</button><button class="btn" type="button" data-vo="test">미리 듣기</button></div>
       <audio id="csvoau" controls hidden style="width:100%;margin-top:8px"></audio>
       <p class="muted small">키는 서버 비밀 저장소에만 보관하고 화면이나 DB에 남기지 않아요. 타입캐스트를 고르면 내레이션 비용이 1,000자당 약 $0.09로 계산돼요(30초 영상 한 편 약 20~30원). 대표 직접 스타일은 계속 실제 녹음만 써요. 미리 듣기는 한 문장을 실제로 만들어 몇 원이 들어요.</p>`)}
+    ${sec('애니메이션 제작 (고품질 AI 영상)', html`<label class="cs-check"><input type="checkbox" name="animeOn" ${s.anime?.on === true ? 'checked' : ''} ${dis}><span><b>차 배틀 같은 애니메이션 만들기</b><small>모든 장면을 최상위 AI 영상 모델(Veo 3.1, 1초 약 $0.20)로 만들어요. 8초 장면 8개면 한 편에 약 ${won(Math.ceil(C.ANIME.scenes * C.ANIME.secs * C.ANIME.usd * 1450))}이고, 다시 뽑으면 그만큼 더 들어요. 실제 브랜드 로고·엠블럼은 넣지 않고, 실제 매물 콘텐츠에는 쓰지 않아요.</small></span></label>
+      <div class="grid grid--2"><label class="f"><span>애니메이션 1편 최대</span><span class="unit"><input name="animeCap" inputmode="numeric" value="${s.anime?.capWon ?? ''}" placeholder="예: 60000" ${dis}><i>원</i></span></label></div>
+      <p class="muted small">켜고 1편 최대 금액을 적어야만 CREATE에 '차 배틀 애니메이션'이 나타나요. 위의 하루·월 한도도 그대로 적용되니, 한도가 1편 금액보다 작으면 만들다 멈춰요. 캐릭터 기준 그림 만들기 화면은 준비 중이라 아직 실제 제작은 시작되지 않아요.</p>`)}
     ${sec('AI 영상 (선택)', html`<label class="cs-check"><input type="checkbox" name="aiVideo" ${s.aiVideo === true ? 'checked' : ''} ${dis}><span><b>꼭 필요한 장면에만 AI 영상 쓰기</b><small>꺼 두면 모든 영상을 사진 움직임과 그래픽으로만 만들어요(추가 비용 없음). 켜도 실제 매물 콘텐츠에는 쓰지 않고, 구매 가이드·관리법 1장면, 브랜드 3장면까지만 써요.</small></span></label>
       <div class="grid grid--2"><label class="f"><span>AI 영상 모델 (Google Vertex AI)</span><select name="vidModel" ${dis}>${Object.entries(C.VID_PRICE).map(([k, [l, a, b]]) => html`<option value="${k}" ${(C.VID_PRICE[s.vidModel] ? s.vidModel : C.VID_DEFAULT) === k ? 'selected' : ''}>${l} · 1초 $${a}(720p) / $${b}(1080p)</option>`)}</select></label>
       <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
@@ -318,6 +326,6 @@ async function settings(box) {
     e.preventDefault(); if (!boss) return;
     const n = k => { const v = f.elements[k].value.replace(/[^0-9]/g, ''); return v ? +v : null; };
     const mode = f.querySelector('[name=mode]:checked')?.value || 'oneclick';
-    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, voiceEngine: f.elements.voiceEngine.value === 'typecast' && f.elements.tcVoice.value ? 'typecast' : 'google', tcVoice: f.elements.tcVoice.value || null, tcName: f.elements.tcVoice.selectedOptions[0]?.textContent?.slice(0, 60) || null, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
+    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, anime: { on: f.elements.animeOn.checked && n('animeCap') > 0, capWon: n('animeCap') ?? null }, voiceEngine: f.elements.voiceEngine.value === 'typecast' && f.elements.tcVoice.value ? 'typecast' : 'google', tcVoice: f.elements.tcVoice.value || null, tcName: f.elements.tcVoice.selectedOptions[0]?.textContent?.slice(0, 60) || null, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
   };
 }

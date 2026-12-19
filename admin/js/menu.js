@@ -57,7 +57,7 @@ export const MENU = [
   // CONTENT STUDIO(v4.68, docs/CONTENT_STUDIO.md): 모듈 cs에 tab 값을 넘긴다. v4.66 매물 세로 영상은 도구로 남는다
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
   { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'cshome'], ['AI CREATE', 'cs/create', 'cs', { tab: 'create' }, 'spark'], ['영상 편집', 'cs/cut', 'cs', { tab: 'cut' }, 'scissors'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'media'], ['PUBLISH', 'cs/publish', 'cs', { tab: 'publish' }, 'send'], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics' }, 'chart']] },
-  { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['채널 연결', 'cs/channels', 'cs', { tab: 'channels', tile: 'HOME' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'AI CREATE' }]] },
+  { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['채널 연결', 'cs/channels', 'cs', { tab: 'channels', tile: 'HOME' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['AI 설정', 'cs/ai', 'cs', { tab: 'ai', tile: 'HOME' }], ['장면 스튜디오', 'cs/studio', 'cs', { tab: 'studio', tile: 'AI CREATE' }], ['매물 세로 영상', 'video', 'video', { tile: 'AI CREATE' }]] },
   // v5.30 AI CENTER(docs/AI_CENTER.md): 기존 'AI 설정' 자리 그대로. 예전 주소 settings/ai는 MODELS › 연결·키로 남는다
   { label: 'AI CENTER', short: 'AI 센터', icon: ICON.spark, items: [['OVERVIEW', 'ai', 'aicenter', { tab: 'overview' }, 'home'],
     // v5.60 AI AGENT(docs/AI_AGENT.md): 상위 메뉴 8개·기존 주소 그대로, AI CENTER 안 타일 하나

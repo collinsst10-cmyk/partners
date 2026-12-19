@@ -238,3 +238,14 @@ firebase deploy --only functions:contentMotion,functions:contentMotionWork,funct
 
 ## CONTENT STUDIO 제작 계획 (v4.71, 승인 후 배포)
 규칙 변경 없음. `firebase deploy --only functions:ai,functions:contentCollect,functions:contentCollectDaily` → 사이트.
+
+## CONTENT STUDIO 2.0 공급자 키(v5.70)
+키는 PC 관리자 CONTENT STUDIO › AI 설정 › 공급자 연결에서 대표가 등록한다(값은 Secret Manager에만). 등록 전에 보관함을 만들고 ai-func에 그 보관함만 권한을 준다.
+
+    for s in ai-fal-key ai-elevenlabs-key ai-higgsfield-key ai-replicate-key; do
+      gcloud secrets create $s --replication-policy=automatic
+      gcloud secrets add-iam-policy-binding $s --member="serviceAccount:ai-func@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
+      gcloud secrets add-iam-policy-binding $s --member="serviceAccount:ai-func@partners-8333e.iam.gserviceaccount.com" --role="roles/secretmanager.secretVersionManager"
+    done
+
+레퍼런스 사진을 공급자에 넘길 때 15분 서명 URL을 쓴다(ai-func에 `iam.serviceAccounts.signBlob` 필요, 미확인). 배포: 규칙 → 함수 `studio`,`ai` → 사이트.
