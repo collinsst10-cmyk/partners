@@ -35,7 +35,7 @@ export function bindEditor(box, { P, b, cur, info, mest, again }) {
     const I = await info, sceneWon = I?.est ? I.est(2600, 900) : null, aiN = ops.filter(o => o.k === 'ai').length;
     if (aiN && sceneWon == null) return toast('AI가 꺼져 있어 문장을 새로 쓰는 수정은 할 수 없어요. 글자 바꾸기·길이·음악 수정은 그대로 쓸 수 있어요', 'bad');
     const cost = E.editCost(ops, { sceneWon: sceneWon || 0, ttsWon: mest.tts, renderWon: mest.render, video: vid });
-    if (!await confirmBox('이렇게 고칠까요?', `${ops.map(o => E.opLabel(o, vid)).join(' / ')}. 예상 최대 약 ${won(cost.total)}${cost.ai ? ` (AI 다시 쓰기 ${won(cost.ai)}` + (cost.tts + cost.render ? ` + 음성·영상 ${won(cost.tts + cost.render)})` : ')') : ''}. 고친 장면만 다시 만들고, 지금 상태는 이전 버전으로 남겨요.`, '수정')) return;
+    if (!await confirmBox('이렇게 고칠까요?', `${ops.map(o => E.opLabel(o, vid)).join(' / ')}. ${cost.ai + cost.tts ? `예상 최대 약 ${won(cost.total)} (${[cost.ai ? `AI 다시 쓰기 ${won(cost.ai)}` : '', cost.tts ? `음성 ${won(cost.tts)}` : '', cost.render ? `영상 처리 ${won(cost.render)}` : ''].filter(Boolean).join(' + ')})` : cost.render ? `AI 비용 없음 · 영상 다시 처리하는 서버 비용 약 ${won(cost.render)}` : '비용 없음'}. 고친 장면만 다시 만들고, 지금 상태는 이전 버전으로 남겨요.`, '수정')) return;
     const btn = e.currentTarget; btn.disabled = true; btn.textContent = '수정 중';
     try {
       const vers = E.withVer(P, `수정 전 · ${req.value.slice(0, 40)}`), r = E.applyOps(P, b.k, ops); let spent = 0;

@@ -107,7 +107,7 @@ CONTENT STUDIO
 - **플랫폼·유형**: YouTube(Shorts·일반 영상·Community·Thumbnail), Instagram(Reels·Feed·Carousel·Story). 규격은 `FMT`(§11 PHASE 04 표)
 - **스타일 프리셋** `STYLE_SET`, **제작 방식** `VIS` 8종, **예산 등급별 허용 방식** `TIER_VIS`(가안), 장면 역할 `ROLES`, 내레이션 적정 속도 `SAY_CPS`(초당 3~7자, 가안)
 - **제작 스타일 10개**: CINEMATIC, DOCUMENTARY, VIRAL, NEWS, INFOGRAPHIC, MAGAZINE, STORYTELLING, HUMOR, MINIMAL, CEO
-- **예산 등급**: BASIC 500원 · STANDARD 2,000원 · PREMIUM 5,000원 · SIGNATURE 15,000원 · CUSTOM. **UI 가안의 상한**이며 실제 API 가격이 아니다. PHASE 05에서 모델 단가로 예상 비용을 계산해 등급별 구성을 동적으로 만든다
+- **예산 등급**: BASIC 500원 · STANDARD 2,000원 · PREMIUM 2,500원 · CINEMA 3,000원(v4.84, 하루 한도 3,000원 안. 내부 키 `signature`) · CUSTOM. **UI 가안의 상한**이며 실제 API 가격이 아니다. PHASE 05에서 모델 단가로 예상 비용을 계산해 등급별 구성을 동적으로 만든다
 
 ## 7. 로드맵과 완료 기준
 

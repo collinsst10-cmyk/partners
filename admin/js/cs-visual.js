@@ -166,6 +166,11 @@ function audioBox(P, music, busy) {
 
 /* ---------- 결과 검토(대표 기본 화면): 미리보기 · 다시 만들기 · 이미지 바꾸기 · 상세 편집 ---------- */
 const st = {};
+// 결과 검토를 한 화면에 맞춘다(v4.85): 작업판 위·아래 여백을 재서 남는 높이를 그대로 쓴다. 넓은 PC 화면에서만(CSS 조건과 같게)
+function fitScreen(box) {
+  const el = $('.csv', box); if (!el || !matchMedia('(min-width:1181px) and (min-height:620px)').matches) return;
+  requestAnimationFrame(() => { const r = el.getBoundingClientRect(), se = document.scrollingElement, pad = Math.max(0, Math.min(120, se.scrollHeight - (r.bottom + se.scrollTop))); el.style.setProperty('--csv-off', `${Math.round(r.top + se.scrollTop + pad)}px`); });
+}
 export async function review(box, P, O) {
   const { nav, set_, info, reload } = O;
   const s = st[P.id] ||= { b: P.plan.boards[0]?.k, i: 0 };
@@ -180,6 +185,8 @@ export async function review(box, P, O) {
   if (!isV && s.i < 0) s.i = 0;
   const capUrl = vid?.srt ? { srt: await D.fileUrl(vid.srt).catch(() => ''), vtt: await D.fileUrl(vid.vtt).catch(() => '') } : {};
   const music = isV ? (await D.assets().catch(() => [])).filter(a => a.kind === 'music') : [];
+  // 작업률(v4.85): 단계 기준 어림값. 음성 0~15%, 장면 15~80%(끝난 장면 수), 합치기 80~95%
+  const mpct = !mine ? 0 : mj.status === 'voicing' ? 8 : mj.status === 'assembling' ? 88 : Math.round(15 + 65 * ((mj.order || []).filter(id => mj.scenes?.[id]?.state === 'ready').length / Math.max(1, (mj.order || []).length)));
   const mready = mine ? (mj.order || []).filter(id => mj.scenes?.[id]?.state === 'ready').length : 0;
   const urls = await urlsOf(P), x = L[s.i], j = await D.job(P.id).catch(() => null), running = j?.status === 'running' && j.leaseUntil > Date.now();
   const ai = (P.plan.boards || []).flatMap(z => [...z.scenes, ...z.pages]).filter(z => z.asset?.src === 'ai' && z.asset.path).length;
@@ -191,7 +198,7 @@ export async function review(box, P, O) {
     ${needs.length ? html`<p class="csv-note">그래픽으로 대신한 장면: ${needs.join(' · ')}</p>` : ''}
     <nav class="csp-tabs">${P.plan.boards.map(z => html`<button type="button" data-vb="${z.k}" aria-selected="${z.k === b?.k}">${C.BOARDS[z.k][0]}</button>`)}</nav>
     ${b ? html`<div class="csv-stage"><div class="csv-main">${s.i < 0 ? (vurl ? html`<video class="csv-video csv-f--${(C.RATIO_OF[b.k] || '9:16').replace(':', 'x')}" src="${vurl}" controls playsinline preload="metadata"></video><p class="muted small csv-cap">전체 영상 · ${sec(Math.round(vid.dur || 0))} · ${vid.w}×${vid.h}</p>`
-        : html`<div class="csv-f csv-f--${(C.RATIO_OF[b.k] || '9:16').replace(':', 'x')} is-big csv-wait"><span class="csv-run__orb" aria-hidden="true"></span><b>${mrun ? (mj.status === 'voicing' ? '음성을 만들고 길이를 맞추고 있어요' : mj.status === 'assembling' ? '장면을 잇고 음성·자막·효과음을 합치고 있어요' : `영상을 만들고 있어요 (${mready}/${mj.order.length} 장면)`) : '영상이 아직 없어요'}</b><small>${mrun ? '창을 닫아도 계속 만들어요' : ''}</small></div>`)
+        : html`<div class="csv-f csv-f--${(C.RATIO_OF[b.k] || '9:16').replace(':', 'x')} is-big csv-wait"><span class="csv-run__orb" aria-hidden="true"></span><b>${mrun ? (mj.status === 'voicing' ? '음성을 만들고 길이를 맞추고 있어요' : mj.status === 'assembling' ? '장면을 잇고 음성·자막·효과음을 합치고 있어요' : `영상을 만들고 있어요 (${mready}/${mj.order.length} 장면)`) : '영상이 아직 없어요'}</b>${mrun ? html`<span class="csv-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${mpct}"><i style="width:${mpct}%"></i></span><em class="csv-pct">${mpct}% · ${mj.status === 'voicing' ? '1/3 음성' : mj.status === 'assembling' ? '3/3 합치기' : '2/3 장면'}</em>` : ''}<small>${mrun ? '창을 닫아도 계속 만들어요' : ''}</small></div>`)
       : html`${x ? frame(b, x, P, urls, true) : ''}<p class="muted small csv-cap">${s.i + 1}/${L.length}${isV && x ? ` · ${sec(x.s)}–${sec(x.e)}` : ''} · 장면 미리보기</p>`}</div>
       <div class="csv-side">${isV ? html`<div class="csv-say csv-vbox"><b>영상</b>
           ${vid ? html`<p class="${vid.audio ? 'muted small' : 'csv-mute'}">${soundLine(vid)}</p>${vid.qc?.notes?.length ? html`<p class="muted small">자동 검사: ${vid.qc.notes.join(' · ')}</p>` : html`<p class="muted small">자동 검사 통과(재생·해상도·길이·음량·자막). 발음·분위기·사실 확인은 직접 들어 봐 주세요.</p>`}` : ''}
@@ -203,6 +210,7 @@ export async function review(box, P, O) {
         <div class="csv-swap"><b>이미지 바꾸기</b>${swapBtns(P, x)}</div>${!VIDEO(b.k) ? html`<button class="btn" type="button" data-v="png">이 장 이미지 저장</button>` : ''}` : ''}
         ${editorBox(P, b, vid)}</div></div>
       <ol class="csv-strip">${isV && (vid || mrun) ? html`<li><button type="button" data-vi="-1" aria-current="${s.i < 0}" class="csv-all"><span>▶</span>전체 영상</button></li>` : ''}${L.map((z, i) => html`<li><button type="button" data-vi="${i}" aria-current="${i === s.i}">${frame(b, z, P, urls)}</button></li>`)}</ol>` : ''}</div>`);
+  fitScreen(box);
   $$('[data-vb]', box).forEach(t => t.onclick = () => { s.b = t.dataset.vb; s.i = 0; review(box, P, O); });
   $$('[data-vi]', box).forEach(t => t.onclick = () => { s.i = +t.dataset.vi; review(box, P, O); });
   const again = () => review(box, P, O);
