@@ -126,7 +126,7 @@ export const TYPES = {
 };
 export const TYPE_OF_CAT = { tesla_news: 'tesla_news', auto_news: 'tesla_news', tesla_tech: 'guide', auto_tech: 'guide', tesla_guide: 'guide', auto_know: 'guide', compare: 'guide', tesla_life: 'care', market: 'market', partners: 'listing_new', auto_culture: 'brand', fun: 'brand', future: 'brand' };
 // 이미지 모델 1장 단가(USD, 서버 functions/lib/content-visual.js IMG_MODELS와 같게). 화면 예상 비용용
-export const IMG_PRICE = { 'gemini-2.5-flash-image': 0.039, 'gemini-3.1-flash-lite-image': 0.034, 'gemini-3.1-flash-image': 0.067 };
+export const IMG_PRICE = { 'gemini-2.5-flash-image': 0.039, 'gemini-3.1-flash-lite-image': 0.034, 'gemini-3.1-flash-image': 0.067, 'gpt-image-2.5-flare': 0.20 }; // gpt-image: OpenAI(ChatGPT 계열), 1장 단가는 추정(실제는 쓴 만큼)
 export const IMG_DEFAULT = 'gemini-2.5-flash-image';
 // v4.73 MOTION ENGINE: AI 영상(Vertex Veo 3.1, 1초당 USD, 소리 없이 · 공식 요금표 확인 2026-12-18). 서버 VID_MODELS와 같게. 기본은 꺼짐(설정 aiVideo)
 export const VID_PRICE = { 'veo-3.1-lite-generate-001': ['Veo 3.1 Lite', 0.03, 0.05], 'veo-3.1-fast-generate-001': ['Veo 3.1 Fast', 0.08, 0.10], 'veo-3.1-generate-001': ['Veo 3.1', 0.20, 0.20] };

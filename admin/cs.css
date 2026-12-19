@@ -128,8 +128,6 @@
 .csx-opt{margin-top:12px;border-top:1px solid #2F2F2F;padding-top:10px}
 .csx-opt summary{cursor:pointer;font-size:14px;font-weight:600;color:#fff;list-style:none}
 .csx-opt summary::-webkit-details-marker{display:none}
-.csx-opt summary::before{content:"+ ";color:#9C9C94}
-.csx-opt[open] summary::before{content:"– "}
 .csx-opt summary .muted{color:#9C9C94;font-weight:400;margin-left:6px}
 .csx-opt__in{display:grid;gap:12px;margin-top:10px}
 .csx-opt h4{margin:0 0 6px;font-size:12.5px;color:#9C9C94;font-weight:500}
@@ -546,12 +544,24 @@ button.csx-flag{cursor:pointer}
 .csq-tiers b{font-size:13px;letter-spacing:.04em}.csq-tiers small{font-size:11.5px;color:#777;line-height:1.3}.csq-tiers i{font-style:normal;font-size:12px;font-weight:700}
 .csq-tiers [aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}.csq-tiers [aria-pressed=true] small{color:#bbb}
 @media (max-width:560px){.csq-tiers{grid-template-columns:1fr 1fr}}
-/* v4.96 기다리는 동안 작업률·단계 */
-.cswb{display:grid;gap:7px;max-width:560px;animation:none!important;color:inherit;opacity:1}
-.cswb-top{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.cswb-top b{font-weight:700}.cswb-top em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.8}
-.cswb-bar{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}.cswb-bar i{display:block;height:100%;width:0;border-radius:99px;background:currentColor;transition:width .5s linear}
-.cswb-steps{display:flex;gap:14px;margin:0;padding:0;list-style:none;font-size:12px}.cswb-steps li{opacity:.45}.cswb-steps li.is-on{opacity:1;font-weight:700}.cswb-steps li.is-done{opacity:.75}.cswb-steps li.is-done::before{content:"✓ "}
-p.cswb.muted{color:#111}
+/* v5.8 기다리는 동안 단계별 구역 진행 */
+.cswb{display:flex;align-items:center;gap:20px;animation:none!important;color:inherit;opacity:1;margin-top:16px}
+.cswb-flow{flex:1;position:relative;padding-top:2px}
+.cswb-track{position:absolute;left:0;right:0;top:13px;height:6px;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}
+.cswb-track i{display:block;height:100%;width:0;border-radius:99px;background:currentColor;transition:width .5s linear;position:relative}
+.cswb-track i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,rgba(255,255,255,.55));mix-blend-mode:overlay}
+.cswb-steps{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:0;padding:0;list-style:none}
+.cswb-steps li{display:grid;justify-items:end;gap:8px;opacity:.55;transition:opacity .3s}
+.cswb-steps li.is-on,.cswb-steps li.is-done{opacity:1}
+.cswb-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid currentColor;background:#191919;font:700 12px/1 Montserrat,sans-serif;transition:background .3s}
+.cswb-steps li.is-done .cswb-n,.cswb-steps li.is-on .cswb-n{background:#fff;border-color:#fff;color:#191919}
+.cswb-steps b{font-size:13.5px;font-weight:600}.cswb-steps li.is-on b{font-weight:700}
+.cswb-steps li.is-on .cswb-n{animation:cswb-pulse 1.4s ease-out infinite}
+@keyframes cswb-pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}100%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.cswb-pct{font-style:normal;font:700 22px/1 Montserrat,sans-serif;font-variant-numeric:tabular-nums;min-width:58px;text-align:right;align-self:flex-start;margin-top:6px}
+p.cswb.muted{color:#111}p.cswb.muted .cswb-n{background:#fff}p.cswb.muted li.is-done .cswb-n,p.cswb.muted li.is-on .cswb-n{background:#111;border-color:#111;color:#fff}
+p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-d{0%{box-shadow:0 0 0 0 rgba(0,0,0,.3)}100%{box-shadow:0 0 0 10px rgba(0,0,0,0)}}
+@media (prefers-reduced-motion:reduce){.cswb-steps li.is-on .cswb-n{animation:none}}
 /* v4.96 CREATE: AI 아이디어 받기를 가장 큰 주 버튼으로 */
 .csq-auto{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;background:#111;color:#fff;text-decoration:none;text-align:left;box-shadow:0 10px 34px rgba(0,0,0,.16);transition:transform .15s,background .15s}
 .csq-auto:hover{background:#000;transform:translateY(-1px)}.csq-auto:active{transform:scale(.99)}
@@ -559,3 +569,16 @@ p.cswb.muted{color:#111}
 .csq-auto>span:nth-child(2){flex:1;display:grid;gap:3px}.csq-auto b{font-size:18px;font-weight:700}.csq-auto small{font-size:13px;color:#cfcfcf}
 .csq-auto i{font-style:normal;font-size:20px}
 .csq-or{margin:4px 0 -4px;font-size:13px;color:var(--muted-ink)}
+/* v5.7 아이디어 화면: 종합 추천 강조, 직접 입력은 이동 버튼으로 분리, 만드는 중 카드 */
+.csx-dirs button[data-dir="auto"]{grid-column:span 2;position:relative;border-color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset}
+.csx-dirs button[data-dir="auto"] b{font-size:19px}
+.csx-custom i{font-style:normal;margin-left:4px}
+.csx-wait .csx-cards{pointer-events:none}
+.csx-skel{position:relative;min-height:150px;border-radius:20px;background:#fff;padding:22px;display:grid;gap:12px;align-content:start;overflow:hidden;animation:csx-skin .5s var(--d) both}
+.csx-skel i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,#ececec 25%,#f7f7f7 37%,#ececec 63%);background-size:400% 100%;animation:csx-shim 1.4s ease infinite}
+.csx-skel i:nth-child(1){width:38%;height:12px}.csx-skel i:nth-child(2){width:72%;height:20px}.csx-skel i:nth-child(3){width:90%}
+.csx-skel span{position:absolute;right:18px;bottom:12px;font:700 34px/1 Montserrat,sans-serif;color:#ededed}
+@keyframes csx-shim{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@keyframes csx-skin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.csx-skel,.csx-skel i{animation:none}}
+@media (max-width:1280px){.csx-dirs button[data-dir="auto"]{grid-column:span 2}}

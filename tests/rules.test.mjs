@@ -30,7 +30,7 @@ await env.withSecurityRulesDisabled(async c => {
 const anon = env.unauthenticatedContext(), adm = env.authenticatedContext('adm');
 const A = anon.firestore(), D = adm.firestore();
 // 임시 개발 기간(firestore.rules devFull() == true): 대표가 아닌 관리자도 대표 권한. 그 동안 '개발자 차단' 항목은 허용으로 확인한다
-const DEV_FULL = /function devFull\(\) \{ return true; \}/.test(readFileSync(R + '/firestore.rules', 'utf8')), devNo = p => DEV_FULL ? ok(p) : no(p);
+const DEV_FULL = /function devOn\(\) \{ return true; \}/.test(readFileSync(R + '/firestore.rules', 'utf8')), devNo = p => DEV_FULL ? ok(p) : no(p);
 let n = 0; const t = async (name, p) => { try { await p; n++; console.log('  통과', name); } catch (e) { console.log('  실패', name, e.message); process.exitCode = 1; } };
 
 for (const [who, c] of [['비로그인', anon], ['일반 계정', env.authenticatedContext('cust')], ['가입만 한 계정', env.authenticatedContext('nobody')], ['중지된 관리자', env.authenticatedContext('off')]]) {
@@ -334,6 +334,13 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 영상 파일 보기', ok(getBytes(ref(adm.storage(), 'content/p1/m/final-1.mp4'))));
   await t('관리자: 영상 파일 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/m/x.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
   await t('비로그인: 영상 파일 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/m/final-1.mp4'))));
+  // 촬영 영상 AI 편집(v5.2): 원본(content/{pid}/raw/src.*)만 관리자가 올린다. 편집본(cut/)은 서버만
+  await t('관리자: 촬영 원본 올리기', ok(uploadBytes(ref(adm.storage(), 'content/p1/raw/src.mp4'), new Uint8Array([1, 2]), { contentType: 'video/mp4' })));
+  await t('관리자: 촬영 원본 이름·형식 제한', no(uploadBytes(ref(adm.storage(), 'content/p1/raw/other.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('관리자: 촬영 원본에 영상 아닌 파일 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/raw/src.mov'), new Uint8Array([1]), { contentType: 'image/png' })));
+  await t('관리자: 편집본 직접 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/cut/final-1.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('비로그인: 촬영 원본 올리기·보기 차단', no(uploadBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/raw/src.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('비로그인: 촬영 원본 보기 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/raw/src.mp4'))));
   await t('대표: AI 예산 변경', ok(setDoc(doc(B, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 20000 } })));
   await t('개발자: 상담 가능 스위치 차단', devNo(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
   await t('개발자: 금리 기본값 차단', devNo(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));
@@ -352,6 +359,20 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('대표: 역할 변경 차단', no(updateDoc(doc(B, 'users/dev2'), { role: 'customer' })));
   await t('대표: 자기 계정 변경 차단', no(updateDoc(doc(B, 'users/boss'), { active: false })));
   await t('대표: 계정 삭제 차단', no(deleteDoc(doc(B, 'users/dev2'))));
+  // v5.3 직원 관리: 직원(kind staff)은 개발 기간 예외 없이 대표 전용(채팅·금리·계정)이 막힌다. 권한(perm)은 화면에서만
+  const PERM = { cars: true, talk: true, data: false, cs: false, ops: false };
+  await t('대표: 직원 ID 추가(구분·권한·ID)', ok(setDoc(doc(B, 'users/st1'), { role: 'admin', active: true, name: '직원', kind: 'staff', perm: PERM, loginId: 'staff01' })));
+  await t('대표: 잘못된 구분 차단', no(setDoc(doc(B, 'users/st2'), { role: 'admin', active: true, kind: 'owner' })));
+  await t('대표: 직원 권한 바꾸기', ok(updateDoc(doc(B, 'users/st1'), { perm: { ...PERM, data: true } })));
+  await t('대표: 직원 ID 바꾸기 차단', no(updateDoc(doc(B, 'users/st1'), { loginId: 'other' })));
+  const S1 = env.authenticatedContext('st1').firestore();
+  await t('직원: 업무 자료 읽기', ok(getDocs(collection(S1, 'customers'))));
+  await t('직원: 상담 가능 스위치 차단', no(setDoc(doc(S1, 'homepageSettings/live'), { on: false })));
+  await t('직원: 계정 추가 차단', no(setDoc(doc(S1, 'users/new3'), { role: 'admin', active: true })));
+  await t('직원: 자기 권한 바꾸기 차단', no(updateDoc(doc(S1, 'users/st1'), { perm: { ...PERM, ops: true } })));
+  await t('직원: 다른 직원 권한 바꾸기 차단', no(updateDoc(doc(S1, 'users/new1'), { kind: 'staff' })));
+  await t('대표: 직원을 개발자로', ok(updateDoc(doc(B, 'users/st1'), { kind: 'dev' })));
+  await t('개발자로 바뀐 계정: 개발 기간 예외', devNo(setDoc(doc(S1, 'homepageSettings/live'), { on: false })));
 }
 
 /* ---------- MEMBERS: 초대·기록·서류·요청·상품 ---------- */

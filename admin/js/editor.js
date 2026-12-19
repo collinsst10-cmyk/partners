@@ -114,7 +114,7 @@ export default async function (box, { id, q, alive }) {
   // v4.94 PC 한 화면: 단계 머리와 이전·다음 버튼은 고정, 입력 칸만 그 안에서 넘친 만큼 스크롤
   box.classList.add('fit');
   set(box, html`<div class="ph ph--ed"><div><a class="backlink" href="#/vehicles">보유 차량</a><h1 id="edt"></h1></div>
-      <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><button class="btn btn--text" type="button" id="copy" hidden>링크 복사</button><button class="btn btn--pv" type="button" id="pvbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>미리보기</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
+      <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><a class="btn btn--text" id="rpt" href="#/report?id=${vid}" hidden>점검 리포트</a><button class="btn btn--text" type="button" id="copy" hidden>링크 복사</button><button class="btn btn--pv" type="button" id="pvbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>미리보기</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
     <div id="bkbox"></div>
     <div class="ed fit__main"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="${panelId(k)}" data-tab="${k}"><i class="stp__n" aria-hidden="true"></i><span class="stp__t">${l}<small></small></span></button>`)}</div>
       <div class="gbar" id="gbar"></div>
@@ -127,6 +127,7 @@ export default async function (box, { id, q, alive }) {
     $('#save', box).textContent = F.stage === 'draft' ? '등록 완료' : '저장';
     $('#draft', box).hidden = F.stage !== 'draft';
     $('#copy', box).hidden = isNew;
+    $('#rpt', box).hidden = isNew; // v5.4 PARTNERS REPORT 메뉴 대신 차량별로 연다
   }
   /* ---------- 단계 안내: 지금 할 차례는 진하게, 아직인 단계는 희미하게 ---------- */
   // 입력칸을 찾는다. 모델과 등급은 직접 입력 중이면 글자칸, 아니면 선택칸

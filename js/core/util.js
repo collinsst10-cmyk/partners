@@ -15,6 +15,8 @@ export const num = n => Number(n).toLocaleString('ko-KR');
 export const man = n => n == null || n === '' ? '가격 미정' : `${num(n)}만원`;
 export const km = n => n == null ? '주행거리 미입력' : `${num(n)}km`;
 export const safeUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' ? x.href : ''; } catch { return ''; } };
+// 한글 주소(%EC%A0…)를 사람이 읽는 글자로 바꾼다. 주소 구분 문자(%2F 등)는 그대로 둔다
+export const readUrl = u => { try { return decodeURI(u); } catch { return u; } };
 export const telHref = p => { const d = String(p || '').replace(/[^\d+]/g, ''); return d.length >= 8 ? `tel:${d}` : ''; };
 export const toMs = t => !t ? 0 : t.toMillis ? t.toMillis() : t.seconds ? t.seconds * 1000 : +t || 0;
 export const dateText = t => { const m = toMs(t); return m ? new Date(m).toLocaleDateString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric' }) : ''; };

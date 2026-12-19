@@ -34,6 +34,12 @@
 .rail__nav .rail__g .ico-social,.tile .ico-social{width:42px;height:22px}
 .rail__nav .rail__g::after{left:4px;top:4px;width:calc(100% - 20px);height:calc(100% - 8px);border-radius:16px}
 .rail__nav .rail__g.is-on::before{height:calc(100% + 40px)}
+/* v5.4 맨 아래 두 버튼(고객 화면·메뉴 접기)도 이름을 단다 */
+.rail__end .rail__g{flex-direction:column;gap:5px;height:58px}
+.rail__end .rail__g::after{left:4px;top:3px;width:calc(100% - 20px);height:calc(100% - 6px);border-radius:14px}
+.rail__end .rail__logo{flex:none}
+@media(max-height:820px){.rail__logo{margin-bottom:10px}.rail__nav .rail__g{height:60px;gap:4px}.rail__nav .rail__g svg{width:24px;height:24px}.rail__end .rail__g{height:50px;gap:3px}}
+.rail__lbl{font-size:10.5px;font-weight:500}
 .rail__lbl{position:relative;z-index:1;font-size:11px;font-weight:600;letter-spacing:-.03em;line-height:1;white-space:nowrap}
 .rail__tip{position:absolute;left:calc(100% + 10px);top:50%;z-index:5;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0E0E0E;color:#fff;font-size:13px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .rail__g:hover .rail__tip,.rail__g:focus-visible .rail__tip{opacity:1}

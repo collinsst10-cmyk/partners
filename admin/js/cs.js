@@ -12,6 +12,7 @@ import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
 import { publishScreen } from './cs-pubui.js';
 import { pilotHome, pilotSettings } from './cs-pilotui.js';
 import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
+import { cutScreen } from './cs-cut.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -23,7 +24,7 @@ const thumb = p => html`<span class="cs-th" aria-hidden="true">${(catLabel(p.cat
 const go = h => { location.hash = h; };
 const later = (t, ph) => html`<p class="cs-later"><b>${t}</b><span>${ph}</span></p>`;
 // v4.70부터 왼쪽 타일이 HOME·CREATE… 이동을 맡는다. 화면 안에는 오른쪽 행동 버튼만 둔다(겹치는 탭 제거, v4.71)
-const GEAR = html`<a class="cs-gear" href="#/cs/settings" aria-label="고급 설정" title="고급 설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9z"/><circle cx="12" cy="12" r="2.8"/></svg></a>`;
+const GEAR = html`<a class="cs-gear" href="#/cs/settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.30 4.90L10.57 2.51L13.43 2.51L13.70 4.90L15.81 5.78L17.70 4.28L19.72 6.30L18.22 8.19L19.10 10.30L21.49 10.57L21.49 13.43L19.10 13.70L18.22 15.81L19.72 17.70L17.70 19.72L15.81 18.22L13.70 19.10L13.43 21.49L10.57 21.49L10.30 19.10L8.19 18.22L6.30 19.72L4.28 17.70L5.78 15.81L4.90 13.70L2.51 13.43L2.51 10.57L4.90 10.30L5.78 8.19L4.28 6.30L6.30 4.28L8.19 5.78z"/><circle cx="12" cy="12" r="3.1"/></svg></a>`;
 const nav = (tab, right = '') => html`<div class="cs-bar cs-bar--end">${right}${tab === 'settings' ? '' : GEAR}</div>`;
 // 메뉴 이름은 위 탭이 보여 주므로 제목을 반복하지 않고 설명만 둔다
 const lead = t => html`<p class="muted cs-lead">${t}</p>`;
@@ -31,11 +32,17 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
+  if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
   const V = { home, create, library, publish, analytics, settings }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
 }
 
+async function cutTab(box, ctx) {
+  const id = ctx.q.get('id'), P = id ? await D.get(id) : null;
+  if (id && (!P || P.kind !== 'cut')) return set(box, html`${nav('cut')}${empty('영상을 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/cut">영상 편집</a>`)}`);
+  return cutScreen(box, ctx, { nav, P, recent: P ? [] : (await D.list()).filter(p => p.kind === 'cut' && p.stage !== 'archived').slice(0, 4) });
+}
 /* ---------- HOME (v4.72 AI 마케팅 직원): 검토할 콘텐츠 → 오늘의 추천 → 만드는 중 → 최근 성과 ---------- */
 async function home(box) {
   const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
@@ -67,8 +74,8 @@ async function request(box) {
   const [L, set_] = await Promise.all([D.list(), D.settings()]), info = await D.aiInfo().catch(() => null), R = await recommend(L);
   const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
   set(box, html`${nav('create')}<section class="csq"><h1>무엇을 만들까요?</h1>
-    <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제를 정하지 않아도 돼요. AI가 요즘 소재에서 골라 6개를 제안해요. 비용은 실행 전에 확인해요.</small></span><i aria-hidden="true">→</i></a>
-    <p class="csq-or">또는 만들 주제를 직접 적기</p>
+    <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
+    <p class="csq-or">또는 직접 주제 입력</p>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
@@ -102,6 +109,7 @@ async function create(box, ctx) {
   if (!id && !ctx.q.get('custom')) return request(box);
   const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
+  if (P?.kind === 'cut') { location.replace(`#/cs/cut?id=${P.id}`); return; } // 촬영 영상은 '영상 편집' 메뉴에서 연다
   if (id && !P) return set(box, html`${nav('create')}${empty('프로젝트를 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/library">LIBRARY</a>`)}`);
   // 기본 화면은 결과 검토. 상세 편집(edit=1)·직접 만든 프로젝트는 기존 단계 화면(PHASE 04 PLAN 작업공간)
   if (P && !ctx.q.get('edit') && (P.plan?.boards?.some(b => [...b.scenes, ...b.pages].some(x => x.asset)) || P.auto)) {
@@ -250,7 +258,7 @@ async function settings(box) {
       <label class="f"><span>월 한도</span><span class="unit"><input name="monthWon" inputmode="numeric" value="${s.monthWon ?? ''}" placeholder="${C.IMG_LIMITS.monthWon}" ${dis}><i>원</i></span></label>
       <label class="f"><span>콘텐츠 1개 최대</span><span class="unit"><input name="t_signature" inputmode="numeric" value="${s.tiers.signature}" ${dis}><i>원</i></span></label></div>
       <p class="muted small">한도는 서버가 지킵니다. 넘을 것 같으면 만들기 전에 멈추고 물어봐요. AI 글 기획 비용은 AI 서비스 설정의 관리자 한도로 따로 셉니다.</p>`)}
-    ${sec('이미지 모델', html`<label class="f"><span>AI 이미지 모델 (Google Vertex AI)</span><select name="imgModel" ${dis}>${Object.entries(C.IMG_PRICE).map(([k, usd]) => html`<option value="${k}" ${model === k ? 'selected' : ''}>${k} · 장당 약 $${usd}</option>`)}</select><small class="hint">공식 가격표 기준(1024px 1장). gemini-2.5-flash-image는 2027-03-15 종료 예정입니다. 실제 매물 사진은 어떤 모델로도 바꾸지 않습니다.</small></label>`)}
+    ${sec('이미지 모델', html`<label class="f"><span>AI 이미지 모델 (gemini = Google, gpt-image = OpenAI)</span><select name="imgModel" ${dis}>${Object.entries(C.IMG_PRICE).map(([k, usd]) => html`<option value="${k}" ${model === k ? 'selected' : ''}>${k} · 장당 약 $${usd}</option>`)}</select><small class="hint">공식 가격표 기준(1024px 1장). gemini-2.5-flash-image는 2027-03-15 종료 예정입니다. 실제 매물 사진은 어떤 모델로도 바꾸지 않습니다.</small></label>`)}
     ${sec('음성', html`<div class="grid grid--2"><label class="f"><span>내레이션 음성</span><select name="voiceEngine" ${dis}><option value="google" ${s.voiceEngine !== 'typecast' ? 'selected' : ''}>Google 기본 음성</option><option value="typecast" ${s.voiceEngine === 'typecast' ? 'selected' : ''}>타입캐스트 (사람 같은 음성)</option></select></label>
       <label class="f"><span>타입캐스트 목소리</span><select name="tcVoice" ${dis}>${s.tcVoice ? html`<option value="${s.tcVoice}" selected>${s.tcName || s.tcVoice}</option>` : html`<option value="">목소리 불러오기를 눌러 주세요</option>`}</select></label></div>
       <div class="cs-links" id="csvo" style="margin-top:10px;align-items:center"><span class="muted small" id="csvostate">확인 중</span>${boss ? html`<input type="password" id="csvokey" autocomplete="off" placeholder="타입캐스트 API 키" aria-label="타입캐스트 API 키" style="flex:1;min-width:180px"><button class="btn" type="button" data-vo="key">키 등록</button>` : ''}<button class="btn" type="button" data-vo="list">목소리 불러오기</button><button class="btn" type="button" data-vo="test">미리 듣기</button></div>
