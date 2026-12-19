@@ -29,7 +29,7 @@ const carFacts = v => v ? [[v.year && `${v.year}년식`, v.model, v.trim].filter
 const DEMO_UNITS = [['안녕하세요 파트너스입니다.', 0.4, 2.6], ['어', 3.4, 3.7, '군말'], ['오늘은 모델 Y 롱레인지를', 4.1, 6.3], ['오늘은 모델 Y 롱레인지를 보여 드릴게요.', 7.6, 10.4], ['주행거리는 4만 2천 km입니다.', 11.2, 13.9], ['앞 범퍼 아래에 작은 흠집이 하나 있어요.', 14.8, 18.1], ['배터리 건강도는 96%로 확인했습니다.', 19.0, 22.2], ['궁금하신 점은 상담으로 물어봐 주세요.', 23.0, 26.0]]
   .map(([t, s, e, why], i) => ({ i, t, s, e, keep: !why && i !== 2, why: why || (i === 2 ? '반복' : ''), protect: /흠집/.test(t) }));
 
-export async function cutScreen(box, ctx, { nav, P = null }) {
+export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
   const info = await D.aiInfo().catch(() => null), fx = info?.fx || 1450;
   const cars = P ? [] : (await api.listVehicles().catch(() => [])).filter(v => !v.deletedAt && !v.isTest);
   box.classList.remove('fit');
@@ -41,13 +41,13 @@ export async function cutScreen(box, ctx, { nav, P = null }) {
 
   /* 1. 올리기 */
   function upload() {
-    set(box, html`${nav('create')}<section class="cc-up"><h1>촬영한 영상 편집</h1>
+    set(box, html`${nav('cut')}<section class="cc-up"><h1>영상 편집</h1>
       <p class="muted">직접 찍은 영상을 올리면 AI가 말소리를 받아 적어 자막을 만들고, 말이 끊긴 곳·다시 말한 곳을 찾아 줄여요. 화면 색과 차량 모습은 그대로 둬요.</p>
       <label class="cc-drop" id="ccdrop"><input type="file" id="ccfile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" hidden>
         <b>영상 파일을 끌어다 놓거나 눌러서 고르기</b><small>MP4·MOV · ${MAX_SEC / 60}분까지 · ${Math.round(MAX_BYTES / 1024 / 1024)}MB까지 · 말소리가 있는 영상</small></label>
       ${cars.length ? html`<label class="cc-car"><span>어느 매물 영상인가요 (선택)</span><select id="cccar"><option value="">매물 영상이 아님</option>${cars.map(v => html`<option value="${v.id}">${[v.year && `${v.year}년식`, v.model, v.trim].filter(Boolean).join(' ')}${v.plate ? ` · ${v.plate}` : ''}</option>`)}</select><small>고르면 그 차의 확인된 값(연식·주행거리·가격)만 화면 문구에 쓸 수 있어요.</small></label>` : ''}
       <p class="cc-msg" id="ccmsg" role="status"></p><div id="ccbar" hidden></div>
-      <p class="csq-more"><a href="#/cs/create">돌아가기</a></p></section>`);
+      ${recent.length ? html`<ul class="cc-recent" aria-label="최근 편집">${recent.map(p => html`<li><a href="#/cs/cut?id=${p.id}"><b>${p.title}</b><small>${mmss(p.cut?.dur || 0)} · ${p.stage === 'review' ? '편집본 완성' : p.cut?.units?.length ? '편집 중' : '준비 중'}</small></a></li>`)}</ul>` : ''}</section>`);
     const drop = $('#ccdrop', box), msg = t => { $('#ccmsg', box).textContent = t; };
     const pick = async file => {
       if (!file) return; msg('');
@@ -70,13 +70,13 @@ export async function cutScreen(box, ctx, { nav, P = null }) {
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('is-over'); }; drop.ondragleave = () => drop.classList.remove('is-over');
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('is-over'); pick(e.dataTransfer.files[0]); };
   }
-  function go(id) { location.hash = `#/cs/create?id=${id}`; }
+  function go(id) { location.hash = `#/cs/cut?id=${id}`; }
   const reopen = async () => { P = await D.get(P.id); return cutScreen(box, ctx, { nav, P }); };
 
   /* 2. 비용 확인 → 받아 적기 */
   function ready() {
     const c = P.cut || {}, est = sttWon(c.dur || 0, fx), aiEst = info?.est ? info.est(Math.round((c.dur || 0) * 9) + 1500, 5000) : null;
-    set(box, html`${nav('create')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">${mmss(c.dur || 0)} · ${Math.round((c.size || 0) / 1048576)}MB${P.car ? ` · ${P.car.name}` : ''}</p>
+    set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">${mmss(c.dur || 0)} · ${Math.round((c.size || 0) / 1048576)}MB${P.car ? ` · ${P.car.name}` : ''}</p>
       ${J?.status === 'failed' ? html`<p class="cc-msg">${J.err || '처리하지 못했어요.'}</p>` : ''}
       <div class="cc-cost"><span><small>말소리 받아 적기</small><b>약 ${won(est)}</b></span><span><small>AI 편집안</small><b>${aiEst == null ? 'AI 설정 필요' : `최대 ${won(aiEst)}`}</b></span><span><small>자르기·자막 입히기</small><b>무료</b></span></div>
       <div class="cc-go"><button class="btn btn--main" type="button" id="ccstart" ${J?.unknown ? 'disabled' : ''}>AI 편집 시작</button><a class="btn btn--text" href="#/cs/library">나중에</a></div>
@@ -88,7 +88,7 @@ export async function cutScreen(box, ctx, { nav, P = null }) {
     };
   }
   async function hearing() {
-    set(box, html`${nav('create')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">창을 닫아도 계속 진행돼요. 다시 열면 이어서 보여요.</p><div id="ccwait"></div></section>`);
+    set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">창을 닫아도 계속 진행돼요. 다시 열면 이어서 보여요.</p><div id="ccwait"></div></section>`);
     const W = waitBar($('#ccwait', box), [['소리 꺼내기', 15], ['말소리 받아 적기', 80], ['AI 편집안', 100]], Math.max(40, (P.cut?.dur || 60) * 0.6));
     const alive = () => box.isConnected && location.hash.includes(P.id);
     while (alive()) {
@@ -103,7 +103,7 @@ export async function cutScreen(box, ctx, { nav, P = null }) {
   // 받아 적은 결과 + AI 편집안을 프로젝트에 저장(대표가 고치는 건 프로젝트 쪽)
   async function adopt(W) {
     let units = (J.units || []).map(u => ({ ...u })), texts = [], title = '', aiErr = '', aiWon = 0;
-    if (!units.length) { W?.done(); await D.save(P.id, { cut: { ...P.cut, units: [], empty: true } }); set(box, html`${nav('create')}<section class="cc-up"><h1>${P.title}</h1><p class="cc-msg">말소리를 찾지 못했어요. 말소리가 있는 영상을 올려 주세요.</p><p class="csq-more"><a href="#/cs/create?cut=1">다른 영상 올리기</a></p></section>`); return; }
+    if (!units.length) { W?.done(); await D.save(P.id, { cut: { ...P.cut, units: [], empty: true } }); set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="cc-msg">말소리를 찾지 못했어요. 말소리가 있는 영상을 올려 주세요.</p><p class="csq-more"><a href="#/cs/cut">다른 영상 올리기</a></p></section>`); return; }
     try { const r = await AI.call('run', { task: 'cs_cut', data: { units: units.map(u => ({ t: u.t, s: u.s, e: u.e, lock: u.protect })), car: P.car?.facts || '' } }); ({ units, texts, title } = applyAi(units, r.text)); aiWon = r.cached ? 0 : r.cost || 0; }
     catch (e) { aiErr = e?.message || 'AI 편집안을 받지 못했어요'; }
     W?.done();
@@ -115,7 +115,7 @@ export async function cutScreen(box, ctx, { nav, P = null }) {
   async function editor() {
     const c = P.cut, dur = c.dur; let U = c.units.map(u => ({ ...u })), T = (c.texts || []).map(t => ({ ...t })), opt = { cap: true, rest: true, style: 'clean', ...(c.opt || {}) }, timer = 0, R = [];
     const srcUrl = LOCAL.get(P.id) || (c.src ? await D.fileUrl(c.src).catch(() => '') : ''), out = J?.status === 'done' ? J.out : null, outUrl = out?.path ? await D.fileUrl(out.path).catch(() => '') : '';
-    set(box, html`${nav('create')}<div class="cc-ed fit__main">
+    set(box, html`${nav('cut')}<div class="cc-ed fit__main">
       <section class="cc-play"><div class="cc-vid ${c.h >= c.w ? 'is-vert' : ''}"><video id="ccv" src="${srcUrl}" playsinline preload="metadata"></video><p class="cc-key" id="cckey" hidden></p><p class="cc-cap" id="cccap" hidden></p></div>
         <div class="cc-ctl"><button class="btn" type="button" id="ccplay">편집본 미리 보기</button><span id="ccsum"></span></div>
         <p class="muted small">미리 보기는 원본을 건너뛰며 보여 주는 것이라 실제 편집본과 조금 다를 수 있어요.${c.ratio ? ' 자막 시각은 어림값이에요.' : ''}</p></section>

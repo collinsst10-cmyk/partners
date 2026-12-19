@@ -456,7 +456,7 @@ v4.82 배포 뒤 같은 프로젝트를 '실패한 장면만 다시'로 재시�
 
 ### 촬영한 영상 AI 편집 (v4.99, 2026-12-19)
 
-**목표**: 대표가 직접 찍은 영상(차량 소개·설명)을 올리면 자막·불필요한 구간 자르기·핵심 문구를 AI가 제안하고, 대표는 확인만 한다. 새 메뉴 없이 CREATE 첫 화면 아래 '촬영한 영상 편집'(`#/cs/create?cut=1`)에서 시작하고, 프로젝트(`contentProjects.kind = 'cut'`)는 LIBRARY에 같이 보인다. 화면은 한 화면(왼쪽 미리 보기, 오른쪽 줄 목록만 안에서 스크롤).
+**목표**: 대표가 직접 찍은 영상(차량 소개·설명)을 올리면 자막·불필요한 구간 자르기·핵심 문구를 AI가 제안하고, 대표는 확인만 한다. CONTENT STUDIO 하위 메뉴 '영상 편집'(`#/cs/cut`, 사용자 결정 2026-12-19: 메뉴 HOME·CREATE·영상 편집·LIBRARY)에서 시작하고, 프로젝트(`contentProjects.kind = 'cut'`)는 LIBRARY에 같이 보인다. 화면은 한 화면(왼쪽 미리 보기, 오른쪽 줄 목록만 안에서 스크롤).
 
 **흐름**: 올리기(브라우저 → Storage `content/{pid}/raw/src.{mp4|mov|m4v|webm}`, 5분·700MB까지) → `contentCut` start(승인액 확인) → `contentCutWork`(트리거 `contentJobs/c_{pid}/cuts/*`, 4GiB)가 소리 추출(FLAC 16kHz)·무음 찾기(silencedetect) → 55초 조각으로 Google Speech-to-Text V2 받아 적기 → 자막 단위(`unitsOf`: 쉼 0.45초·26자·4.5초·문장 끝) → 브라우저가 `cs_cut`(Claude)으로 편집안(뺄 줄·자막 다듬기·핵심 문구·제목) → 대표가 줄마다 남김/뺌·자막·문구 수정(프로젝트 `cut.units`·`cut.texts`·`cut.opt`에 자동 저장) → `contentCut` render → 서버가 남길 구간만 이어 붙이고(select/aselect 한 번 디코드) ASS 자막을 입혀 H.264 MP4(`content/{pid}/cut/final-*.mp4`, `contentAssets` kind video·origin own).
 

@@ -32,11 +32,17 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
+  if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v4.99): 촬영한 영상 AI 편집
   const V = { home, create, library, publish, analytics, settings }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
 }
 
+async function cutTab(box, ctx) {
+  const id = ctx.q.get('id'), P = id ? await D.get(id) : null;
+  if (id && (!P || P.kind !== 'cut')) return set(box, html`${nav('cut')}${empty('영상을 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/cut">영상 편집</a>`)}`);
+  return cutScreen(box, ctx, { nav, P, recent: P ? [] : (await D.list()).filter(p => p.kind === 'cut' && p.stage !== 'archived').slice(0, 4) });
+}
 /* ---------- HOME (v4.72 AI 마케팅 직원): 검토할 콘텐츠 → 오늘의 추천 → 만드는 중 → 최근 성과 ---------- */
 async function home(box) {
   const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
@@ -74,7 +80,7 @@ async function request(box) {
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
     <p class="muted small" id="csreqest"></p>
-    <p class="csq-more"><a href="#/cs/create?cut=1">촬영한 영상 편집</a> · <a href="#/cs/create?custom=1">직접 단계별로 만들기</a></p></section>
+    <p class="csq-more"><a href="#/cs/create?custom=1">직접 단계별로 만들기</a></p></section>
     ${R.length ? sec('추천에서 고르기', html`<ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul>`) : ''}`);
   let type = types[0][0], tier = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
   const showEst = () => { const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? `AI를 쓸 수 없어요: ${info?.err || 'AI 서비스 설정을 확인해 주세요'}` : `예상 ${won(e.total)} 이하 (기획 + AI 이미지 최대 ${e.aiMax}장${e.vid ? ' + AI 영상' : tier === 'signature' && !set_.aiVideo ? ', AI 영상은 설정에서 꺼져 있어요' : ''}) · 만들기 전에 한 번 더 확인해요`; };
@@ -100,11 +106,10 @@ const schedule = s => html`<div class="cs-cols3">${[['오늘 게시 예정', s.t
 async function create(box, ctx) {
   const id = ctx.q.get('id');
   if (!id && ctx.q.get('ideas')) return ideaScreen(box, ctx, nav);
-  if (!id && ctx.q.get('cut')) return cutScreen(box, ctx, { nav }); // 촬영한 영상 편집(v4.99)
   if (!id && !ctx.q.get('custom')) return request(box);
   const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
-  if (P?.kind === 'cut') return cutScreen(box, ctx, { nav, P });
+  if (P?.kind === 'cut') { location.replace(`#/cs/cut?id=${P.id}`); return; } // 촬영 영상은 '영상 편집' 메뉴에서 연다
   if (id && !P) return set(box, html`${nav('create')}${empty('프로젝트를 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/library">LIBRARY</a>`)}`);
   // 기본 화면은 결과 검토. 상세 편집(edit=1)·직접 만든 프로젝트는 기존 단계 화면(PHASE 04 PLAN 작업공간)
   if (P && !ctx.q.get('edit') && (P.plan?.boards?.some(b => [...b.scenes, ...b.pages].some(x => x.asset)) || P.auto)) {
