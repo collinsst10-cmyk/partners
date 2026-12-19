@@ -5,7 +5,8 @@ import { loadBiz, save, remove, months, today, median, count, pct } from './data
 import { isBoss } from './api.js';
 import { head, empty, table, formBox, act, won, signed, sec, kpis, columns, hbars } from './kit.js';
 
-export const COST_CATS = ['상품화(외관)', '상품화(내부·세차)', '정비·소모품', '타이어·휠', '성능점검·진단', '이전·등록', '탁송', '주차·보관', '광고', '판매 수수료', '기타'];
+// v5.50: '상품화(기타)'·'금융·보유'를 끝에 더했다(기존 항목·자료는 그대로). 판매 관리 화면은 inv-calc.js COST_GROUP 으로 묶어 보여 준다
+export const COST_CATS = ['상품화(외관)', '상품화(내부·세차)', '상품화(기타)', '정비·소모품', '타이어·휠', '성능점검·진단', '이전·등록', '탁송', '주차·보관', '금융·보유', '광고', '판매 수수료', '기타'];
 export async function costBox(init, biz, reload) {
   const cars = Object.fromEntries(biz.rows.map(r => [r.v.id, `${fullName(r.v)} (${r.v.stockNo})`]));
   const o = await formBox({ title: init.id ? '비용 수정' : '비용 추가', data: { date: today(), ...init }, del: !!init.id, fields: [{ k: 'vehicleId', label: '차량', type: 'select', first: '공통 비용(차량 없음)', opts: cars, w: 1 }, { k: 'category', label: '항목', type: 'select', opts: COST_CATS, req: 1 }, { k: 'amount', label: '금액', type: 'num', unit: '만원', req: 1 }, { k: 'date', label: '날짜', type: 'date', req: 1 }, { k: 'note', label: '메모', w: 1 }] });

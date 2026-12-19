@@ -1,0 +1,203 @@
+/* v5.50 판매 관리(매물관리 통합). 블랙&화이트, 숫자 tabular-nums·우측 정렬, 카드 중첩 없이 흰 판 하나에 목록.
+   PC(≥861px·높이 ≥600px)는 화면 높이에 맞추고 목록·상세 패널만 안에서 스크롤한다. 색은 상태·주의·위험에만 */
+.iv{--iv-w:400px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.iv .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.iv small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;line-height:1.35}
+.iv .bad{color:var(--bad)}.iv .warn{color:var(--warn)}.iv .good{color:var(--good)}
+
+/* 제목 줄: 제목 · 검색 · 숨김/설정/등록 */
+.iv-h{display:flex;align-items:center;gap:16px}
+.iv-h h1{margin:0;white-space:nowrap}
+.iv-h__t{display:flex;flex-direction:column}
+.iv-h__t small{margin-top:1px;font-size:12px}
+.iv-q{flex:1;max-width:460px}
+.iv-q input{width:100%}
+.iv-h__btns{display:flex;align-items:center;gap:6px;margin-left:auto}
+.iv-ic{width:40px;padding:0;display:inline-grid;place-items:center}
+.iv-ic svg{width:20px;height:20px}
+.iv-ic[aria-pressed=true]{background:var(--active)}
+
+/* 핵심 지표: 한 줄, 숫자 중심, 얇은 세로 구분선 */
+.iv-k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:14px 6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card)}
+.iv-k>button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:2px 18px;border:0;border-left:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--text)}
+.iv-k>button:first-child{border-left:0}
+.iv-k>button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.iv-k span{font-size:13px;color:var(--muted-ink)}
+.iv-k b{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
+.iv-k b i{margin-left:2px;font-size:13px;font-style:normal;font-weight:500;color:var(--muted-ink)}
+.iv-k .is-bad b{color:var(--bad)}
+.iv-k__n{grid-column:1/-1;margin:8px 18px 0;color:var(--muted);font-size:12px}
+
+/* 오늘의 판매 제안: 한 줄 요약 + 펼치면 차량별 근거·행동 */
+.iv-dx__b{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:14px;text-align:left;cursor:pointer;color:var(--text)}
+.iv-dx__b b{font-weight:700}
+.iv-dx__b span{color:var(--muted-ink);font-variant-numeric:tabular-nums}
+.iv-dx__b i{margin-left:auto;font-style:normal;font-size:13px;color:var(--muted-ink)}
+.iv-dx__b:hover{border-color:var(--line-strong)}
+.iv-dx__none{margin:0;padding:0 4px;color:var(--muted);font-size:13px}
+.iv-dx__l{list-style:none;margin:6px 0 0;padding:4px 18px;max-height:240px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.iv-dx__l li{display:grid;grid-template-columns:minmax(150px,1.1fr) auto minmax(0,1.6fr) minmax(0,1.3fr) auto;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #EFEFEF;font-size:13.5px}
+.iv-dx__l li:last-child{border-bottom:0}
+.iv-dx__f{color:var(--muted-ink)}
+.iv-dx__a{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
+.iv-tag{padding:2px 9px;border-radius:6px;background:var(--active);font-size:12.5px;font-weight:600;white-space:nowrap}
+.btn--sm{min-height:30px;padding:0 11px;font-size:13px}
+
+/* 상태 탭·필터·정렬: 한 줄 */
+.iv-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.iv-tabs{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--active);margin-right:auto}
+.iv-tabs button{min-height:34px;padding:0 13px;border:0;border-radius:9px;background:none;color:var(--muted-ink);font-size:13.5px;white-space:nowrap;cursor:pointer}
+.iv-tabs button b{margin-left:3px;font-weight:600;font-variant-numeric:tabular-nums}
+.iv-tabs [aria-pressed=true]{background:var(--panel);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.iv-t select{min-height:36px;font-size:13.5px}
+
+/* 목록 + 우측 상세 패널 */
+.iv-b{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-height:0}
+.iv-b.has-p{grid-template-columns:minmax(0,1fr) var(--iv-w)}
+.iv-list{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+.iv-list>.nodata{margin:auto;border:0}
+.iv-scroll{flex:1;min-height:0;overflow:auto}
+.iv-cnt{margin:0;padding:8px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.iv-tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.iv-tbl thead th{position:sticky;top:0;z-index:1;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);color:var(--muted-ink);font-size:12.5px;font-weight:500;text-align:left;white-space:nowrap}
+.iv-tbl thead th small{display:inline;margin-left:4px;font-size:11.5px}
+.iv-tbl thead th:first-child,.iv-tbl td:first-child{padding-left:18px}
+.iv-tbl thead th:last-child,.iv-tbl td:last-child{padding-right:14px}
+.iv-tbl td{padding:6px 12px;border-bottom:1px solid #EFEFEF;vertical-align:middle}
+.iv-tbl tbody tr{cursor:pointer;transition:background var(--ease)}
+.iv-tbl tbody tr:hover{background:#F8F8F8}
+.iv-tbl tbody tr.is-sel{background:#F1F1F1}
+.iv-tbl tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.iv-car{display:flex;align-items:center;gap:14px;min-width:240px}
+.iv-car b{display:block;font-size:14.5px;font-weight:600;line-height:1.35}
+.iv-ph{flex:none;width:88px;height:60px;border-radius:9px;overflow:hidden;background:var(--soft)}
+.iv-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.iv-ph0{display:grid;place-items:center;width:100%;height:100%;color:#B3B3B3;background:var(--soft)}
+.iv-ph0 svg{width:34px;height:34px}
+.iv-st{display:inline-flex;align-items:center;gap:6px}
+.iv-st select{min-width:112px;min-height:30px;padding:0 26px 0 2px;border-color:transparent;background-color:transparent;background-position:right 6px center;font-size:13.5px;font-weight:600;color:var(--text)}
+.iv-st select:hover{border-color:var(--line-strong)}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--st-preparing)}
+.dot--available{background:var(--st-available)}.dot--contract{background:var(--st-contract)}.dot--sold{background:var(--st-sold)}
+.iv-tbl td>small{padding-left:16px}
+.iv-num{font-size:16px;font-weight:700}
+/* 판매가: 굵은 숫자, 누르거나 Enter 로 수정(연필은 마우스를 올릴 때·키보드 초점일 때 보인다) */
+.iv-price{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 6px;margin-right:-6px;border:0;border-radius:8px;background:none;font:inherit;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);cursor:text}
+.iv-price svg{width:15px;height:15px;color:var(--muted);opacity:0;transition:opacity var(--ease)}
+.iv-price:hover,.iv-price:focus-visible{background:var(--soft)}
+.iv-price:hover svg,.iv-price:focus-visible svg{opacity:1}
+.iv-price--p{font-size:15px;margin:0}
+.iv-link{padding:0;border:0;background:none;font:inherit;font-size:13px;color:var(--text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#BDBDBD;cursor:pointer}
+.iv-link:hover{text-decoration-color:currentColor}
+.iv-mask{letter-spacing:.1em;color:var(--muted)}
+.iv-rx{display:inline-flex;align-items:baseline;gap:3px;font-variant-numeric:tabular-nums}
+.iv-rx b{font-weight:600}
+.iv-rx i{margin-right:7px;font-style:normal;font-size:12px;color:var(--muted)}
+.iv-rx i:last-child{margin-right:0}
+.iv-age{font-weight:600;font-variant-numeric:tabular-nums}
+.iv-age--warn{color:#B8691B}
+.iv-age--bad{color:var(--bad)}
+.iv-age--warn::before,.iv-age--bad::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 2px 0;border-radius:50%;background:currentColor}
+.iv-flag{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:10px;background:var(--text);color:#fff;font-size:11.5px;font-weight:700}
+.iv-more{width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--muted-ink);font-size:20px;line-height:1;cursor:pointer}
+.iv-more:hover{background:var(--soft);color:var(--text)}
+
+/* 우측 상세 패널 */
+.iv-p{min-height:0;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card)}
+.iv-p__h{position:relative}
+.iv-p__img{display:block;aspect-ratio:16/9;background:var(--soft);overflow:hidden;border-radius:var(--r-card) var(--r-card) 0 0}
+.iv-p__img img{width:100%;height:100%;object-fit:cover;display:block}
+.iv-p__img .iv-ph0 svg{width:56px;height:56px}
+.iv-p__x{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.92);cursor:pointer}
+.iv-p__x svg{width:18px;height:18px}
+.iv-p__in{padding:14px 20px 20px}
+.iv-p h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.iv-p__m{margin:2px 0 10px;color:var(--muted-ink);font-size:13px}
+.iv-p__btns{display:flex;gap:6px;flex-wrap:wrap}
+.iv-p section{padding:14px 0 2px;margin-top:12px;border-top:1px solid var(--line)}
+.iv-p h3{margin:0 0 8px;font-size:13.5px;font-weight:700}
+.iv-p h3 small{display:inline;margin-left:4px}
+.iv-p__row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.iv-sw{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}
+.iv-dl{margin:0}
+.iv-dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;font-size:14px}
+.iv-dl dt{color:var(--muted-ink)}
+.iv-dl dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.iv-dl dd small{display:inline}
+.iv-dl__s{font-size:13px!important}
+.iv-dl__s dt{padding-left:10px}
+.iv-dl__t{border-top:1px solid #EFEFEF;font-weight:700}
+.iv-dl__t dt{color:var(--text)}
+.iv-ph-l ol{list-style:none;margin:0;padding:0}
+.iv-ph-l li{display:grid;grid-template-columns:84px 1fr auto;gap:2px 10px;padding:4px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.iv-ph-l li span{color:var(--muted)}
+.iv-ph-l li small{display:inline}
+.iv-ph-l li em{grid-column:2/-1;font-style:normal;color:var(--muted-ink);font-size:12.5px}
+.iv-rx--p{display:flex;flex-wrap:wrap;margin:0 0 2px;font-size:15px}
+.iv-leads{list-style:none;margin:8px 0 0;padding:0}
+.iv-leads button{display:flex;justify-content:space-between;width:100%;padding:6px 0;border:0;border-bottom:1px solid #F0F0F0;background:none;font-size:13.5px;text-align:left;cursor:pointer;color:var(--text)}
+.iv-leads button span{color:var(--muted)}
+.iv-dxp{list-style:none;margin:0;padding:0}
+.iv-dxp li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid #F0F0F0;font-size:13.5px}
+.iv-dxp span{color:var(--muted-ink);font-size:13px}
+.iv-dxp em{font-style:normal}
+.iv-dxp .iv-dx__a{justify-content:flex-start;margin-top:4px}
+.iv-p .small{font-size:12.5px}
+.iv-p__end{display:flex;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* 가격 변경 비교·판매 완료 */
+.iv-sim{margin:10px 0 12px}
+.iv-simt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.iv-simt th,.iv-simt td{padding:6px 4px;border-bottom:1px solid #EFEFEF;text-align:left;font-weight:400}
+.iv-simt thead th{color:var(--muted);font-size:12.5px}
+.iv-simt th:first-child{color:var(--muted-ink)}
+.iv-simt .n{text-align:right}
+.iv-sim__n{margin:8px 0 0;font-size:13px;color:var(--muted-ink)}
+.iv-sim__w{margin:6px 0 0;font-size:13.5px;font-weight:600}
+.iv-done h3{margin:16px 0 6px;font-size:14px}
+.iv-next{list-style:none;margin:0;padding:0}
+.iv-next li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;font-size:13.5px}
+
+/* PC: 화면 높이에 맞춤, 목록·패널만 안에서 스크롤. 1366 은 패널을 조금 좁히고 반응 열을 줄인다 */
+@media(min-width:861px) and (min-height:600px){
+  .view.fit>.iv{flex:1;min-height:0}
+  .iv-b{flex:1}
+  .iv-list,.iv-p{max-height:100%}
+}
+.iv-b{position:relative}
+.iv-car>span:last-child{min-width:0}
+.iv-car b,.iv-car small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1500px){ .iv{--iv-w:360px} .iv-k b{font-size:21px} .iv-k>button{padding:2px 14px} .iv-tabs button{padding:0 10px;font-size:13px} .iv-t select{max-width:150px;font-size:13px} }
+/* 1366~1400: 상세 패널은 목록 위에 겹쳐 열고(목록 열 폭 유지) 고른 줄은 왼쪽에 그대로 보인다 */
+@media(min-width:861px) and (max-width:1400px){ .iv-b.has-p{grid-template-columns:minmax(0,1fr)} .iv-b.has-p .iv-p{position:absolute;z-index:3;top:0;right:0;bottom:0;width:var(--iv-w);box-shadow:-10px 0 28px rgba(0,0,0,.10)} .iv-tabs button{padding:0 8px} .iv-t select{max-width:128px} .iv-k{padding:11px 6px} }
+@media(max-width:860px){
+  .iv-h{flex-wrap:wrap}.iv-q{order:3;flex-basis:100%;max-width:none}
+  .iv-k{grid-template-columns:repeat(2,1fr);row-gap:10px}.iv-k>button:nth-child(odd){border-left:0}
+  .iv-b.has-p{grid-template-columns:1fr}.iv-rxc{display:none}
+  .iv-dx__l li{grid-template-columns:1fr}
+}
+
+/* v5.50 등록 완성도 */
+.iv-q{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.iv-q span{padding:3px 10px;border:1px solid var(--line-strong,#ccc);border-radius:8px;font-size:12.5px}
+.iv-q span.is-unk{border-style:dashed;color:var(--muted-ink,#666)}
+/* 매입 위험 점검 */
+.iv-rk__h{display:block;margin-top:12px;font-size:14px}
+.iv-rk{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
+/* 매입 관리 한 화면(v5.50): 표 칸은 줄바꿈하지 않고, 두 목록이 화면을 나눠 각자 스크롤 */
+.pu-b td{white-space:nowrap}
+.pu-b td:first-child,.pu-b .sec:first-child td:nth-child(2){white-space:normal}
+.pu-b .sec:first-child td:nth-child(2){min-width:220px}
+.pu-b td:last-child .btn{min-height:32px;padding:0 10px;font-size:13px}
+.pu-b td:first-child small,.pu-b td a small{display:block;white-space:nowrap}
+.pu-b td:first-child{min-width:110px}
+.pu-b .sec:last-child td:first-child{min-width:190px}
+@media(min-width:861px) and (min-height:600px){
+  .pu-b{display:flex;flex-direction:column;gap:16px}
+  .pu-b>.sec{display:flex;flex-direction:column;min-height:0;margin:0}
+  .pu-b>.sec:first-child{flex:0 1 auto;max-height:42%}
+  .pu-b>.sec:last-child{flex:1 1 0}
+  .pu-b .tblw{flex:1;min-height:0;overflow:auto}
+  .pu-b thead th{position:sticky;top:0;z-index:1;background:var(--panel)}
+}
+@media(max-width:1400px){.pu-b .sec:last-child td:last-child .ph__btns{flex-direction:column;align-items:stretch;gap:4px}.pu-b .sec:last-child td:first-child{min-width:170px}}

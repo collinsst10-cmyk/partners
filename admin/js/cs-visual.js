@@ -57,7 +57,7 @@ export async function createFrom(r, set_, tier = '') {
   const data = { title: r.title, topic: r.idea?.core || (v ? `${carName(v)} 실제 매물. 확인된 정보: ${facts.join(', ')}` : r.follow ? `'${r.base?.title || ''}'의 후속편. 같은 주제를 이어 가되 새로운 내용으로.${r.base?.hook ? ` 앞 콘텐츠 첫 장면: ${r.base.hook}` : ''}` : r.text || r.title), cat, type: s.type, vis: s.vis, aiMax: s.aiMax, outs: s.outs, style: s.style, vid: r.vid || null,
     stage: 'planning', step: 'plan', budget: { tier: tier && C.tierOf(tier) ? tier : set_.tier }, auto: true, ...(r.follow ? { follow: r.follow } : {}),
     ...(r.idea ? { idea: { core: r.idea.core, type: r.idea.type, why: r.idea.why, aud: r.idea.aud, hook: r.idea.hook, flow: r.idea.flow, diff: r.idea.diff, styleHow: r.idea.styleHow, len: r.idea.len, sources: r.idea.src || [], checks: r.idea.checks || [], score: r.idea.score, outs: r.idea.outs, style: r.idea.style, from: `${r.idea.bid}.${r.idea.id}` } } : {}),
-    ...(v ? { car: { name: carName(v), facts, price: v.price || null, priceWas: r.type === 'price_drop' ? v.priceWas || null : null } } : {}) };
+    ...(v ? { vid: v.id, car: { name: carName(v), facts, price: v.price || null, priceWas: r.type === 'price_drop' ? v.priceWas || null : null } } : {}) };
   const id = await D.create(data);
   if (r.idea) { const B = await D.ideaBatches(), b = B.find(x => x.id === r.idea.bid); if (b) { b.ideas[r.idea.k] = { ...b.ideas[r.idea.k], state: 'used', projectId: id }; await D.setIdeas(b.id, b.ideas); } }
   return id;
