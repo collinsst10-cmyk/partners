@@ -10,6 +10,8 @@ import { publicLink } from './vehicles.js';
 import { loadBiz, listLeads, listEvents, list, months, today, dayOf, median, count } from './data.js';
 import { kpis, columns, hbars, empty, sec, won, formBox, act, go } from './kit.js';
 import { track, order } from './guide.js';
+// 이름 없이 들어온 문의(전화번호만 등)는 'undefined' 대신 끝번호로 보여 준다(v4.90.1)
+const who = l => l.name || (l.phone ? `끝번호 ${String(l.phone).slice(-4)}` : '이름 없는 고객');
 
 const DAY = 864e5;
 export const statusChecks = v => {
@@ -42,8 +44,8 @@ export default async function (box, { alive = () => true } = {}) {
   const noSale = biz.rows.filter(r => r.sold && r.sale == null), noBuy = biz.rows.filter(r => !r.sold && r.buy == null);
   const todo = [
     ...Object.keys(LEAD_TYPES).filter(isNew).map(t => [`신규 ${LEAD_TYPES[t]} ${isNew(t)}건`, '연락이 필요합니다', `customers/${t}`]),
-    ...visits.filter(l => l.detail.visitDate === td).map(l => [`오늘 방문: ${l.name}`, l.detail.visitTime || '', 'customers/visit']),
-    ...L.filter(l => l.nextAt && l.nextAt <= td && !['done', 'lost'].includes(l.status)).map(l => [`연락 예정: ${l.name}`, `${LEAD_TYPES[l.type]}, ${l.nextAt}`, `customers/${l.type}`]),
+    ...visits.filter(l => l.detail.visitDate === td).map(l => [`오늘 방문: ${who(l)}`, l.detail.visitTime || '', 'customers/visit']),
+    ...L.filter(l => l.nextAt && l.nextAt <= td && !['done', 'lost'].includes(l.status)).map(l => [`연락 예정: ${who(l)}`, `${LEAD_TYPES[l.type]}, ${l.nextAt}`, `customers/${l.type}`]),
     ...(noSale.length ? [[`최종 판매가 미입력 ${noSale.length}대`, '매출에 반영되지 않았습니다', 'vehicles/sales']] : []),
     ...(noBuy.length ? [[`매입가 미입력 ${noBuy.length}대`, '예상 수익을 계산할 수 없습니다', 'vehicles/purchase']] : []),
   ];
@@ -95,8 +97,8 @@ export default async function (box, { alive = () => true } = {}) {
   const tm = a => new Date(a.endAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
   const work = [], seen = new Set(), add = x => { if (!seen.has(x.k)) { seen.add(x.k); work.push(x); } };
   if (T) {
-    T.visit.forEach(l => add({ k: `lead:${l.id}`, t: `${l.detail.slotTime || ''} ${l.name} 방문 맞이`.trim(), s: l.vehicleName || '방문 예약', lead: l.id }));
-    T.fresh.forEach(l => add({ k: `lead:${l.id}`, t: `${l.name} 문의 응답`, s: LEAD_TYPES[l.type], lead: l.id }));
+    T.visit.forEach(l => add({ k: `lead:${l.id}`, t: `${l.detail.slotTime || ''} ${who(l)} 방문 맞이`.trim(), s: l.vehicleName || '방문 예약', lead: l.id }));
+    T.fresh.forEach(l => add({ k: `lead:${l.id}`, t: `${who(l)} 문의 응답`, s: LEAD_TYPES[l.type], lead: l.id }));
     T.call.forEach(x => add({ k: x.lead ? `lead:${x.lead.id}` : `call:${x.href}`, t: `${x.name} 연락`, s: `${x.kind}, ${x.at === td0 ? '오늘' : `${x.at} 예정분`}`, lead: x.lead?.id, href: x.href }));
     T.auction.forEach(a => add({ k: `auc:${a.id}`, t: `${a.model} ${a.trim || ''} 매입 검토`.replace(/\s+/g, ' '), s: `오늘 ${tm(a)} 마감`, href: `#/radar?id=${a.id}` }));
   }
