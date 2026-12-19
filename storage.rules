@@ -62,6 +62,11 @@ service firebase.storage {
       allow get, list: if isAdmin();
       allow write: if false;
     }
+    // 촬영 영상 AI 편집(v4.99): 대표가 찍은 원본 1개만 관리자가 올린다(700MB까지). 편집본은 서버 함수만 쓴다
+    match /content/{pid}/raw/{file} {
+      allow create, update: if isAdmin() && file.matches('^src[.](mp4|mov|m4v|webm)$') && request.resource.size < 700 * 1024 * 1024 && request.resource.contentType.matches('video/.*');
+      allow delete: if isAdmin();
+    }
     match /representativeProfile/{file} {
       // 원본은 항상 관리자 전용. 고객용 축소본은 공개 프로필에 포함한다.
       allow get, list, delete: if isAdmin();
