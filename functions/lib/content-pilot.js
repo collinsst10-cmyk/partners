@@ -3,7 +3,7 @@
 // 하지 않는 것: 대표 확인 없는 유료 AI 제작·AI 아이디어 생성(ideas 어댑터가 연결되고 autoIdeas를 켠 경우에만), 승인 없는 게시.
 export class PilotError extends Error { constructor(code, message) { super(message); this.code = code; } }
 
-export const TOPICS = { listing: '실제 매물', guide: '구매 가이드', care: '차량 관리법', tesla_news: '테슬라 뉴스', brand: '브랜드', market: '시세 분석' };
+export const TOPICS = { listing: '실제 매물', guide: '가이드·상식', care: '차량 관리법', tesla_news: '테슬라 뉴스', brand: '브랜드', market: '시세 분석' };
 export const PDEF = { on: false, paused: false, direction: '', monthGoal: 8, monthWon: 20000, perWon: 2000, days: [1, 3, 5], platforms: ['yt_shorts', 'ig_reels'], topics: { listing: 30, guide: 30, care: 20, tesla_news: 10, brand: 10, market: 0 }, autoIdeas: false };
 const OUTS = ['yt_shorts', 'ig_reels', 'ig_carousel', 'ig_feed'];
 const TYPE_OF_CAT = { tesla_news: 'tesla_news', auto_news: 'tesla_news', tesla_tech: 'guide', auto_tech: 'guide', tesla_guide: 'guide', auto_know: 'guide', compare: 'guide', tesla_life: 'care', market: 'market', auto_culture: 'brand' };
