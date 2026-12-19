@@ -20,7 +20,7 @@ const digits = s => String(s || '').replace(/\D/g, '');
 const SITE = new URL('../../', import.meta.url).href;
 const d8 = t => t ? dayOf(toMs(t) || Date.parse(t)) : '-';
 
-export default async function (box, { label, alive, p = {} }) {
+export default async function (box, { label, alive, p = {}, q }) {
   const tab = p.tab || 'members';
   let M = [], V = [], C = [], F = [], R = [], CAT = [], L = [], INV = [], sel = null;
   const load = async () => {
@@ -130,21 +130,28 @@ export default async function (box, { label, alive, p = {} }) {
       ${sec('요청 종류별', table(['종류', '전체', '완료', ...(isBoss() ? ['확정 금액'] : [])], Object.entries(KIND).map(([k, t]) => { const a = R.filter(r => r.kind === k); return { id: k, cells: [t, a.length, a.filter(r => r.status === 'done').length, ...(isBoss() ? [`${num(sum(a.filter(r => r.status === 'done')))}만원`] : [])] }; })))}`);
   }
 
+  // 구매 인증 초대. pre = 판매 관리에서 넘긴 { vid, name, phone }(v5.50 판매 완료 → 오너 연결). 같은 차량의 사용 전 초대·인증 회원이 있으면 새로 만들지 않는다
+  async function invite(pre = {}) {
+    if (pre.vid) {
+      const has = INV.find(i => !i.used && toMs(i.exp) > Date.now() && (i.cars || []).some(c => c.id === pre.vid)), mem = M.find(m => m.status === 'verified' && (m.cars || []).some(c => c.id === pre.vid));
+      if (mem) return toast(`이미 ${mem.name || ''} 회원의 구매 차량으로 인증되어 있습니다`, '');
+      if (has) { if (await confirmBox('이미 보낸 초대가 있습니다', `${has.name} 고객에게 만든 초대(14일 안에 사용)가 있습니다. 링크를 다시 복사할까요?`, '링크 복사')) { await copyText(`${SITE}club/?invite=${has.id}`); toast('복사했습니다', 'good'); } return; }
+    }
+    const o = await formBox({ title: '구매 인증 초대 링크', sub: '고객이 링크에서 이 번호로 휴대전화 인증하면 아래 차량으로 바로 인증됩니다. 한 번만, 14일 안에 쓸 수 있습니다.', data: { name: pre.name || '', phone: pre.phone || '', vid: pre.vid || '' },
+      fields: [{ k: 'name', label: '구매자 이름', req: 1, max: 40 }, { k: 'phone', label: '연락처', req: 1, ph: '010-0000-0000' }, { k: 'vid', label: '구매 차량', type: 'select', first: '선택', opts: carOpts(), req: 1, w: 1 }], ok: '링크 만들기' });
+    if (!o) return; const ph = digits(o.phone); if (!/^0\d{8,11}$/.test(ph)) return toast('연락처를 확인해 주세요', 'bad');
+    const car = await snap(o.vid); if (!car) return; const cu = C.find(c => digits(c.phone) === ph), t = uid(24);
+    const d = { name: o.name, phone: ph, cars: [car], memberNo: nextNo(), refCode: refCode(), used: false, exp: new Date(Date.now() + 14 * 864e5) }; if (cu) d.customerId = cu.id;
+    if (await act(() => save('memberInvites', t, d))) { await copyText(`${SITE}club/?invite=${t}`); toast('초대 링크를 복사했습니다. 문자·카카오톡으로 보내 주세요', 'good'); reload(); }
+  }
+
   /* ---------- 클릭 ---------- */
   box.addEventListener('click', async e => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     const rid = e.target.closest('[data-id]')?.dataset.id, cid = e.target.closest('[data-car]')?.dataset.car, m = box._m && sel ? box._m : M.find(x => x.id === rid);
     if (a === 'back') { sel = null; return draw(); }
     if (a === 'open') { sel = rid; return draw(); }
-    if (a === 'invite') {
-      const o = await formBox({ title: '구매 인증 초대 링크', sub: '고객이 링크에서 이 번호로 휴대전화 인증하면 아래 차량으로 바로 인증됩니다. 한 번만, 14일 안에 쓸 수 있습니다.',
-        fields: [{ k: 'name', label: '구매자 이름', req: 1, max: 40 }, { k: 'phone', label: '연락처', req: 1, ph: '010-0000-0000' }, { k: 'vid', label: '구매 차량', type: 'select', first: '선택', opts: carOpts(), req: 1, w: 1 }], ok: '링크 만들기' });
-      if (!o) return; const ph = digits(o.phone); if (!/^0\d{8,11}$/.test(ph)) return toast('연락처를 확인해 주세요', 'bad');
-      const car = await snap(o.vid); if (!car) return; const cu = C.find(c => digits(c.phone) === ph), t = uid(24);
-      const d = { name: o.name, phone: ph, cars: [car], memberNo: nextNo(), refCode: refCode(), used: false, exp: new Date(Date.now() + 14 * 864e5) }; if (cu) d.customerId = cu.id;
-      if (await act(() => save('memberInvites', t, d))) { await copyText(`${SITE}club/?invite=${t}`); toast('초대 링크를 복사했습니다. 문자·카카오톡으로 보내 주세요', 'good'); reload(); }
-      return;
-    }
+    if (a === 'invite') return invite();
     if (a === 'invcopy') { await copyText(`${SITE}club/?invite=${rid}`); return toast('복사했습니다', 'good'); }
     if (a === 'invdel') { if (await act(() => remove('memberInvites', rid), '취소했습니다')) reload(); return; }
     if (a === 'off') { if (await confirmBox('구매 인증 해제', `${m.name} 회원의 MY TESLA 이용을 멈춥니다.`, '해제', true) && await act(() => save('members', m.id, { status: 'revoked' }), '해제했습니다')) { sel = null; reload(); } return; }
@@ -258,4 +265,6 @@ export default async function (box, { label, alive, p = {} }) {
     }
   });
   draw();
+  // 판매 관리의 판매 완료 → 오너 연결: 고객 이름·번호는 주소에 남기지 않고 이 탭 저장소로 넘겨받는다
+  if (tab === 'members' && q?.get('invite')) { let pre = {}; try { pre = JSON.parse(sessionStorage.getItem('partners.invitePre') || '{}'); sessionStorage.removeItem('partners.invitePre'); } catch { /* 없음 */ } invite(pre); }
 }
