@@ -48,16 +48,18 @@ export function roll(q, now) {
 }
 const heldSum = q => Object.values(q.held).reduce((a, h) => a + h.won, 0);
 
+// ctx.guard(q, est): AI CENTER 긴급 중지·통합 월 한도(같은 트랜잭션에서 다른 예산도 읽어 확인, functions/lib/aicenter/gate.js). 막히면 { code, msg }
 export async function reserve(store, budget, lim, { id, who, hash, est }, now) {
-  await store.updateQuota(budget, q => {
+  await store.updateQuota(budget, (q, ctx) => {
     roll(q, now);
+    const g = ctx?.guard?.(q, est); if (g) throw new AiError(g.code === 'stop' ? 'stopped' : 'quota', g.msg);
     if (Object.values(q.held).some(h => h.hash === hash && h.who === who)) throw new AiError('busy', '같은 요청을 처리하고 있습니다. 잠시 후 다시 확인해 주세요.');
     if (q.dayCount >= lim.day) throw new AiError('quota', '오늘 AI 사용 한도에 도달했습니다.');
     if (who && (q.who[who] || 0) >= lim.per) throw new AiError('quota', '오늘 사용할 수 있는 횟수를 모두 썼습니다.');
     if (q.monthWon + heldSum(q) + est > lim.monthWon) throw new AiError('quota', '이번 달 AI 비용 한도에 도달했습니다.');
     q.dayCount++; if (who) q.who[who] = (q.who[who] || 0) + 1; q.held[id] = { won: est, at: now, who: who || '', hash };
     return q;
-  });
+  }, { guard: true });
 }
 // 실제 비용으로 정산. 예약이 이미 만료돼 최대 비용으로 확정됐다면 다시 더하지 않는다
 export async function settle(store, budget, id, cost, now) {

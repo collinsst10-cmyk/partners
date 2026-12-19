@@ -4,6 +4,15 @@
 
 업데이트 사항: 버전 제목 바로 아래 `> ` 줄 1~3개 = 대표가 읽는 쉬운 설명(무엇이 좋아졌는지, 파일명·코드·기술 용어 없이). `- ` 줄 = 자세한 변경 내용. 업무앱 운영관리 › 업데이트 사항이 이 파일을 그대로 읽는다.
 
+## v5.30 · 2026-12-19 AI를 한곳에서 관리하는 AI CENTER를 만들었어요
+> PC 'AI 설정'이 AI CENTER로 바뀌었어요. 이번 달 AI 비용·남은 예산·월말 예상·오류를 한 화면에서 보고, 버튼 하나로 모든 AI를 바로 멈출 수 있어요.
+> 업무마다 품질 등급(ECO·BALANCED·PRO·SIGNATURE)과 자동화 수준을 고르고, 여러 AI를 같은 질문으로 비교해 평가할 수 있어요. 저장하기 전에는 지금 쓰는 설정이 그대로예요.
+> 대표님이 승인한 상담 말투·점검 기준·금지 표현을 모든 AI가 같이 참고해요.
+- 메뉴: OVERVIEW · INTELLIGENCE(등급·라우팅 / PARTNERS 지식 / 혼합 실행) · MODELS(모델 / 비교 시험 / 연결·키 = 예전 AI 설정 주소) · AUTOMATION · BUDGET · PERFORMANCE. `admin/js/aicenter.js`, `admin/aic.css`, `admin/js/menu.js`.
+- 서버: `functions/lib/aicenter/*`(모델 목록·상태 8단계, 운영 등급, 예산 게이트, 라우터, 단계 실행 엔진, AI DIRECTOR·스토리보드, 성과·추천, 개인정보 제거, 서버 동작 `ai` 'c.'). 관리자·고객·콘텐츠 예산 예약이 긴급 중지·통합 월 한도를 같은 트랜잭션에서 확인. AUTO는 실제 성공 기록이 있는 모델만, 장애 시 허용된 대체 모델 1회(따로 예약).
+- 데이터: `appSettings/aiCenter`(서버만 씀), `aiCenter/h-YYYYMM`, `aiCenterHistory`, `aiCompare`, `aiKnowledge`. 보안 규칙 변경 → 배포 순서 규칙 → 서버 함수(ai·memberScan·carStudio·teslaNews·contentVisual·contentMotion·contentMotionWork·contentCut·contentCutWork) → 사이트.
+- 운영 예산값·모델 설정은 바꾸지 않음. 유료 API 실호출 없음(테스트는 모의 공급자). 자세한 범위와 남은 일은 `docs/AI_CENTER.md`.
+
 ## v5.21 · 2026-12-19 CONTENT STUDIO, AI CREATE 첫 화면을 원래 배치로 되돌리고 추천은 넘겨 보기
 > AI CREATE 첫 화면을 위아래 한 줄 배치로 되돌리고, 추천 칸의 여백을 줄였습니다.
 > 추천이 화면에 다 들어가지 않으면 스크롤 대신 오른쪽 위 ‹ › 버튼으로 넘겨 봅니다.

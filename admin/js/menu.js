@@ -18,6 +18,8 @@ ICON.members = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c0-3.300 2.900
 ICON.deal = 'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4.500M9 18.500h3';
 ICON.money = 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.500 12h.01M18.500 12h.01';
 ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
+// v5.30 AUTOMATION: 순환 화살표 + 번개(자동 실행)
+ICON.auto = 'M20 12a8 8 0 0 1-14.5 4.7M4 12a8 8 0 0 1 14.5-4.7M18.500 3v4.300h-4.300M5.500 21v-4.300h4.300M12.500 8l-2.500 4h4l-2.500 4';
 ICON.spark = 'M10 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6zM18 14c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z';
 // v5.4 톱니바퀴를 더 정교한 모양으로(사용자 요청)
 ICON.gear = 'M12.220 2h-.440a2 2 0 0 0-2 2v.180a2 2 0 0 1-1 1.730l-.430.250a2 2 0 0 1-2 0l-.150-.080a2 2 0 0 0-2.730.730l-.220.380a2 2 0 0 0 .730 2.730l.150.100a2 2 0 0 1 1 1.720v.510a2 2 0 0 1-1 1.740l-.150.090a2 2 0 0 0-.730 2.730l.220.380a2 2 0 0 0 2.730.730l.150-.080a2 2 0 0 1 2 0l.430.250a2 2 0 0 1 1 1.730V20a2 2 0 0 0 2 2h.440a2 2 0 0 0 2-2v-.180a2 2 0 0 1 1-1.730l.430-.250a2 2 0 0 1 2 0l.150.080a2 2 0 0 0 2.730-.730l.220-.390a2 2 0 0 0-.730-2.730l-.150-.080a2 2 0 0 1-1-1.740v-.500a2 2 0 0 1 1-1.740l.150-.090a2 2 0 0 0 .730-2.730l-.220-.380a2 2 0 0 0-2.730-.730l-.150.080a2 2 0 0 1-2 0l-.430-.250a2 2 0 0 1-1-1.730V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
@@ -52,8 +54,11 @@ export const MENU = [
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
   { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'cshome'], ['AI CREATE', 'cs/create', 'cs', { tab: 'create' }, 'spark'], ['영상 편집', 'cs/cut', 'cs', { tab: 'cut' }, 'scissors'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'media']] },
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'AI CREATE' }]] },
-  // v5.4 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
-  { label: 'AI 설정', short: 'AI 설정', icon: ICON.spark, items: [['AI 설정', 'settings/ai', 'ai', { tab: 'settings' }, 'spark']] },
+  // v5.30 AI CENTER(docs/AI_CENTER.md): 기존 'AI 설정' 자리 그대로. 예전 주소 settings/ai는 MODELS › 연결·키로 남는다
+  { label: 'AI CENTER', short: 'AI CENTER', icon: ICON.spark, items: [['OVERVIEW', 'ai', 'aicenter', { tab: 'overview' }, 'home'],
+    { t: 'INTELLIGENCE', i: 'spark', kids: [['등급·라우팅', 'ai/intel', 'aicenter', { tab: 'intel' }], ['PARTNERS 지식', 'ai/knowledge', 'aicenter', { tab: 'knowledge' }], ['혼합 실행', 'ai/multi', 'aicenter', { tab: 'multi' }]] },
+    { t: 'MODELS', i: 'list', kids: [['모델', 'ai/models', 'aicenter', { tab: 'models' }], ['비교 시험', 'ai/compare', 'aicenter', { tab: 'compare' }], ['연결·키', 'settings/ai', 'ai', { tab: 'settings' }]] },
+    ['AUTOMATION', 'ai/auto', 'aicenter', { tab: 'auto' }, 'auto'], ['BUDGET', 'ai/budget', 'aicenter', { tab: 'budget' }, 'won'], ['PERFORMANCE', 'ai/perf', 'aicenter', { tab: 'perf' }, 'trend']] },
   { label: '운영 관리', short: '운영관리', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
     { t: '콘텐츠', i: 'pages', kids: [['대표 소개', 'site/about', 'dealer', { groups: [0, 2] }], ['유튜브', 'site/youtube', 'contents', { type: 'youtube' }], ['고객 후기', 'site/reviews', 'contents', { type: 'review' }], ['자주 묻는 질문', 'site/faq', 'contents', { type: 'faq' }]] },
