@@ -82,8 +82,8 @@ const proj = (db, cut = {}) => db.doc('contentProjects/proj0001').set({ kind: 'c
   assert.equal(w.log.cut[0].frames, Math.round(S.lenOf(w.log.cut[0].ranges) * 60)); assert.equal(w.log.acut.length, 1); assert.equal(w.log.join[0].parts.length, 1); assert.equal(w.log.del.length, 1); assert.equal(w.log.audio, 1);
   assert.equal((await w.db.doc('contentProjects/proj0001').get()).data().stage, 'review');
   assert.equal(w.log.put.filter(x => /final/.test(x)).length, 1); assert.equal((await w.db.doc(`contentAssets/cut_proj0001_${k.render.id}`).get()).exists, false); // 서버 보관함에 쌓지 않는다
-  // 3일 안에는 그대로, 3일 뒤 자동 삭제(원본·편집본), 편집 기록은 남는다
-  assert.deepEqual(await w.c.sweep(), []); w.clock.add(3 * 86400e3 + 60e3); assert.deepEqual(await w.c.sweep(), ['proj0001']);
+  // 7일 안에는 그대로, 7일 뒤 자동 삭제(원본·편집본), 편집 기록은 남는다
+  assert.deepEqual(await w.c.sweep(), []); w.clock.add(7 * 86400e3 + 60e3); assert.deepEqual(await w.c.sweep(), ['proj0001']);
   assert.deepEqual(w.log.delp, ['content/proj0001/raw/', 'content/proj0001/cut/']); const g = (await w.db.doc('contentProjects/proj0001').get()).data(); assert.equal(g.cut.gone, true); assert.equal(g.cut.src, ''); assert.equal((await w.J()).status, 'cleaned'); assert.equal((await w.J()).units.length, 2);
   assert.deepEqual(await w.c.sweep(), []); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 58 }), /원본 영상/);
 }
