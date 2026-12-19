@@ -44,7 +44,7 @@ const lastMe = () => { try { const c = JSON.parse(localStorage.getItem(ME_KEY) |
 const keepMe = v => { try { v ? localStorage.setItem(ME_KEY, JSON.stringify(v)) : localStorage.removeItem(ME_KEY); } catch {} };
 export async function watchUser(cb, { fast = false } = {}) {
   // 예시 미리보기: 로그인도 서버도 쓰지 않는다. 실제 자료에 접근하지 않으므로 권한이 필요 없다
-  if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자', owner: true }; return cb(me); }
+  if (demo) { me = { uid: 'demo', email: '예시 관리자', name: '예시 관리자', owner: true, kind: 'owner' }; return cb(me); }
   const m = await auth(), early = fast ? lastMe() : null;
   if (early) { me = early; cb(me); }
   m.onAuthStateChanged(m.au, async u => {

@@ -21,9 +21,10 @@ export const SVG = {
 export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
   { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'list'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'tag'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'buy'], ['PARTNERS REPORT', 'report', 'report', {}, 'doc'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'photo']] },
+  // v4.100 상담문의(업무앱 탭 이름과 같게): 회원관리에서 상담 접수·방문 예약·채팅을 뺐다(주소는 그대로)
+  { label: '상담문의', short: '상담문의', icon: ICON.chat, items: [{ t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
+    ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat']] },
   { label: '회원관리', short: '회원관리', icon: ICON.members, items: [['고객 관리', 'crm', 'crm', {}, 'user'],
-    { t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
-    ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat'],
     { t: 'MEMBERS', i: 'card', kids: [['회원 인증', 'customers/members', 'members'], ['회원 요청', 'customers/member-req', 'members', { tab: 'req' }], ['상품·혜택', 'customers/member-cat', 'members', { tab: 'cat' }], ['지인 추천', 'customers/member-ref', 'members', { tab: 'ref' }], ['회원 분석', 'customers/member-stat', 'members', { tab: 'stat' }]] },
     ['직원 관리', 'customers/staff', 'accounts', { boss: 1 }, 'staff']] },
   { label: '데이터 분석', short: '데이터', icon: ICON.bars, items: [['매물 성과', 'vehicles/perf', 'perf', { tab: 'list' }, 'trend'], ['관심도', 'vehicles/interest', 'interest', {}, 'eye'],
@@ -50,7 +51,7 @@ export const MENU = [
   { hide: 1, label: '운영 관리', icon: '', items: [['PARTNERS 이야기 관리', 'site/story', 'contents', { type: 'story' }], ['테슬라 가이드 관리', 'site/guide', 'contents', { type: 'guide' }], ['판매 사례 관리', 'site/cases', 'contents', { type: 'case' }]] },
 ];
 // 직원 권한(v4.100, api.PERMS): 그룹 이름 → 권한 키. 없는 그룹(HOME)은 누구나
-export const PERM_OF = { '매물관리': 'cars', '사진 편집': 'cars', '매입 레이더': 'cars', '회원관리': 'talk', '데이터 분석': 'data', 'CONTENT STUDIO': 'cs', '운영 관리': 'ops' };
+export const PERM_OF = { '매물관리': 'cars', '사진 편집': 'cars', '매입 레이더': 'cars', '상담문의': 'talk', '회원관리': 'talk', '데이터 분석': 'data', 'CONTENT STUDIO': 'cs', '운영 관리': 'ops' };
 // 메뉴에는 없지만 열 수 있는 화면
 // 예전 '오늘의 업무' 주소는 통합된 HOME으로 연결한다
 const HOME_ALIAS = [['HOME', 'today', 'dashboard', {}]];
