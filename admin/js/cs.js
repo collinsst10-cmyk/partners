@@ -36,6 +36,8 @@ export default async function (box, ctx) {
   if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
   // CONTENT STUDIO 2.0(v5.70): 장면별 멀티 AI 제작(studio)·AI 설정(ai). 처음 열 때만 불러온다
   if (tab === 'studio' || tab === 'ai') { box.classList.add('cst'); const m = await import('./cs2.js'); return tab === 'ai' ? m.aiSettings(box, ctx, { nav }) : m.studio(box, ctx, { nav }); }
+  // CONTENT STUDIO 3.0(v5.140): AI CREATE 안 시리즈·레퍼런스, 설정 안 브랜드 킷
+  if (['series', 'refs', 'brand'].includes(tab)) { box.classList.add('cst'); const m = await import('./cs3.js'); return m[tab](box, ctx, { nav }); }
   const V = { home, create, library, publish, analytics, settings, channels }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
@@ -81,7 +83,8 @@ async function request(box, q) {
   // v5.70: 완성 전 콘텐츠는 여기서 골라 이어서 끝낸다(완성본만 LIBRARY). 촬영 영상은 '영상 편집'에서
   const W = L.filter(p => p.stage !== 'archived' && p.kind !== 'cut' && !C.isDone(p)); const tab = (sessionStorage.getItem('csqTab') === 'wip' && W.length) || !R.length ? 'wip' : 'rec';
   const types = Object.entries(C.TYPES).filter(([k, t]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k) && (!t.anime || (set_.anime?.on === true && +set_.anime.capWon > 0)));
-  set(box, html`${nav('create')}<div class="csq-page"><section class="csq"><h1>무엇을 만들까요?</h1>
+  const { createTabs, bindTabs } = await import('./cs3.js');
+  set(box, html`${nav('create', createTabs(tab === 'wip' ? 'wip' : 'new'))}<div class="csq-page"><section class="csq"><h1>무엇을 만들까요?</h1>
     <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
@@ -98,6 +101,7 @@ async function request(box, q) {
   $('#csreq', box).onkeydown = e => { if (e.key === 'Enter') $('#csreqgo', box).click(); };
   $$('[data-rec]', box).forEach(b => b.onclick = () => start(R[+b.dataset.rec]));
   $$('[data-tab]', box).forEach(b => b.onclick = () => { sessionStorage.setItem('csqTab', b.dataset.tab); request(box, q); });
+  bindTabs(box); $$('[data-ct=new],[data-ct=wip]', box).forEach(a => a.addEventListener('click', e => { if (location.hash.split('?')[0] === '#/cs/create') { e.preventDefault(); request(box, q); } }));
   recPager(box);
 }
 // 추천이 칸보다 많으면 스크롤 대신 들어가는 만큼씩 넘겨 본다(‹ 1 / 2 ›). 창 크기가 바뀌면 다시 나눈다
@@ -270,7 +274,7 @@ async function settings(box) {
   const dis = boss ? '' : 'disabled', cap = (v, d) => +v > 0 ? +v : d, model = C.IMG_PRICE[s.imgModel] ? s.imgModel : C.IMG_DEFAULT;
   const dayCap = cap(s.dayWon, C.IMG_LIMITS.dayWon), monCap = cap(s.monthWon, C.IMG_LIMITS.monthWon);
   const PS = await pilotSettings(boss);
-  set(box, html`${nav('settings', html`<a class="btn" href="#/cs/ai">AI 설정(공급자·모델·예산)</a><a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
+  set(box, html`${nav('settings', html`<a class="btn" href="#/cs/brand">브랜드 킷</a><a class="btn" href="#/cs/ai">AI 설정(공급자·모델·예산)</a><a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
     <form id="csset">
     ${sec('제작 방식', html`<div class="cs-pick cs-pick--mode" role="radiogroup" aria-label="제작 방식">${C.AUTO.map(([k, l, d, on]) => html`<label class="${on ? '' : 'is-off'}"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''} ${on && boss ? '' : 'disabled'}><b>${l}</b><small>${d}</small></label>`)}</div>`)}
     ${sec('AI 이미지·영상 예산', html`<div class="cs-use"><div><span>오늘 사용</span><b>${won(U.day)}</b><small>하루 한도 ${won(dayCap)}</small><i style="--v:${Math.min(100, U.day / dayCap * 100)}%"></i></div><div><span>이번 달 사용</span><b>${won(U.month)}</b><small>월 한도 ${won(monCap)}</small><i style="--v:${Math.min(100, U.month / monCap * 100)}%"></i></div></div>

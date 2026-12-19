@@ -63,6 +63,15 @@ const J = (fetch, url, o = {}) => fetch(url, { ...o, signal: AbortSignal.timeout
 function falBody(m, x) {
   if (m.family === 'seedance-2.5') return { prompt: x.prompt, task: 'reference', image_urls: (x.refs || []).map(r => r.url), duration: String(x.secs), resolution: x.res, aspect_ratio: x.ratio, generate_audio: !!x.audio, return_last_frame: !!x.wantLast, ...(x.seed != null ? { seed: x.seed } : {}) };
   if (m.family === 'kling-v3') return { prompt: x.prompt, start_image_url: x.start?.url, ...(x.end ? { end_image_url: x.end.url } : {}), duration: String(x.secs), generate_audio: !!x.audio, ...((x.refs || []).length ? { elements: [{ frontal_image_url: x.refs[0].url, reference_image_urls: x.refs.slice(1).map(r => r.url) }] } : {}) };
+  // v5.140 Kling 4.5 Preview(공식 llms.txt): start_image_url·end_image_url·duration(3~45)·resolution(480p 초안 | 1080p)
+  if (m.family === 'kling-4.5-preview') return { prompt: x.prompt, ...(x.start ? { start_image_url: x.start.url } : {}), ...(x.end ? { end_image_url: x.end.url } : {}), duration: +x.secs, resolution: x.res };
+  if (m.family === 'kling-o3-4k') return { prompt: x.prompt, image_url: x.start?.url, ...(x.end ? { end_image_url: x.end.url } : {}), duration: String(x.secs), generate_audio: !!x.audio };
+  return { prompt: x.prompt };
+}
+// v5.140 Higgsfield 요청 본문(공식 API reference: Seedance 2.5 r2v = prompt·duration·resolution·aspect_ratio·generate_audio·image_urls / Kling 4.5 = prompt·duration·resolution·draft)
+export function hfBody(m, x) {
+  if (m.family === 'seedance-2.5') return { prompt: x.prompt, duration: +x.secs, resolution: x.res, aspect_ratio: x.ratio, generate_audio: !!x.audio, ...((x.refs || []).length ? { image_urls: x.refs.slice(0, 9).map(r => r.url) } : {}) };
+  if (m.family === 'kling-4.5-preview') return { prompt: x.prompt, duration: +x.secs, resolution: x.res, ...(x.ratio ? { aspect_ratio: x.ratio } : {}), draft: x.res === '480p' };
   return { prompt: x.prompt };
 }
 export function falAdapter({ fetch = globalThis.fetch, key }) {
@@ -94,7 +103,7 @@ export function higgsfieldAdapter({ fetch = globalThis.fetch, key }) {
   return {
     id: 'higgsfield', cancel: true,
     async submitJob(m, x, { idem } = {}) {
-      let r; try { r = await J(fetch, `https://api.higgsfield.ai/${m.api}`, { method: 'POST', headers: await H(idem ? { 'Idempotency-Key': idem } : {}), body: JSON.stringify({ prompt: x.prompt }) }); } catch (e) { throw normalizeError(e); }
+      let r; try { r = await J(fetch, `https://api.higgsfield.ai/${m.api}`, { method: 'POST', headers: await H(idem ? { 'Idempotency-Key': idem } : {}), body: JSON.stringify(hfBody(m, x)) }); } catch (e) { throw normalizeError(e); }
       if (!r.ok) throw await httpErr(r);
       const j = await r.json(); if (!j.request_id) throw new AdapterError('unknown', '작업 번호를 받지 못함');
       return { jobId: j.request_id, urls: { status: j.status_url || `https://api.higgsfield.ai/requests/${j.request_id}/status`, cancel: j.cancel_url || `https://api.higgsfield.ai/requests/${j.request_id}/cancel` } };

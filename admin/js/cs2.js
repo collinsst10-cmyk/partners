@@ -48,7 +48,7 @@ function models(S) {
   const kinds = [...new Set(S.models.map(m => m.kind))];
   const sup = m => [m.res?.length ? m.res.join('·') : '', m.secs ? `${m.secs.min}~${m.secs.max}초` : '', m.refs?.images ? `참고 ${m.refs.images}장` : '', m.frames?.start ? '시작 프레임' : '', m.frames?.end ? '끝 프레임' : '', m.frames?.last ? '마지막 프레임 받기' : '', m.audio ? '소리' : ''].filter(Boolean).join(' · ') || '-';
   const ev = m => { const a = m.stats?.all; return a?.n ? `평가 ${a.n} · 채택 ${Math.round(a.adopt / a.n * 100)}%` : a?.ok || a?.fail ? `생성 ${a.ok}/${a.ok + a.fail}` : ''; };
-  return { html: html`<p class="s2-note">공식 문서로 확인한 모델만 올렸어요. 모든 모델은 꺼진 채로 시작하고, 활성·테스트로 켜기는 대표만 할 수 있어요. 실제 호출 기록이 없으면 '미검증'이에요.</p>
+  return { html: html`<div id="s3off"></div><p class="s2-note">공식 문서로 확인한 모델만 올렸어요. 모든 모델은 꺼진 채로 시작하고, 활성·테스트로 켜기는 대표만 할 수 있어요. 실제 호출 기록이 없으면 '미검증'이에요.</p>
     ${kinds.map(k => html`<section class="s2-sec"><h2>${KIND[k] || k}</h2><table class="tbl s2-tbl s2-models"><thead><tr><th>모델</th><th>지원</th><th>단가</th><th>상업 이용</th><th>상태</th><th>쓸 수 있나</th></tr></thead><tbody>
       ${S.models.filter(m => m.kind === k).map(m => html`<tr><td><b>${m.label}</b><small class="muted s2-api">${S.providers.find(p => p.id === m.provider)?.name || m.provider} · ${m.api || 'API ID 미확인'}</small>${m.note ? html`<small class="muted">${m.note}</small>` : ''}</td>
         <td class="s2-sup">${sup(m)}</td><td>${m.priceSrc && /^https/.test(m.priceSrc) ? html`<a href="${m.priceSrc}" target="_blank" rel="noopener">${priceText(m)}</a>` : priceText(m)}</td>
@@ -56,7 +56,8 @@ function models(S) {
         <td>${m.mock || m.candidate ? tag(m.mock ? '시험' : '후보', 'mid') : html`<select class="inp s2-sel" data-st="${m.key}" aria-label="상태">${Object.entries(S.states).map(([v, l]) => html`<option value="${v}" ${m.state === v ? 'selected' : ''} ${['active', 'test'].includes(v) && !S.owner ? 'disabled' : ''}>${l}</option>`)}</select>`}</td>
         <td>${m.usable ? tag(m.verified ? '사용 가능 · 검증됨' : '사용 가능 · 미검증', m.verified ? 'ok' : 'warn') : html`<span class="s2-why">${m.why}</span>`}${ev(m) ? html`<small class="muted">${ev(m)}</small>` : ''}</td></tr>`)}</tbody></table></section>`)}`,
   bind(box) {
-    $$('[data-st]', box).forEach(s => s.onchange = () => run(s, '', () => call('model', { key: s.dataset.st, state: s.value }), '상태를 바꿨습니다'));
+    $$('[data-st]', box).forEach(s => s.onchange = () => run(s, '', async () => (await import('./cs3.js')).setState(s.dataset.st, s.value), '상태를 바꿨습니다'));
+    import('./cs3.js').then(m => m.offersBox($('#s3off', box))); // v5.140 공급자별 비용 비교
     $$('[data-com]', box).forEach(s => s.onchange = () => run(s, '', () => call('model', { key: s.dataset.com, commercial: s.value }), '기록했습니다'));
   } };
 }
@@ -109,10 +110,11 @@ function radar(S) {
       ${S.radar.length ? html`<ul class="s2-list">${S.radar.map(r => html`<li>${tag(r.kind === 'new' ? '새 모델' : r.kind === 'gone' ? '목록에서 사라짐' : '확인 실패', r.kind === 'new' ? 'ok' : 'warn')}<b>${r.name}</b><small class="muted">${r.provider} · ${r.api || ''}</small></li>`)}</ul>` : html`<p class="muted">알림이 없어요.</p>`}
       <div class="s2-row"><button class="btn" type="button" id="s2radar">지금 확인</button><small class="muted">${S.settings.radarAt ? `마지막 확인 ${new Date(S.settings.radarAt).toLocaleString('ko-KR')}` : '아직 확인 전'}</small></div></section>
     <section class="s2-sec"><h2>시험 모드</h2><p class="s2-note">시험 모델(Mock)로 비교·평가 흐름을 미리 써 볼 수 있어요. 외부 호출·비용 없이 가짜 결과만 나오고, 평가 기록에는 남지 않아요.</p>
-      <label class="s2-switch"><input type="checkbox" id="s2mock" ${S.settings.mock ? 'checked' : ''}><span>시험 모델 보이기</span></label></section></div>`,
+      <label class="s2-switch"><input type="checkbox" id="s2mock" ${S.settings.mock ? 'checked' : ''}><span>시험 모델 보이기</span></label></section></div><div id="s3radar"></div>`,
   bind(box) {
     $('#s2radar', box).onclick = e => run(e.currentTarget, '확인 중', () => call('radar'), '확인했습니다');
     $('#s2mock', box).onchange = e => run(e.currentTarget, '', () => call('settings', { mock: e.currentTarget.checked }), '저장했습니다');
+    import('./cs3.js').then(m => m.radarBox($('#s3radar', box), S)); // v5.140 레지스트리 변경·수동 등록·테스트 A~E
   } };
 }
 
@@ -131,10 +133,10 @@ export async function studio(box, ctx, { nav }) {
       <ol class="s2-steps" aria-label="제작 단계">${STEPS.map((l, i) => html`<li class="${i + 1 < st.step ? 'is-done' : i + 1 === st.step ? 'is-on' : ''}"><button type="button" data-step="${i + 1}" ${i + 1 > maxStep ? 'disabled' : ''}><span>${i + 1 < st.step ? '✓' : i + 1}</span><b>${l}</b></button></li>`)}</ol>
       <div class="fit__main s2-work">
         <section class="s2-stage" aria-label="미리보기">${st.step === 4 && st.arena?.jobs ? arenaStage(st.arena, b) : preview(b, cur)}${sc.length ? strip(sc, cur) : ''}</section>
-        <aside class="s2-panel">${st.step <= 2 ? stepStyle(P, b, S, listing) : st.step === 3 ? stepBoard(b, cur, S) : st.step === 4 ? stepMake(b, cur, S, st) : html`<div id="s2qc"><p class="muted">검수 결과를 불러오는 중…</p></div>`}</aside>
+        <aside class="s2-panel">${st.step <= 2 ? stepStyle(P, b, S, listing) : st.step === 3 ? stepBoard(b, cur, S) : st.step === 4 ? stepMake(b, cur, S, st) : html`<div id="s2qc"><p class="muted">검수 결과를 불러오는 중…</p></div><div id="s3gate"></div>`}</aside>
       </div>`);
     bind();
-    if (st.step === 5) loadQc();
+    if (st.step === 5) loadQc().then(() => import('./cs3.js')).then(m => m.gateBox($('#s3gate', box), id)); // v5.140 QUALITY GATE(기술 항목을 네 묶음으로)·채널별 내보내기
   };
   const preview = (b, cur) => {
     const ratio = (b?.ratio || '9:16').replace(':', '/');
@@ -163,7 +165,7 @@ export async function studio(box, ctx, { nav }) {
     $('#s2dir', box).onclick = async e => {
       const btn = e.currentTarget;
       if (!(await confirmBox('스토리보드 만들기', `AI 감독이 장면별 연출과 장면마다 쓸 AI를 정리해요. 글 기획 AI를 1번 부르고(관리자 AI 예산), 영상은 만들지 않아요.`, '만들기'))) return;
-      busy(btn, 'AI 감독이 장면을 짜는 중', async () => { try { await call('direct', { pid: id, brief: { topic: P.plan?.title || P.title || '', kind: P.type === 'battle' ? 'battle' : 'guide', mode, secs: +$('#s2secs', box).value, ratio: $('#s2ratio', box).value } }); Object.assign(P, await D.get(id).catch(() => P)); st.step = 3; st.sel = ''; draw(); } catch (x) { err(x); } });
+      busy(btn, 'AI 감독이 장면을 짜는 중', async () => { try { await call('direct', { pid: id, brief: { topic: P.plan?.title || P.title || '', kind: P.type === 'battle' ? 'battle' : 'guide', mode, seriesNote: P.studio?.seriesNote || '', preset: P.studio?.preset || '', tierP: P.studio?.tier || ({ pro1: 'PRO', pro2: 'PRO' })[P.studio?.hq] || (/^(mas|ult)/.test(P.studio?.hq || '') ? 'ULTRA' : P.studio?.capWon ? 'PRO' : 'LITE'), secs: +$('#s2secs', box).value, ratio: $('#s2ratio', box).value } }); Object.assign(P, await D.get(id).catch(() => P)); st.step = 3; st.sel = ''; draw(); } catch (x) { err(x); } });
     };
   };
   // ── 3. 스토리보드·음성 ──
@@ -174,12 +176,13 @@ export async function studio(box, ctx, { nav }) {
       <label class="s2-f"><span>대사</span><textarea class="inp" id="s2say" rows="2" ${cur.lock ? 'disabled' : ''}>${cur.say || ''}</textarea></label>
       <div class="s2-opts"><label><span>길이(초)</span><input class="inp" type="number" min="1" max="30" id="s2s" value="${cur.secs}" ${cur.lock ? 'disabled' : ''}></label><label><span>제작 방식</span><select class="inp" id="s2gen" ${cur.lock ? 'disabled' : ''}>${Object.entries(GEN).filter(([k]) => !listing || k !== 'ai_video').map(([k, l]) => html`<option value="${k}" ${cur.gen === k ? 'selected' : ''}>${l}</option>`)}</select></label></div>
       <details class="s2-more"><summary>연출 자세히</summary>${FIELDS.map(([k, l]) => html`<label class="s2-f"><span>${l}</span><input class="inp" data-f="${k}" value="${cur[k] || ''}" ${cur.lock ? 'disabled' : ''}></label>`)}</details>
-      <div class="s2-row"><button class="btn btn--main" type="button" id="s2save" ${cur.lock ? 'disabled' : ''}>장면 저장</button><button class="btn" type="button" id="s2next">장면 만들기로</button></div></div>`;
+      <div class="s2-row"><button class="btn btn--main" type="button" id="s2save" ${cur.lock ? 'disabled' : ''}>장면 저장</button><button class="btn" type="button" id="s2next">장면 만들기로</button></div></div><div id="s3dir"></div>`;
   const bindBoard = () => {
     const cur = B()?.scenes.find(s => s.id === st.sel); if (!cur) return;
     $('#s2lock', box).onclick = e => busy(e.currentTarget, '', async () => { try { await call('edit', { pid: id, id: cur.id, op: 'lock' }); await refresh(); } catch (x) { err(x); } });
     $('#s2save', box).onclick = e => busy(e.currentTarget, '저장 중', async () => { try { await call('edit', { pid: id, id: cur.id, patch: { say: $('#s2say', box).value, secs: +$('#s2s', box).value, gen: $('#s2gen', box).value, ...Object.fromEntries($$('[data-f]', box).map(i => [i.dataset.f, i.value])) } }); if (!isDemo) await call('route', { pid: id }); await refresh(); toast('저장했습니다', 'good'); } catch (x) { err(x); } });
     $('#s2next', box).onclick = () => { st.step = 4; draw(); };
+    import('./cs3.js').then(m => m.boardBox($('#s3dir', box), id, cur.id)); // v5.140 등급 과정·감독 점검·음성 길이
   };
   const refresh = async () => { if (!isDemo) Object.assign(P, await D.get(id)); draw(); };
   // ── 4. 장면 생성·비교(MODEL ARENA) ──
