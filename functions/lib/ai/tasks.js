@@ -195,6 +195,32 @@ TASKS.photos = {
   },
 };
 
+// 옵션 사진 자동 분류(v4.93). PC 옵션 사진 화면에 끌어다 놓은 사진마다 모델·세대·옵션을 고른다
+// 옵션 목록(data.opts: 공통 목록 + 대표가 전에 새로 만든 옵션)에 맞는 것이 없으면 k='new'와 짧은 새 이름. 확신(sure)이 낮은 사진은 화면에서 대표가 확인한다
+const OA_GENS = { 'Model 3': { 1: '2019~2023', 2: '2024~ 하이랜드(앞뒤 램프 얇음, 실내 앰비언트·2열 화면)' }, 'Model Y': { 1: '2020~2024', 2: '2025~ 주니퍼(앞뒤 일자 라이트바)' }, 'Model S': { 1: '~2020(세로 원형 운전대, 세로 화면)', 2: '2021~ 리프레시(가로 화면, 요크 가능)' }, 'Model X': { 1: '~2020(세로 화면)', 2: '2021~ 리프레시(가로 화면, 요크 가능)' } };
+const oaOpts = v => (Array.isArray(v) ? v : []).slice(0, 80).flatMap(x => Array.isArray(x) && /^[\w:-]{1,24}$/.test(x[0]) ? [[x[0], str(x[1], 30)]] : []);
+TASKS.optart = {
+  budget: 'admin', maxIn: 4000, maxOut: 900, cacheSec: 0,
+  images: TASKS.photos.images,
+  build: d => ({ instructions: `첨부 사진(순서대로 0번부터)은 테슬라 차량의 옵션·사양을 보여 주는 참고 사진이다. 사진마다 답한다.
+- model: 사진 속 차종(data.gens의 키). 알 수 없으면 빈 문자열.
+- gen: data.gens의 세대 번호 "1" 또는 "2". 실내·외 디자인 단서로 판단하고, 두 세대가 같아 구분이 안 되면 빈 문자열.
+- k: data.opts([코드, 이름]) 중 사진이 보여 주는 옵션의 코드 하나. 목록에 맞는 옵션이 없으면 "new".
+- name: k가 "new"일 때만 새 옵션 이름(한국어, 12자 이내, 고객이 알아보는 일반 명칭, 과장·추천 표현 금지). 아니면 빈 문자열.
+- sure: 모델·세대·옵션 판단 전체의 확신 0~100. 사진만으로 확실하지 않으면 낮게 준다. 추측을 사실처럼 높게 주지 않는다.`, data: { count: Math.min(8, Math.max(1, d?.count | 0)), gens: OA_GENS, opts: oaOpts(d?.opts) } }),
+  json: { name: 'optart', schema: { type: 'object', additionalProperties: false, required: ['items'], properties: { items: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['i', 'model', 'gen', 'k', 'name', 'sure'], properties: { i: { type: 'integer' }, model: { type: 'string', enum: [...Object.keys(OA_GENS), ''] }, gen: { type: 'string', enum: ['1', '2', ''] }, k: { type: 'string' }, name: { type: 'string' }, sure: { type: 'integer' } } } } } } },
+  check(o, d) {
+    if (!Array.isArray(o?.items)) throw new AiError('format', 'AI 응답 형식이 맞지 않습니다.');
+    const n = Math.min(8, Math.max(1, d?.count | 0)), keys = new Set(oaOpts(d?.opts).map(x => x[0])), seen = new Set();
+    return { items: o.items.flatMap(x => {
+      if (!Number.isInteger(x?.i) || x.i < 0 || x.i >= n || seen.has(x.i)) return [];
+      const model = Object.hasOwn(OA_GENS, x.model) ? x.model : '', gen = model && ['1', '2'].includes(x.gen) ? x.gen : '';
+      const name = x.k === 'new' ? str(x.name, 12).replace(/추천|최고|!/g, '').trim() : '', k = keys.has(x.k) ? x.k : name ? 'new' : '';
+      seen.add(x.i); return [{ i: x.i, model, gen, k, name, sure: Math.min(100, Math.max(0, Math.round(+x.sure) || 0)) }];
+    }) };
+  },
+};
+
 // 관리자 수요 전략 분석(P2-B). 관리자가 버튼을 누를 때만 호출. 집계 숫자만 보내고 개인 단위 기록은 보내지 않는다
 const row = r => ({ label: str(r?.label, 40), req: +r?.req || 0, ppl: +r?.ppl || 0, ...(r?.stock != null ? { stock: +r.stock || 0, none: +r.none || 0, hot: +r.hot || 0 } : {}) });
 TASKS.demand = {
@@ -545,11 +571,14 @@ TASKS.cs_plan = {
 - 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
 - data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.${boards.some(b => b.k === 'long' && b.len > 120) ? `
 - 긴 영상(long) 분량 제한: 응답이 길면 중간에 끊긴다. long의 장면은 20개 이하로 하고(장면당 10~40초), script에는 전체 대본 대신 흐름 요약 3문장만 쓴다(장면의 say가 대본이다). shot·fx·sfx는 한 구절로 짧게, imgP·vidP는 25단어 이내.` : ''}
+<<<<<<< HEAD
 ${d?.format === 'battle' ? `
 - 애니메이션 배틀 형식(data.format=battle): 자동차를 의인화하지 않고 '차 자체가 캐릭터'인 2D 애니메이션 대결로 만든다. cast에 등장 캐릭터 2개를 쓴다(name 한국어 별명, look 영문 외형 묘사: 차급·차체 형태·색·분위기. 실제 브랜드 이름·로고·엠블럼·번호판은 쓰지 않는다). 모든 장면 vis=ai_vid, dur는 4·6·8 중 하나, 장면 6~8개.
   · 장면 vidP(영문)는 매번 두 캐릭터의 look을 같은 표현으로 다시 적고, 그 장면의 동작·카메라·배경을 한 가지씩만 쓴다. 기술(공격)은 실제 차의 특징에서 가져온다(예: 가속, 겨울 주행거리, 충전 속도, 적재 공간). 수치를 말하는 장면은 fact=true와 refs를 붙이고, data.refs에 없는 수치는 쓰지 않는다.
   · 구성: 등장(hook) → 탐색전 → 기술 대결 2~3번 → 반전 → 결말(ending). 승패는 한쪽을 깎아내리지 않고 '상황에 따라 다르다'로 맺는다. say는 짧은 해설(없어도 된다), sub는 기술 이름처럼 짧게.` : ''}
 - cast: 애니메이션 배틀 형식이 아니면 빈 배열.
+=======
+>>>>>>> origin/main
 - 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
       data: { ...(d?.format === 'battle' ? { format: 'battle' } : {}), idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
   },

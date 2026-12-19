@@ -1,4 +1,4 @@
-/* 관리자 HOME: 지표 → 오늘의 업무·확인 사항 → 빠른 실행 순서. 관리자 화면에서만 불러온다 */
+/* 관리자 HOME: 지표 → 오늘의 업무·확인 사항 → 빠른 실행 순서(v4.94 접는 칸·판매 시작 순서 칸 없앰, 시작 순서는 확인 사항 한 줄). 관리자 화면에서만 불러온다 */
 .hm{display:grid;gap:var(--gap)}
 .hm>*{margin:0}
 .hm__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -63,14 +63,6 @@ a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-of
 .hm__quick a:hover,.hm__quick button:hover{border-color:var(--accent);background:var(--accent-soft)}
 .hm__quick svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
-/* 기존 대시보드와 업무 상세: 접어 둘 수 있다 */
-.hm__more{border-top:1px solid var(--line);padding-top:4px}
-.hm__more>summary{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;font-size:15px;font-weight:600;color:var(--text);list-style:none}
-.hm__more>summary::-webkit-details-marker{display:none}
-.hm__more>summary::before{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .18s ease}
-.hm__more[open]>summary::before{transform:rotate(45deg)}
-.hm__more[open]>summary{margin-bottom:8px}
-.hm .startbox{margin:0}
 
 /* 매물 공유 창 */
 .shl{display:grid;margin:12px 0 4px;max-height:min(420px,55dvh);overflow-y:auto}
@@ -94,7 +86,7 @@ a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-of
   .hm__box{height:auto;max-height:none}
   .hm__box>ul{overflow:visible}
   /* 현장에서 바로 쓰는 실행 버튼을 지표 바로 아래로 */
-  .hm__pair,.hm>.startbox,.hm__more{order:1}
+  .hm__pair{order:1}
   .hm__quick{grid-template-columns:1fr 1fr;gap:8px}
   .hm__quick a,.hm__quick button{min-height:52px}
   .tk__b{flex-wrap:wrap;row-gap:0}

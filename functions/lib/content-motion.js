@@ -80,7 +80,7 @@ export function timeline(P, b, opt = {}) {
   const sz = SIZE[b.k]; if (!sz) throw new MotionError('bad-request', '영상 단위(세로·가로)만 만들 수 있습니다.');
   const pre = presetOf(P.style), L = (b.scenes || []).slice(0, MLIM.scenes), type = P.type || '';
   let vidLeft = opt.aiVideo ? (MLIM.vidPer[type] || 0) : 0, t = 0;
-  const car = P.car || {}, listing = isListing(P), cta = String(P.plan?.cta || '').slice(0, 22) || (listing ? 'PARTNERS에서 확인하기' : '');
+  const car = P.car || {}, listing = isListing(P), ctaRaw = String(P.plan?.cta || '').trim(), cta = (ctaRaw.length > 24 ? ctaRaw.slice(0, 25).replace(/\s+\S*$/, '') : ctaRaw) || (listing ? 'PARTNERS에서 확인하기' : ''); // 버튼 글은 낱말 중간에서 자르지 않는다
   return L.map((x, i) => {
     const nv = opt.narr?.[String(x.id)], plan = Math.max(1, Math.min(60, Math.round(+x.dur || 1))), dur = nv?.dur ? Math.max(sceneDur(nv.dur, 0), x.hold === true ? plan : 0) : plan; t += dur; // 내레이션 장면은 말 길이에 맞추되, 대표가 길이를 직접 정했으면(hold) 그보다 짧게 하지 않는다
     const engine = decide(P, x, { aiVideo: opt.aiVideo, vidLeft }); if (engine === 'ai_video') vidLeft--;
@@ -148,7 +148,10 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
     if (approved > cap) throw new MotionError('bad-request', `한 콘텐츠의 승인액은 ${cap.toLocaleString()}원까지입니다.`);
     let est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) });
     // 승인액이 AI 영상 비용보다 작으면 AI 영상 장면을 사진·그래픽으로 바꾼다(저비용 대체)
+<<<<<<< HEAD
     if (est.vidWon > approved && anime) throw new MotionError('bad-request', `애니메이션은 AI 영상 장면이 꼭 필요합니다. 예상 ${est.vidWon.toLocaleString()}원 이상을 승인해 주세요.`); // 애니메이션은 그래픽으로 바꿔 만들지 않는다(저품질 방지)
+=======
+>>>>>>> origin/main
     if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false, capStyle: aud.cap }); est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) }); }
     const ref = jref(pid), runId = newId();
     const ok = await db.runTransaction(async t => {

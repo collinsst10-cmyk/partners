@@ -11,7 +11,7 @@ import { openLead, newLead, phone } from './customers.js';
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const when = l => l.detail?.slotDate ? { d: l.detail.slotDate, t: l.detail.slotTime, fixed: true } : { d: l.detail?.visitDate || '', t: l.detail?.visitTime || '', fixed: false };
 export default async function (box, { label, alive, q }) {
-  let L, B, tab = 'list', f = 'open', ym = seoulToday().slice(0, 7);
+  let L, B, tab = 'cal', f = 'open', ym = seoulToday().slice(0, 7), sel = seoulToday();
   const load = async () => { [L, B] = await Promise.all([listLeads(), S.getBooking()]); L = L.filter(l => l.type === 'visit'); };
   await load(); const reload = async () => { await load(); if (alive()) draw(); };
   const St = LEAD_STATUS.visit, t0 = seoulToday();
@@ -30,9 +30,22 @@ export default async function (box, { label, alive, q }) {
       <div class="tabs" role="group" aria-label="상태">${Object.entries(F).map(([k, [l, fn]]) => html`<button type="button" data-f="${k}" aria-pressed="${f === k}">${l} <b>${L.filter(fn).length}</b></button>`)}</div>
       <div class="sec">${table(['일정', '고객', '차량', '상태', '접수', ''], rows.map(l => { const w = when(l); return { id: l.id, cells: [html`<b>${w.d ? dayLabel(w.d) : '-'} ${w.t}</b><small>${w.fixed ? '확정 일정' : '고객 희망'}${l.detail?.kind ? `, ${l.detail.kind}` : ''}</small>`, html`<b>${l.name}</b><small><a class="link" href="tel:${l.phone}">${phone(l.phone)}</a></small>`, l.vehicleId ? html`<a class="link" href="#/vehicles/${l.vehicleId}">${l.vehicleName}</a>` : '-', html`<span class="tag ${l.status === 'new' ? 'tag--new' : ''}">${St[l.status] || l.status}</span>`, dateText(l.createdAt), btns(l)] }; }), { empty: empty('해당하는 예약이 없습니다') })}</div>`;
   }
+  // v4.94 달력(기본): 왼쪽 한 달 달력 + 오른쪽 고른 날의 예약과 처리 버튼. PC에서는 화면 높이에 맞춰 한 화면에 들어간다
+  const STC = { new: '요청', confirm: '확정', follow: '후속', done: '완료', contract: '계약' };
   function calV() {
-    const [y, m] = ym.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), A = L.filter(l => !['lost'].includes(l.status) && when(l).d.startsWith(ym));
-    return html`<div class="cal__h"><button class="icon" type="button" data-m="-1" aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button class="icon" type="button" data-m="1" aria-label="다음 달">›</button></div><div class="cal">${DAYS.map(d => html`<span class="cal__w">${d}</span>`)}${Array.from({ length: first }, () => html`<i></i>`)}${Array.from({ length: n }, (_, i) => { const d = `${ym}-${String(i + 1).padStart(2, '0')}`, r = A.filter(l => when(l).d === d).sort((a, b) => when(a).t.localeCompare(when(b).t)); return html`<div class="cal__d ${d === t0 ? 'is-today' : ''}"><b>${i + 1}</b>${r.map(l => html`<button type="button" data-id="${l.id}" data-a="open" class="cal__e cal__e--${l.status}">${when(l).t} ${l.name}${when(l).fixed ? '' : ' (요청)'}</button>`)}</div>`; })}</div>`;
+    const [y, m] = ym.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), weeks = Math.ceil((first + new Date(Date.UTC(y, m, 0)).getUTCDate()) / 7);
+    const A = L.filter(l => l.status !== 'lost' && when(l).d), on = d => A.filter(l => when(l).d === d).sort((a, b) => when(a).t.localeCompare(when(b).t));
+    const cells = Array.from({ length: weeks * 7 }, (_, i) => new Date(Date.UTC(y, m - 1, 1 + i - first)).toISOString().slice(0, 10));
+    const day = on(sel), cnt = k => A.filter(l => l.status === k && when(l).d.startsWith(ym)).length;
+    return html`<div class="bkc"><section class="bkm" aria-label="${y}년 ${m}월 예약 달력">
+      <div class="bkm__h"><div class="bkm__nav"><button class="icon" type="button" data-m="-1" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${y}년 ${m}월</h2><button class="icon" type="button" data-m="1" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>${ym !== t0.slice(0, 7) || sel !== t0 ? html`<button class="btn bkm__today" type="button" data-today>오늘</button>` : ''}</div>
+        <p class="bkm__leg">${['new', 'confirm', 'done'].map(k => html`<span class="bk-st bk-st--${k}">${STC[k]} <b>${cnt(k)}</b></span>`)}</p></div>
+      <div class="bkm__w">${DAYS.map((d, i) => html`<span class="${i === 0 ? 'is-sun' : ''}">${d}</span>`)}</div>
+      <div class="bkm__g" style="--wk:${weeks}">${cells.map(d => { const r = on(d), out = !d.startsWith(ym); return html`<div class="bkd ${out ? 'is-out' : ''} ${d === t0 ? 'is-today' : ''} ${d === sel ? 'is-sel' : ''} ${d < t0 ? 'is-past' : ''}" data-day="${d}" role="button" tabindex="${out ? -1 : 0}" aria-pressed="${d === sel}" aria-label="${dayLabel(d)} 예약 ${r.length}건"><b>${+d.slice(8)}</b>${r.slice(0, 3).map(l => html`<span class="bke bk-st--${l.status}"><i></i><time>${when(l).t}</time>${l.name}${when(l).fixed ? '' : html`<small>요청</small>`}</span>`)}${r.length > 3 ? html`<small class="bkd__more">+${r.length - 3}건</small>` : ''}</div>`; })}</div></section>
+      <aside class="bkp" aria-live="polite"><div class="bkp__h"><h2>${dayLabel(sel)}</h2><span class="muted">${sel === t0 ? '오늘 · ' : ''}${day.length}건</span></div>
+        ${day.length ? html`<ul class="bkp__l">${day.map(l => { const w = when(l); return html`<li data-id="${l.id}"><div class="bkp__t"><b>${w.t || '시간 미정'}</b><span class="bk-st bk-st--${l.status}">${St[l.status] || l.status}</span></div>
+          <p><b>${l.name}</b> <a class="link" href="tel:${l.phone}">${phone(l.phone)}</a></p>${l.vehicleId ? html`<p><a class="link" href="#/vehicles/${l.vehicleId}">${l.vehicleName}</a></p>` : ''}<small class="muted">${w.fixed ? '확정 일정' : '고객 희망'}${l.detail?.kind ? `, ${l.detail.kind}` : ''}</small>${btns(l)}</li>`; })}</ul>`
+          : html`<p class="bkp__none">이날은 예약이 없습니다.</p>`}</aside></div>`;
   }
   function setV() {
     return html`${sec('예약 시간', html`<label class="sw"><input type="checkbox" data-b="on" ${B.on ? raw('checked') : ''}><i></i><span>고객이 날짜와 시간을 골라 예약 요청</span></label><p class="muted">꺼져 있으면 고객은 희망일과 오전·오후만 남깁니다. 고객 화면의 온라인 접수가 켜져 있어야 합니다.</p>
@@ -41,7 +54,8 @@ export default async function (box, { label, alive, q }) {
       <label class="sw"><input type="checkbox" data-b="testDrive" ${B.testDrive ? raw('checked') : ''}><i></i><span>시승 요청 받기</span></label><p class="muted">시승은 보험과 임시운행 등 필요한 조건을 확인한 뒤 켜 주세요.</p><button class="btn btn--main" type="button" id="bs">저장</button>`)}`;
   }
   const draw = () => {
-    set(box, html`${head(label, '확정은 관리자가 직접 합니다. 고객에게 자동으로 안내되지 않습니다.', html`<button class="btn" type="button" id="nw">예약 등록</button>`)}<div class="tabs" role="group" aria-label="보기">${[['list', '목록'], ['cal', '달력'], ['set', '운영 시간']].map(([k, l]) => html`<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`)}</div>${tab === 'list' ? listV() : tab === 'cal' ? calV() : setV()}`);
+    box.classList.toggle('fit', tab === 'cal');
+    set(box, html`${head(label, '확정은 관리자가 직접 합니다. 고객에게 자동으로 안내되지 않습니다.', html`<button class="btn" type="button" id="nw">예약 등록</button>`)}<div class="bk__view" role="group" aria-label="보기">${[['cal', '달력'], ['list', '목록'], ['set', '운영 시간']].map(([k, l]) => html`<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`)}</div>${tab === 'list' ? listV() : tab === 'cal' ? calV() : setV()}`);
     $('#nw', box).onclick = () => newLead('visit', reload);
     const s = $('#bs', box); if (s) s.onclick = () => {
       if (B.from >= B.to) return toast('종료 시간이 시작보다 늦어야 합니다', 'bad'); if (!B.days.length) return toast('운영 요일을 선택해 주세요', 'bad');
@@ -49,11 +63,15 @@ export default async function (box, { label, alive, q }) {
       const x = { ...B }; delete x.updatedAt; act(() => S.saveBooking(x), '저장했습니다');
     };
   };
+  box.addEventListener('keydown', e => { const dy = e.target.closest?.('[data-day]'); if (dy && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); dy.click(); } });
   box.addEventListener('input', e => { const d = e.target.dataset; if (d.b) B[d.b] = e.target.type === 'checkbox' ? e.target.checked : d.b === 'closed' ? e.target.value.split(/[,\s]+/).filter(Boolean) : ['step', 'lead', 'horizon'].includes(d.b) ? +e.target.value : e.target.value; if (d.day) B.days = DAYS.map((_, i) => i).filter(i => i === +d.day ? e.target.checked : B.days.includes(i)); });
   box.addEventListener('click', e => {
     const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; return draw(); } const x = e.target.closest('[data-f]'); if (x) { f = x.dataset.f; return draw(); }
     const m = e.target.closest('[data-m]'); if (m) { const [y, mo] = ym.split('-').map(Number), d = new Date(Date.UTC(y, mo - 1 + +m.dataset.m, 1)); ym = d.toISOString().slice(0, 7); return draw(); }
-    const a = e.target.closest('[data-a]'); if (!a) return; const l = L.find(z => z.id === e.target.closest('[data-id]').dataset.id);
+    if (e.target.closest('[data-today]')) { ym = t0.slice(0, 7); sel = t0; return draw(); }
+    const a = e.target.closest('[data-a]');
+    const dy = !a && e.target.closest('[data-day]'); if (dy) { if (e.target.closest('a')) return; sel = dy.dataset.day; ym = sel.slice(0, 7); return draw(); }
+    if (!a) return; const l = L.find(z => z.id === e.target.closest('[data-id]').dataset.id);
     ({ ok: () => decide(l), cancel: () => cancel(l), done: () => done(l, 'done'), follow: () => done(l, 'follow'), open: () => openLead(l, reload) })[a.dataset.a]();
   });
   draw();

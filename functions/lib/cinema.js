@@ -167,6 +167,7 @@ export function outro(x, { W, H, u, S, L, text, t }) {
   const a = out5(clamp((t - .15) / .7)), cy = H * .44; x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.fillStyle = L.ink; x.font = `800 ${64 * u}px Pretendard`; x.letterSpacing = `${(18 + (1 - a) * 30) * u}px`; x.fillText('PARTNERS', W / 2 + 9 * u, cy); x.letterSpacing = '0px';
   const lw = 220 * u * out3(clamp((t - .5) / .5)); x.fillStyle = L.accent; x.fillRect(W / 2 - lw / 2, cy + 36 * u, lw, 4 * u); x.restore();
   if (!text || /^PARTNERS$/i.test(text.trim())) return;
-  const b = out5(clamp((t - .7) / .5)); x.save(); x.globalAlpha = b; x.font = `700 ${42 * u}px Pretendard`; const w = Math.min(x.measureText(text).width + 100 * u, W - (S.l + S.r) * u), h = 100 * u, X = (W - w) / 2, Y = cy + 100 * u + (1 - b) * 30 * u;
-  x.fillStyle = L.ink; x.beginPath(); x.roundRect(X, Y, w, h, h / 2); x.fill(); x.fillStyle = L.bg[0]; x.textAlign = 'center'; x.fillText(text.slice(0, 22), W / 2, Y + h / 2 + 15 * u); x.restore();
+  const b = out5(clamp((t - .7) / .5)); x.save(); x.globalAlpha = b; const mw = W - (S.l + S.r) * u, tx = String(text).slice(0, 40); let fs = 42 * u; x.font = `700 ${fs}px Pretendard`; while (fs > 28 * u && x.measureText(tx).width + 100 * u > mw) { fs -= 2 * u; x.font = `700 ${fs}px Pretendard`; } // 글자가 길면 줄여서 버튼 안에 다 넣는다
+  const w = Math.min(x.measureText(tx).width + 100 * u, mw), h = 100 * u, X = (W - w) / 2, Y = cy + 100 * u + (1 - b) * 30 * u;
+  x.fillStyle = L.ink; x.beginPath(); x.roundRect(X, Y, w, h, h / 2); x.fill(); x.fillStyle = L.bg[0]; x.textAlign = 'center'; let s = tx; while (s.length > 4 && x.measureText(s).width > w - 60 * u) s = s.slice(0, -1); x.fillText(s === tx ? s : `${s.slice(0, -1)}…`, W / 2, Y + h / 2 + fs * .36); x.restore();
 }

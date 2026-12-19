@@ -60,39 +60,40 @@ async function setV(box, { label }) {
   const bar = b => b ? `${b.dayCount} / ${b.dayLimit}회 · ${num(Math.round(b.monthWon + b.held))} / ${num(b.monthLimit)}원` : '-';
   const by = k => U.filter(u => (u.budget || 'admin') === k), won = L => num(Math.round(L.reduce((a, u) => a + (u.won || 0), 0)));
   const keyRow = st ? st.providers.map(p => [p.name + (p.verified ? '' : ' (실제 연결 미확인)'), p.hasKey ? html`<span class="good">등록됨</span>` : html`<span class="muted">없음</span>`]) : [];
-  set(box, html`${head(label, 'API 키는 서버 비밀 저장소에만 보관합니다. 이 화면, 데이터베이스, 공개 코드에는 남지 않습니다.')}
+  set(box, html`${head(label, 'API 키는 서버 비밀 저장소에만 보관합니다. 이 화면, 데이터베이스, 공개 코드에는 남지 않습니다.')}<div class="aiset">
     ${sec('상태', html`<p>${AI.ready(s) ? html`<span class="good">사용 설정됨</span>` : html`<span class="muted">미연동. 문구 틀 기능은 그대로 쓸 수 있습니다.</span>`}${st?.test ? html` <span class="warn">테스트 서버(모의 응답)</span>` : ''}</p>${stErr ? html`<p class="warn">AI 서버 함수에 연결하지 못했습니다: ${stErr}</p>` : ''}
       ${st ? table(['예산', '오늘 · 이번 달(예약 포함)', { t: '기록 비용', n: 1 }], [['관리자', bar(st.admin), `${won(by('admin'))}원`], ['고객', bar(st.customer), `${won(by('customer'))}원`]]) : ''}
       ${fxLine(s, st)}
       <p class="muted">이번 달 요청 ${U.length}회, 오류 ${U.filter(u => u.err).length}회. 한도를 넘으면 AI 없이 기존 기능으로 동작합니다.</p>`)}
-    ${sec('연결과 단가', html`<form id="f" class="grid">
+    ${sec('연결과 단가', html`<form id="f" class="aiform"><div class="aicol"><h3>연결·모델·단가</h3>
       <label class="sw f--w"><input type="checkbox" name="enabled" ${on(s.enabled)}><i></i><span>AI 사용</span></label>
       <label class="f"><span>공급자</span><select name="provider">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label>
       <label class="f"><span>기본 모델 (관리자 작업)</span><select name="model">${opts(mlist(s.model), s.model || 'claude-sonnet-5-5')}</select></label>
       <label class="f"><span>추론 강도 (선택)</span><select name="effort">${opts({ '': '보내지 않음', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' }, s.effort)}</select></label>
       <label class="f"><span>입력 단가</span><span class="unit"><input name="priceIn" inputmode="decimal" value="${s.priceIn ?? ''}"><i>USD / 100만 토큰</i></span></label>
       <label class="f"><span>출력 단가</span><span class="unit"><input name="priceOut" inputmode="decimal" value="${s.priceOut ?? ''}"><i>USD / 100만 토큰</i></span></label>
+      </div><div class="aicol"><h3>환율</h3>
       <label class="sw f--w"><input type="checkbox" name="fxAuto" ${on(s.fxAuto)}><i></i><span>환율 자동 (매일 공개 환율)</span></label>
       <label class="f"><span>${s.fxAuto ? '환율 (자동을 못 받을 때)' : '환율'}</span><span class="unit"><input name="usdKrw" inputmode="decimal" value="${s.usdKrw ?? ''}"><i>원 / USD</i></span></label>
-      <p class="muted f--w">목록의 Claude 모델(Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, 100만 토큰당)은 공식 단가를 서버가 자동으로 쓰므로 단가 칸을 비워 둬도 됩니다. 환율은 자동을 켜면 서버가 매일 받아 오고, 끄면 직접 넣습니다. 다른 모델은 단가와 환율을 공급자 가격표에서 확인한 값으로 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p>
       <h3 class="f--w">관리자 예산</h3>
       <label class="f"><span>하루 요청</span><span class="unit"><input name="aDay" inputmode="numeric" ${lock} value="${s.admin.day}"><i>회</i></span></label>
       <label class="f"><span>월 비용</span><span class="unit"><input name="aMonth" inputmode="numeric" ${lock} value="${s.admin.monthWon}"><i>원</i></span></label>
       <label class="f"><span>관리자 1명 하루</span><span class="unit"><input name="aUser" inputmode="numeric" ${lock} value="${s.admin.userDay}"><i>회</i></span></label>
-      <h3 class="f--w">고객 예산 (로그인 없는 고객)</h3>
+      </div><div class="aicol"><h3 class="f--w">고객 예산 (로그인 없는 고객)</h3>
       <label class="sw f--w"><input type="checkbox" name="cOn" ${on(s.customer.enabled)} ${lock}><i></i><span>고객 화면 AI 사용</span></label>
       <label class="f"><span>고객용 모델</span><select name="cModel">${opts({ '': '기본 모델과 같게', ...mlist(s.customer.model) }, s.customer.model || 'claude-haiku-5-5')}</select></label>
       <label class="f"><span>하루 전체 요청</span><span class="unit"><input name="cDay" inputmode="numeric" ${lock} value="${s.customer.day}"><i>회</i></span></label>
       <label class="f"><span>월 비용</span><span class="unit"><input name="cMonth" inputmode="numeric" ${lock} value="${s.customer.monthWon}"><i>원</i></span></label>
       <label class="f"><span>방문 1회 하루</span><span class="unit"><input name="cSes" inputmode="numeric" ${lock} value="${s.customer.sessionDay}"><i>회</i></span></label>
+      </div><div class="f--w aiform__opts">
       <label class="sw f--w"><input type="checkbox" name="cApp" ${on(s.customer.appCheck)}><i></i><span>App Check 확인된 요청만 받기 (App Check 설정 후 켜기)</span></label>
       <label class="sw f--w"><input type="checkbox" name="cAsk" ${on(home.askLive === true)} ${lock}><i></i><span>ASK PARTNERS 자유 질문 받기 (고객 화면 AI가 켜져 있을 때만. 끄면 직접 질문은 대표에게 상담으로 갑니다)</span></label>
-      <div class="f--w"><button class="btn btn--main">저장</button></div></form>
+<div class="f--w aiform__end"><button class="btn btn--main">저장</button><p class="muted">목록의 Claude 모델(Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, Opus 5.5 $4/$20, 100만 토큰당)은 공식 단가를 서버가 자동으로 쓰므로 단가 칸을 비워 둬도 됩니다. 환율은 자동을 켜면 서버가 매일 받아 오고, 끄면 직접 넣습니다. 다른 모델은 단가와 환율을 공급자 가격표에서 확인한 값으로 넣습니다. 비어 있으면 AI를 부르지 않습니다. 서버는 요청마다 이 값으로 최대 비용을 먼저 예약하고, 응답 뒤 실제 비용으로 정산합니다.</p></div></form>
       <p class="muted">${boss ? '예산 금액은 대표가 정합니다. 지금 값이 임시값이면 확정값으로 바꿔 주세요.' : '예산(한도·월 비용·고객 AI 사용)은 대표 계정만 바꿀 수 있습니다. 개발자는 연결·모델·단가만 바꿉니다.'}</p>`)}
     ${sec('API 키', html`${st ? table(['공급자', '키'], keyRow) : html`<p class="muted">서버 함수에 연결된 뒤 확인할 수 있습니다.</p>`}
       <form id="k" class="grid" autocomplete="off"><label class="f"><span>공급자</span><select name="p">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label><label class="f f--w"><span>새 API 키</span><input name="key" type="password" autocomplete="new-password" spellcheck="false" placeholder="등록하면 서버 비밀 저장소로만 보냅니다"></label>
       <div class="ph__btns f--w"><button class="btn btn--main">키 등록·교체</button><button class="btn" type="button" id="kd">키 삭제</button><button class="btn" type="button" id="kt">연결 확인</button></div></form>
-      <p class="muted">키를 바꾸면 이전 키는 서버에서 폐기됩니다. 키를 대화, 메일, 문서에 남기지 마세요. 연결 확인은 아주 짧은 요청 1회를 관리자 예산에서 씁니다.</p>`)}`);
+      <p class="muted">키를 바꾸면 이전 키는 서버에서 폐기됩니다. 키를 대화, 메일, 문서에 남기지 마세요. 연결 확인은 아주 짧은 요청 1회를 관리자 예산에서 씁니다.</p>`)}</div>`);
   $('#f', box).onsubmit = async e => {
     e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value), fxAuto: f.fxAuto.checked,
       admin: { day: nv(f.aDay.value) ?? 0, monthWon: nv(f.aMonth.value) ?? 0, userDay: nv(f.aUser.value) ?? 0 }, customer: { enabled: f.cOn.checked, model: f.cModel.value.trim(), day: nv(f.cDay.value) ?? 0, monthWon: nv(f.cMonth.value) ?? 0, sessionDay: nv(f.cSes.value) ?? 0, appCheck: f.cApp.checked } };
