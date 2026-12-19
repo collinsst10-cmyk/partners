@@ -223,7 +223,7 @@ export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 145
         if (now() - t0 > CUT.budgetMs) { await set({ status: 'queued', chunks }); await kick(pid, 'hear'); return 'more'; } // 긴 영상: 서버 제한 전에 끊고 이어서
         const won = sttWon(c.b - c.a, rate);
         if (spent + won > (j.approvedWon || 0) + chunks.length) { await set({ status: 'failed', err: '승인한 금액을 넘어 멈췄어요.' }); return 'cap'; }
-        if ((await reserve(won, caps(S), 'stt')) !== 'ok') { await set({ status: 'failed', err: '오늘 또는 이번 달 제작 한도에 닿았어요. 설정에서 한도를 확인해 주세요.' }); return 'limit'; }
+        if ((await reserve(won, caps(S), 'stt', 'google')) !== 'ok') { await set({ status: 'failed', err: '오늘 또는 이번 달 제작 한도에 닿았어요. 설정에서 한도를 확인해 주세요.' }); return 'limit'; }
         c.st = 'calling'; await set({ chunks });
         const piece = tmp(`c${i}.flac`); await ff.slice(wav, piece, c.a, c.b);
         try {
@@ -232,7 +232,7 @@ export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 145
           await set({ chunks, spentWon: FieldValue.increment(won), sttDone: chunks.filter(x => x.st === 'done').length });
           await P(pid).set({ cost: { actualWon: FieldValue.increment(won) } }, { merge: true });
         } catch (e) {
-          if (e.free) { await settle(-won, 'stt'); c.st = 'todo'; await set({ chunks, status: 'failed', err: `받아 적기를 하지 못했어요(${String(e.message).slice(0, 60)}).` }); return 'failed'; }
+          if (e.free) { await settle(-won, 'stt', 'google'); c.st = 'todo'; await set({ chunks, status: 'failed', err: `받아 적기를 하지 못했어요(${String(e.message).slice(0, 60)}).` }); return 'failed'; }
           await set({ chunks, status: 'failed', err: '받아 적기 응답을 받지 못했어요. 비용이 났을 수 있어 자동으로 다시 하지 않았어요.', unknown: true }); return 'unknown';
         }
       }

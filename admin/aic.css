@@ -141,8 +141,14 @@
 .aic-jobs .sw{min-height:0}
 .aic-cols--even{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .aic-dev{margin-top:8px;font-size:13px;color:var(--muted)}.aic-dev summary{cursor:pointer;padding:4px 0}
-.aic-bars--sm{height:90px}
+.aic-bars--sm{height:70px}
 @media (max-height:860px){.aic-bars--sm{height:56px}.aic-big b{font-size:28px}.aic-jobs li{padding:2px 0}.aic-dec .aic-note{margin-top:6px}.aic-qual button{padding:8px 10px}}
 @media (max-width:1180px){.aic-dec{grid-template-columns:1fr}}
 .aic-simple .dev{display:none}
 .ph__btns .sw{min-height:38px;margin-right:6px;font-size:13.5px}
+.aic-pv{list-style:none;margin:0;padding:0}
+.aic-pv li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.aic-pv li+li{border-top:1px solid var(--line)}
+.aic-pv li>span{min-width:0}.aic-pv li>span b{font-weight:600}.aic-pv small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.aic-pv li>b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.aic-pv li.is-unk{color:var(--muted)}

@@ -62,6 +62,15 @@ export function createCenter({ db, FieldValue, ai, tasks = {}, now = Date.now, n
     for (const k of ['img', 'vid', 'tts', 'stt']) if (+led[k] > 0) byTask[`cs:${k}`] = Math.round(+led[k]);
     const byGroup = {}; for (const [k, v] of Object.entries(byTask)) { const g = k.startsWith('cs:') ? 'make' : Object.keys(GROUPS).find(x => GROUPS[x].tasks.includes(k)) || 'system'; byGroup[g] = (byGroup[g] || 0) + v; }
     const errs = Object.values(h1.m || {}).reduce((a, x) => a + (+x.err || 0), 0), calls = Object.values(h1.m || {}).reduce((a, x) => a + (+x.n || 0), 0);
+    // 회사별 비용(v5.31): 글 AI = 기록 문서의 모델별 합(aiCenter/h-YYYYMM), 콘텐츠 제작 = 한 달 원장의 회사별 합(pv, v5.31부터 기록).
+    // 회사를 알 수 없는 금액(이전 기록·기록 문서가 없는 AI 기능)은 '회사 구분 전'으로 따로 둔다(지어내지 않음)
+    const KIND = { img: '이미지', vid: '영상', tts: '음성', stt: '받아 적기' }, pv = {};
+    const addP = (p, label, won) => { if (!(won > 0)) return; const x = pv[p] ??= { won: 0, items: {} }; x.won += won; x.items[label] = (x.items[label] || 0) + won; };
+    let textKnown = 0, mediaKnown = 0;
+    for (const [id, x] of Object.entries(h1.m || {})) { const m = modelOf(id), w = +x.won || 0; textKnown += w; addP(m?.provider || 'other', m?.label || id, w); }
+    for (const [p, ks] of Object.entries(led.pv || {})) for (const [k, w] of Object.entries(ks || {})) { mediaKnown += +w || 0; addP(p, KIND[k] || k, +w || 0); }
+    const rest = Math.max(0, Math.round(sum.admin + sum.customer - textKnown)) + Math.max(0, Math.round(sum.content - mediaKnown)); if (rest > 0) addP('unknown', '회사 구분 전 기록', rest);
+    const byProvider = Object.entries(pv).map(([id, x]) => ({ id, name: PROVIDERS[id]?.name || (id === 'unknown' ? '회사 구분 전' : '기타'), won: Math.round(x.won), items: Object.entries(x.items).map(([label, w]) => ({ label, won: Math.round(w) })).sort((a, b) => b.won - a.won) })).sort((a, b) => (a.id === 'unknown') - (b.id === 'unknown') || b.won - a.won);
     const ms = await models(me), todo = [];
     // 확인할 일: 쉬운 문장 + 누가 할 일인지(boss = 대표가 정함, dev = 개발자가 설정)
     if (!st.settings.enabled) todo.push({ k: 'off', who: 'dev', t: 'AI가 꺼져 있어요', to: 'settings/ai' });
@@ -72,7 +81,7 @@ export function createCenter({ db, FieldValue, ai, tasks = {}, now = Date.now, n
     const routeAuto = Object.values(c.route).filter(r => r.mode === 'auto').length;
     return {
       at: t, center: c, test: st.test, sums: sum, caps, capAll, totalSet: !!c.totalMonthWon, proj, level: level(sum.all, capAll, c.alerts), anomaly: anomaly(trend.slice(0, -1).map(r => ({ day: r.day, won: r.won })), trend[trend.length - 1]),
-      trend, byGroup, labels: { ...Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.label])), make: '콘텐츠 제작(이미지·영상·음성)' }, calls, errs,
+      trend, byGroup, byProvider, labels: { ...Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.label])), make: '콘텐츠 제작(이미지·영상·음성)' }, calls, errs,
       // 공급자 상태: 키 + 그 공급자 모델의 실제 성공 기록(정적 표시값 대신)
       providers: st.providers.map(p => ({ id: p.id, name: p.name, hasKey: p.hasKey, state: !p.hasKey ? '미등록' : ms.some(m => m.provider === p.id && ['사용 중', '검증 완료'].includes(m.state)) ? '검증 완료' : '키 등록' })), fx: st.fx, enabled: st.settings.enabled, customerOn: st.settings.customer?.enabled === true, todo,
       routing: { auto: routeAuto, fixed: Object.values(c.route).filter(r => r.mode === 'fixed').length, total: Object.keys(c.route).length },

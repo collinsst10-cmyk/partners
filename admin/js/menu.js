@@ -57,7 +57,7 @@ export const MENU = [
   { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'cshome'], ['AI CREATE', 'cs/create', 'cs', { tab: 'create' }, 'spark'], ['영상 편집', 'cs/cut', 'cs', { tab: 'cut' }, 'scissors'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'media']] },
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'AI CREATE' }]] },
   // v5.30 AI CENTER(docs/AI_CENTER.md): 기존 'AI 설정' 자리 그대로. 예전 주소 settings/ai는 MODELS › 연결·키로 남는다
-  { label: 'AI CENTER', short: 'AI CENTER', icon: ICON.spark, items: [['OVERVIEW', 'ai', 'aicenter', { tab: 'overview' }, 'home'],
+  { label: 'AI CENTER', short: 'AI 센터', icon: ICON.spark, items: [['OVERVIEW', 'ai', 'aicenter', { tab: 'overview' }, 'home'],
     // v5.60 AI AGENT(docs/AI_AGENT.md): 상위 메뉴 8개·기존 주소 그대로, AI CENTER 안 타일 하나
     { t: 'AI AGENT', i: 'agent', kids: [['업무', 'ai/agent', 'agent', { tab: 'work' }], ['검토 대기', 'ai/agent/review', 'agent', { tab: 'review' }], ['활동 기록', 'ai/agent/log', 'agent', { tab: 'log' }], ['설정', 'ai/agent/settings', 'agent', { tab: 'settings' }]] },
     { t: 'INTELLIGENCE', i: 'spark', kids: [['업무별 품질', 'ai/intel', 'aicenter', { tab: 'intel' }], ['PARTNERS 지식', 'ai/knowledge', 'aicenter', { tab: 'knowledge' }], ['혼합 실행', 'ai/multi', 'aicenter', { tab: 'multi' }]] },

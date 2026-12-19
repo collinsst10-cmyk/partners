@@ -264,11 +264,11 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
     if (op && now() - (s.opAt || now()) > 30 * 60e3) { await set({ op: null }); return { file: null, won: s.reserved || price }; }
     if (!op) {
       if ((J.spentWon || 0) + price > J.approvedWon) return { file: null, won: 0 };
-      if ((await reserve(price, caps(st), 'vid')) !== 'ok') return { file: null, won: 0 };
+      if ((await reserve(price, caps(st), 'vid', 'google')) !== 'ok') return { file: null, won: 0 };
       await set({ calling: true, reserved: price });
       try { op = await veo(J.est.model).start({ prompt: sc.vid.prompt, ratio: sc.ratio, secs: sc.vid.secs, res: J.est.res }); }
       catch (e) {
-        if (e.free) { await settle(-price, 'vid'); await set({ calling: false, reserved: 0 }); return { file: null, won: 0 }; }
+        if (e.free) { await settle(-price, 'vid', 'google'); await set({ calling: false, reserved: 0 }); return { file: null, won: 0 }; }
         await jref(pid).set({ spentWon: FieldValue.increment(price) }, { merge: true }); return stopUnknown(); // 과금 여부를 몰라 최대 비용으로 셈
       }
       await set({ op, calling: false, opAt: now() });
@@ -325,10 +325,10 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
             if (prev?.state === 'calling' && prev.key === key) { voice[sid] = { state: 'unknown', key, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; continue; } // 다시 부르지 않는다
             const price = tc ? tcWon(billed, rate) : ttsWon(billed, pre.voice, rate);
             if ((J.spentWon || 0) + spent + price > J.approvedWon) { voice[sid] = { state: 'none', note: '승인액 부족으로 음성 생략' }; continue; }
-            if ((await reserve(price, caps(st), 'tts')) !== 'ok') { voice[sid] = { state: 'none', note: '한도에 닿아 음성 생략' }; continue; }
+            if ((await reserve(price, caps(st), 'tts', tc ? 'typecast' : 'google')) !== 'ok') { voice[sid] = { state: 'none', note: '한도에 닿아 음성 생략' }; continue; }
             await ref.set({ voice: { [sid]: { state: 'calling', key } } }, { merge: true });
             let g; try { g = tc ? await tcast().synth({ text: ssml, voice: tc, rate: pre.rate }) : await tts().synth({ ssml, voice: pre.voice }); }
-            catch (e) { if (e.free) { await settle(-price, 'tts'); voice[sid] = { state: 'failed', note: '음성을 만들지 못함' }; } else { spent += price; voice[sid] = { state: 'unknown', key, won: price, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; } continue; }
+            catch (e) { if (e.free) { await settle(-price, 'tts', tc ? 'typecast' : 'google'); voice[sid] = { state: 'failed', note: '음성을 만들지 못함' }; } else { spent += price; voice[sid] = { state: 'unknown', key, won: price, note: '음성 요청 결과를 확인할 수 없어 멈춤(중복 과금 방지)' }; } continue; }
             spent += price;
             const raw = tmp(`t-${sid}.wav`), w = tmp(`v-${sid}.wav`); await store.write(raw, g.bytes); await render.trimVoice(raw, w); const dur = await render.audioDur(w);
             if (!(dur > 0.2)) { voice[sid] = { state: 'failed', won: price, note: '음성 파일이 비어 있음' }; continue; }
@@ -448,8 +448,8 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
       if (op === 'list') return { voices: await tcast().voices() };
       if (op === 'test') {
         if (!tcVoiceOk(vid)) throw new MotionError('bad-request', '목소리를 먼저 골라 주세요.');
-        const price = tcWon(VOICE_TEST.length, await fx()); if ((await reserve(price, caps(await conf()), 'tts')) !== 'ok') throw new MotionError('busy', '오늘 또는 이번 달 한도에 닿았습니다.');
-        let g; try { g = await tcast().synth({ text: VOICE_TEST, voice: vid }); } catch (e) { if (e.free) await settle(-price, 'tts'); throw e; }
+        const price = tcWon(VOICE_TEST.length, await fx()); if ((await reserve(price, caps(await conf()), 'tts', 'typecast')) !== 'ok') throw new MotionError('busy', '오늘 또는 이번 달 한도에 닿았습니다.');
+        let g; try { g = await tcast().synth({ text: VOICE_TEST, voice: vid }); } catch (e) { if (e.free) await settle(-price, 'tts', 'typecast'); throw e; }
         return { b64: g.bytes.toString('base64'), mime: 'audio/wav', won: price, text: VOICE_TEST };
       }
     } catch (e) { if (e instanceof MotionError) throw e; throw new MotionError('bad-request', /401|403/.test(e.message) ? '타입캐스트 키가 거부되었습니다. 키를 확인해 주세요.' : /402/.test(e.message) ? '타입캐스트 크레딧이 부족합니다.' : /429/.test(e.message) ? '타입캐스트 호출 한도에 닿았습니다. 잠시 후 다시 해 주세요.' : '타입캐스트에 연결하지 못했습니다.'); }
