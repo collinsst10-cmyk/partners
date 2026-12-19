@@ -24,6 +24,15 @@
 - 회사를 알 수 없는 금액(이번 버전 전 콘텐츠 기록, 기록 문서를 남기지 않는 AI 기능)은 '회사 구분 전 기록'으로 따로 보임. 지어내지 않음.
 - 배포: 서버 함수 ai·contentVisual·contentMotion·contentMotionWork·contentCut·contentCutWork → 사이트. 규칙 변경 없음.
 
+## v5.70 · 2026-12-19 AI CREATE 멀티 AI 영상 제작(CONTENT STUDIO 2.0)
+> 영상을 만들 때 PRO · MASTER · LITE(테스트용) 중에서 고르고, 고르면 세부 선택지(1080p·4K·두 AI 비교 등)와 예상 비용이 보여요. 바로 시작하지 않아요.
+> 장면마다 다른 AI로 만들고, 여러 AI 결과를 나란히 비교해서 고를 수 있어요. 고품질 영상은 기본 한도와 따로 쓰는 고품질 예산(대표가 켜야 사용)으로 만들어요.
+> LIBRARY에는 완성한 콘텐츠만 모이고, 만드는 중인 것은 AI CREATE의 '만드는 중'에서 이어서 끝내요.
+- 서버: functions/lib/cs2(모델 목록·공통 어댑터 fal.ai·Higgsfield·ElevenLabs·Replicate·Veo·Typecast·Mock, 자동 조합 모드, AI 감독 장면 스키마, 스타일 고정, 비교, 음성 사전·자막 타이밍, 고품질 전용 예산 예약, ffmpeg 검수, 성과 태그), 함수 `studio`. 새 모델은 대표가 켜야 사용, API ID·단가 미확인 모델은 사용 불가 표시.
+- 화면: CONTENT STUDIO AI 설정 6탭(공급자 연결·모델 관리·AI 자동 조합·음성 설정·예산 관리·최신 모델·테스트), 장면 스튜디오 5단계, 제작 방식 고르기(PRO 1080p 3만·4K 6만 / MASTER 두 AI 비교 10만·Seedance 15만 상한, 서버가 상한 차단), LIBRARY 완성본만 + AI CREATE '만드는 중' 탭.
+- 보안 규칙: studioModels·studioArena·studioJobs·studioLedger·studioRadar 관리자 읽기만, appSettings/studio2 서버만. AI 감독 스토리보드 장면 항목 확장(ai 함수).
+- 포함: PR 290(AI CENTER v5.30), PR 267(애니메이션 기반). 실제 유료 호출은 0원, 신규 공급자 실제 호출은 미검증.
+
 ## v5.60 · 2026-12-19 구매 문의와 후속 연락을 놓치지 않게 AI AGENT를 만들었어요
 > 새 구매 문의가 들어오거나 약속한 연락일이 되면 할 일로 모아 두고, 답이 늦어진 고객을 HOME 맨 위에 보여 드려요. 업무앱 HOME에서 한 번 누르면 그 고객 문의로 바로 가요.
 > 문의마다 고객이 궁금한 점, 확인된 사실과 근거, 아직 확인이 필요한 것(보증·사고·옵션·가격), 다음에 할 일을 정리해 드려요. 고객에게 자동으로 보내는 것은 없어요.

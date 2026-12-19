@@ -3,6 +3,7 @@
 // 작업은 브라우저와 무관하게 Firestore 트리거로 장면마다 따로 돈다(앱을 닫아도 계속, 다시 열면 상태 복원, 실패 장면만 다시).
 // 과금이 불확실한 AI 영상(요청 뒤 응답을 못 받음)은 자동으로 다시 부르지 않는다: 저장된 외부 작업 ID로 상태만 다시 조회한다.
 import { createHash, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { ledgerOf, LIMITS as VLIM } from './content-visual.js';
 import { tcWon, tcVoiceOk, tcText, TYPECAST } from './content-audio.js';
 import { voiceOf, capOf, segments, ssmlOf, ttsKey, ttsWon, timing, sceneDur, captionTrack, sfxPlan, pickMusic, regroup, srt, vtt, spoken, SOUND, MIX, MOODS, TTS_VOICES } from './content-audio.js';
@@ -17,7 +18,12 @@ export const VID_DEFAULT = 'veo-3.1-lite-generate-001';
 export const VID_SECS = [4, 6, 8]; // Veo 3.1 생성 길이(초)
 export const FPS = 30;
 export const SIZE = { vert: { w: 1080, h: 1920, ratio: '9:16' }, long: { w: 1920, h: 1080, ratio: '16:9' } };
-export const MLIM = { scenes: 40, maxSec: 600, tries: 2, leaseMs: 9 * 60e3, pollMs: 8e3, pollMax: 60, vidPer: { guide: 1, care: 1, brand: 3 } };
+export const MLIM = { scenes: 40, maxSec: 600, tries: 2, leaseMs: 9 * 60e3, pollMs: 8e3, pollMax: 60, vidPer: { guide: 1, care: 1, brand: 3, battle: 8 } };
+// 애니메이션 제작(v4.98, 차 배틀 등): 모든 장면을 최상위 AI 영상 모델로 만들고, 캐릭터 기준 그림(cast)을 참조 이미지로 넣어 모습을 고정한다.
+// 기본 꺼짐. 대표가 설정에서 켜고 콘텐츠 1개 한도(capWon)를 직접 정해야만 돈다(하루·월 한도도 그대로 적용)
+export const ANIME = { types: ['battle'], model: 'veo-3.1-generate-001', res: '1080p', refs: 3, style: 'High-end 2D anime action style, cel shading, dynamic camera, speed lines, dramatic lighting. Original car characters only: no real brand logos, emblems, badges or license plates.' };
+export const isAnime = P => ANIME.types.includes(P?.type);
+export const animeOn = s => s?.anime?.on === true && +s.anime.capWon > 0;
 // 렌더 컴퓨팅 비용(추정값, 2vCPU·2GiB 실행 1초당 USD. 실제 단가는 미확인 → 청구서로 확인)
 const RENDER_USD_PER_SEC = 0.000053;
 const LISTING_TYPES = ['listing_new', 'price_drop', 'long_stock', 'review'];
@@ -58,6 +64,7 @@ export function cmpOf(t) {
 // 장면별 영상 방식 결정(서버가 최종 판단). photo = 이미 준비된 실제·보관함·AI 이미지가 있는 장면
 export function decide(P, x, { aiVideo = false, vidLeft = 0 } = {}) {
   const a = x.asset || {}, hasImg = !!(a.url || a.path) && ['listing', 'asset', 'ai'].includes(a.src);
+  if (isAnime(P) && aiVideo && vidLeft > 0 && !isListing(P)) return 'ai_video'; // 애니메이션: 모든 장면이 AI 영상
   if (x.vis === 'ai_vid' && aiVideo && vidLeft > 0 && !isListing(P)) return 'ai_video';
   if (hasImg && !['typo', 'motion'].includes(x.vis)) return 'photo';
   if (hasImg && isListing(P)) return 'photo';
@@ -91,10 +98,10 @@ export function timeline(P, b, opt = {}) {
     o.kind = kind; o.say = String(x.say || '').slice(0, 400);
     o.capStyle = opt.capStyle || null; if (nv?.caps?.length && o.capStyle && o.capStyle !== 'none') { o.caps = nv.caps; o.lead = MIX.lead; }
     if (engine === 'photo') o.bg = { src: x.asset.src, path: x.asset.path || null, url: x.asset.url || null, ai: x.asset.src === 'ai' };
-    if (engine === 'ai_video') o.vid = { prompt: String(x.vidP || x.imgP || x.shot || '').slice(0, 600), secs: VID_SECS.find(s => s >= dur) || 8 };
+    if (engine === 'ai_video') o.vid = { prompt: `${String(x.vidP || x.imgP || x.shot || '').slice(0, 600)}${isAnime(P) ? ` ${ANIME.style}` : ''}`, secs: VID_SECS.find(s => s >= dur) || 8, ...(isAnime(P) ? { cast: (P.cast || []).filter(c => c?.path).slice(0, ANIME.refs).map(c => String(c.path)) } : {}) };
     // 화면 출처 표시(오인 방지): 실제 매물 사진 / AI 생성
     if (o.bg?.ai || engine === 'ai_video') o.tag = 'AI 생성 장면'; else if (o.bg?.src === 'listing') o.tag = '';
-    o.key = keyOf(['c2', o.steps, i, L.length, o.look, o.kicker, engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.caps, o.capStyle]);
+    o.key = keyOf(['c2', o.steps, i, L.length, o.look, o.kicker, engine, kind, o.style, o.w, o.h, dur, o.head, o.sub, o.cta, o.price, o.facts, o.data, o.cmp, o.num, o.bg?.path || o.bg?.url, o.move, o.brand, o.vid?.prompt, o.vid?.cast, o.caps, o.capStyle]);
     return o;
   });
 }
@@ -127,17 +134,21 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
   async function start({ pid, board = 'vert', approvedWon = 0, by = '' }) {
     const P = await project(pid), b = (P.plan?.boards || []).find(z => z.k === board);
     if (!b?.scenes?.length) throw new MotionError('bad-request', '영상 스토리보드가 없습니다.');
-    const s = await conf(), rate = await fx(), aiVideo = s.aiVideo === true && !isListing(P);
-    const model = VID_MODELS[s.vidModel] ? s.vidModel : VID_DEFAULT, res = s.vidRes === '1080p' ? '1080p' : '720p';
+    const s = await conf(), rate = await fx(), anime = isAnime(P);
+    if (anime && !animeOn(s)) throw new MotionError('bad-request', '애니메이션 제작은 설정에서 켜고 한도를 정한 뒤에 만들 수 있습니다.');
+    if (anime && !(P.cast || []).some(c => c?.path)) throw new MotionError('bad-request', '캐릭터 기준 그림을 먼저 만들어 주세요.');
+    const aiVideo = (anime || s.aiVideo === true) && !isListing(P);
+    const model = anime ? ANIME.model : VID_MODELS[s.vidModel] ? s.vidModel : VID_DEFAULT, res = anime ? ANIME.res : s.vidRes === '1080p' ? '1080p' : '720p';
     // 음향(v4.74): 프로젝트의 audio 설정(없으면 모두 자동). 대표 스타일은 음성 합성을 하지 않고 실제 녹음만 쓴다
     const A = P.audio || {}, aud = { voice: A.voice === 'none' ? 'none' : TTS_VOICES[A.voice] ? A.voice : 'auto', cap: capOf(P.style, A.cap), music: typeof A.music === 'string' ? A.music.slice(0, 40) : 'auto', vol: [0.5, 1, 1.6].includes(+A.vol) ? +A.vol : 1, sfx: A.sfx !== false };
     const voicing = aud.voice !== 'none' && b.scenes.some(x => String(x.say || '').trim());
     let tl = timeline(P, b, { aiVideo, capStyle: aud.cap });
     if (tl.reduce((a, x) => a + x.dur, 0) > MLIM.maxSec) throw new MotionError('bad-request', `영상은 ${MLIM.maxSec / 60}분까지 만들 수 있습니다.`);
-    const approved = Math.max(0, Math.round(+approvedWon || 0)), cap = s.tiers?.signature ? Math.max(+s.tiers.signature, 15000) : 15000;
+    const approved = Math.max(0, Math.round(+approvedWon || 0)), cap = anime ? Math.round(+s.anime.capWon) : s.tiers?.signature ? Math.max(+s.tiers.signature, 15000) : 15000;
     if (approved > cap) throw new MotionError('bad-request', `한 콘텐츠의 승인액은 ${cap.toLocaleString()}원까지입니다.`);
     let est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) });
     // 승인액이 AI 영상 비용보다 작으면 AI 영상 장면을 사진·그래픽으로 바꾼다(저비용 대체)
+    if (est.vidWon > approved && anime) throw new MotionError('bad-request', `애니메이션은 AI 영상 장면이 꼭 필요합니다. 예상 ${est.vidWon.toLocaleString()}원 이상을 승인해 주세요.`); // 애니메이션은 그래픽으로 바꿔 만들지 않는다(저품질 방지)
     if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false, capStyle: aud.cap }); est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) }); }
     const ref = jref(pid), runId = newId();
     const ok = await db.runTransaction(async t => {
@@ -266,7 +277,9 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
       if ((J.spentWon || 0) + price > J.approvedWon) return { file: null, won: 0 };
       if ((await reserve(price, caps(st), 'vid', 'google')) !== 'ok') return { file: null, won: 0 };
       await set({ calling: true, reserved: price });
-      try { op = await veo(J.est.model).start({ prompt: sc.vid.prompt, ratio: sc.ratio, secs: sc.vid.secs, res: J.est.res }); }
+      let refs = []; try { for (const [k, path] of (sc.vid.cast || []).entries()) { const f = tmp(`ref-${sc.id}-${k}`); await store.get(path, f); refs.push({ bytes: await readFile(f), mime: /\.png$/i.test(path) ? 'image/png' : /\.webp$/i.test(path) ? 'image/webp' : 'image/jpeg' }); } } catch { refs = []; }
+      if ((sc.vid.cast || []).length && !refs.length) { await settle(-price, 'vid'); await set({ calling: false, reserved: 0, err: '캐릭터 기준 그림을 읽지 못했어요' }); return { file: null, won: 0 }; } // 기준 그림 없이 만들면 캐릭터가 달라진다 → 만들지 않는다
+      try { op = await veo(J.est.model).start({ prompt: sc.vid.prompt, ratio: sc.ratio, secs: sc.vid.secs, res: J.est.res, refs }); }
       catch (e) {
         if (e.free) { await settle(-price, 'vid', 'google'); await set({ calling: false, reserved: 0 }); return { file: null, won: 0 }; }
         await jref(pid).set({ spentWon: FieldValue.increment(price) }, { merge: true }); return stopUnknown(); // 과금 여부를 몰라 최대 비용으로 셈
@@ -465,8 +478,9 @@ export function veoVideo({ project, model, fetch = globalThis.fetch, loc = 'us-c
   const post = async (v, body) => fetch(url(v), { method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60e3) });
   return {
     id: model,
-    async start({ prompt, ratio, secs, res }) {
-      const r = await post('predictLongRunning', { instances: [{ prompt: `${prompt} No text, captions, logos or license plates. Not a specific real used car for sale.` }], parameters: { aspectRatio: ratio === '16:9' ? '16:9' : '9:16', durationSeconds: secs, resolution: res, generateAudio: false, sampleCount: 1 } });
+    async start({ prompt, ratio, secs, res, refs = [] }) {
+      // refs: 캐릭터 기준 그림(참조 이미지 'asset', Veo 3.1 지원 확인 2026-12-19. 요청 필드 모양은 실제 호출로 아직 확인 전)
+      const r = await post('predictLongRunning', { instances: [{ prompt: `${prompt} No text, captions, logos or license plates. Not a specific real used car for sale.`, ...(refs.length ? { referenceImages: refs.slice(0, 3).map(x => ({ image: { bytesBase64Encoded: x.bytes.toString('base64'), mimeType: x.mime }, referenceType: 'asset' })) } : {}) }], parameters: { aspectRatio: ratio === '16:9' ? '16:9' : '9:16', durationSeconds: secs, resolution: res, generateAudio: false, sampleCount: 1 } });
       if (!r.ok) { const e = new MotionError(r.status === 429 ? 'rate' : 'rejected', `veo ${r.status}`); e.free = r.status >= 400 && r.status < 500; throw e; }
       const j = await r.json(); if (!j.name) throw new MotionError('upstream', 'veo 작업 이름 없음'); return j.name;
     },
