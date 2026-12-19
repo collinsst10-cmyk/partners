@@ -7,6 +7,7 @@ import * as api from './api.js';
 import { sec, empty, act } from './kit.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
+import { pickPlan, GROUPS as BANDS } from './cs-pick.js';
 import { insights, bindChecks, ideaScreen, lastSources } from './cs-ideas.js';
 import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
 import { publishScreen } from './cs-pubui.js';
@@ -85,15 +86,15 @@ async function request(box, q) {
     <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
-    <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
+    <div class="csq-tiers csq-bands" role="radiogroup" aria-label="비용대">${BANDS.map(x => html`<button type="button" role="radio" class="${x.big ? 'is-big' : ''}" data-band="${x.g}" aria-checked="${x.g === 'pro'}"><b>${x.l}</b><small>${x.g === 'lite' ? '테스트용' : x.d}</small><i>${x.g === 'pro' ? '8,700원부터 · 상한 60,000원' : x.g === 'master' ? '36,600원부터 · 상한 150,000원' : '최대 3,000원'}</i></button>`)}</div>
     </section>
     ${R.length || W.length ? html`<aside class="csq-rec"><div class="csq-rec__h">${W.length ? html`<div class="csq-tab" role="tablist">${R.length ? html`<button type="button" role="tab" data-tab="rec" aria-selected="${tab === 'rec'}">추천에서 고르기</button>` : ''}<button type="button" role="tab" data-tab="wip" aria-selected="${tab === 'wip'}">만드는 중 <em>${W.length}</em></button></div>` : html`<h2>추천에서 고르기</h2>`}<span class="csq-pg" hidden><button type="button" class="csq-pg__b" data-pg="-1" aria-label="이전">‹</button><em></em><button type="button" class="csq-pg__b" data-pg="1" aria-label="다음">›</button></span></div><ul class="csh-list">${tab === 'wip' ? W.map(p => html`<li><a href="${C.openOf(p)}"><b>${p.title || '제목 없음'}</b><small>${[C.STAGE[p.stage], day(p.updatedAt)].filter(Boolean).join(' · ')}</small><span class="btn">이어서</span></a></li>`) : R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul></aside>` : ''}</div>`);
-  let type = types[0][0], tier = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
-  const showEst = () => { if (!$('#csreqest', box)) return; const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? 'AI 설정 필요' : `예상 ${won(e.total)} 이하`; };
-  $$('[data-tier]', box).forEach(b => b.onclick = () => { tier = b.dataset.tier; $$('[data-tier]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
+  let type = types[0][0], band = 'pro'; // v5.70.1: 비용대(PRO·MASTER·LITE)를 고르고, 만들기를 누르면 세부 선택 창이 뜬다
+  const showEst = () => {};
+  $$('[data-band]', box).forEach(b => b.onclick = () => { band = b.dataset.band; $$('[data-band]', box).forEach(x => x.setAttribute('aria-checked', x === b)); });
   $$('[data-type]', box).forEach(b => b.onclick = () => { type = b.dataset.type; $$('[data-type]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
   showEst();
-  const start = r => busy($('#csreqgo', box), '준비 중', async () => { let id; if (!await act(async () => { id = await createFrom(r, set_, tier); })) return; go(`#/cs/create?id=${id}&go=1`); });
+  const start = r => busy($('#csreqgo', box), '준비 중', async () => { const p = await pickPlan(r, set_, info, { g: band }); if (!p) return; let id; if (!await act(async () => { id = await createFrom(r, set_, p.tier || ''); if (p.capWon) await D.save(id, { studio: { mode: p.mode, capWon: p.capWon, hq: p.hq } }); })) return; go(p.studio ? `#/cs/studio?id=${id}` : `#/cs/create?id=${id}&go=1`); });
   $('#csreqgo', box).onclick = () => { const t = $('#csreq', box).value.trim(); if (!t) return $('#csreq', box).focus(); start({ type, title: t, text: t, cat: Object.keys(C.TYPE_OF_CAT).find(c => C.TYPE_OF_CAT[c] === type) || 'auto_know' }); };
   $('#csreq', box).onkeydown = e => { if (e.key === 'Enter') $('#csreqgo', box).click(); };
   $$('[data-rec]', box).forEach(b => b.onclick = () => start(R[+b.dataset.rec]));

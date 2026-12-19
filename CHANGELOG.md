@@ -42,6 +42,11 @@
 - 회사를 알 수 없는 금액(이번 버전 전 콘텐츠 기록, 기록 문서를 남기지 않는 AI 기능)은 '회사 구분 전 기록'으로 따로 보임. 지어내지 않음.
 - 배포: 서버 함수 ai·contentVisual·contentMotion·contentMotionWork·contentCut·contentCutWork → 사이트. 규칙 변경 없음.
 
+## v5.70.1 · 2026-12-19 AI CREATE 첫 화면도 PRO · MASTER · LITE로
+> AI CREATE 첫 화면의 예전 등급 4개(BASIC~CINEMA)를 PRO · MASTER · LITE(테스트용)로 바꿨어요.
+> 비용대를 고르고 만들기를 누르면 세부 선택지와 예상 비용이 한 번 더 떠요.
+- request() 첫 화면 등급 줄 → 비용대 3개(PRO·MASTER 크게, LITE 작게), '이 주제로 만들기'·추천 '제작' → pickPlan(고른 비용대 미리 선택). PRO·MASTER는 장면 스튜디오로, 영상별 상한 저장.
+
 ## v5.70 · 2026-12-19 AI CREATE 멀티 AI 영상 제작(CONTENT STUDIO 2.0)
 > 영상을 만들 때 PRO · MASTER · LITE(테스트용) 중에서 고르고, 고르면 세부 선택지(1080p·4K·두 AI 비교 등)와 예상 비용이 보여요. 바로 시작하지 않아요.
 > 장면마다 다른 AI로 만들고, 여러 AI 결과를 나란히 비교해서 고를 수 있어요. 고품질 영상은 기본 한도와 따로 쓰는 고품질 예산(대표가 켜야 사용)으로 만들어요.
