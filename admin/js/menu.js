@@ -14,13 +14,17 @@ export const ICON = {
 // 아이콘 바 전용 그림(v4.90): 매물관리 = 차, 회원관리 = 여러 회원, 콘텐츠 = 유튜브 + 인스타그램 로고(채움 모양이라 path 하나로는 못 그린다)
 ICON.car = 'M3.5 16.5H3a1 1 0 0 1-1-1v-2.6a1.5 1.5 0 0 1 1.1-1.4L6 10.6l2.6-3a2 2 0 0 1 1.5-.6h4.6a2 2 0 0 1 1.5.7l2.3 2.9 2.4.6a1.5 1.5 0 0 1 1.1 1.4v3.5a1 1 0 0 1-1 1h-.5M9.5 16.5h5M6 10.6h14M7 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z';
 ICON.members = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M5.500 11.500a2.500 2.500 0 1 1 1.500-4.500M2 18c0-2.200 1.300-3.700 3.300-4.200M18.500 11.500a2.500 2.500 0 1 0-1.500-4.500M22 18c0-2.200-1.300-3.700-3.300-4.200';
+// v4.90.2 매물관리 하위 메뉴: 판매 = 차 키 건네기, 매입 = 돈(원), 옵션 사진 = 사진 여러 장
+ICON.key = 'M7.500 16.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9zM12 12h9.500M18.500 12v3M21.500 12v2.500M6 12h.01';
+ICON.wonc = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM7.500 8.500l2 7 2.500-6 2.500 6 2-7M6.500 11.500h11';
+ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
 export const SVG = {
   car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
   social: '<svg class="ico-social" viewBox="0 0 46 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.600 5.300C3.300 4.600 4.200 4.500 12 4.500s8.700.1 9.400.8c.6.6.9 1.900.9 6.700s-.3 6.100-.9 6.700c-.7.7-1.600.8-9.400.8s-8.700-.1-9.400-.8C2 18.100 1.700 16.800 1.700 12s.3-6.100.9-6.700zM9.800 8.600v6.800l5.800-3.400z"/><rect x="26" y="3" width="18" height="18" rx="5.200"/><circle cx="35" cy="12" r="4.200"/><circle cx="39.700" cy="7.300" r=".6" fill="currentColor"/></svg>',
 };
 export const MENU = [
   { label: 'HOME', icon: ICON.home, items: [['HOME', '', 'dashboard']] },
-  { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'list'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'tag'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'buy'], ['PARTNERS REPORT', 'report', 'report', {}, 'doc'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'photo']] },
+  { label: '매물관리', short: '매물관리', icon: 'car', items: [['보유 차량', 'vehicles', 'vehicles', {}, 'car'], ['판매 관리', 'vehicles/sales', 'sales', {}, 'key'], ['매입 관리', 'vehicles/purchase', 'purchase', {}, 'wonc'], ['옵션 사진', 'vehicles/optart', 'optart', {}, 'gallery']] },
   { label: '회원관리', short: '회원관리', icon: ICON.members, items: [['고객 관리', 'crm', 'crm', {}, 'user'],
     { t: '상담 접수', i: 'inbox', kids: [['구매 상담', 'customers/buy', 'customers', { type: 'buy' }], ['판매 상담', 'customers/sell', 'customers', { type: 'sell' }], ['희망 매물', 'customers/want', 'customers', { type: 'want' }]] },
     ['방문 예약', 'booking', 'booking', {}, 'cal'], ['채팅', 'customers/chat', 'consult', { boss: 1 }, 'chat'],
@@ -40,7 +44,7 @@ export const MENU = [
     ['미리보기', 'site/preview', 'preview', {}, 'screen'],
     { t: '설정', i: 'gear', kids: [['업체 정보', 'settings/company', 'dealer', { groups: [3] }], ['상담 채널', 'settings/channels', 'dealer', { groups: [1] }], ['할부·비용', 'settings/loan', 'loanset'], ['데이터 연동', 'settings/data', 'integrations'], ['AI', 'settings/ai', 'ai', { tab: 'settings' }], ['계정·권한', 'settings/accounts', 'accounts'], ['개인정보', 'settings/privacy', 'status', { tab: 'privacy' }], ['시스템', 'settings/status', 'status', { tab: 'status' }], ['시스템 설정', 'settings', 'settings']] }] },
   // v4.70 메뉴에서 뺀 화면(지우지 않음, 주소로는 열림)
-  { hide: 1, label: '매물관리', icon: '', items: [['신규 차량 등록', 'vehicles/new', 'editor', { tile: '보유 차량' }], ['판매 완료 차량', 'vehicles?f=sold', 'vehicles', { tile: '보유 차량' }], ['판매 문구 만들기', 'vehicles/copy', 'ai', { tab: 'copy' }]] },
+  { hide: 1, label: '매물관리', icon: '', items: [['PARTNERS REPORT', 'report', 'report', { tile: '보유 차량' }], ['신규 차량 등록', 'vehicles/new', 'editor', { tile: '보유 차량' }], ['판매 완료 차량', 'vehicles?f=sold', 'vehicles', { tile: '보유 차량' }], ['판매 문구 만들기', 'vehicles/copy', 'ai', { tab: 'copy' }]] },
   { hide: 1, label: '회원관리', icon: '', items: [['고객 맞춤 추천', 'proposals', 'proposals', { tile: '고객 관리' }], ['상담 지원', 'customers/assist', 'ai', { tab: 'talk' }], ['고객 이력', 'customers/history', 'history', { tile: '고객 관리' }]] },
 // 메뉴에서 숨긴 화면(v4.66, 지우지 않음): 주소로는 그대로 열린다. 다시 보이려면 hide를 지우거나 위 그룹으로 옮긴다
   { hide: 1, label: '사진 편집', icon: 'M3 6h18v13H3zM3 16l5-5 4 4 3-3 6 6M15.5 10a1.5 1.5 0 1 0 0-.01', items: [['사진 편집', 'vehicles/studio', 'studio']] },
