@@ -365,6 +365,8 @@ export const getHome = async () => ({ ...DEFAULT_HOME, ...await one('homepageSet
 export async function dealerWithUrl() { const d = await getDealer(); return d && { ...d, photoUrl: d.photoPath ? fileUrl(d.photoPath) : '' }; }
 export async function saveDealer(d, photo) {
   const f = await fs(), data = { ...d }; delete data.photoUrl;
+  // 값이 없는(undefined) 칸이 있으면 Firestore가 invalid-argument로 저장을 거절한다(v4.97.1)
+  for (const k of Object.keys(data)) if (data[k] === undefined) delete data[k];
   const old = data.photoPath;
   if (photo) { data.photoPath = `site/dealer_${uid()}.jpg`; await upload(data.photoPath, photo); }
   await f.setDoc(f.doc(f.db, 'dealerProfiles', 'main'), { ...data, updatedAt: f.serverTimestamp() });
