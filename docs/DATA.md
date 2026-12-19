@@ -29,7 +29,7 @@
 | `memberRequests` | 인증 회원이 본인 것만 작성·읽기 | 견적·예약·상담. 제휴 매장 예약은 shopId·shopName·date·time(v4.29)과 제3자 제공 동의 판 `consent`(필수, v4.38), 매장 확정(status booked·shopState·shopReply)은 서버 함수 `shop`. 처리 상태·답변·견적(예상)·금액(확정)은 관리자 |
 | Storage `memberDocs/{uid}` | 본인(인증 회원)만 열람, 올리기는 관리자 | 계약서·성능점검기록부 등 |
 | `customers`, `vehicleStatusHistory`, `appSettings` | 차단 | 고객(연락처로 leads 연결), 상태 이력, 앱 설정(`ai`, `market`, `homeTasks`, `bizHome` 업무 앱 HOME 월 판매 목표(`goals.YYYY-MM`)·영업 기회 기준(`opp`), `photoStyles` 사진 스타일·즐겨찾기, `textTemplates` TEXT 템플릿 등) |
-| `vehicleFinance`, `expenses` | 차단 | 매입가, 판매가, 비용 |
+| `vehicleFinance`, `expenses` | 차단 | 매입가·매입일·매입처·판매 고객 상담(`sellerLeadId`), 최종 판매가·계약일·판매일·인도(`delivery`, v5.50)·구매 고객/상담, 비용(차량·항목·금액·날짜·메모, 같은 값 중복은 한 번만 합산). `appSettings/inventory`(v5.50): 보유 기간 기준·목표 수익·진단 기준·진단 처리(`dx`). 매입 확정한 상담은 `leads.boughtVehicleId` |
 | `marketListings`, `insights`, `auctionListings` | 차단 | 직접 입력한 시장 자료, 수요분석·전략(`insights/faqAsk-YYYYMM`: 서버가 센 고객 ASK 질문 문장·횟수, `insights/faq`: AI 질문 묶음), 매입 후보 |
 | `contentProjects` | 차단 | CONTENT STUDIO 프로젝트(관리자만 읽기·쓰기): 제목·분류·단계·플랫폼·스타일·예산 상한·비용(예상/승인/실제)·게시 정보. v4.71: 단위별 길이 `lens`, 제작 계획 `plan`(스키마 v1: 대본·장면/장·제작 방식·사실 확인·리소스 수량, `docs/CONTENT_STUDIO.md` §5). `appSettings/contentStudio` 콘텐츠 예산은 대표만 저장. v4.72: `type`·`vis`·`aiMax`·`auto`·`car`(확인된 매물 사실), 장면별 `asset`(src listing/asset/graphic/ai, path·url·need), 설정 `mode`·`dayWon`·`monthWon`·`imgModel` |
 | `contentAssets` | 차단 | CONTENT STUDIO 생성 이미지 보관(v4.72): 서버만 만들고 관리자는 읽기·`reusable`만 수정. 파일 Storage `content/{pid}/` |

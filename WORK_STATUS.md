@@ -1,5 +1,13 @@
 # PARTNERS 작업 상태
 
+## 2026-12-19 매물관리 통합 고도화 1차 (v5.50, 브랜치 `claude/project-thread-oevm7m`, 미배포)
+
+- 계획·단계별 상태: `docs/INVENTORY_MANAGEMENT.md`. 판매 관리 재구성(지표·오늘의 제안·필터·우측 상세), 원가·가격 비교·사유, 매입 확정, 권장 매입 상한가(직접 입력 기준), 판매 완료 → OWNERS CLUB 초대, CONTENT STUDIO 연결.
+- 파일: 새 `admin/js/inv-calc.js`·`admin/inv.css`·`tests/inventory.test.mjs`·`tests/e2e-inventory.mjs`, 변경 `admin/js/sales.js`(전면)·`purchase.js`·`data.js`(중복 비용·기준값)·`finance.js`(비용 항목 2개)·`members.js`(초대 미리 채움·중복 방지)·`cs.js`·`cs-visual.js`(차량 콘텐츠), `admin/index.html`, `tests/e2e-editor.mjs`.
+- 데이터: `appSettings/inventory`(기준·진단 처리), `leads.boughtVehicleId`, `vehicleFinance.delivery`, `contentProjects.vid`. 보안 규칙·서버 함수 변경 없음. AI 호출 없음.
+- 검수: 단위 17, 통합 24 통과. PC 1366×768·1440×900·1920×1080(1080p 8대 이상, 페이지 스크롤 0). 실데이터·실기기 미검수.
+- 남은 것: 차량 등록 완성도 검사·입력 시간 측정·음성 입력, 매입 위험 진단, 콘텐츠 성과 연결, 자체 거래 분석 화면.
+
 ## 2026-12-16 HOME 하단 버튼: 매물 조회 Light Sweep·맞춤 차량 추천 (v3.81, PR 168 미배포)
 
 - 파일: `index.html`(버튼 마크업, 상담 dialog 삭제), `css/home.css`(.cta is-ready·.cta__sweep·.cta2), `js/main.js`(is-ready·nudgeCta, applyConsult 삭제). DB·규칙 변경 없음.
