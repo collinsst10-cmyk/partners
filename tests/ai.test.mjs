@@ -110,7 +110,7 @@ await t('Claude 어댑터: 요청 형식과 응답 읽기', async () => {
   assert.deepEqual(r.body.output_config, { effort: 'low', format: { type: 'json_schema', schema: { type: 'object' } } }); assert.deepEqual(r.body.thinking, { type: 'disabled' });
   assert.deepEqual(claude.request({ key: KEY, model: 'claude-sonnet-5-5', instructions: 'i', text: 't', maxOut: 10 }).body.thinking, { type: 'between_tools' }); assert.equal(claude.request({ key: KEY, model: 'claude-opus-5-5', instructions: 'i', text: 't', maxOut: 10 }).body.thinking, undefined);
   assert.equal(claude.pad('claude-haiku-5-5'), 0); assert.equal(claude.pad('claude-opus-5-5'), 4000);
-  assert.deepEqual(claude.parse({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'hi' }], usage: { input_tokens: 1, cache_read_input_tokens: 2, output_tokens: 2 }, stop_reason: 'end_turn' }), { text: 'hi', inTok: 3, outTok: 2, cut: false, refusal: false });
+  assert.deepEqual(claude.parse({ content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'hi' }], usage: { input_tokens: 1, cache_read_input_tokens: 2, output_tokens: 2 }, stop_reason: 'end_turn' }), { text: 'hi', inTok: 3, outTok: 2, cut: false, refusal: false, blocks: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'hi' }], searches: 0 });
   assert.throws(() => openai.request({ text: 't', images: ['http://x/a.png'] }));
 });
 const CL = { ...SET, provider: 'claude', model: 'claude-sonnet-5-5', priceIn: null, priceOut: null, customer: { ...SET.customer, model: 'claude-haiku-5-5' } }, clBody = (text, i = 1000, o = 100, stop = 'end_turn') => res(200, { content: [{ type: 'text', text }], usage: { input_tokens: i, output_tokens: o }, stop_reason: stop });

@@ -36,6 +36,7 @@ import { freshMsg, freshReply } from './lib/notify.js';
 import { sitemap } from './lib/share.js';
 import { collect as collectNews } from './lib/tesla-news.js';
 import { collectSources } from './lib/content-sources.js';
+import { research as demandRun } from './lib/demand-research.js';
 import { studioPhoto } from './lib/studio.js';
 import { createShopService, ShopError } from './lib/shop-service.js';
 import { createAgent, AgentError } from './lib/agent/service.js';
@@ -328,6 +329,25 @@ export const teslaNews = onSchedule({ region: 'asia-northeast3', memory: '256MiB
       ai: async data => (await aiService.run('run', { task: 'tnews', data }, { role: 'admin', email: 'system', who: 'tnews' })).text });
     logger.info('teslaNews', r);
   } catch (e) { logger.error('teslaNews 실패', { name: e?.name, code: e?.code, msg: String(e?.message || '').slice(0, 120) }); }
+});
+
+// 수요 분석 월간 자동 조사(v5.110): 매달 16일 09:00(한국, 전월 이전등록 통계가 나오는 때) + 관리자 '지금 조사'(하루 한 번).
+// Claude 웹 검색 → 출처로 숫자를 확인한 자료만 insights에 검토 대기로 쓴다. 관리자 AI 예산·AI CENTER 긴급 중지를 그대로 따른다
+const drOpt = { region: 'asia-northeast3', memory: '256MiB', timeoutSeconds: 540, maxInstances: 1, ...(emulator ? {} : { serviceAccount: 'ai-func@partners-8333e.iam.gserviceaccount.com' }) };
+const drRun = by => demandRun({ db, by, ai: async data => { const r = await aiService.run('run', { task: 'dresearch', data }, { role: 'admin', email: 'system', who: 'dresearch' }); return { ...r.text, won: r.cost || 0 }; } });
+export const demandResearch = onCall({ ...drOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const st = (await db.doc('appSettings/demandResearch').get()).data() || {};
+  if (Date.now() - (st.running || 0) < 10 * 60e3) throw new HttpsError('resource-exhausted', '지금 조사하고 있습니다. 잠시 후 확인해 주세요.');
+  if (Date.now() - (st.at || 0) < 20 * 3600e3) throw new HttpsError('resource-exhausted', '오늘 이미 조사했습니다. 내일 다시 조사할 수 있어요.');
+  try { return await drRun('manual'); }
+  catch (e) { logger.error('demandResearch 실패', { name: e?.name, code: e?.code, msg: String(e?.message || '').slice(0, 120) }); throw new HttpsError(e instanceof AiError ? 'failed-precondition' : 'internal', e instanceof AiError ? e.message : '조사하지 못했습니다.'); }
+});
+export const demandResearchMonthly = onSchedule({ ...drOpt, schedule: '0 9 16 * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
+  try { logger.info('demandResearch', await drRun('auto')); }
+  catch (e) { logger.error('demandResearch 실패', { name: e?.name, code: e?.code, msg: String(e?.message || '').slice(0, 120) }); }
 });
 
 // CONTENT STUDIO 소재 수집(v4.69 PHASE 02): AI를 부르지 않는다(무료). 매일 08:20(회원 NEWS 다음) + 관리자가 'CONTENT STUDIO › 소재 새로 모으기'로 직접(10분에 한 번)

@@ -42,3 +42,5 @@ PARTNERS CLUB 회원 권한과 화면 분기는 에뮬레이터(auth·firestore)
 알림(입고·가격 인하 판정, 솔라피 발송 형식, 업무앱 푸시 문구, 차량 sitemap)은 `node tests/notify.test.mjs` 로 확인합니다(에뮬레이터 불필요).
 휴대폰 기기별 화면 점검(에뮬레이터 불필요, 예시 미리보기): `node tests/serve.cjs`를 켜고 `OUT=저장폴더 node tests/device-matrix.cjs`(Playwright). `ONLY=home,car` `DEV=se,a`로 좁힐 수 있고, 문제 0건이면 종료 코드 0. 화면을 고친 작업은 배포 전에 이 점검을 통과해야 한다.
 직원 관리(직원 ID·메뉴 권한, v5.3)는 같은 준비로 `FB_DIR=... node tests/e2e-staff-perm.cjs`.
+
+수요 분석 월간 자동 조사(v5.110) 출처 확인·비용·저장은 `node tests/demand-research.test.mjs`(에뮬레이터 불필요, 모의 공급자, 실제 웹 검색 없음).

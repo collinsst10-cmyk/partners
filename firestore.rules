@@ -215,7 +215,7 @@ service cloud.firestore {
     }
     match /appSettings/{id} {
       allow read: if isAdmin();
-      allow write: if id != 'contentCollect' && id != 'contentStats' && id != 'contentPilotState' && id != 'aiCenter' && id != 'agent' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio' && id != 'contentPublish' && id != 'contentPilot')) && (id != 'payment' || payOk(request.resource.data))
+      allow write: if id != 'contentCollect' && id != 'contentStats' && id != 'demandResearch' && id != 'contentPilotState' && id != 'aiCenter' && id != 'agent' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio' && id != 'contentPublish' && id != 'contentPilot')) && (id != 'payment' || payOk(request.resource.data))
         && (id != 'notify' || notifyOk(request.resource.data));
     }
     // 고객 문자·알림톡 설정(대표만, 발송 비용이 드는 사업 결정): 켜기·발신번호·알림톡 채널·템플릿. 키는 서버(Secret Manager)에만
@@ -586,6 +586,7 @@ service cloud.firestore {
     match /vehicleFinance/{id} { allow read, write: if isAdmin(); }
     match /expenses/{id} { allow read, write: if isAdmin(); }
     match /marketListings/{id} { allow read, write: if isAdmin(); }
+    // 수요 분석 자료. 월간 자동 조사(v5.110)는 서버가 draft:true(검토 대기)로 쓰고, 관리자가 반영(draft 해제)·버리기. 조사 상태 appSettings/demandResearch는 서버만
     match /insights/{id} { allow read, write: if isAdmin(); }
     // CONTENT STUDIO 프로젝트(v4.68): 관리자만. 콘텐츠 예산(appSettings/contentStudio)은 대표만 바꾼다, 수집 상태(contentCollect)는 서버만(위 appSettings)
     match /contentProjects/{id} { allow read, write: if isAdmin(); }

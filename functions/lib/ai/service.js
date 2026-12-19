@@ -70,11 +70,12 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     // 고객이 읽는 중요한 글(차량 상세 소개)은 Claude 사용 시 가장 좋은 모델로(사용자 요청 2026-12-09)
     const best = s.provider === 'claude' && t.best?.(data) ? BEST : '';
     const cs = task.startsWith('cs_') && s.csModel ? s.csModel : ''; // 콘텐츠 기획 전용 모델(설정 csModel, 비우면 기본 모델)
-    const base = cs || best || (t.budget === 'customer' && s.customer.model ? s.customer.model : s.model); // 고객 작업은 고객용 모델(비우면 기본 모델)
+    const base = t.model || cs || best || (t.budget === 'customer' && s.customer.model ? s.customer.model : s.model); // 고객 작업은 고객용 모델(비우면 기본 모델)
+    // t.model: 모델이 정해진 작업(웹 검색 등 공급자 전용 기능)은 자동 선택하지 않는다
     let route = { model: '', mode: 'manual', reason: '', fallbacks: [] };
     if (opt.model) route = { model: opt.model, mode: 'test', reason: '모델 시험', fallbacks: [] };
-    else if (c.route[g]?.mode !== 'manual') { const st = await states(c); route = pick(g, base, { center: c, ...st, budget: {} }); }
-    const model = route.model || base, provOf = m => m === base && !cs ? s.provider : B.providerOfModel(m, s.provider);
+    else if (c.route[g]?.mode !== 'manual' && !t.model) { const st = await states(c); route = pick(g, base, { center: c, ...st, budget: {} }); }
+    const model = route.model || base, provOf = m => m === base && !cs && !t.model ? s.provider : B.providerOfModel(m, s.provider);
     const p = providerOf(provOf(model)), sm = B.forModel(s, model); if (!p || !model || !B.priced(sm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
     const d = t.load ? await t.load(data, store) : data;
     // 고객 질문은 답을 만들기 전에 센다(캐시 답이어도 고객이 물은 것). 기록 실패는 답에 영향 없음
@@ -92,23 +93,29 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     // 한 모델로 한 번 실행(예약 → 호출 → 정산·기록). 대체 호출도 같은 함수로 따로 예약한다(대체 비용도 미리 확인)
     async function attempt(m, h, alt) {
       const pp = providerOf(provOf(m)), smm = B.forModel(s, m); if (!pp || !B.priced(smm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
+      if (t.tools && !pp.resume) throw new AiError('setup', '이 작업은 Claude에서만 쓸 수 있습니다.');
       const key = await secrets.get(pp.id); if (!key) throw new AiError('no-key', 'AI 키를 먼저 등록해 주세요.');
-      const pad = pp.pad ? pp.pad(m) : 0, est = B.estimate(smm, text.length + b.instructions.length, imgs.length, t.maxOut + pad), lim = B.limitsOf(s, t.budget), id = newId();
+      const pad = pp.pad ? pp.pad(m) : 0, srch = n => Math.ceil(n * (t.searchUsd || 0) * smm.usdKrw * 100) / 100, est = B.estimate(smm, text.length + b.instructions.length + (t.padIn || 0), imgs.length, t.maxOut + pad) + srch(t.searches || 0), lim = B.limitsOf(s, t.budget), id = newId();
       const cap = c.maxWon[g]; if (cap && est > cap && !(approve === true && me?.role === 'admin')) throw Object.assign(new AiError('approval', `예상 최대 비용 ${Math.ceil(est)}원이 이 업무의 작업당 한도 ${cap}원을 넘습니다. 확인 후 다시 실행해 주세요.`), { est });
       await B.reserve(store, t.budget, lim, { id, who, hash: h, est }, now());
-      const req = pp.request({ key, model: m, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut + pad, json: t.json, effort: pp.effort ? pp.effort(m, s.effort) : s.effort });
+      const req = pp.request({ key, model: m, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut + pad, json: t.json, effort: pp.effort ? pp.effort(m, s.effort) : s.effort, tools: t.tools });
       // vid: 어느 차량 작업인지(관리자 작업만, 1대당 비용 계산용). ms: 공급자 응답까지 걸린 시간. route: AI CENTER 선택 방식
       const base = { task, budget: t.budget, provider: pp.id, model: m, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer', ...(me?.role === 'admin' && typeof vid === 'string' && /^[\w-]{4,40}$/.test(vid) ? { vid } : {}), ...(route.mode !== 'manual' ? { route: route.mode, ...(alt ? { alt: 1 } : {}) } : {}) }, t0 = now();
       let j;
-      try { try { j = await send(pp, req, t.timeoutMs); } catch (e) { if (!e.retry || c.retries < 1 || opt.once) throw e; j = await send(pp, req, t.timeoutMs); } } // 긴 출력 작업(콘텐츠 기획)은 작업별 대기 시간
+      try {
+        try { j = await send(pp, req, t.timeoutMs); } catch (e) { if (!e.retry || c.retries < 1 || opt.once) throw e; j = await send(pp, req, t.timeoutMs); } // 긴 출력 작업(콘텐츠 기획)은 작업별 대기 시간
+        // 서버 도구(웹 검색)가 반복 한도에 닿으면 한 번만 이어서 받는다
+        if (t.tools && j?.stop_reason === 'pause_turn') j = pp.merge([j, await send(pp, pp.resume(req, j), t.timeoutMs)]);
+      }
       catch (e) {
         const cost = e.free ? 0 : est; // 응답을 받지 못하면 과금 여부를 알 수 없어 최대 비용으로 정산
         await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, ms: now() - t0, tokens: 0, won: cost, err: e.code || 'error' }); throw e;
       }
-      const r = pp.parse(j), cost = B.costOf(smm, r.inTok, r.outTok);
+      const r = pp.parse(j), cost = B.costOf(smm, r.inTok, r.outTok) + srch(r.searches || 0);
       await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, ms: now() - t0, tokens: r.inTok + r.outTok, won: cost, err: r.refusal ? 'refusal' : r.text ? '' : 'empty', cut: r.cut });
       if (r.refusal) throw new AiError('format', 'AI가 이 요청을 처리하지 않았습니다. 내용을 확인해 주세요.');
       if (!r.text) throw new AiError('format', 'AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
+      if (t.finish) return { out: { ...t.finish(r, d), searches: r.searches || 0 }, cost, est, model: m }; // 인용 확인 작업: 글 대신 결과 객체
       let out = r.text.slice(0, OUT_MAX);
       if (t.json) { try { let o; try { o = JSON.parse(out); } catch (e) { const fix = r.cut ? salvage(out) : null; if (!fix) throw e; o = JSON.parse(fix); } out = t.check(o, d); } catch (e) { throw e instanceof AiError ? e : new AiError('format', r.cut ? 'AI 응답이 너무 길어 중간에 끊겼습니다. 길이나 개수를 줄여 다시 시도해 주세요.' : 'AI 응답 형식이 맞지 않습니다.'); } }
       return { out, cost, est, model: m };
