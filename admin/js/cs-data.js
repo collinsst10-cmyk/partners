@@ -148,3 +148,6 @@ export async function runSns(data) {
   try { return (await (await snsP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '채널 연결을 처리하지 못했습니다'); }
 }
 export async function snsAccounts() { const f = await fs(), s = await f.getDocs(f.collection(f.db, 'snsAccounts')).catch(() => null); const o = {}; s?.docs.forEach(d => { o[d.id] = { ...d.data(), id: d.id }; }); return o; }
+// v5.130 CHANNEL: 동기화한 영상·댓글(서버만 씀)
+export async function snsMedia(slot) { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'snsMedia'), f.where('slot', '==', slot))); return s.docs.map(d => ({ ...d.data(), docId: d.id })); }
+export async function snsComments(slot) { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'snsComments'), f.where('slot', '==', slot))); return s.docs.map(d => ({ ...d.data(), docId: d.id })); }

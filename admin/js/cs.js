@@ -34,6 +34,7 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
+  if (tab === 'channel') { box.classList.add('cst'); return (await import('./cs-channel.js')).channelScreen(box, ctx, { nav }); } // v5.130 CHANNEL: 실제 SNS 계정·게시물 관리
   if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
   // CONTENT STUDIO 2.0(v5.70): 장면별 멀티 AI 제작(studio)·AI 설정(ai). 처음 열 때만 불러온다
   if (tab === 'studio' || tab === 'ai') { box.classList.add('cst'); const m = await import('./cs2.js'); return tab === 'ai' ? m.aiSettings(box, ctx, { nav }) : m.studio(box, ctx, { nav }); }

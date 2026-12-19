@@ -31,7 +31,9 @@ const YT = 'https://www.googleapis.com/auth/';
 export const youtube = {
   id: 'youtube', label: 'YouTube', pkce: true,
   // 단계별 권한: read = 채널 정보·성과, publish = 업로드 추가
-  stages: { read: [YT + 'youtube.readonly', YT + 'yt-analytics.readonly'], publish: [YT + 'youtube.readonly', YT + 'yt-analytics.readonly', YT + 'youtube.upload'] },
+  // manage(v5.130) = 댓글 답글·영상 정보 수정·재생목록·채널 정보(youtube.force-ssl). 받아도 대표 승인 전에는 쓰지 않는다
+  stages: { read: [YT + 'youtube.readonly', YT + 'yt-analytics.readonly'], publish: [YT + 'youtube.readonly', YT + 'yt-analytics.readonly', YT + 'youtube.upload'],
+    manage: [YT + 'youtube.readonly', YT + 'yt-analytics.readonly', YT + 'youtube.upload', YT + 'youtube.force-ssl'] },
   client: secrets => oauthClient(secrets),
   authUrl: (c, { redirect, state, challenge, scopes }) => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
     client_id: c.client_id, redirect_uri: redirect, scope: scopes.join(' '), response_type: 'code', access_type: 'offline',
