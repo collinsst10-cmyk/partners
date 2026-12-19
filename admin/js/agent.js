@@ -28,21 +28,37 @@ async function names() {
   return { L: new Map(L.map(l => [l.id, l])), C: new Map(C.map(c => [c.id, c])) };
 }
 const who = (N, k) => k.name || (k.kind === 'C' ? N.C.get(k.sid)?.name : N.L.get(k.sid)?.name) || '(원본 없음)';
-const off = (box, title, s) => page(box, html`${head(title, 'AI AGENT')}<div class="fit__main">${empty('AI AGENT가 꺼져 있습니다', '켜면 신규 구매 문의와 후속 연락을 놓치지 않게 업무로 모아 드립니다. 고객에게 자동으로 보내는 것은 없습니다.', s?.owner ? html`<a class="btn btn--main" href="#/ai/agent/settings">설정에서 켜기</a>` : html`<p class="muted">대표 계정에서 켤 수 있습니다.</p>`)}</div>`);
+// v5.160 구성도: AI AGENT 1.0이 실제로 하는 일(한 서버 기능 안의 역할)을 조직도처럼. 아직 없는 것은 '다음 단계'로만 구분
+const NEXT = ['신규 입고·희망 고객 매칭', '장기 재고 진단', '품질 검수', 'CRM·시장·매입·콘텐츠'];
+function org(c, items = []) {
+  const on = c.enabled && !c.paused, st = !c.enabled ? '꺼짐' : c.paused ? '일시 멈춤' : '켜짐';
+  const n = t => `${items.filter(k => k.type === t).length}건`;
+  const kids = [['문의 응답', '새 구매 문의 첫 연락', on ? n('reply') : '-', `기한 ${c.replyMin < 60 ? `${c.replyMin}분` : `${c.replyMin / 60}시간`}`],
+    ['후속 연락', '연락일 지남·오늘 예정', on ? n('follow') : '-', '기한 순서'],
+    ['AI 정리', '질문·사실·확인 필요', c.aiAuto ? '자동' : '누를 때만', '저비용 자동'],
+    ['아침 브리핑', '하루 한 번 건수 요약', `${c.briefHour}시`, c.briefPush ? '푸시 켬' : '화면만'],
+    ['비용 지킴이', '월 한도·알림·긴급 정지', '한도 지킴', '넘으면 멈춤']];
+  return html`<div class="aic-card ag-org ${on ? '' : 'is-off'}"><div class="aic-card__h"><h2>AI 에이전트 구성</h2><span class="muted">고객에게 자동으로 보내는 것은 없습니다</span></div>
+    <div class="ag-org__node ag-org__boss"><b>대표</b><small>확인하고 직접 연락</small></div><i class="ag-org__stem"></i>
+    <div class="ag-org__node ag-org__head"><b>AI 에이전트</b><small>${st}</small></div><i class="ag-org__stem"></i>
+    <div class="ag-org__kids">${kids.map(([t, d, v, f]) => html`<div class="ag-org__node"><b>${t}</b><small>${d}</small><span><em>${v}</em><i>${f}</i></span></div>`)}</div>
+    <p class="ag-org__next"><span>다음 단계</span>${NEXT.map(t => html`<i>${t}</i>`)}</p></div>`;
+}
+const off = (box, title, s) => page(box, html`${head(title, 'AI 에이전트')}<div class="fit__main">${org(s.conf)}${empty('AI 에이전트가 꺼져 있습니다', '켜면 신규 구매 문의와 후속 연락을 놓치지 않게 업무로 모아 드립니다.', s?.owner ? html`<a class="btn btn--main" href="#/ai/agent/settings">설정에서 켜기</a>` : html`<p class="muted">대표 계정에서 켤 수 있습니다.</p>`)}</div>`);
 
 async function work(box, ctx, view = 'open') {
-  const title = view === 'review' ? '검토 대기' : 'AI AGENT 업무';
+  const title = view === 'review' ? '검토 대기' : 'AI 에이전트 업무';
   let r, s, N;
   try { [r, s, N] = await Promise.all([G.call('list', { view }), G.call('settings'), names()]); }
-  catch (e) { return page(box, html`${head(title)}<div class="fit__main">${empty('AI AGENT 자료를 불러오지 못했습니다', e.message)}</div>`); }
+  catch (e) { return page(box, html`${head(title)}<div class="fit__main">${empty('AI 에이전트 자료를 불러오지 못했습니다', e.message)}</div>`); }
   if (!s.conf.enabled) return off(box, title, s);
   const items = r.items, n = c => items.filter(k => k.cls === c).length;
   const row = k => ({ id: k.id, cells: [clsPill(k), html`<b>${who(N, k)}</b><small class="aic-sub">${dueText(k)}</small>`, G.TYPE[k.type], k.who ? (k.who === api.currentUser()?.uid ? '나' : '지정됨') : html`<span class="muted">미지정</span>`,
     k.run !== 'idle' ? pill(G.RUN[k.run] || k.run, ['check', 'failed', 'approval'].includes(k.run) ? 'warn' : k.run === 'ok' ? 'ok' : 'off') : html`<span class="muted">-</span>`,
     html`<span class="ag-acts"><button class="btn btn--sm" type="button" data-src="${k.id}">원문 열기</button><button class="btn btn--sm btn--main" type="button" data-done="${k.id}">연락 완료</button><button class="btn btn--sm" type="button" data-open="${k.id}">자세히</button></span>`] });
   page(box, html`${head(title, view === 'review' ? 'AI 실행이 멈췄거나 과금 확인이 필요한 문의입니다. 연락은 그대로 직접 하시면 됩니다.' : '놓치면 안 되는 연락만 모았습니다. 완료는 실제 응대 기록이나 연락 완료 입력으로만 처리됩니다.', s.conf.paused ? pill('일시 멈춤', 'warn') : '')}
-    <div class="fit__main">${view === 'open' ? html`<div class="aic-stats"><div><span>기한 지남</span><b>${n('late')}</b><small>먼저 연락할 건</small></div><div><span>미응답 문의</span><b>${items.filter(k => k.type === 'reply').length}</b><small>응답 기한 ${s.conf.replyMin}분</small></div><div><span>오늘 연락</span><b>${n('today')}</b><small>오늘 예정·응답 기한 남음</small></div><div><span>이후 예정</span><b>${n('later')}</b><small>다음 연락일 기준</small></div></div>` : ''}
-      <div class="aic-card">${table(['기한', '고객', '유형', '담당', 'AI', ''], items.map(row), { empty: html`<p class="aic-empty">${view === 'review' ? '검토할 건이 없습니다.' : '지금 처리할 연락이 없습니다.'}</p>` })}</div></div>`);
+    <div class="fit__main ag-work">${view === 'open' ? html`${org(s.conf, items)}` : ''}
+      <div class="aic-card">${view === 'open' ? html`<p class="ag-sum"><span class="is-late">기한 지남 <b>${n('late')}</b></span><span>미응답 문의 <b>${items.filter(k => k.type === 'reply').length}</b></span><span>오늘 연락 <b>${n('today')}</b></span><span>이후 예정 <b>${n('later')}</b></span></p>` : ''}${table(['기한', '고객', '유형', '담당', 'AI', ''], items.map(row), { empty: html`<p class="aic-empty">${view === 'review' ? '검토할 건이 없습니다.' : '지금 처리할 연락이 없습니다.'}</p>` })}</div></div>`);
   const find = id => items.find(k => k.id === id), reload = () => { G.dropHome(); go(); };
   box.addEventListener('click', async e => {
     const b = e.target.closest('[data-src],[data-done],[data-open]'); if (!b) return;
@@ -115,12 +131,12 @@ async function logV(box) {
 }
 
 async function settings(box) {
-  let s; try { s = await G.call('settings'); } catch (e) { return page(box, html`${head('AI AGENT 설정')}<div class="fit__main">${empty('설정을 불러오지 못했습니다', e.message)}</div>`); }
+  let s; try { s = await G.call('settings'); } catch (e) { return page(box, html`${head('AI 에이전트 설정')}<div class="fit__main">${empty('설정을 불러오지 못했습니다', e.message)}</div>`); }
   const c = s.conf, o = s.owner, dis = o ? '' : raw('disabled'), chk = (k, t, sub) => html`<label class="chk f--w"><input type="checkbox" name="${k}" ${c[k] ? raw('checked') : ''} ${dis}> ${t}${sub ? html`<small class="aic-sub">${sub}</small>` : ''}</label>`;
   const hours = Array.from({ length: 17 }, (_, i) => i + 6);
-  page(box, html`${head('AI AGENT 설정', o ? '모든 새 기능은 기본 꺼짐입니다. 고객 문자·알림톡 발송은 이 기능과 연결되어 있지 않습니다.' : '대표 계정만 바꿀 수 있습니다.')}
+  page(box, html`${head('AI 에이전트 설정', o ? '모든 새 기능은 기본 꺼짐입니다. 고객 문자·알림톡 발송은 이 기능과 연결되어 있지 않습니다.' : '대표 계정만 바꿀 수 있습니다.')}
     <div class="fit__main"><div class="aic-cols"><form class="aic-card" id="agf"><div class="aic-card__h"><h2>동작</h2></div><div class="grid grid--2">
-      ${chk('enabled', 'AI AGENT 켜기', '신규 구매 문의·후속 연락을 업무로 모음')}${chk('paused', '일시 멈춤', '새 업무 생성과 AI 실행을 멈춤(기존 접수·응대는 그대로)')}
+      ${chk('enabled', 'AI 에이전트 켜기', '신규 구매 문의·후속 연락을 업무로 모음')}${chk('paused', '일시 멈춤', '새 업무 생성과 AI 실행을 멈춤(기존 접수·응대는 그대로)')}
       <label class="f"><span>신규 문의 응답 기한</span><select name="replyMin" ${dis}>${[30, 60, 120, 240].map(m => html`<option value="${m}" ${m === c.replyMin ? raw('selected') : ''}>${m < 60 ? `${m}분` : `${m / 60}시간`}</option>`)}</select></label>
       <label class="f"><span>하루 브리핑 시각</span><select name="briefHour" ${dis}>${hours.map(h => html`<option value="${h}" ${h === c.briefHour ? raw('selected') : ''}>${h}시</option>`)}</select></label>
       ${chk('briefPush', '브리핑 푸시 받기', '하루 한 번, 건수만(고객 정보 없음)')}${chk('aiAuto', '신규 문의 AI 정리 자동 실행', `저비용(1건 ${s.cheap}원 이하)일 때만. 그 이상은 사람이 승인`)}
@@ -129,9 +145,9 @@ async function settings(box) {
       </div>${o ? html`<div class="modal__btns"><button class="btn btn--main">저장</button></div>` : ''}</form>
       <div class="aic-card"><div class="aic-card__h"><h2>이번 달 비용</h2></div>
         ${o ? html`<p>AI 정리 <b>${W(s.spent)}</b> / 목표 ${W(c.aiMonthWon)}${s.a90 ? ' · 90% 넘음' : s.a70 ? ' · 70% 넘음' : ''}</p>` : html`<p class="muted">비용은 대표에게만 보입니다.</p>`}
-        <p class="aic-note muted">AI는 대표가 켠 경우 신규 문의 정리(기존 '통화 포인트' 작업, 같은 저장 위치)에만 씁니다. 예약 전에 최대 예상액을 남은 금액에 잡아 두고 실제 사용량으로 정산합니다. 단가·환율이 없거나 AI CENTER 긴급 중지 중이면 실행하지 않습니다. 70%·90%에서 한 번씩 대표에게 알립니다.</p>
+        <p class="aic-note muted">AI는 대표가 켠 경우 신규 문의 정리(기존 '통화 포인트' 작업, 같은 저장 위치)에만 씁니다. 예약 전에 최대 예상액을 남은 금액에 잡아 두고 실제 사용량으로 정산합니다. 단가·환율이 없거나 AI 센터 긴급 중지 중이면 실행하지 않습니다. 70%·90%에서 한 번씩 대표에게 알립니다.</p>
         <p class="aic-note muted">서버 비용(예약 작업 매시 1회·문의 변경 시 함수 실행·Firestore 읽기)은 확정 요금이 아니며, 실제 청구서와 대조해야 합니다. 콘텐츠·시장 데이터 비용은 여기에 포함되지 않습니다.</p>
-        <p class="aic-note"><a class="link" href="#/ai">AI CENTER 긴급 중지</a></p></div></div></div>`);
+        <p class="aic-note"><a class="link" href="#/ai">AI 센터 긴급 중지</a></p></div></div></div>`);
   if (!o) return;
   $('#agf', box).addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target, conf = { enabled: f.enabled.checked, paused: f.paused.checked, briefPush: f.briefPush.checked, aiAuto: f.aiAuto.checked, replyMin: +f.replyMin.value, briefHour: +f.briefHour.value, aiMonthWon: +String(f.aiMonthWon.value).replace(/\D/g, ''), srvMonthWon: +String(f.srvMonthWon.value).replace(/\D/g, '') };

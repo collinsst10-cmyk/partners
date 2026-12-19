@@ -290,6 +290,7 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 .nodata{padding:22px 16px;text-align:center;color:var(--muted);font-size:14px}
 .nodata b{display:block;color:var(--text);font-weight:600;font-size:15px}
 .nodata .btn{margin-top:10px;color:var(--text)}
+.nodata .btn--main{color:#fff}
 .kpi--auto{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .tblw{overflow-x:auto}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}

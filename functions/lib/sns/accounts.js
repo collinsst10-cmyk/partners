@@ -70,7 +70,7 @@ export function createSns({ db, secrets, sealer, providers, redirect, returnPage
       await tokRef(slot).set({ box: await sealer.seal({ access: tok.access, refresh: tok.refresh, exp: tok.exp, at: tok.at || now() }), extId: prof.extId, exp: tok.exp || null, at: now() });
       const hist = swap ? [{ extId: cur.extId, name: cur.name || '', from: cur.connectedAt || null, to: now() }, ...(cur.history || [])].slice(0, HIST) : cur.history || [];
       await acc(slot).set({ slot, platform: S.platform, role: S.role, label: S.label, extId: prof.extId, name: prof.name, handle: prof.handle, avatar: prof.avatar, type: prof.type,
-        followers: prof.followers, media: prof.media, scopes: tok.scopes, stage: tok.scopes.length && P.stages.publish.every(s => have.has(s)) ? 'publish' : 'read',
+        followers: prof.followers, media: prof.media, scopes: tok.scopes, stage: P.stages.manage?.every(s => have.has(s)) ? 'manage' : P.stages.publish.every(s => have.has(s)) ? 'publish' : 'read',
         scopesUnsure: unsure, state: 'connected', err: '', errAt: null, tokenExp: tok.exp || null, connectedAt: now(), lastSync: now(), by: uid,
         autoPost: false, gen: (cur.gen || 0) + (swap || !cur.extId ? 1 : 0), history: hist }, { merge: false });
       if (swap) await hold(S.platform, slot, '연결 계정이 바뀌어 다시 승인이 필요해요');

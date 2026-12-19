@@ -43,6 +43,7 @@ import { createAgent, AgentError } from './lib/agent/service.js';
 import { createSns, SnsAccountError } from './lib/sns/accounts.js';
 import { PROVIDERS as SNS_PROVIDERS } from './lib/sns/providers.js';
 import { sealer as snsSealer } from './lib/sns/seal.js';
+import { createYtData } from './lib/sns/youtube-data.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -81,19 +82,32 @@ const SNS_REDIRECT = 'https://asia-northeast3-partners-8333e.cloudfunctions.net/
 const sns = createSns({ db, secrets: bizSecrets, sealer: snsSealer(bizSecrets), providers: SNS_PROVIDERS, redirect: SNS_REDIRECT,
   returnPage: 'https://collinsst10-cmyk.github.io/partners/admin/', expect: { youtube_main: YOUTUBE_CHANNEL_ID },
   legacy: async refresh => { await bizSecrets.set('youtube-oauth', JSON.stringify({ refresh_token: refresh })); await db.doc('businessIntegrations/youtube').set({ connectedAt: Date.now() }, { merge: true }); } });
-export const snsAuth = onCall({ ...bizOptions, cors: emulator ? true : origins }, async req => {
+const ytData = createYtData({ db, access: slot => sns.access(slot) });
+export const snsAuth = onCall({ ...bizOptions, timeoutSeconds: 120, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
   if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
   const d = req.data || {}, slot = String(d.slot || '');
   try {
-    if (d.action === 'start') return await sns.start(req.auth.uid, { slot, stage: d.stage === 'publish' ? 'publish' : 'read' });
+    if (d.action === 'start') return await sns.start(req.auth.uid, { slot, stage: ['publish', 'manage'].includes(d.stage) ? d.stage : 'read' });
+    // v5.130 YouTube 채널 관리(읽기·PARTNERS 쪽 기록만). 직원 제외
+    if (['ytSync', 'ytLink', 'cmMark'].includes(d.action)) {
+      if (u.kind === 'staff' && u.owner !== true) throw new HttpsError('permission-denied', '권한이 없습니다.');
+      if (!slot.startsWith('youtube_')) throw new HttpsError('invalid-argument', 'YouTube 채널이 아닙니다.');
+      if (d.action === 'ytSync') { const v = await ytData.syncVideos(slot); const c = await ytData.syncComments(slot).catch(e => ({ err: e.kind || 'error' })); return { v, c }; }
+      if (d.action === 'ytLink') return await ytData.link(slot, String(d.id || ''), d.carId ? String(d.carId) : null);
+      return await ytData.mark(slot, String(d.id || ''), { state: d.state, cat: d.cat });
+    }
     if (d.action === 'disconnect') return await sns.disconnect(req.auth.uid, slot);
     if (d.action === 'check') return await sns.check(slot);
     if (d.action === 'setup') return await sns.setup();
     if (d.action === 'appKey') return await sns.appKey(req.auth.uid, { appId: d.appId, appSecret: d.appSecret });
   } catch (e) {
+    if (e instanceof HttpsError) throw e;
     if (e instanceof SnsAccountError) throw new HttpsError(e.code === 'bad-request' ? 'invalid-argument' : e.code, e.message);
+    if (e?.code === 'not-found') throw new HttpsError('not-found', e.message);
+    const K = { reauth: ['failed-precondition', '채널 권한이 만료됐어요. 채널 연결에서 다시 승인해 주세요.'], limited: ['resource-exhausted', 'YouTube API 한도에 걸렸어요. 잠시 뒤 다시 시도해 주세요.'], scope: ['permission-denied', '권한이 부족해요. 채널 연결에서 다시 승인해 주세요.'] };
+    if (K[e?.kind]) throw new HttpsError(K[e.kind][0], K[e.kind][1]);
     logger.error('snsAuth 실패', { action: d.action, msg: String(e?.message || '').slice(0, 120) }); throw new HttpsError('internal', '채널 연결을 처리하지 못했습니다.');
   }
   throw new HttpsError('invalid-argument', '알 수 없는 요청입니다.');
@@ -109,6 +123,8 @@ export const snsOAuthCallback = onRequest({ ...bizOptions, invoker: 'public' }, 
 // 매일 06:10 연결 상태 확인·Instagram 토큰 미리 갱신(만료 20일 전). API 호출은 계정당 2~3회(무료)
 export const snsDaily = onSchedule({ ...bizOptions, timeoutSeconds: 120, schedule: '10 6 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   const r = await sns.checkAll(); logger.info('snsDaily', { r: r.map(x => `${x.slot}:${x.state}`).join(',') });
+  // v5.130 연결된 YouTube 채널은 영상·댓글도 하루 한 번 동기화(무료 할당 안)
+  for (const x of r) if (x.state === 'connected' && x.slot.startsWith('youtube_')) { try { await ytData.syncVideos(x.slot); await ytData.syncComments(x.slot); } catch (e) { logger.warn('snsDaily yt', { slot: x.slot, kind: e?.kind || 'error' }); } }
 });
 const service = createService({
   store: createStore(db),

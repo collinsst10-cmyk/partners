@@ -643,6 +643,10 @@ service cloud.firestore {
     // SNS 채널 연결(v5.100): 계정 정보(토큰 없음)는 관리자 읽기, 쓰기는 서버만. 암호화 토큰·승인 시도는 서버 전용
     match /snsAccounts/{id} { allow read: if isAdmin(); allow write: if false; }
     match /snsTokens/{id} { allow read, write: if false; }
+    // v5.130 채널 관리: 동기화한 영상·댓글. 관리자 읽기, 쓰기는 서버만(매물 연결·댓글 상태도 서버 함수로)
+    match /snsMedia/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /snsComments/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /snsDays/{id} { allow read: if isAdmin(); allow write: if false; }
     match /snsAuth/{id} { allow read, write: if false; }
     // 외부 업체에서 받은 매물 누적·날짜별 통계: 서버 함수만 읽고 쓴다(관리자도 서버 함수를 거쳐 본다)
     match /marketData/{rest=**} { allow read, write: if false; }

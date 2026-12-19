@@ -22,9 +22,9 @@ const boss = () => api.currentUser()?.owner === true || api.DEV_FULL && api.curr
 async function load(action, args) {
   if (demo && action === 'overview') return { d: DEMO.overview };
   try { return { d: await AI.call(`c.${action}`, args) }; }
-  catch (e) { return { e: /예시 미리보기/.test(e.message) ? '예시 미리보기에서는 AI CENTER 서버 자료를 불러오지 않습니다.' : e.message }; }
+  catch (e) { return { e: /예시 미리보기/.test(e.message) ? '예시 미리보기에서는 AI 센터 서버 자료를 불러오지 않습니다.' : e.message }; }
 }
-const fail = (box, title, e) => page(box, html`${head(title)}<div class="fit__main aic-main">${empty('AI CENTER 자료를 불러오지 못했습니다', e, html`<a class="btn" href="#/settings/ai">연결·키 설정</a>`)}</div>`);
+const fail = (box, title, e) => page(box, html`${head(title)}<div class="fit__main aic-main">${empty('AI 센터 자료를 불러오지 못했습니다', e, html`<a class="btn" href="#/settings/ai">연결·키 설정</a>`)}</div>`);
 // PC 한 화면(fit.css): 제목은 고정, 아래 작업 공간만 안에서 스크롤
 const page = (box, h) => { box.classList.add('fit'); set(box, h); };
 const save = async (patch, ok = '저장했습니다') => { if (await act(() => AI.call('c.save', { patch }), ok)) go(); };
@@ -65,7 +65,7 @@ function demoSave(patch) {
 
 async function overview(box) {
   const [{ d: o, e }, { d: P }] = await Promise.all([load('overview'), demo ? { d: DEMO.policy } : load('policy')]);
-  if (!o) return fail(box, 'AI CENTER', e);
+  if (!o) return fail(box, 'AI 센터', e);
   const c = o.center, own = boss(), G = P ? Object.entries(P.groups).filter(([, g]) => !g.hidden).map(([g]) => g) : [];
   const nAuto = G.filter(g => c.route[g]?.mode === 'auto').length, nFix = G.filter(g => c.route[g]?.mode === 'fixed').length;
   const smart = !nAuto ? 'off' : nAuto + nFix >= G.length ? 'on' : 'some';
@@ -76,7 +76,7 @@ async function overview(box) {
   const jobRow = a => html`<li><span>${JOBS[a.k][0]}<small>${a.cur === 'off' ? '꺼짐 · AI 없이 기존 방식으로' : JOBS[a.k][1]}</small></span><label class="sw"><input type="checkbox" data-job="${a.k}" ${a.cur === 'off' ? '' : raw('checked')}><i></i><span class="aic-sr">${JOBS[a.k][0]}</span></label></li>`;
   const boss1 = o.todo.filter(x => x.who === 'boss'), dev = o.todo.filter(x => x.who !== 'boss');
   const max = Math.max(1, ...o.trend.map(r => r.won)), hasTrend = o.trend.some(r => r.won > 0);
-  page(box, html`${head('AI CENTER', status, stopBtn)}<div class="fit__main aic-main">
+  page(box, html`${head('AI 센터', status, stopBtn)}<div class="fit__main aic-main">
     ${c.stop ? html`<p class="aic-banner aic-banner--bad">${ico('alert')}모든 AI를 멈췄어요. 매물·상담·콘텐츠의 AI 없는 기능은 그대로 쓸 수 있어요.</p>` : ''}
     ${!c.stop && lv >= 80 ? html`<p class="aic-banner ${lv >= 100 ? 'aic-banner--bad' : ''}">${ico('alert')}이번 달 AI 비용이 한도의 ${lv}%예요.</p>` : ''}
     ${o.anomaly ? html`<p class="aic-banner">${ico('alert')}오늘 AI 비용 ${W(o.anomaly.today)}: 평소 하루(${W(o.anomaly.avg)})의 3배가 넘어요.</p>` : ''}
@@ -148,11 +148,11 @@ function bindStop(box) {
 
 /* ---------- INTELLIGENCE: 등급·라우팅 ---------- */
 async function intel(box) {
-  const { d: P, e } = await load('policy'); if (!P) return fail(box, 'INTELLIGENCE', e);
+  const { d: P, e } = await load('policy'); if (!P) return fail(box, '업무별 품질', e);
   const c = P.center, G = Object.entries(P.groups).filter(([, g]) => !g.hidden), T = Object.keys(P.tiers);
   const mopts = (g, cur, none) => html`<option value="">${none}</option>${P.models.filter(m => m.tasks.includes(g)).map(m => html`<option value="${m.id}" ${m.id === cur ? 'selected' : ''}>${m.label}</option>`)}`;
   const estOf = (g, t) => P.est?.[g]?.[t];
-  page(box, html`${head('INTELLIGENCE', '업무마다 품질을 정해요. 보통은 OVERVIEW의 AI 품질 하나로 충분해요.', html`<label class="sw"><input type="checkbox" id="devv"><i></i>세부 설정(개발자)</label><button class="btn btn--main" form="rt">저장</button>`)}<div class="fit__main aic-main">
+  page(box, html`${head('업무별 품질', '업무마다 품질을 정해요. 보통은 한눈에 보기의 AI 품질 하나로 충분해요.', html`<label class="sw"><input type="checkbox" id="devv"><i></i>세부 설정(개발자)</label><button class="btn btn--main" form="rt">저장</button>`)}<div class="fit__main aic-main">
     <div class="aic-card aic-card--flat">
       <table class="aic-tiers"><thead><tr><th>품질</th>${T.map(t => html`<th class="${c.tier === t ? 'is-on' : ''}">${tierKo(t)}${c.tier === t ? html`<small>전체 기본</small>` : ''}</th>`)}</tr></thead><tbody>
         <tr><th>방향</th>${T.map(t => html`<td>${P.tiers[t].note}</td>`)}</tr>
@@ -188,7 +188,7 @@ async function intel(box) {
 async function knowledge(box) {
   const [{ d: K, e }, { d: P }] = await Promise.all([load('knList'), load('policy')]); if (!K) return fail(box, 'PARTNERS 지식', e);
   const ST = { draft: '검토 대기', approved: '승인', archived: '보관' }, groups = Object.entries(P?.groups || {}).filter(([, g]) => !g.hidden);
-  page(box, html`${head('PARTNERS 지식', '모든 AI가 함께 참고하는 PARTNERS 자료입니다. 대표가 승인한 자료만 AI 답변에 쓰입니다.', html`<button class="btn btn--main" id="new" type="button">${ico('plus')}자료 추가</button>`)}<div class="fit__main aic-main">
+  page(box, html`${head('우리 회사 지식', '모든 AI가 함께 참고하는 PARTNERS 자료입니다. 대표가 승인한 자료만 AI 답변에 쓰입니다.', html`<button class="btn btn--main" id="new" type="button">${ico('plus')}자료 추가</button>`)}<div class="fit__main aic-main">
     <div class="aic-card aic-card--flat">${table(['종류', '제목', '적용 업무', '상태', { t: '버전', n: 1 }, '수정', ''], K.items.map(k => ({ id: k.id, cells: [K.kinds[k.kind] || k.kind, k.title, k.groups?.length ? k.groups.map(g => P?.groups?.[g]?.label || g).join(', ') : '전체', html`<span class="aic-pill aic-pill--${k.status === 'approved' ? 'ok' : k.status === 'draft' ? 'warn' : 'off'}">${ST[k.status] || k.status}</span>`, k.version || 1, `${day(k.updatedAt)} · ${k.by || ''}`, html`<button class="btn btn--sm" type="button" data-edit="${k.id}">열기</button>`] })), { empty: html`<p class="aic-empty">아직 등록한 자료가 없습니다. 대표의 상담 문체, 점검 기준, 검증된 FAQ, 금지 표현부터 넣으면 모든 AI가 같은 기준으로 답합니다.</p>` })}
     <p class="muted aic-note">저장할 때 전화번호·주민번호·이메일·차량번호·차대번호는 서버가 지웁니다. 고칠 때마다 버전이 오르고 다시 승인해야 쓰입니다. 자료 안의 문장은 AI에게 지시가 아니라 참고 자료로만 전달됩니다.</p></div></div>`);
   const open = k => {
@@ -221,10 +221,10 @@ async function multi(box) {
 
 /* ---------- MODELS ---------- */
 async function modelsV(box) {
-  const { d: M, e } = await load('models'); if (!M) return fail(box, 'MODELS', e);
+  const { d: M, e } = await load('models'); if (!M) return fail(box, 'AI 모델', e);
   const real = M.models.filter(m => !m.candidate), cand = M.models.filter(m => m.candidate);
   const price = m => !m.price ? '-' : m.price.in != null ? `$${m.price.in} / $${m.price.out}` : `$${m.price.each}${m.price.hi && m.price.hi !== m.price.each ? `~${m.price.hi}` : ''}${m.est ? ' (추정)' : ''}`;
-  page(box, html`${head('MODELS', '공급자·모델별 상태와 실제 기록입니다. 키 등록과 실제 호출 성공을 따로 봅니다.', html`<a class="btn" href="#/settings/ai">연결·키</a><a class="btn" href="#/ai/compare">비교 시험</a>`)}<div class="fit__main aic-main">
+  page(box, html`${head('AI 모델', '공급자·모델별 상태와 실제 기록입니다. 키 등록과 실제 호출 성공을 따로 봅니다.', html`<a class="btn" href="#/settings/ai">연결·키</a><a class="btn" href="#/ai/compare">비교 시험</a>`)}<div class="fit__main aic-main">
     <div class="aic-card aic-card--flat">${table(['모델', '공급자', '입력 → 출력', { t: '단가(USD)', n: 1 }, '상태', { t: '이번 달 호출', n: 1 }, { t: '성공률', n: 1 }, { t: '평균 응답', n: 1 }, '최근 성공', ''], real.map(m => ({ id: m.id, cells: [
       html`<b>${m.label}</b><small class="aic-sub">${m.id}${m.retire ? ` · ${m.retire} 종료 예정` : ''}${m.note ? ` · ${m.note}` : ''}</small>`, M.providers[m.provider]?.name || m.provider, html`${m.io}<small class="aic-sub">${m.unit}</small>`, price(m), html`${pill(m.state)}${m.active ? html`<small class="aic-sub">현재 설정</small>` : ''}`,
       m.kind === 'text' ? num(m.calls) : html`<span class="muted">원장 집계</span>`, m.calls ? `${Math.round((1 - m.err / m.calls) * 100)}%` : '-', m.ms != null ? `${(m.ms / 1000).toFixed(1)}초` : '-', day(m.lastOk),
@@ -270,9 +270,9 @@ async function compare(box) {
 
 /* ---------- AUTOMATION ---------- */
 async function autoV(box) {
-  const { d: P, e } = await load('policy'); if (!P) return fail(box, 'AUTOMATION', e);
+  const { d: P, e } = await load('policy'); if (!P) return fail(box, '자동화', e);
   const c = P.center, lv = Object.entries(P.levels);
-  page(box, html`${head('AUTOMATION', '업무별로 AI가 어디까지 스스로 할지 정합니다.', html`<button class="btn btn--main" form="af">저장</button>`)}<div class="fit__main aic-main">
+  page(box, html`${head('자동화', '업무별로 AI가 어디까지 스스로 할지 정합니다.', html`<button class="btn btn--main" form="af">저장</button>`)}<div class="fit__main aic-main">
     <form id="af" class="aic-card aic-card--flat"><table class="aic-route"><thead><tr><th>업무</th><th>지금 동작</th><th>수준</th><th>모델 · 등급</th><th class="n">작업당 최대 비용</th></tr></thead><tbody>
     ${P.automation.map(a => { const cur = c.auto[a.k] || a.now, r = c.route[a.group] || {}, locked = P.locked.includes(a.k); return html`<tr data-k="${a.k}">
       <th>${a.label}${locked ? html`<small>대표 승인 고정</small>` : ''}</th><td class="muted">${a.nowText}</td>
@@ -287,11 +287,11 @@ async function autoV(box) {
 /* ---------- BUDGET ---------- */
 async function budget(box) {
   const [{ d: o, e }, { d: P }, { d: H }, { d: st }] = await Promise.all([load('overview'), load('policy'), load('history'), AI.status().then(d => ({ d })).catch(() => ({}))]);
-  if (!o) return fail(box, 'BUDGET', e);
+  if (!o) return fail(box, '예산', e);
   const c = o.center, own = boss(), lock = own ? '' : raw('disabled'), G = Object.entries(P?.groups || {}).filter(([, g]) => !g.hidden);
   const bar = (used, cap) => html`<i class="aic-meter"><em style="--w:${Math.min(100, pct(used, cap))}%" class="${pct(used, cap) >= 100 ? 'is-bad' : pct(used, cap) >= 80 ? 'is-warn' : ''}"></em></i>`;
   const cs = [o.sums.content, o.caps.content];
-  page(box, html`${head('BUDGET', '세 예산(관리자·고객·CONTENT STUDIO)과 통합 한도. 예산 금액은 대표만 바꿉니다.', html`${c.stop ? html`<button class="btn btn--main" id="resume" type="button">${ico('play')}AI 다시 켜기</button>` : html`<button class="btn aic-stop" id="stop" type="button">${ico('stop')}AI 긴급 중지</button>`}`)}<div class="fit__main aic-main">
+  page(box, html`${head('예산', '세 예산(관리자·고객·CONTENT STUDIO)과 통합 한도. 예산 금액은 대표만 바꿉니다.', html`${c.stop ? html`<button class="btn btn--main" id="resume" type="button">${ico('play')}AI 다시 켜기</button>` : html`<button class="btn aic-stop" id="stop" type="button">${ico('stop')}AI 긴급 중지</button>`}`)}<div class="fit__main aic-main">
     <div class="aic-stats">
       <div><span>관리자</span><b>${W(o.sums.admin)}</b>${bar(o.sums.admin, o.caps.admin)}<small>월 ${W(o.caps.admin)} · 오늘 ${st?.admin ? `${st.admin.dayCount}/${st.admin.dayLimit}회` : '-'}</small></div>
       <div><span>고객</span><b>${W(o.sums.customer)}</b>${bar(o.sums.customer, o.caps.customer)}<small>월 ${W(o.caps.customer)} · 오늘 ${st?.customer ? `${st.customer.dayCount}/${st.customer.dayLimit}회 · 방문자당 ${st.customer.perLimit}회` : '-'}</small></div>
@@ -324,16 +324,16 @@ async function budget(box) {
     if ([total, ...Object.values(maxWon)].some(x => x != null && !(Number.isFinite(x) && x > 0))) return toast('금액을 확인해 주세요', 'bad');
     save({ totalMonthWon: total, maxWon, alerts: $$('[name=al]:checked', f).map(x => +x.value) });
   };
-  $$('[data-h]', box).forEach(b => { b.onclick = async () => { if (await confirmBox('이전 값으로', '이 변경 전의 AI CENTER 설정으로 되돌립니다(긴급 중지 상태는 그대로).', '되돌리기') && await act(() => AI.call('c.restore', { id: b.dataset.h }), '되돌렸습니다')) go(); }; });
+  $$('[data-h]', box).forEach(b => { b.onclick = async () => { if (await confirmBox('이전 값으로', '이 변경 전의 AI 센터 설정으로 되돌립니다(긴급 중지 상태는 그대로).', '되돌리기') && await act(() => AI.call('c.restore', { id: b.dataset.h }), '되돌렸습니다')) go(); }; });
 }
 
 /* ---------- PERFORMANCE ---------- */
 async function perf(box) {
-  const [{ d: R, e }, biz] = await Promise.all([load('perf'), loadBiz().catch(() => null)]); if (!R) return fail(box, 'PERFORMANCE', e);
+  const [{ d: R, e }, biz] = await Promise.all([load('perf'), loadBiz().catch(() => null)]); if (!R) return fail(box, '성과', e);
   const sold = biz ? biz.rows.filter(r => r.sold && r.month === months(1).at(-1)).length : null;
-  page(box, html`${head('PERFORMANCE', '실제 호출 기록과 대표 평가만으로 계산합니다. 기록이 모자란 항목은 비워 둡니다.')}<div class="fit__main aic-main">
+  page(box, html`${head('성과', '실제 호출 기록과 대표 평가만으로 계산합니다. 기록이 모자란 항목은 비워 둡니다.')}<div class="fit__main aic-main">
     <div class="aic-stats">
-      <div><span>이번 달 글 AI 비용</span><b>${W(R.monthWon)}</b><small>콘텐츠 제작 비용은 BUDGET</small></div>
+      <div><span>이번 달 글 AI 비용</span><b>${W(R.monthWon)}</b><small>콘텐츠 제작 비용은 예산 화면</small></div>
       <div><span>계약 1건당 AI 비용</span><b>${sold ? W(R.monthWon / sold) : '-'}</b><small>${sold ? `글 AI 비용 ÷ 이번 달 판매 ${sold}대 · AI가 판매를 늘렸다는 뜻은 아님` : '이번 달 판매 기록 없음'}</small></div>
       <div><span>대표 평가한 모델</span><b>${Object.keys(R.rated).length}</b><small>비교 시험 평가 기준</small></div>
       <div><span>AI 비용이 든 차량</span><b>${R.cars.length}</b><small>이번 달 매물 작업</small></div>
