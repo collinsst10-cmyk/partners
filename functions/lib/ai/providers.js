@@ -6,6 +6,9 @@ const img = s => { const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-
 
 export const openai = {
   id: 'openai', name: 'OpenAI', base: 'https://api.openai.com', verified: true,
+  // 추론 모델(Astra)은 생각 토큰이 출력 한도에 포함된다 → 여유(pad)를 더해 응답이 끊기지 않게 하고, 추론 강도는 low로(문서상 low~max만 지원, minimal 없음)
+  pad: model => /astra/.test(model) ? 8000 : 0,
+  effort: (model, e) => /astra/.test(model) ? (['low', 'medium', 'high'].includes(e) ? e : 'low') : e,
   // Responses API. store:false로 대화 내용을 공급자 쪽에 남기지 않게 요청한다
   request({ key, model, instructions, text, images = [], maxOut, json, effort }) {
     const content = [{ type: 'input_text', text }, ...images.map(s => (img(s), { type: 'input_image', image_url: s, detail: 'high' }))];
