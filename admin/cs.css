@@ -599,22 +599,20 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 @media (prefers-reduced-motion:reduce){.csx-gobtn,.csx-gobtn svg,.csx-gobtn::after{animation:none}}
 @media (max-width:1100px){.csx-page{padding:0 8px 56px}}
 
-/* v5.18 AI CREATE 첫 화면: 왼쪽 만들기 카드 + 오른쪽 추천 카드. 두 카드의 위·아래 줄과 제목 줄을 맞추고, 추천이 많으면 그 칸 안에서만 스크롤 */
-.csq-page{display:grid;gap:24px;max-width:1240px;margin:8px auto 0}
-.csq-page .csq,.csq-rec{background:#fff;border-radius:var(--r-card,20px);padding:24px;margin:0;max-width:none;text-align:left;display:flex;flex-direction:column;gap:14px;min-height:0}
-.csq-h{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0;line-height:28px}
-.csq-page .csq-auto{padding:18px 22px;box-shadow:none}
-.csq-page .csq-in{box-shadow:none;background:var(--inset,#F6F5F1);border-color:transparent}
-.csq-page .csq-types button,.csq-page .csq-tiers button{background:var(--inset,#F6F5F1);border-color:transparent}
-.csq-page .csq-types [aria-pressed=true],.csq-page .csq-tiers [aria-pressed=true]{background:#191919;border-color:#191919}
-.csq-page .csq-tiers{margin:0}.csq-page .csq-tiers button{gap:6px;padding:12px 14px}
-.csq-foot{display:flex;justify-content:space-between;align-items:center;margin:auto 0 0;font-size:13px;min-height:20px}.csq-foot a{color:var(--muted-ink)}
-.csq-rec .csh-list{gap:8px}.csq-rec .csh-list button{min-height:54px}
-@media (min-width:1100px) and (min-height:600px){
-  .csq-page{grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);align-items:stretch;margin-top:max(8px,calc((100dvh - 55px - 140px - 420px) / 3))}
-  .csq-rec{height:0;min-height:100%}
-  .csq-page--one{grid-template-columns:minmax(0,760px);justify-content:center}
-  .csq-rec .csh-list{overflow:auto;min-height:0;flex:1;align-content:start;padding-right:2px}
+/* v5.18 AI CREATE 첫 화면: 한 줄 배치 유지, PC에서는 화면 높이에 맞추고 추천 칸은 남은 높이만 쓴다. 넘치는 추천은 스크롤 대신 ‹ 1 / 2 › 로 넘긴다 */
+.csq-foot{display:flex;justify-content:center;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--muted-ink)}.csq-foot a{color:var(--muted-ink)}
+.csq-rec{background:#fff;border-radius:var(--r-card,20px);padding:14px 16px;margin-top:18px}
+.csq-rec__h{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;min-height:30px}.csq-rec__h h2{font-size:15px;margin:0}
+.csq-rec .csh-list{gap:8px}.csq-rec .csh-list button{padding:10px 14px}.csq-rec .csh-list b{white-space:normal;word-break:keep-all}
+.csq-pg{display:inline-flex;align-items:center;gap:8px;font-size:13px}.csq-pg[hidden]{display:none}.csq-pg em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--muted-ink);min-width:36px;text-align:center}
+.csq-pg__b{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#E5E4DF);background:#fff;font-size:18px;line-height:1;cursor:pointer}.csq-pg__b:disabled{opacity:.3;cursor:default}
+@media (min-width:861px) and (min-height:600px){
+  .page:has(>.view>.csq-page){padding-bottom:20px}
+  .view:has(>.csq-page){display:flex;flex-direction:column;height:calc(100dvh - 55px - 40px)}
+  .csq-page{flex:1;min-height:0;display:flex;flex-direction:column}
+  .csq-page .csq{margin:clamp(0px,2vh,24px) auto 0;gap:clamp(8px,1.4vh,14px)}
+  .csq-page .csq h1{font-size:clamp(22px,3vh,28px)}
+  .csq-page .csq-auto{padding:clamp(12px,1.8vh,18px) 22px}
+  .csq-page .csq-rec{flex:0 1 auto;min-height:110px;display:flex;flex-direction:column;margin-top:clamp(10px,2vh,18px)}
+  .csq-page .csq-rec .csh-list{flex:1 1 auto;min-height:0;overflow:hidden;align-content:start}
 }
-.csq-rec .csh-list b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4;word-break:keep-all}
-.csq-rec .csh-list button{grid-template-rows:auto;padding:12px 14px;align-items:center}.csq-rec .csh-list .btn{grid-row:1}
