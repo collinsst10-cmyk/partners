@@ -159,7 +159,7 @@ export function adminIo(db) {
     unanswered: async () => (await db.collection('leads').where('status', '==', 'new').limit(200).get()).docs.map(d => d.data()).filter(l => !l.isTest).length,
     visits: async d => (await db.collection('leads').where('detail.slotDate', '==', d).limit(100).get()).docs.map(x => x.data()).filter(l => l.type === 'visit' && !l.isTest && ['new', 'confirm'].includes(l.status)).length,
     snsAll: async slot => (await db.collection('snsDays').where('slot', '==', slot).limit(400).get()).docs.map(d => d.data()),
-    snsMedia: async slot => (await db.collection('snsMedia').where('slot', '==', slot).limit(60).get()).docs.map(d => d.data()),
+    snsMedia: async slot => (await db.collection('snsMedia').where('slot', '==', slot).limit(500).get()).docs.map(d => d.data()), // 영상 동기화가 바뀐 날만(하루 1번 정도) 읽는다
     vehicles: async ids => (await Promise.all(ids.slice(0, 30).map(id => db.doc(`vehicles/${id}`).get()))).map(s => s.exists ? { id: s.id, ...s.data() } : null).filter(Boolean),
   };
 }
