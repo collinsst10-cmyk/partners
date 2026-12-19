@@ -349,13 +349,13 @@ button.csx-flag{cursor:pointer}
 .csv-start h1{margin:0;font-size:22px;color:#fff}.csv-start .muted{color:#A9A9A2}
 .csv-start>div{display:flex;gap:8px;margin-top:6px}.csv-start .btn--main{background:#fff;color:#111;border-color:#fff}.csv-start .btn--text{color:#D8D8D2}
 /* 진행 오버레이 */
-.csv-run{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(10,10,10,.72);backdrop-filter:blur(6px);animation:csvIn .25s ease}
-.csv-run__in{width:min(420px,88vw);display:grid;justify-items:center;gap:14px;padding:30px 26px;border-radius:24px;background:#121212;color:#F4F4F0;text-align:center}
-.csv-run__in b{font-size:17px;font-weight:600}.csv-run__in .muted{color:#8E8E88;margin:0}
-.csv-run__orb{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,#fff,#5a5a5a,#fff);-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%);animation:csvSpin 1.1s linear infinite}
+.csv-run{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:rgba(238,238,234,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:csvIn .25s ease}
+.csv-run__in{width:min(500px,90vw);display:grid;justify-items:center;gap:14px;padding:32px 28px;border-radius:24px;background:#fff;color:#111;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.12)}
+.csv-run__in b{font-size:17px;font-weight:600}.csv-run__in .muted{color:#77776f;margin:0;line-height:1.6}
+.csv-run__orb{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,#111,#d6d6d0,#111);-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%);animation:csvSpin 1.1s linear infinite}
 .csv-run ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
-.csv-run li{font-size:12px;color:#6f6f6a;padding-top:8px;border-top:2px solid #2a2a2a;transition:color .3s,border-color .3s}
-.csv-run li.is-on{color:#fff;border-color:#fff}.csv-run li.is-done{color:#B9B9B2;border-color:#7a7a74}
+.csv-run li{font-size:12px;color:#a3a39c;padding-top:8px;border-top:2px solid #e4e4df;transition:color .3s,border-color .3s;white-space:nowrap}
+.csv-run li.is-on{color:#111;border-color:#111}.csv-run li.is-done{color:#55554f;border-color:#8a8a84}
 .csv-run.is-fail .csv-run__orb{animation:none;background:#b3261e}
 @keyframes csvSpin{to{transform:rotate(360deg)}}@keyframes csvIn{from{opacity:0}}
 .csv-dot{width:8px;height:8px;border-radius:50%;background:#2e7d32;display:inline-block;animation:csvPulse 1.2s ease-in-out infinite}
@@ -624,9 +624,45 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-tab em{font-style:normal;font-size:12px;margin-left:2px}
 .cs-wip{margin-left:auto;font-size:13px;color:var(--muted-ink);text-decoration:underline;text-underline-offset:3px}
 .cs-wip+select{margin-left:12px}
-/* v5.70.1 AI CREATE 첫 화면 비용대: PRO·MASTER 크게, LITE(테스트용) 작게. 고르고 만들기를 누르면 세부 선택 창 */
-.csq-bands{grid-template-columns:2fr 2fr 1fr}
-.csq-bands button{padding:12px 14px}
-.csq-bands .is-big b{font-size:16px;letter-spacing:.08em}
-.csq-bands [aria-checked=true]{background:#191919;color:#fff;border-color:#191919}.csq-bands [aria-checked=true] small{color:#bbb}
-@media (max-width:560px){.csq-bands{grid-template-columns:1fr 1fr}.csq-bands button:not(.is-big){grid-column:1/-1}}
+/* v5.70.2 AI CREATE 첫 화면 비용대: 세 카드 같은 크기, 등급은 버튼 디자인으로 구분(LITE 기본 → PRO 빛 스침 → ULTRA 검정 + 금속 테두리 + 빛 스침) */
+.csq-page .csq{width:100%}
+.csq-bands{grid-template-columns:repeat(3,minmax(0,1fr))}
+.csq-bands button{position:relative;overflow:hidden;isolation:isolate;padding:12px 14px;transition:transform .15s,box-shadow .2s,border-color .2s}
+.csq-bands button:hover{transform:translateY(-1px)}
+.csq-bands b{font-size:15px;letter-spacing:.08em}
+.csq-bands [data-band=lite] b{color:#555}
+.csq-bands [data-band=lite]{background:#F1F1EE;border-color:#E2E2DD;box-shadow:none}
+.csq-bands [data-band=lite] small,.csq-bands [data-band=lite] i{color:#8A8A85}
+/* PRO = 실버: 흰 카드 + 은색 금속 테두리(천천히 회전) + 은은한 빛 */
+.csq-bands [data-band=pro]{background:#fff;border-color:transparent;box-shadow:0 6px 20px rgba(0,0,0,.10)}
+.csq-bands [data-band=pro] b{background:linear-gradient(100deg,#2F3237,#8E949B 45%,#43474D 70%,#7A8087);-webkit-background-clip:text;background-clip:text;color:transparent}
+.csq-bands [data-band=pro]::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:linear-gradient(135deg,#C9CDD2,#8E949B 50%,#C9CDD2)}
+.csq-bands [data-band=pro]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#fff}
+.csq-bands [data-band=pro] > *{position:relative}
+.csq-bands [data-band=master]{background:#0d0d0c;color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(60,45,15,.28)}
+.csq-bands [data-band=master] b{background:linear-gradient(100deg,#B8995A,#F3E2B4 45%,#C9AE72 70%,#F7EBC8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.csq-bands [data-band=master] i{color:#E9D9AE}
+.csq-bands [data-band=master] small{color:#BDBDB5}
+/* 금속 테두리(고정, v5.70.3 회전 제거) */
+.csq-bands [data-band=master]::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:linear-gradient(135deg,#E9D6A4,#9C8250 50%,#E9D6A4)}
+.csq-bands [data-band=master] > *{position:relative}
+.csq-bands [data-band=master]{background-clip:padding-box}
+.csq-bands [data-band=master]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#111}
+/* 빛 스침: PRO 은은하게, ULTRA 밝게 */
+.csq-bands [data-band=pro] i::after,.csq-bands [data-band=master] i::after{content:'';position:absolute;top:-200%;bottom:-200%;left:-40%;width:30%;pointer-events:none;transform:skewX(-20deg);animation:csqSweep 4.5s ease-in-out infinite}
+.csq-bands [data-band=pro] i::after{background:linear-gradient(90deg,transparent,rgba(160,168,178,.22),transparent)}
+.csq-bands [data-band=master] i::after{background:linear-gradient(90deg,transparent,rgba(243,226,180,.28),transparent);animation-duration:3.6s}
+.csq-bands i{position:static}
+/* 선택 = 바깥 링 + 체크(색은 등급 디자인 그대로) */
+.csq-bands [aria-checked=true]{outline:2px solid #191919;outline-offset:3px}
+.csq-bands [aria-checked=true]::marker{content:none}
+.csq-bands [aria-checked=true] b::after{content:'✓';margin-left:6px;font-size:12px}
+@keyframes csqSpin{to{transform:rotate(1turn)}}
+@keyframes csqSweep{0%,55%{left:-40%}100%{left:130%}}
+.csq-bands [data-band] b::after{-webkit-text-fill-color:currentColor}
+@media (prefers-reduced-motion:reduce){.csq-bands [data-band=pro]::before,.csq-bands [data-band=master]::before,.csq-bands i::after{animation:none}}
+@media (max-width:560px){.csq-bands{grid-template-columns:1fr}}
+
+/* 가운데 정렬 글: 문장마다 한 줄, 낱말 중간에서 끊지 않는다 */
+.sl{display:block}
+.csq,.csv-start,.csv-run__in,.csv-wait,.s2-sub,.s2-pv__empty,.s2-run,.csp-page{word-break:keep-all;text-wrap:balance}
