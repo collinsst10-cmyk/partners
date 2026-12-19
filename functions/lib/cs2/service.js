@@ -14,6 +14,8 @@ import { createBudget, premiumOf, idemKey, summary } from './budget.js';
 import { dictOf, presetOf, PRESET_KINDS, DICT } from './voice.js';
 import { inspect, probe } from './qc.js';
 import { perfOf, tagOf } from './perf.js';
+import { studio3 } from '../cs3/service.js';
+import { approveCheck } from '../cs3/radar.js';
 
 export class StudioError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const bad = m => new StudioError('bad-request', m);
@@ -51,10 +53,13 @@ export function createStudio({ db, FieldValue, secrets, fetch = globalThis.fetch
     },
     async removeKey({ provider }, me) { owner(me); const p = PROVIDERS[provider]; if (!p?.secret) throw bad('키가 필요 없는 공급자입니다.'); await secrets.remove(p.secret); return { has: false }; },
     // 모델 상태(활성·테스트로 켜기는 대표만, 끄기·지원 종료·상업 조건 기록은 관리자). 가격 수동 갱신(공식 목록 API가 없는 공급자)
-    async model({ key, state, commercial, price, src }, me) {
+    async model({ key, state, commercial, price, src, force = false }, me) {
       const m = modelByKey(key); if (!m || m.mock) throw bad('모델이 없습니다.');
       const patch = { at: new Date(now()), by: me.email || '' };
       if (state != null) { if (!STATES[state]) throw bad('상태가 맞지 않습니다.'); if (['active', 'test'].includes(state)) owner(me); patch.state = state; }
+      // v5.140 MODEL RADAR: 운영(활성) 반영은 테스트 성공 기록이 있거나 대표가 한 번 더 확인(force)했을 때만. 승인 기록을 남긴다
+      if (state === 'active') { const why = approveCheck(m, (await mref(key).get()).data() || {}, { force: force === true }); if (why) throw new StudioError('busy', why); patch.approvedAt = new Date(now()); patch.approvedBy = me.email || ''; patch.forced = force === true; }
+      if (state === 'test' && (m.noAdapter || m.candidate)) throw bad('연결 코드가 없는 모델은 테스트할 수 없습니다.');
       if (commercial != null) { if (!COMMERCIAL[commercial]) throw bad('상업 조건 값이 맞지 않습니다.'); patch.commercial = commercial; }
       if (price != null) { owner(me); const u = +price; if (!(u > 0 && u < 1000)) throw bad('단가가 맞지 않습니다.'); if (!/^https:\/\//.test(src || '')) throw bad('공식 가격 페이지 주소가 필요합니다.'); patch.price = { usd: u, src: String(src).slice(0, 300), at: new Date(now()) }; }
       await mref(key).set(patch, { merge: true }); return { ok: true };
@@ -250,6 +255,7 @@ export function createStudio({ db, FieldValue, secrets, fetch = globalThis.fetch
     await mref(m.key).set({ stats: addRun((await mref(m.key).get()).data()?.stats, j.type, { ok: false }), errAt: now() }, { merge: true });
     return { state: s.state, err: s.err || '', won: s.billed === 'no' ? 0 : j.est, noRetry: s.billed !== 'no' };
   }
+  Object.assign(A, studio3({ db, now, newId, fetch, ff, fetchFile, fx, views, conf, putConf, project, isListing, owner, bad, A }));
   const pub = j => ({ model: j.model, provider: j.provider, state: j.state, err: j.err || '', file: j.file || '', mock: !!j.mock, est: j.est, won: j.won ?? null, ms: j.ms || null, noRetry: !!j.noRetry, verdict: j.verdict || '', refNote: j.refNote || '' });
   return A;
 }

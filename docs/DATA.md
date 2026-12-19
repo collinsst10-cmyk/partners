@@ -62,6 +62,7 @@
 | `appSettings/aiCenter` | 관리자 읽기, 쓰기 차단 | AI CENTER 설정 원본(서버 함수 `ai` 'c.save'만 씀, 예산 값·중지 해제는 대표). v5.30 |
 | `aiCenter`, `aiCenterHistory`, `aiCompare` | 브라우저 전부 차단 | AI CENTER 월별 기록(`h-YYYYMM` 모델·업무·날짜·차량별 합계)·설정 변경 이력·모델 비교 결과. 서버 함수 전용, v5.30 |
 | `studioModels`, `studioArena`, `studioJobs`, `studioLedger`, `studioRadar` | 관리자 읽기, 쓰기 차단 | CONTENT STUDIO 2.0 모델 상태·평가, 장면 비교 견적, 생성 작업, 예산 예약(r_키·p월·j_프로젝트), 새 모델 알림. 서버 함수 studio 전용, v5.70. 설정은 `appSettings/studio2`(서버만 쓰기) |
+| `studioSeries`, `studioRefs` | 관리자 읽기, 쓰기 차단 | CONTENT STUDIO 3.0 시리즈 설정·회차 기록, 참고 영상 측정값·대표 메모·프리셋(원본 영상·대사 저장 안 함). 서버 함수 studio 전용, v5.140. 브랜드 킷은 `appSettings/studio2.brand`, 참고 영상 원본은 Storage `content/refs/raw/`(관리자 올리기, 500MB) |
 | `aiKnowledge` | 관리자 읽기, 쓰기 차단 | PARTNERS 지식(초안·승인·버전). 저장·승인은 서버 함수, 승인본만 AI에 참고 자료로. v5.30 |
 | `marketApi`, `marketQuota` | 브라우저 전부 차단 | 서버 함수 전용(설정, 호출량) |
 | `marketData/{업체}`(+`parts/{n}`), `marketDaily/{업체}_{YYYY-MM}` | 브라우저 전부 차단 | 외부 API 매물 누적·가격 이력, 날짜별 시세 통계. 서버 함수 전용, 관리자는 `market` 함수로만 읽음 |

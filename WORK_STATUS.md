@@ -1,5 +1,11 @@
 # PARTNERS 작업 상태
 
+## 2026-12-19 CONTENT STUDIO 3.0 영상 품질 고도화 (v5.140, 브랜치 `claude/project-thread-1ug8nq`, 미배포)
+
+- 계획·단계별 상태(실제/Mock/미검증/미구현), 모델·단가 출처, 필요한 키, 배포 순서: `docs/CONTENT_STUDIO_3.md`.
+- 파일: 새 `functions/lib/cs3/*`(catalog·radar·offers·tiers·series·reference·brand·directorpro·timeline·gate·export·learn·testlab·service), `admin/js/cs3.js`, `tests/cs3.test.mjs`. 변경 `cs2/registry·adapters·director·service`, `aicenter/storyboard.js`, `admin/js/cs.js·cs2.js·menu.js`, `admin/cs2.css`, `firestore.rules`(studioSeries·studioRefs), `storage.rules`(content/refs/raw).
+- 검수: cs3 16·cs2 24·studio 49·AI CENTER 28·cs-* 5종·보안 규칙 708 통과. 예시 미리보기 1280·1440·1920 페이지 스크롤 0, 긴 설정 화면 구역 단위 넘김. 유료 호출 0원.
+
 ## 2026-12-19 매물관리 통합 고도화 1차 (v5.50, 브랜치 `claude/project-thread-oevm7m`, 미배포)
 
 - 계획·단계별 상태: `docs/INVENTORY_MANAGEMENT.md`. 판매 관리 재구성(지표·오늘의 제안·필터·우측 상세), 원가·가격 비교·사유, 매입 확정, 권장 매입 상한가(직접 입력 기준), 판매 완료 → OWNERS CLUB 초대, CONTENT STUDIO 연결.

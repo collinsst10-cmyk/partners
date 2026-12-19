@@ -630,6 +630,9 @@ service cloud.firestore {
     match /studioJobs/{id} { allow read: if isAdmin(); allow write: if false; }
     match /studioLedger/{id} { allow read: if isAdmin(); allow write: if false; }
     match /studioRadar/{id} { allow read: if isAdmin(); allow write: if false; }
+    // CONTENT STUDIO 3.0(v5.140): 시리즈·참고 영상 분석도 서버 함수 studio만 쓴다(관리자 읽기)
+    match /studioSeries/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /studioRefs/{id} { allow read: if isAdmin(); allow write: if false; }
     match /aiCache/{id} { allow read, write: if false; }
     // AI AGENT(v5.60): 업무·활동 기록·브리핑·비용 원장은 서버 함수(agentApi·notifyLead·agentLead·agentCustomer·notifyCare)만 읽고 쓴다. 권한(대표·관리자·직원 배정)은 서버가 요청마다 확인한다. 설정 appSettings/agent도 서버만 쓴다
     match /agentTasks/{id} { allow read, write: if false; }

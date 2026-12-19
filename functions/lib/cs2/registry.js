@@ -3,6 +3,7 @@
 // 어떤 모델도 기본으로 켜지지 않는다(state 'inactive'). 켜기·테스트는 관리자 설정, 자동 활성화·자동 유료 테스트 없음.
 // 기존 AI CENTER 카탈로그(글·이미지·Veo·Google 음성·타입캐스트·STT)는 다시 적지 않고 변환해서 합친다.
 import { catalog } from '../aicenter/catalog.js';
+import { NEW3, PROVIDERS3, GEN_OF } from '../cs3/catalog.js';
 
 // 공급자. secret = Secret Manager 이름 ai-<secret>-key(브라우저·Firestore에 키 없음). auth = 공식 문서의 인증 방식
 export const PROVIDERS = {
@@ -15,6 +16,7 @@ export const PROVIDERS = {
   elevenlabs: { name: 'ElevenLabs', secret: 'elevenlabs', doc: 'https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps', checked: '2026-12-19', auth: 'xi-api-key', base: 'https://api.elevenlabs.io', signup: 'https://elevenlabs.io/app/settings/api-keys', price: 'https://elevenlabs.io/pricing/api' },
   fal: { name: 'fal.ai', secret: 'fal', doc: 'https://fal.ai/docs/model-endpoints/queue', checked: '2026-12-19', auth: 'Authorization: Key {key}', base: 'https://queue.fal.run', signup: 'https://fal.ai/dashboard/keys' },
   replicate: { name: 'Replicate', secret: 'replicate', doc: 'https://replicate.com/docs/topics/predictions/create-a-prediction', checked: '2026-12-19', auth: 'Bearer', base: 'https://api.replicate.com', signup: 'https://replicate.com/account/api-tokens' },
+  ...PROVIDERS3, // v5.140 CONTENT STUDIO 3.0 재조사로 더한 공급자(키 등록 전 OFF, 연결 코드 없는 모델은 비교만)
   mock: { name: '시험용(Mock)', secret: null, doc: '', checked: '', auth: '-', mock: true },
 };
 export const STATES = { active: '활성', inactive: '비활성', test: '테스트', retired: '지원 종료' };
@@ -59,7 +61,10 @@ function fromCatalog(m) {
   return null;
 }
 let R;
-export const registry = () => R ??= [...catalog().filter(m => m.id && !m.candidate).map(fromCatalog).filter(Boolean), ...NEW, ...MOCKS];
+// v5.140: 재조사 모델(NEW3)을 더하고, 공식 API ID가 확인돼 실제 모델로 들어온 후보(Wan·Seedance Higgsfield)는 뺀다
+const CAND_DONE = new Set(['cand:wan-higgsfield-', 'cand:seedance-higgsfield-']);
+export const registry = () => R ??= [...catalog().filter(m => m.id && !m.candidate).map(fromCatalog).filter(Boolean), ...NEW.filter(m => !CAND_DONE.has(m.key)), ...NEW3, ...MOCKS]
+  .map(m => ({ ...m, gen: m.gen || GEN_OF[m.key] || (m.kind === 'video' ? (m.adapter === 'veo' ? 't2v' : '?') : ''), family: m.adapter === 'veo' && /veo-3\.1-generate/.test(m.api) ? 'veo-3.1' : m.family }));
 export const modelByKey = k => registry().find(m => m.key === k) || null;
 export const routesOf = family => registry().filter(m => m.family === family);
 

@@ -67,6 +67,11 @@ service firebase.storage {
       allow create, update: if isAdmin() && file.matches('^src[.](mp4|mov|m4v|webm)$') && request.resource.size < 8 * 1024 * 1024 * 1024 && request.resource.contentType.matches('video/.*');
       allow delete: if isAdmin();
     }
+    // REFERENCE STUDIO(v5.140): 대표가 권한 있는 참고 영상을 올린다(분석용, 500MB까지). 분석은 서버 함수 studio가 읽어서 측정만 한다
+    match /content/refs/raw/{file} {
+      allow create: if isAdmin() && file.matches('^r[a-z0-9]{8,20}[.](mp4|mov|m4v|webm)$') && request.resource.size < 500 * 1024 * 1024 && request.resource.contentType.matches('video/.*');
+      allow delete: if isAdmin();
+    }
     match /representativeProfile/{file} {
       // 원본은 항상 관리자 전용. 고객용 축소본은 공개 프로필에 포함한다.
       allow get, list, delete: if isAdmin();
