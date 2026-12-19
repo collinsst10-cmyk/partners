@@ -108,6 +108,15 @@
 .aic-tiers th,.aic-tiers td{padding:7px 10px}
 .aic-route th,.aic-route td{padding:7px 10px}
 .aic-grid2{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* AI AGENT(v5.60) */
+.ag-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+.ag-draft h3{font-size:14px;margin:14px 0 6px}
+.ag-draft ul,.ag-draft ol{margin:0;padding-left:20px;line-height:1.6;font-size:14px}
+.ag-unk li{color:#B54708}
+.ag-btns{flex-wrap:wrap}
+.hm__ag{display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--muted)}
+.hm__ag b{color:var(--ink,#111);font-weight:600}
+.tk__late{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;border:1px solid #FECDCA;color:#B42318;background:#FEF3F2;font-size:11.5px;font-weight:600;vertical-align:1px}
 /* OVERVIEW: 대표가 정하는 3가지 — 같은 높이 카드 3개, 제목선 맞춤 */
 .aic-dec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap);align-items:stretch}
 .aic-dec>.aic-card{display:flex;flex-direction:column}

@@ -215,7 +215,7 @@ service cloud.firestore {
     }
     match /appSettings/{id} {
       allow read: if isAdmin();
-      allow write: if id != 'contentCollect' && id != 'contentStats' && id != 'contentPilotState' && id != 'aiCenter' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio' && id != 'contentPublish' && id != 'contentPilot')) && (id != 'payment' || payOk(request.resource.data))
+      allow write: if id != 'contentCollect' && id != 'contentStats' && id != 'contentPilotState' && id != 'aiCenter' && id != 'agent' && (isOwner() || (isAdmin() && (id != 'ai' || aiBudgetSame()) && id != 'notify' && id != 'contentStudio' && id != 'contentPublish' && id != 'contentPilot')) && (id != 'payment' || payOk(request.resource.data))
         && (id != 'notify' || notifyOk(request.resource.data));
     }
     // 고객 문자·알림톡 설정(대표만, 발송 비용이 드는 사업 결정): 켜기·발신번호·알림톡 채널·템플릿. 키는 서버(Secret Manager)에만
@@ -624,6 +624,11 @@ service cloud.firestore {
     match /aiCompare/{id} { allow read, write: if false; }
     match /aiKnowledge/{id} { allow read: if isAdmin(); allow write: if false; }
     match /aiCache/{id} { allow read, write: if false; }
+    // AI AGENT(v5.60): 업무·활동 기록·브리핑·비용 원장은 서버 함수(agentApi·notifyLead·agentLead·agentCustomer·notifyCare)만 읽고 쓴다. 권한(대표·관리자·직원 배정)은 서버가 요청마다 확인한다. 설정 appSettings/agent도 서버만 쓴다
+    match /agentTasks/{id} { allow read, write: if false; }
+    match /agentLog/{id} { allow read, write: if false; }
+    match /agentBrief/{id} { allow read, write: if false; }
+    match /agentLedger/{id} { allow read, write: if false; }
     match /businessIntegrations/{id} { allow read, write: if false; }
     // 외부 업체에서 받은 매물 누적·날짜별 통계: 서버 함수만 읽고 쓴다(관리자도 서버 함수를 거쳐 본다)
     match /marketData/{rest=**} { allow read, write: if false; }

@@ -127,6 +127,18 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     return r.successCount;
   }
 
+  // AI AGENT(v5.60): 대표(owner == true인 계정만, 개발 기간 예외 없음) 또는 지정한 관리자 기기에. 본문은 숫자만(고객 정보 없음). 기기에서 'agent' 알림을 끌 수 있다
+  async function pushTo(target, m) {
+    if (!messaging) return 0;
+    const [tq, uq] = await Promise.all([db.collection('pushTokens').limit(100).get(), db.collection('users').where('role', '==', 'admin').get()]);
+    const ok = new Set(uq.docs.filter(u => u.data().active === true && (target === 'owner' ? u.data().owner === true : u.id === target)).map(u => u.id));
+    const toks = tq.docs.filter(t => ok.has(t.data().uid) && !(t.data().off || []).includes('agent'));
+    if (!toks.length) return 0;
+    const r = await messaging.sendEachForMulticast({ tokens: toks.map(t => t.data().token), data: { title: String(m.title).slice(0, 60), body: String(m.body).slice(0, 120), link: `${site}biz/${m.path || '#/'}` }, webpush: { headers: { Urgency: 'normal', TTL: '43200' } } });
+    await Promise.all(r.responses.map((x, i) => !x.success && /registration-token-not-registered|invalid-registration-token|invalid-argument/.test(x.error?.code || '') ? toks[i].ref.delete() : null));
+    return r.successCount;
+  }
+
   // 고객 답장 알림(v4.46): 고객이 켠 기기 한 대에. 쓸 수 없는 토큰은 대화에서 지운다(빈 값). 기록은 notifyLogs(내용 없이)
   async function reply(d, id) {
     const m = replyMsg(d, await brand(), `${site}chat/`);
@@ -160,7 +172,7 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     },
   };
   return {
-    onVehicle, push, reply, careReminders, fsdApproved,
+    onVehicle, push, pushTo, reply, careReminders, fsdApproved,
     async run(action, args, me) {
       if (!me?.owner) throw new NotifyError('permission-denied', '대표 계정만 사용할 수 있습니다.');
       if (!ADMIN[action]) throw new NotifyError('invalid-argument', '지원하지 않는 동작입니다.');

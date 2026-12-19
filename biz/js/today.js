@@ -10,6 +10,7 @@ import { businessHome } from './youtube.js';
 import * as MT from './match.js';
 import * as SW from './switch.js';
 import { list } from '../../admin/js/data.js';
+import * as G from '../../admin/js/agent-api.js';
 
 export const visitDay = l => l.detail?.slotDate || l.detail?.visitDate || '';
 const TITLES = ['Overview', 'Inventory', 'Audience', 'YouTube'];
@@ -85,7 +86,7 @@ const dayLabel = (d, date) => d === date ? '오늘' : `${+d.slice(5, 7)}/${+d.sl
 
 // 오늘 할 일: 오늘 방문 예약 · 미답변 채팅 · 연락할 고객(다음 연락일 오늘·지남). 누르면 그 업무 목록으로
 // 맨 위 두 줄(있을 때만): 바로구매 '구매 신청'(신규) · 희망 매물 고객에게 안내할 새 매물
-function todoCard(leads, date, now, vehicles, members) {
+function todoCard(leads, date, now, vehicles, members, ag) {
   const open = leads?.filter(l => !l.isTest && l.type !== 'sell' && !['done', 'lost', 'contract'].includes(l.status));
   const visits = open?.filter(l => visitDay(l) === date).length;
   const chats = app.me?.owner && app.chats ? app.chats.filter(c => c.ownerNew && c.status !== 'closed').length : null;
@@ -104,8 +105,15 @@ function todoCard(leads, date, now, vehicles, members) {
     ${buys.length || pairs.length || sw ? html`<div class="ov-hots ${three ? 'ov-hots--3' : ''}">${buys.length ? html`<a class="ov-hot" href="#/talk/l/${buys[0].id}"><span>구매 신청</span><b>${buys.length}</b>${chev}</a>` : ''}${pairs.length ? html`<a class="ov-hot ov-hot--m" href="#/car/${pairs[0].v.id}"><span>${three ? '희망 고객' : '희망 고객 안내'}</span><b>${pairs.length}</b>${chev}</a>` : ''}${sw ? html`<a class="ov-hot ov-hot--s" href="#/members"><span>교체 연락</span><b>${sw}</b>${chev}</a>` : ''}</div>` : ''}
     ${leads && !total ? html`<p class="ov-done"><svg class="ov-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>오늘 처리할 업무를 모두 마쳤어요</p>`
       : html`<div class="ov-3">${cell('#/talk/leads/visit', '방문 예약', visits, svg(IC.visit))}${cell('#/talk/c', '미답변 채팅', chats, svg(IC.chat))}${cell('#/talk/leads/call', '연락할 고객', calls, svg(IC.call))}</div>`}
+    ${agRow(ag, leads)}
     ${next ? html`<a class="ov-next" href="#/talk/l/${next.id}"><span>다음 방문</span><b>${dayLabel(visitDay(next), date)} ${timeOf(next)}</b><span class="ov-next__who">${next.name || '고객'}</span>${chev}</a>` : ''}
   </section>`;
+}
+// AI AGENT 요약(v5.60, 켜진 경우만): 먼저 연락할 고객 한 줄 → 누르면 그 원문(문의 상세)으로 바로
+function agRow(g, leads) {
+  if (!g?.on || !(g.late || g.reply)) return '';
+  const k = g.top[0], l = k && k.kind === 'L' ? leads?.find(x => x.id === k.sid) : null;
+  return html`<a class="ov-next ov-ag" href="${k ? G.srcHref(k, true) : '#/talk/leads'}"><span>${k?.cls === 'late' ? '기한 지남' : G.TYPE[k?.type] || '연락'}</span><b>${[g.late && `지남 ${g.late}`, g.reply && `미응답 ${g.reply}`].filter(Boolean).join(' · ')}</b><span class="ov-next__who">${l?.name || (g.demo ? k?.name : '') || ''}</span>${chev}</a>`;
 }
 const chev = html`<svg class="bh-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
 
@@ -165,6 +173,7 @@ export default function (box, { me, alive }) {
   const root = $('.business-home', box), scroller = $('.bh-scroller', root);
   setTimeout(() => import('./updates.js').then(m => m.homeNotice(root, alive)).catch(() => {}), 600); // 새 업데이트 알림(v4.0)
   const pages = $$('.bh-page', root), contents = $$('.bh-content', root);
+  let agent = null; G.home().then(g => { agent = g; if (alive()) render(); }).catch(() => {}); // AI AGENT 요약(꺼져 있으면 아무것도 안 그림)
   const dots = $$('[data-page]', root);
   let stats = new Map(), stock, analytics, lastInv = '';
   const visit = n => analytics?.periods?.[n]?.status === 'ok' ? analytics.periods[n] : stats.get(n);
@@ -195,7 +204,7 @@ export default function (box, { me, alive }) {
     const ytState = yt.subscribers != null || yt.views != null ? (yt.publicStatus === 'error' || yt.privateStatus === 'error' ? '일부 조회 실패' : '연동됨') : ytStatus === NOT_LINKED ? '미연동' : ytStatus;
     $('.bh-upd', root).textContent = (updated ? `${stale ? '마지막 정상 ' : '갱신 '}${new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(updated)}` : '');
     set(contents[0], html`
-      ${todoCard(leads, date, Date.now(), vehicles, state('members').value)}
+      ${todoCard(leads, date, Date.now(), vehicles, state('members').value, agent)}
       <section class="bh-card ov-box" aria-label="영업 현황"><div class="ov-head"><h3>영업 현황</h3><button type="button" class="ov-link" data-page="1">전체 현황 ${chev}</button></div>
         <div class="ov-3">${cell('#/cars/live', '판매 중', stock ? stock.selling : null)}${cell('#/talk/leads/open', '상담 진행', leads ? leads.filter(l => l.type !== 'sell' && OPEN(l)).length : null)}${cell('#/cars/sold', '판매 완료', sold)}</div>
         ${!vehicles && state('vehicles').error || !leads && state('leads').error ? message('조회 실패 · 잠시 후 다시 열어 주세요') : ''}</section>
