@@ -610,7 +610,8 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
   .page:has(>.view>.csq-page){padding-bottom:20px}
   .view:has(>.csq-page){display:flex;flex-direction:column;height:calc(100dvh - 55px - 40px)}
   .csq-page{flex:1;min-height:0;display:flex;flex-direction:column}
-  .csq-page .csq{margin:clamp(0px,2vh,24px) auto 0;gap:clamp(8px,1.4vh,14px)}
+  .view:has(>.csq-page){position:relative}.view:has(>.csq-page)>.cs-bar{position:absolute;top:0;right:0;margin:0;z-index:2}
+  .csq-page .csq{margin:0 auto;gap:clamp(8px,1.4vh,14px)}
   .csq-page .csq h1{font-size:clamp(22px,3vh,28px)}
   .csq-page .csq-auto{padding:clamp(12px,1.8vh,18px) 22px}
   .csq-page .csq-rec{flex:0 1 auto;min-height:110px;display:flex;flex-direction:column;margin-top:clamp(10px,2vh,18px)}
