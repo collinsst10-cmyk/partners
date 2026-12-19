@@ -75,14 +75,13 @@ async function request(box) {
   const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
   set(box, html`${nav('create')}<div class="csq-page"><section class="csq"><h1>무엇을 만들까요?</h1>
     <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
-    <p class="csq-or">또는 직접 주제 입력</p>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>
-    <p class="csq-foot"><span class="muted small" id="csreqest"></span><span aria-hidden="true">·</span><a href="#/cs/create?custom=1">단계별로 만들기</a></p></section>
+    </section>
     ${R.length ? html`<aside class="csq-rec"><div class="csq-rec__h"><h2>추천에서 고르기</h2><span class="csq-pg" hidden><button type="button" class="csq-pg__b" data-pg="-1" aria-label="이전">‹</button><em></em><button type="button" class="csq-pg__b" data-pg="1" aria-label="다음">›</button></span></div><ul class="csh-list">${R.map((r, i) => html`<li><button type="button" data-rec="${i}"><b>${r.title}</b><small>${r.why}</small><span class="btn">제작</span></button></li>`)}</ul></aside>` : ''}</div>`);
   let type = types[0][0], tier = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
-  const showEst = () => { const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? 'AI 설정 필요' : `예상 ${won(e.total)} 이하`; };
+  const showEst = () => { if (!$('#csreqest', box)) return; const e = estimate(type, info, set_, tier); $('#csreqest', box).textContent = e.total == null ? 'AI 설정 필요' : `예상 ${won(e.total)} 이하`; };
   $$('[data-tier]', box).forEach(b => b.onclick = () => { tier = b.dataset.tier; $$('[data-tier]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
   $$('[data-type]', box).forEach(b => b.onclick = () => { type = b.dataset.type; $$('[data-type]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); showEst(); });
   showEst();
