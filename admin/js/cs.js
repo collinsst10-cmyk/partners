@@ -70,8 +70,11 @@ async function home(box) {
   }));
 }
 // CREATE 첫 화면: 무엇을 만들지 한 줄로 요청하거나 추천에서 고른다. AI가 형식·스타일·길이를 정한다
-async function request(box) {
+async function request(box, q) {
   const [L, set_] = await Promise.all([D.list(), D.settings()]), info = await D.aiInfo().catch(() => null), R = await recommend(L);
+  // v5.50 판매 관리에서 차량을 골라 들어오면 그 차량 콘텐츠를 맨 위에 두고 예상 비용을 함께 보여 준다(제작은 대표가 눌러야 시작)
+  const cv = q?.get('car') && (await api.listVehicles().catch(() => [])).find(v => v.id === q.get('car')), ct = C.TYPES[q?.get('type')] ? q.get('type') : 'listing_new';
+  if (cv) { const e = estimate(ct, info, set_); R.unshift({ k: `${ct}:${cv.id}`, type: ct, vid: cv.id, v: cv, title: `${[cv.year && `${cv.year}년식`, cv.model, cv.trim].filter(Boolean).join(' ')} ${C.TYPES[ct].label}`, why: e.total == null ? 'AI 설정 확인 필요' : `판매 관리에서 선택 · 예상 ${num(e.total)}원 이하` }); }
   const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
   set(box, html`${nav('create')}<div class="csq-page"><section class="csq"><h1>무엇을 만들까요?</h1>
     <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
@@ -114,7 +117,7 @@ const schedule = s => html`<div class="cs-cols3">${[['오늘 게시 예정', s.t
 async function create(box, ctx) {
   const id = ctx.q.get('id');
   if (!id && ctx.q.get('ideas')) return ideaScreen(box, ctx, nav);
-  if (!id && !ctx.q.get('custom')) return request(box);
+  if (!id && !ctx.q.get('custom')) return request(box, ctx.q);
   const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
   if (P?.kind === 'cut') { location.replace(`#/cs/cut?id=${P.id}`); return; } // 촬영 영상은 '영상 편집' 메뉴에서 연다
