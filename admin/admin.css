@@ -328,6 +328,14 @@ input[type=checkbox]{accent-color:var(--good);width:18px;height:18px}
 .ins p{max-width:68em}
 .ins__src{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .ins__src a{text-decoration:underline}
+/* 수요 분석 월간 자동 조사 검토(v5.110) */
+.dr-auto{white-space:nowrap}
+.dr__list{max-height:min(62dvh,640px);overflow:auto;margin:14px 0;border-top:1px solid #EDEDED}
+.dr__it{padding:2px 0 10px;border-bottom:1px solid #EDEDED}
+.dr__it .ins{border-top:0}
+.dr__acts{margin-left:auto;display:flex;gap:6px}.dr__acts .btn{min-height:30px;padding:0 12px;font-size:13px}
+.dr__rep{margin:0;color:#805208;font-size:13px}
+.dr .modal__btns{align-items:center}.dr__cost{margin-right:auto}
 .funnel{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:2px}
 .funnel>div{padding:10px 14px;background:#EEEEEE}
 .funnel span{display:block;font-size:13px;color:var(--muted)}

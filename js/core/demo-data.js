@@ -195,6 +195,11 @@ function biz(D) {
   I(3, 'models', { title: '모델별 관심', body: 'Model Y 관심이 절반을 넘어요. 매입 때 Model Y를 먼저 봐요.', series: 'Model Y:55, Model 3:35, Model S:6, Model X:4' });
   I(4, 'funnel', { title: '전환 가설', body: '영상에서 차량 상세로 이어지는 흐름을 확인합니다.' });
   I(5, 'strategy', { title: '마케팅 전략', body: '주 1회 매물 영상을 올립니다.' });
+  // 월간 자동 조사(v5.110) 검토 대기 예시: 숫자·출처는 화면 확인용 가짜 값(example.com)
+  const R = ago(3), RU = 'https://example.com/demo-report';
+  D['insights/demo0dr01'] = { section: 'models', kind: 'external', title: '예시: 중고 테슬라 이전등록 (지난달)', body: '예시 자료입니다. 중고 테슬라 이전등록이 전월보다 늘었어요.\nModel Y가 절반을 넘어요.', series: 'Model Y:812, Model 3:540, Model S:41, Model X:22', unit: '대', period: '지난달', sample: '국내 중고 테슬라 이전등록(예시)', source: '예시 기관', asOf: '2026-12-12', url: RU, cites: [{ url: RU, title: '예시 보도', q: 'Model Y 812대, Model 3 540대' }], replaces: 'demo0ins03', draft: true, auto: true, createdAt: R, updatedAt: R };
+  D['insights/demo0dr02'] = { section: 'strategy', kind: 'hypothesis', ai: true, title: '예시: 이번 달 수요 정리', body: 'Model Y 수요가 가장 커요.\n이번 달은 Model Y 매입 후보를 먼저 봅니다.', draft: true, auto: true, createdAt: R, updatedAt: R };
+  D['appSettings/demandResearch'] = { at: Date.now() - 3 * 864e5, month: '', by: 'auto', added: 2, dropped: [{ title: '예시: 출처 없는 연령 통계', why: '출처 인용 없음' }], searches: 9, won: 740, running: 0, err: '' };
   // 이용 기록: 방문, 조회, 관심, 상담 클릭, 접수
   let k = 0; const E = (t, n, d, x = {}) => { D[`events/demo0ev${String(k++).padStart(4, '0')}`] = { t, sid: `demosid${n}`, at: ago(d), dev: n % 3 ? 'm' : 'pc', src: SRC[n % 4], vid: `demovis${n % 37}`, ...x }; };
   for (let n = 1; n <= 80; n++) {
