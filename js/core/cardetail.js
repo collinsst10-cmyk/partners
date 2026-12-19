@@ -171,11 +171,14 @@ function sWhy(c) {
 
 /* 03 주요 옵션(v3.82): 확인된 옵션만. 이 차 사진 > 같은 모델·세대 공통 사진 > 전 모델 공용 사진 > 미니멀 아이콘
    HIGHLIGHTS 핵심 최대 2(대표 지정 condition.optTop, 없으면 점수 자동) · EQUIPMENT 일반 최대 6 · 나머지는 전체 옵션 시트 */
+// 업무 화면에서 새로 만든 옵션 사진('모델|세대|c:이름', v4.93): 이 차의 옵션 글에 그 이름이 들어 있으면 붙인다(띄어쓰기·대소문자 무시)
+const squash = t => String(t || '').replace(/\s+/g, '').toLowerCase();
+const customArt = (art, pre, o) => { const t = squash(o.text); if (!art || !t) return null; const k = Object.keys(art).find(x => x.startsWith(pre) && squash(x.slice(pre.length)).length > 1 && t.includes(squash(x.slice(pre.length)))); return k ? art[k] : null; };
 function optList(c) {
   const { v, media, art } = c, g = genOf(v), own = media.filter(m => m.category === '주요 옵션');
   return rankOptions(confirmedOptions(v)).map(o => {
     const mine = own.find(m => m.note && (m.note.includes(o.text) || m.note.includes(o.name)));
-    const lib = o.key && g && art?.[`${v.model}|${g}|${o.key}`];
+    const lib = g && (o.key && art?.[`${v.model}|${g}|${o.key}`] || customArt(art, `${v.model}|${g}|c:`, o));
     const img = mine ? mine.s : lib?.path ? fileUrl(lib.path) : optArt(o.key);
     return { ...o, img, ref: !mine && !!img, own: !!mine };
   });
