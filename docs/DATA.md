@@ -53,6 +53,7 @@
 | `aiUsageLogs` | 차단 | AI 사용 기록. 서버 함수만 쓰고 관리자는 읽기만 |
 | `payments`, `payLocks`, `payQuota` | 브라우저 쓰기 차단(`payments`는 관리자 읽기) | 계약금 결제 기록·결제 중 잠금(15분)·하루 시도 수. 서버 함수(`pay`)만 쓴다. 설정은 `appSettings/payment`(`enabled`, 기본 계약금 `deposit` 만원·기본값 100, 환불 안내 `refundText`, 테스트 공개 키 `clientKey`), 매물별 계약금은 `vehicles.deposit`(만원, 비우면 기본값) |
 | `aiQuota`, `aiCache` | 브라우저 전부 차단 | 서버 함수 전용(AI 예산별 사용량·예약, 같은 자료 결과) |
+| `agentTasks`, `agentLog`, `agentBrief`, `agentLedger`, `appSettings/agent` | 브라우저 전부 차단(설정은 관리자 읽기만) | AI AGENT(v5.60, `docs/AI_AGENT.md`): 업무(유형·원본 참조·버전·기한·상태·담당·시도·실행 만료·비용·오류, 원문 복제 없음)·활동 기록·하루 브리핑·월 AI 비용 원장·설정. 서버 함수만 쓴다. `leads`·`customers.noContact` = 연락 거부 표시(대표) |
 | `appSettings/aiCenter` | 관리자 읽기, 쓰기 차단 | AI CENTER 설정 원본(서버 함수 `ai` 'c.save'만 씀, 예산 값·중지 해제는 대표). v5.30 |
 | `aiCenter`, `aiCenterHistory`, `aiCompare` | 브라우저 전부 차단 | AI CENTER 월별 기록(`h-YYYYMM` 모델·업무·날짜·차량별 합계)·설정 변경 이력·모델 비교 결과. 서버 함수 전용, v5.30 |
 | `aiKnowledge` | 관리자 읽기, 쓰기 차단 | PARTNERS 지식(초안·승인·버전). 저장·승인은 서버 함수, 승인본만 AI에 참고 자료로. v5.30 |
