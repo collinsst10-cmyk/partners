@@ -32,7 +32,17 @@ export default async function (box, { label, p }) {
       ${sec('공급과 수요', table(['모델', { t: '희망 고객', n: 1 }, { t: '판매 가능', n: 1 }, { t: '계약 진행', n: 1 }, { t: '부족', n: 1 }, { t: '평균 판매 기간', n: 1 }], Object.keys(TESLA).map(m => { const d = w.filter(l => l.detail?.model === m).length + open.filter(c => c.model === m).length, s = biz.rows.filter(r => r.v.model === m && r.v.status === 'available').length, k = biz.rows.filter(r => r.sold && r.v.model === m && r.hasBuyDate && r.f.saleDate); return [m, d, s, biz.rows.filter(r => r.v.model === m && r.v.status === 'contract').length, d > s ? html`<b class="warn">${d - s}</b>` : '-', k.length >= 3 ? `${Math.round(k.reduce((a, r) => a + r.days, 0) / k.length)}일 (${k.length}대)` : html`<span class="muted">3대 미만</span>`]; })))}`);
   }
   const open = rows.filter(r => !r.sold).sort((a, b) => b.view - a.view), sold = rows.filter(r => r.sold), idle = on ? open.filter(r => r.v.published && r.view >= MIN && !r.lead && !r.visit) : [];
-  set(box, html`${head(label, '조회는 최근 90일, 상담과 예약은 전체 기간입니다. 버튼 클릭은 실제 상담과 다릅니다.')}${off}
-    ${idle.length ? sec(`조회는 많지만 접수가 없는 차량 (방문자 ${MIN}명 이상)`, table(['차량', { t: '조회 방문자', n: 1 }, { t: '상담 버튼', n: 1 }, '확인해 볼 항목'], idle.map(r => [html`<a href="#/vehicles/${r.v.id}"><b>${fullName(r.v)}</b></a>`, r.view, r.click, [r.v.photoCount < 8 && '사진 8장 미만', r.v.ev.soh == null && '배터리 미확인', r.v.condition.accident.v === 'unknown' && '사고 이력 미확인', !r.v.intro && '소개 문구 없음'].filter(Boolean).join(', ') || '가격과 상태 설명']))) : ''}
-    ${sec('판매 중', table(cols(0), open.map(r => T(r, 0)), { empty: empty('판매 중인 차량이 없습니다') }))}${sec('판매 완료', table(cols(1), sold.map(r => T(r, 1)), { empty: empty('판매 완료 차량이 없습니다') }))}<p class="muted">차량 거래 이익은 판매가에서 매입가와 차량별 비용을 뺀 값이며, 고정비와 세금을 반영한 사업 순이익이 아닙니다.</p>`);
+  // 손봐야 할 차: 조회는 많은데 접수가 없으면 확인할 항목을 같은 줄에 보여 준다
+  const fix = r => [r.v.photoCount < 8 && '사진 8장 미만', r.v.ev.soh == null && '배터리 미확인', r.v.condition.accident.v === 'unknown' && '사고 이력 미확인', !r.v.intro && '소개 문구 없음'].filter(Boolean).join(', ') || '가격과 상태 설명';
+  const avg = sold.length ? Math.round(sold.reduce((a, r) => a + (r.days || 0), 0) / sold.length) : null;
+  const st = { tab: idle.length ? 'idle' : 'open' };
+  const draw = () => { const R = st.tab === 'sold' ? sold : st.tab === 'idle' ? idle : open, s = st.tab === 'sold';
+    set(box, html`${head(label, '조회는 최근 90일, 상담과 예약은 전체 기간입니다. 버튼 클릭은 실제 상담과 다릅니다.')}${off}
+    ${kpis([['판매 중', `${open.length}대`], ['조회 방문자(90일)', on ? num(open.reduce((a, r) => a + r.view, 0)) : '-'], ['상담 접수', `${num(open.reduce((a, r) => a + r.lead, 0))}건`, '', '판매 중 차량'], ['조회 많고 접수 없음', `${idle.length}대`, '', `방문자 ${MIN}명 이상`], ['평균 판매 소요', avg != null ? `${avg}일` : '-', '', `판매 완료 ${sold.length}대`]])}
+    <section class="sec"><div class="sec__h"><div class="seg" role="group" aria-label="보기">${[['idle', `손봐야 할 차 ${idle.length}`], ['open', `판매 중 ${open.length}`], ['sold', `판매 완료 ${sold.length}`]].map(([k, l]) => html`<button type="button" data-t="${k}" aria-pressed="${st.tab === k}">${l}</button>`)}</div></div>
+    <div class="mk-scroll" style="--mk-top:420px">${st.tab === 'idle' ? table(['차량', { t: '조회 방문자', n: 1 }, { t: '상담 버튼', n: 1 }, '확인해 볼 항목'], idle.map(r => [html`<a href="#/vehicles/${r.v.id}"><b>${fullName(r.v)}</b></a>`, r.view, r.click, fix(r)]), { empty: empty('지금은 손봐야 할 차가 없습니다', on ? `조회 방문자 ${MIN}명 이상인데 상담·예약이 없는 차를 여기에 모읍니다.` : '이용 통계 수집이 켜져 있어야 판단합니다.') })
+      : table(cols(s), R.map(r => T(r, s)), { empty: empty(s ? '판매 완료 차량이 없습니다' : '판매 중인 차량이 없습니다') })}</div></section>
+    <p class="muted">차량 거래 이익은 판매가에서 매입가와 차량별 비용을 뺀 값이며, 고정비와 세금을 반영한 사업 순이익이 아닙니다.</p>`); };
+  box.onclick = e => { const b = e.target.closest('[data-t]'); if (b) { st.tab = b.dataset.t; draw(); } };
+  draw();
 }
