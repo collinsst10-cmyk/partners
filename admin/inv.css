@@ -176,3 +176,8 @@
   .iv-b.has-p{grid-template-columns:1fr}.iv-rxc{display:none}
   .iv-dx__l li{grid-template-columns:1fr}
 }
+
+/* v5.50 등록 완성도 */
+.iv-q{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.iv-q span{padding:3px 10px;border:1px solid var(--line-strong,#ccc);border-radius:8px;font-size:12.5px}
+.iv-q span.is-unk{border-style:dashed;color:var(--muted-ink,#666)}

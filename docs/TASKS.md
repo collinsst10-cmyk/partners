@@ -5,7 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
-| 매물관리 통합 고도화 1차(v5.50) | 브랜치 `claude/project-thread-oevm7m` | 판매 관리 재구성·원가·가격 비교·매입 확정·판매 완료→오너 초대·CONTENT STUDIO 연결. 계획·남은 단계 `docs/INVENTORY_MANAGEMENT.md`. 사이트만, 배포 승인 대기 |
+| 매물관리 통합 고도화 1차(v5.50) | 브랜치 `claude/project-thread-oevm7m` | 판매 관리 재구성·원가·가격 비교·매입 확정·판매 완료→오너 초대·CONTENT STUDIO 연결·등록 완성도·입력 시간 측정. 계획·남은 단계 `docs/INVENTORY_MANAGEMENT.md`. 사이트만, 배포 승인 대기 |
 | PC 관리 화면 전체 여백(v5.40) | 브랜치 `claude/project-thread-9f6txx` | 모든 메뉴 좌우·위아래 넉넉한 여백, 본문 가운데 최대 1480px(admin/space.css). 사이트만 배포 필요 |
 | PC HOME 여백·정돈(v5.20) | 브랜치 `claude/project-thread-io9612` | 바깥 여백·최대 1600px, 강제 높이 제거, 5개+전체 보기, 장기 미판매 기준 톱니 아이콘. 사이트만, 배포 완료(2026-12-19) |
 | PC 관리 화면 새 버전 자동 반영(v5.13) | 브랜치 `claude/project-thread-42cvlh` | 배포 직후 예전 화면 파일이 섞여 '영상 편집'이 첫 화면으로 열리던 문제. 변경 기록이 바뀌면 파일을 새로 받고 한 번 다시 엶. 사이트만 |

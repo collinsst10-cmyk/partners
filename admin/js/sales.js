@@ -127,6 +127,7 @@ export default async function (box, { label, alive, q }) {
         <div class="iv-p__btns"><a class="btn btn--sm" href="#/vehicles/${v.id}">차량 수정</a><button class="btn btn--sm" type="button" data-a="preview">고객 화면</button><button class="btn btn--sm" type="button" data-a="copy">링크 복사</button></div>
         <section><h3>판매 상태</h3><div class="iv-p__row"><span class="iv-st"><i class="dot dot--${v.status}"></i><select data-st aria-label="판매 상태">${opts(STATUS, v.status)}</select></span>
           ${v.status === 'sold' ? '' : html`<label class="iv-sw"><input type="checkbox" data-a="pub" ${v.published ? raw('checked') : ''} ${v.status === 'preparing' ? raw('disabled') : ''}> <span>${v.published ? '공개 중' : v.status === 'preparing' ? '비공개(판매 준비 중)' : '비공개'}</span></label>`}</div></section>
+        ${(() => { const Q = I.quality(v), left = [...Q.rec, ...Q.unk]; return html`<section><h3>등록 완성도 <small>${Q.pct}%</small></h3>${left.length ? html`<p class="iv-q">${left.map(q => html`<span class="${q.unk ? 'is-unk' : ''}">${q.unk ? `${q.label} 미확인` : q.label}</span>`)}</p>` : html`<p class="good small">권장 항목을 모두 채웠습니다</p>`}<p class="muted small" id="ivwork"></p></section>`; })()}
         <section><h3>손익 <small>세전 · 만원</small></h3><dl class="iv-dl">
           <div><dt>매입가</dt><dd>${m.buy == null ? html`<button class="iv-link" type="button" data-a="buy">매입가 입력</button>` : html`${money(m.buy, { unit: false })} <button class="iv-link" type="button" data-a="buy">수정</button>`}</dd></div>
           ${I.GROUPS.filter(k => g[k]).map(k => html`<div class="iv-dl__s"><dt>${k}</dt><dd>${money(g[k], { unit: false })}</dd></div>`)}
@@ -144,6 +145,7 @@ export default async function (box, { label, alive, q }) {
         <div class="iv-p__end">${m.sold ? html`<button class="btn" type="button" data-a="sale">판매 정보 수정</button>` : html`<button class="btn btn--main" type="button" data-a="sold">판매 완료 처리</button>`}</div>
       </div>`);
     hydrate(p); if (p.dataset.id !== v.id) { p.scrollTop = 0; p.dataset.id = v.id; }
+    api.loadWork(v.id).then(w => { const e = $('#ivwork', p); if (!e || st.sel !== v.id || !w?.ms) return; e.textContent = [`입력 시간 ${I.dur(w.ms)}`, w.doneMs && `등록 완료까지 ${I.dur(w.doneMs)}`, w.pubMs && `공개까지 ${I.dur(w.pubMs)}`, w.sessions > 1 && `${w.sessions}회 작업`].filter(Boolean).join(' · '); }).catch(() => {});
     api.loadPlate(v.id).then(pl => { const e = $('#ivplate', p); if (e && pl) e.textContent = ` · ${pl}`; }).catch(() => {});
     Promise.all([priceHistory(v.id).catch(() => []), reasons(v.id)]).then(([h, rs]) => {
       const e = $('#ivph', p); if (!e || st.sel !== v.id) return;

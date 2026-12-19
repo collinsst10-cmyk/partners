@@ -9,6 +9,7 @@ import { varsOf } from './studio-text.js';
 import { attachPreview, touchPreview, openPreviewWindow } from './pvwin.js';
 import { publicLink, confirmStatus } from './vehicles.js';
 import { needs, mark as markField, goTo, eul } from './guide.js';
+import { quality } from './inv-calc.js';
 
 const TABS = { basic: '기본 정보', photo: '차량 사진', cond: '상태 및 옵션', sale: '판매 설정' };
 const STEPS = Object.keys(TABS);
@@ -45,6 +46,27 @@ export default async function (box, { id, q, alive }) {
   const clearBk = () => { clearTimeout(bT); try { localStorage.removeItem(BK); } catch {} };
   const mark = () => { dirty = true; backup(); $('#dirty', box).hidden = false; touchPreview(); guide(); };
   guard.dirty = () => (dirty || S.adding > 0) && alive() && box.isConnected;
+
+  /* v5.50 입력 시간 측정: 화면이 보이고 1분 30초 안에 입력·클릭이 있었던 시간만 센다. 저장할 때와 화면을 떠날 때 관리자 전용 문서에 더한다 */
+  let work = null, wMs = 0, wAct = Date.now(), wTick = Date.now(), wSent = false;
+  if (id) api.loadWork(id).then(w => { work = w || {}; }).catch(() => { work = null; });
+  const act = () => { wAct = Date.now(); };
+  ['input', 'pointerdown', 'keydown'].forEach(t => box.addEventListener(t, act, true));
+  function flushWork() {
+    if (isNew || !work) return; const add = wMs; wMs = 0;
+    const w = { ms: (work.ms || 0) + add }; if (!wSent) { w.sessions = (work.sessions || 0) + 1; wSent = true; }
+    if (!work.firstAt) w.firstAt = work.firstAt = Date.now();
+    if (F.stage !== 'draft' && !work.doneAt) { w.doneAt = Date.now(); w.doneMs = w.ms; }
+    if (orig.published && !work.pubAt) { w.pubAt = Date.now(); w.pubMs = w.ms; }
+    if (!add && Object.keys(w).length === 1) return;
+    Object.assign(work, w); api.saveWork(vid, w).catch(e => { console.error(e); work.ms -= add; wMs += add; });
+  }
+  const wTimer = setInterval(() => {
+    const n = Date.now(), on = box.isConnected && alive();
+    if (on && document.visibilityState === 'visible' && n - wAct < 90e3) wMs += n - wTick; wTick = n;
+    if (!on) { clearInterval(wTimer); if (wMs >= 10e3) flushWork(); }
+  }, 5e3);
+  addEventListener('pagehide', () => { if (box.isConnected && wMs >= 10e3) flushWork(); }, { once: true });
 
   // 테슬라는 모두 전기차다. 다른 제조사만 연료를 고른다
   const fuel = () => { if (F.make === 'Tesla') F.fuel = '전기'; };
@@ -131,9 +153,11 @@ export default async function (box, { id, q, alive }) {
   }
   /* ---------- 단계 안내: 지금 할 차례는 진하게, 아직인 단계는 희미하게 ---------- */
   // 입력칸을 찾는다. 모델과 등급은 직접 입력 중이면 글자칸, 아니면 선택칸
-  const fieldEl = k => ({ plate: '[data-p=plate]', status: '#status', pub: '#pub', cover: S.media.length ? '#cov [data-change]' : '#drop', checked: '#chkall' })[k] || (['model', 'trim'].includes(k) ? ($(`[data-k=${k}]`, box) ? `[data-k=${k}]` : '#' + k) : `[data-k="${k}"]`);
+  const fieldEl = k => ({ plate: '[data-p=plate]', status: '#status', pub: '#pub', cover: S.media.length ? '#cov [data-change]' : '#drop', checked: '#chkall', photos: '#drop', extColor: '#c-ext + .cchips > *' })[k] || (['model', 'trim'].includes(k) ? ($(`[data-k=${k}]`, box) ? `[data-k=${k}]` : '#' + k) : `[data-k="${k}"]`);
   const field = k => $(fieldEl(k), box);
   const left = (t, all = problems()) => all.filter(p => p.tab === t && p.key !== 'pub');
+  // v5.50 등록 완성도: 필수 다음으로, 판매에 도움이 되는 권장 항목과 미확인으로 남은 항목
+  const qual = () => quality(F, { photos: S.media.length });
   function stepState() {
     const all = problems(), done = Object.fromEntries(STEPS.map(k => [k, k === 'cond' ? seen.has('cond') && tab !== 'cond' || seen.has('cond') && !isNewPage : !left(k, all).length]));
     return { all, done, cur: STEPS.find(k => !done[k]) };
@@ -151,11 +175,11 @@ export default async function (box, { id, q, alive }) {
     const say = mine.length ? html`<b>${at + 1}단계 ${TABS[tab]}</b><span>남은 필수 항목을 누르면 입력할 곳으로 이동합니다.</span>`
       : tab === 'cond' ? html`<b>${at + 1}단계 ${TABS[tab]}</b><span>필수 항목은 없습니다. 확인한 내용만 입력하고 다음으로 넘어가세요.</span>`
       : html`<b class="good">${at + 1}단계를 모두 입력했습니다</b><span>${next ? `다음은 ${at + 2}단계 ${TABS[next]}입니다.` : all.filter(p => p.key !== 'pub').length ? '아래에서 남은 조건을 확인해 주세요.' : F.published ? '저장하면 홈페이지에 반영됩니다.' : '공개할 준비가 되었습니다. 4-3에서 공개를 켜고 저장하세요.'}</span>`;
-    const far = all.filter(p => p.tab === 'dealer');
-    const sig = JSON.stringify([tab, mine, behind.length, tried, F.stage, F.published, done, far.length]);
+    const far = all.filter(p => p.tab === 'dealer'), Q = qual(), qRec = Q.rec.filter(p => p.tab === tab), qUnk = Q.unk.filter(p => p.tab === tab);
+    const sig = JSON.stringify([tab, mine, behind.length, tried, F.stage, F.published, done, far.length, qRec, qUnk, Q.pct]);
     if ($('#gbar', box).dataset.sig !== sig) {
       $('#gbar', box).dataset.sig = sig; $('#gbar', box).className = `gbar ${mine.length ? '' : 'is-done'} ${tried === 'publish' && mine.length || tried && reg.length ? 'is-tried' : ''}`;
-      set($('#gbar', box), html`<p class="gbar__t">${say}</p>${needs(reg, '등록 완료에 필요', 'need-l--reg')}${needs(pub, '홈페이지 공개에 필요')}${tab === 'sale' ? needs(far, '딜러 정보에서 입력 (새 창)') : ''}${cur && curAt < at ? html`<p class="gbar__b"><span>${behind.length ? `${curAt + 1}단계 ${TABS[cur]}에 필수 항목 ${behind.length}개가 남아 있습니다.` : `${curAt + 1}단계 ${TABS[cur]}을 아직 확인하지 않았습니다.`}</span><button class="btn" type="button" data-step="${cur}">${curAt + 1}단계로</button></p>` : ''}`);
+      set($('#gbar', box), html`<p class="gbar__t">${say}</p>${needs(reg, '등록 완료에 필요', 'need-l--reg')}${needs(pub, '홈페이지 공개에 필요')}${tab === 'sale' ? needs(far, '딜러 정보에서 입력 (새 창)') : ''}${needs(qRec, `권장 · 완성도 ${Q.pct}%`, 'need-l--rec')}${needs(qUnk, '고객 화면에 미확인', 'need-l--unk')}${cur && curAt < at ? html`<p class="gbar__b"><span>${behind.length ? `${curAt + 1}단계 ${TABS[cur]}에 필수 항목 ${behind.length}개가 남아 있습니다.` : `${curAt + 1}단계 ${TABS[cur]}을 아직 확인하지 않았습니다.`}</span><button class="btn" type="button" data-step="${cur}">${curAt + 1}단계로</button></p>` : ''}`);
       set($('#ednav', box), html`${at ? html`<button class="btn" type="button" data-step="${STEPS[at - 1]}">이전: ${TABS[STEPS[at - 1]]}</button>` : html`<span></span>`}${next ? html`<button class="btn ${mine.length ? '' : 'btn--main'}" type="button" data-step="${next}">다음: ${at + 2}단계 ${TABS[next]}</button>` : html`<button class="btn ${all.some(p => p.basic) ? '' : 'btn--main'}" type="button" data-save>${F.stage === 'draft' ? '등록 완료' : '저장'}</button>`}`);
     }
     /* 입력칸과 묶음. 입력하는 동안에는 지금 칸의 표시를 옮기지 않는다 */
@@ -174,7 +198,7 @@ export default async function (box, { id, q, alive }) {
   const MISS = { model: '모델을 선택해 주세요', trim: '세부 등급을 선택해 주세요', plate: '차량번호를 입력해 주세요', status: '판매 가능으로 바꿔 주세요', 'legal.showPlate': '공개하려면 켜 주세요', 'legal.lien': '압류·저당 여부를 선택해 주세요', 'legal.inspectionNo': '번호를 입력하거나 링크를 넣어 주세요', 'legal.saleType': '매매 유형을 선택해 주세요' };
   function goNeed(key) {
     if (key === 'dealer') { window.open('#/dealer', '_blank'); return; }
-    const p = problems().find(q => q.key === key); if (!p) return;
+    const Q = qual(), p = problems().find(q => q.key === key) || Q.rec.find(q => q.key === key) || Q.unk.find(q => q.key === key); if (!p) return;
     showTab(p.tab); goTo(field(key));
   }
   // 새 창에서 딜러 정보를 채우고 돌아오면 다시 확인한다
@@ -246,7 +270,7 @@ export default async function (box, { id, q, alive }) {
     isNew = false; baseRev = r.rev; F.stockNo = r.stockNo; S.removed = []; savedPrice = F.price; F.priceWas = r.priceWas; F.showDrop = r.showDrop; dropBox();
     S.media.forEach(m => { delete m.blobs; delete m.file; delete m.sent; m.up = ''; });
     orig.published = F.published; orig.status = F.status; dirty = false; tried = '';
-    $('#dirty', box).hidden = true; clearBk(); head(); guide();
+    $('#dirty', box).hidden = true; clearBk(); head(); guide(); flushWork();
   }
 
   /* ---------- 이벤트 ---------- */

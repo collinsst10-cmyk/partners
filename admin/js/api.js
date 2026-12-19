@@ -360,6 +360,7 @@ export async function destroy(id) {
   for (const m of ms.docs) { await removeMediaFiles(id, m.id); const o = m.data().orig; if (o) await removeFile(originalPath(id, o)); await f.deleteDoc(m.ref); }
   await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'data'));
   await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'photos'));
+  await f.deleteDoc(f.doc(f.db, 'vehicles', id, 'private', 'work'));
   await f.deleteDoc(f.doc(f.db, 'featuredVehicles', id));
   await f.deleteDoc(f.doc(f.db, 'vehicles', id));
   afterVehicleWrite();
@@ -464,6 +465,9 @@ export function errText(e) {
   if (/quota|resource-exhausted/.test(c)) return '저장 한도를 초과했습니다. Firebase 요금제 사용량을 확인해 주세요.';
   return `처리하지 못했습니다. ${c || e?.message || ''}`;
 }
+// v5.50 차량별 입력 시간(관리자 전용 private/work): 활동 중인 시간만 더한다. 고객 화면·공개 문서에는 쓰지 않는다
+export async function loadWork(id) { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'vehicles', id, 'private', 'work')); return s.exists() ? s.data() : null; }
+export async function saveWork(id, w) { const f = await fs(); await f.setDoc(f.doc(f.db, 'vehicles', id, 'private', 'work'), { ...w, at: f.serverTimestamp() }, { merge: true }); }
 export async function loadPlate(id) { return (await one('vehicles', id, 'private', 'data'))?.plate || ''; }
 // 회원 서류(계약서·성능점검기록부 등): 본인 회원과 관리자만 여는 곳에 올린다(storage.rules memberDocs)
 export async function uploadMemberDoc(mid, blob) {

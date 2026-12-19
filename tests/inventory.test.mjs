@@ -98,3 +98,18 @@ t('자체 거래 통계: 판매 완료만, 매입일 있는 것만 판매 기간
   assert.equal(s[0].n, 2); assert.equal(s[0].profit, 250); assert.equal(s[0].hold, 30); assert.equal(s[0].nHold, 1);
 });
 console.log(`inventory: ${n}개 통과`);
+
+// v5.51 등록 완성도·입력 시간
+{
+  const { quality, dur, PHOTO_MIN } = await import('../admin/js/inv-calc.js');
+  const empty = quality({ make: 'Tesla', fuel: '전기', condition: {}, ev: {}, tesla: {} });
+  assert.equal(empty.pct, 0); assert.equal(empty.rec.length, 8); assert.equal(empty.unk.length, 5);
+  const full = quality({ make: 'Tesla', fuel: '전기', extColor: '흰색', firstReg: '2023-01-01', intro: '소개', photoCount: PHOTO_MIN,
+    condition: { options: 'FSD', flaws: '휠 흠집', accident: { v: 'none' }, frame: { v: 'none' }, flood: { v: 'yes' } }, ev: { range: 480, soh: 0 }, tesla: { hw: 'HW4', ap: 'basic' } });
+  assert.equal(full.pct, 100, 'SOH 0 같은 실제 값도 입력으로 본다'); assert.equal(full.rec.length + full.unk.length, 0);
+  const gas = quality({ make: 'BMW', fuel: '가솔린', condition: {}, ev: {}, tesla: {} });
+  assert.ok(!gas.rec.some(q => q.key.startsWith('ev.')) && !gas.unk.some(q => q.key.startsWith('tesla.')));
+  assert.equal(quality({ make: 'Tesla', condition: {}, ev: {}, tesla: {} }, { photos: 3 }).rec[0].label, `사진 ${PHOTO_MIN}장 이상 (지금 3장)`);
+  assert.equal(dur(0), ''); assert.equal(dur(30e3), '1분 미만'); assert.equal(dur(12 * 60e3), '12분'); assert.equal(dur(125 * 60e3), '2시간 5분');
+  console.log('ok quality');
+}

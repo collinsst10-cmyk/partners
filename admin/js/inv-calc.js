@@ -149,3 +149,26 @@ export function tradeStats(rows, key = x => x.v.model) {
       hold: avg(h.map(x => x.m.hold)), nProfit: p.length, nHold: h.length, drops: avg(a.map(x => x.drops || 0)) };
   }).sort((a, b) => b.n - a.n);
 }
+
+/* ---------- 등록 완성도: 필수(공개 조건)는 publishProblems 가 맡고, 여기서는 권장·미확인만 ---------- */
+// 고객이 가장 많이 묻는 것(완충 주행거리·배터리 건강도)과 신뢰에 필요한 것(단점·이력)을 먼저 둔다
+export const PHOTO_MIN = 10;
+const HIST_KEYS = { accident: '사고 이력', frame: '주요 골격 사고', flood: '침수 이력' };
+export function quality(v, { photos = v?.photoCount || 0 } = {}) {
+  const rec = [], unk = [], has = x => x != null && String(x).trim() !== '';
+  const R = (ok, tab, label, key) => ok || rec.push({ tab, label, key, rec: true });
+  const ev = (v.fuel || '전기') === '전기', c = v.condition || {}, e = v.ev || {}, t = v.tesla || {};
+  R(photos >= PHOTO_MIN, 'photo', `사진 ${PHOTO_MIN}장 이상 (지금 ${photos}장)`, 'photos');
+  R(has(v.extColor), 'basic', '외장 색상', 'extColor');
+  R(has(v.firstReg), 'basic', '최초 등록일', 'firstReg');
+  if (ev) { R(has(e.range), 'cond', '완충 주행거리', 'ev.range'); R(has(e.soh), 'cond', '배터리 건강도(SOH)', 'ev.soh'); }
+  R(has(c.options), 'cond', '주요 옵션', 'condition.options');
+  R(has(c.flaws), 'cond', '단점·사용 흔적', 'condition.flaws');
+  R(has(v.intro), 'sale', '차량 소개글', 'intro');
+  for (const [k, n] of Object.entries(HIST_KEYS)) if (!c[k] || c[k].v === 'unknown') unk.push({ tab: 'cond', label: n, key: `condition.${k}.v`, unk: true });
+  if (v.make === 'Tesla') { if (!t.hw || t.hw === 'unknown') unk.push({ tab: 'cond', label: '주행 보조 하드웨어', key: 'tesla.hw', unk: true }); if (!t.ap || t.ap === 'unknown') unk.push({ tab: 'cond', label: '오토파일럿 등급', key: 'tesla.ap', unk: true }); }
+  const total = 8 - (ev ? 0 : 2) + Object.keys(HIST_KEYS).length + (v.make === 'Tesla' ? 2 : 0);
+  return { rec, unk, total, done: total - rec.length - unk.length, pct: Math.round((total - rec.length - unk.length) / total * 100) };
+}
+// 입력에 쓴 시간(활동 중인 시간만). 1분 미만은 '1분 미만'
+export const dur = ms => !ms ? '' : ms < 60e3 ? '1분 미만' : ms < 3600e3 ? `${Math.round(ms / 60e3)}분` : `${Math.floor(ms / 3600e3)}시간 ${Math.round(ms % 3600e3 / 60e3)}분`;
