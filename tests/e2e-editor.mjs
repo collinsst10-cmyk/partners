@@ -52,7 +52,8 @@ await fire('#model', 'Model Y'); await fire('#trim', 'Long Range AWD'); for (con
 const chip = (k, c) => A.click(`[data-color=${k}][data-code="${c}"]`);
 ck('외장 7개, 내장 6개 색상 칩', (await A.$$('[data-color=ext]')).length === 7 && (await A.$$('[data-color=int]')).length === 6);
 await chip('ext', 'white'); await chip('int', 'black-white'); ck('색상은 하나만 선택', (await A.$$('[data-color=ext][aria-checked=true]')).length === 1 && (await A.$$('[data-color=int][aria-checked=true]')).length === 1);
-ck('칩은 둥근 사각형, 두 색은 나누어 표시', await A.$eval('[data-code="black-white"] i', e => /gradient/.test(getComputedStyle(e).backgroundImage) && getComputedStyle(e).borderRadius === '10px'));
+// v4.94 한 화면 맞춤(fit.css)에서 칩이 작아지며 모서리 8px가 됐다. 둥근 사각형(원형 아님)인지만 본다
+ck('칩은 둥근 사각형, 두 색은 나누어 표시', await A.$eval('[data-code="black-white"] i', e => { const r = parseFloat(getComputedStyle(e).borderRadius); return /gradient/.test(getComputedStyle(e).backgroundImage) && r >= 6 && r <= 12; }));
 await chip('ext', 'other'); ck('기타는 직접 입력', !!(await A.$('[data-k=extColor]'))); await fire('[data-k=extColor]', '퀵실버');
 await A.keyboard.press('Escape'); await shot(A, 'ed-basic');
 await chip('ext', 'white'); ck('목록 색으로 바꾸면 입력칸 사라짐', !(await A.$('[data-k=extColor]')));
@@ -67,13 +68,15 @@ ck('저장하지 않아도 실제 상세 화면 표시', /Model Y/.test(await ft
 ck('기본은 스마트폰, 너비 390px', await V.$eval('[data-m=phone]', e => e.getAttribute('aria-pressed') === 'true') && await F.evaluate(() => innerWidth) === 390, await F.evaluate(() => innerWidth));
 ck('창 제목에 차량명', /Model Y Long Range AWD/.test(await txt(V, '#name')));
 ck('고객용 컴포넌트를 그대로 사용', V.frames().some(f => /\/car\/\?preview=1$/.test(f.url())));
-ck('전기 차량으로 표시', await F.evaluate(() => /연료\s*전기/.test(document.body.textContent)));
+// 차량 상세 개편(v3) 뒤 '연료' 줄은 전체 정보에만 있다. 테슬라는 다른 연료가 보이지 않고 배터리 정보 영역이 있는지 본다
+ck('전기 차량으로 표시', await F.evaluate(() => !/가솔린|디젤|하이브리드/.test(document.body.textContent) && /배터리/.test(document.body.textContent)));
 await A.bringToFront(); await fire('[data-k=price]', '4150'); await wait(900); ck('입력 즉시 반영', /4,150/.test(await ft()));
 const before = (await br.pages()).length; await popup(); await wait(800); ck('다시 눌러도 같은 창 재사용', (await br.pages()).length === before);
 await V.bringToFront(); await V.setViewport({ width: 520, height: 900 }); await wait(400); await shot(V, 'pv-phone');
 await V.click('[data-m=pc]'); await V.setViewport({ width: 1480, height: 900 }); await wait(700); ck('PC는 창 너비를 그대로 사용', await F.evaluate(() => innerWidth) === 1480 && !(await V.$('.pvw__dv--phone')), await F.evaluate(() => innerWidth)); await shot(V, 'pv-pc');
 const ev0 = (await (await fetch(`${DOCS}/events`, { headers: OWN })).json()).documents?.length || 0;
-for (const s of ['a[href^="tel:"]', 'a[href*="kakao"]', 'a[href*="contact/"]']) { const n = await F.$$(s); if (n.length) await F.$eval(s, e => e.click()); }
+// 개편된 상세는 상담을 시트 버튼으로 연다. 화면에 링크가 없을 수 있어, 없으면 같은 종류의 링크를 넣고 눌러 차단 처리를 확인한다
+for (const [s, h] of [['a[href^="tel:"]', 'tel:01000000000'], ['a[href*="kakao"]', 'https://pf.kakao.com/_test'], ['a[href*="contact/"]', '../contact/?car=x']]) { if (!(await F.$$(s)).length) await F.evaluate(h => { const a = document.createElement('a'); a.href = h; a.textContent = 'x'; document.body.append(a); }, h); await F.$eval(s, e => e.click()); }
 await wait(600); ck('전화·카카오톡·접수·이동 차단', (await br.pages()).length === before && F.url().includes('preview=1') && await F.evaluate(() => /미리보기에서는/.test(document.querySelector('#toast')?.textContent || '')));
 ck('이용 기록을 남기지 않음', ((await (await fetch(`${DOCS}/events`, { headers: OWN })).json()).documents?.length || 0) === ev0);
 await V.reload(); await wait(3500); ck('미리보기 창을 새로고침해도 다시 연결', /4,150/.test(await (await frame()).evaluate(() => document.body.innerText)));
@@ -92,7 +95,7 @@ let o = await ids(); ck('미리보기 창에 사진 추가 반영', await (async
 console.log('\n[사진 정리]');
 const nth = i => `#photos .ph-i[data-id="${o[i]}"]`;
 await A.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), nth(3)); await wait(200);
-{ const a = await (await A.$(nth(3) + ' .ph-i__zoom')).boundingBox(), b = await (await A.$(nth(1))).boundingBox(); await A.mouse.move(a.x + 90, a.y + 70); await A.mouse.down(); await A.mouse.move(b.x + 60, b.y + 60, { steps: 14 }); await wait(250); await A.mouse.up(); await wait(400); }
+{ const a = await (await A.$(nth(3) + ' .ph-i__zoom')).boundingBox(), b = await (await A.$(nth(1))).boundingBox(); await A.mouse.move(a.x + 90, a.y + 70); await A.mouse.down(); await A.mouse.move(b.x + b.width * .5, b.y + b.height * .5, { steps: 14 }); await wait(250); await A.mouse.up(); await wait(400); }
 const o2 = await ids(); ck('사진을 끌어 순서 변경', o2[1] === o[3], [o, o2]); ck('끌기 뒤 확대 창이 열리지 않음', !(await A.$('dialog.pz')));
 o = o2; await A.focus(nth(2) + ' .ph-i__drag'); await A.keyboard.press('ArrowRight'); await wait(200); ck('키보드로 순서 변경', (await ids())[3] === o[2]);
 o = await ids(); await A.hover(nth(1) + ' .ph-i__img'); await wait(250); await shot(A, 'ph-hover'); await A.click(nth(1) + ' [data-pa=cover]'); await wait(300); ck('대표 사진 지정', (await ids())[0] === o[1]);
@@ -120,7 +123,7 @@ await A.click('[data-gd=int]'); await wait(200); await shot(A, 'ph-guide-int'); 
 await A.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'center' }), nth(1)); await A.click(nth(1) + ' .ph-i__zoom'); await A.waitForSelector('dialog.pz'); await wait(500); ck('확대 보기와 세부 조작', /2 \/ 7/.test(await txt(A, '.pz__h b'))); await shot(A, 'ph-zoom'); await A.keyboard.press('ArrowRight'); await wait(200); ck('확대에서 다음 사진', /3 \/ 7/.test(await txt(A, '.pz__h b'))); await A.keyboard.press('Escape'); await wait(300);
 for (const i of [4, 5]) { await A.hover(nth(i) + ' .ph-i__img'); await A.click(nth(i) + ' [data-pick]'); } ck('다중 선택', /2장 선택/.test(await txt(A, '#selbar'))); await A.evaluate(() => document.querySelector('#selbar').scrollIntoView({ block: 'center' })); await shot(A, 'ph-select'); await A.click('[data-sel=del]'); await ok(); ck('일괄 삭제', (await ids()).length === 5);
 o = await ids(); for (const i of [1, 2]) { await A.hover(nth(i) + ' .ph-i__img'); await A.click(nth(i) + ' [data-pick]'); }
-await fire('#selst', 'premium'); await A.click('[data-sel=look]'); await ok(); ck('일괄 보정 적용', await toast(/2장에 ‘Premium’ 보정/)); await ready(5); o = await ids();
+await fire('#selst', 'premium'); await A.click('[data-sel=look]'); await ok(); ck('일괄 보정 적용', await toast(/2장에 ‘(Premium|고급스러운)’ 보정/)); await ready(5); o = await ids();
 await A.click('#chkall'); await ok(); o = await ids();
 
 console.log('\n[저장과 업로드 오류]');

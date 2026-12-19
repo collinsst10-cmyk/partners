@@ -57,7 +57,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     return { states: out, stats };
   }
 
-  // opt(서버 안에서만): model = 이 모델로(검증·비교 시험), approve = 작업별 최대 비용 넘어도 실행(관리자가 확인함)
+  // opt(서버 안에서만): model = 이 모델로(검증·비교 시험), approve = 작업별 최대 비용 넘어도 실행(관리자가 확인함), once = 내부 재시도·대체 모델 없이 한 번만(AI AGENT가 호출 횟수를 직접 센다, v5.60)
   async function run({ task, data, images, vid, approve }, me, opt = {}) {
     const t = Object.hasOwn(tasks, task) ? tasks[task] : null; if (!t) throw new AiError('bad-request', '지원하지 않는 AI 작업입니다.');
     if (t.budget === 'admin') admin(me);
@@ -100,7 +100,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
       // vid: 어느 차량 작업인지(관리자 작업만, 1대당 비용 계산용). ms: 공급자 응답까지 걸린 시간. route: AI CENTER 선택 방식
       const base = { task, budget: t.budget, provider: pp.id, model: m, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer', ...(me?.role === 'admin' && typeof vid === 'string' && /^[\w-]{4,40}$/.test(vid) ? { vid } : {}), ...(route.mode !== 'manual' ? { route: route.mode, ...(alt ? { alt: 1 } : {}) } : {}) }, t0 = now();
       let j;
-      try { try { j = await send(pp, req, t.timeoutMs); } catch (e) { if (!e.retry || c.retries < 1) throw e; j = await send(pp, req, t.timeoutMs); } } // 긴 출력 작업(콘텐츠 기획)은 작업별 대기 시간
+      try { try { j = await send(pp, req, t.timeoutMs); } catch (e) { if (!e.retry || c.retries < 1 || opt.once) throw e; j = await send(pp, req, t.timeoutMs); } } // 긴 출력 작업(콘텐츠 기획)은 작업별 대기 시간
       catch (e) {
         const cost = e.free ? 0 : est; // 응답을 받지 못하면 과금 여부를 알 수 없어 최대 비용으로 정산
         await B.settle(store, t.budget, id, cost, now()); await store.log({ ...base, ms: now() - t0, tokens: 0, won: cost, err: e.code || 'error' }); throw e;
@@ -116,7 +116,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     const job = (async () => {
       let r;
       try { r = await attempt(model, hash, false); }
-      catch (e) { const fb = route.fallbacks?.[0]; if (!fb || !canFallback(e)) throw e; r = await attempt(fb, hashOf(fb), true); } // 장애 시 허용된 대체 모델 1회만
+      catch (e) { const fb = route.fallbacks?.[0]; if (!fb || !canFallback(e) || opt.once) throw e; r = await attempt(fb, hashOf(fb), true); } // 장애 시 허용된 대체 모델 1회만
       if (t.cacheSec && !opt.model) await store.saveCache(hash, { text: r.out, at: now(), task });
       return { text: r.out, cached: false, ...(me?.role === 'admin' ? { cost: r.cost, est: r.est, ...(route.mode !== 'manual' ? { model: r.model, why: route.reason } : {}) } : {}) };
     })().finally(() => running.delete(k));

@@ -9,6 +9,7 @@ import { publicLink } from './vehicles.js';
 import { loadBiz, listLeads, months, today, dayOf } from './data.js';
 import { won, formBox, act, go } from './kit.js';
 import { order } from './guide.js';
+import * as G from './agent-api.js';
 // 이름 없이 들어온 문의(전화번호만 등)는 'undefined' 대신 끝번호로 보여 준다(v4.90.1)
 const who = l => l.name || (l.phone ? `끝번호 ${String(l.phone).slice(-4)}` : '이름 없는 고객');
 
@@ -121,6 +122,18 @@ export default async function (box, { alive = () => true } = {}) {
   </div>`);
   hydrate(box);
   if (T) bindLeads(box, T, alive);
+  // AI AGENT(v5.60, 켜진 경우만): 같은 업무 줄에 '기한 지남' 표시를 붙이고 맨 위로 올린다(새 줄을 만들지 않아 중복 없음) + 전체 보기
+  if (T) G.home().then(g => {
+    if (!g?.on || !alive()) return; const L = $('#hwL', box), bh = $('.hm__work .hm__bh', box);
+    if (bh && !$('.hm__ag', box)) bh.insertAdjacentHTML('afterend', `<p class="hm__ag">AI AGENT · 기한 지남 <b>${g.late}</b> · 미응답 문의 <b>${g.reply}</b> · 후속 연락 <b>${g.follow}</b> <a class="link" href="#/ai/agent">전체 보기</a></p>`);
+    if (!L) return;
+    for (const k of [...g.top].reverse()) {
+      if (k.cls !== 'late') continue;
+      const li = L.querySelector(`[data-k="${k.kind === 'C' ? `call:#/crm?id=${k.sid}` : `lead:${k.sid}`}"]`); if (!li) continue;
+      const b = li.querySelector('.tk__b b'); if (b && !b.querySelector('.tk__late')) b.insertAdjacentHTML('beforeend', '<span class="tk__late">기한 지남</span>');
+      L.prepend(li);
+    }
+  }).catch(() => {});
   // 완료 개수와 진행률
   const stat = () => {
     const rows = $$('.tk', box), d = rows.filter(x => x.classList.contains('is-done')).length, p = rows.length ? Math.round(d / rows.length * 100) : 0;

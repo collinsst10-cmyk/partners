@@ -72,8 +72,11 @@ async function home(box) {
   }));
 }
 // CREATE 첫 화면: 무엇을 만들지 한 줄로 요청하거나 추천에서 고른다. AI가 형식·스타일·길이를 정한다
-async function request(box) {
+async function request(box, q) {
   const [L, set_] = await Promise.all([D.list(), D.settings()]), info = await D.aiInfo().catch(() => null), R = await recommend(L);
+  // v5.50 판매 관리에서 차량을 골라 들어오면 그 차량 콘텐츠를 맨 위에 두고 예상 비용을 함께 보여 준다(제작은 대표가 눌러야 시작)
+  const cv = q?.get('car') && (await api.listVehicles().catch(() => [])).find(v => v.id === q.get('car')), ct = C.TYPES[q?.get('type')] ? q.get('type') : 'listing_new';
+  if (cv) { const e = estimate(ct, info, set_); R.unshift({ k: `${ct}:${cv.id}`, type: ct, vid: cv.id, v: cv, title: `${[cv.year && `${cv.year}년식`, cv.model, cv.trim].filter(Boolean).join(' ')} ${C.TYPES[ct].label}`, why: e.total == null ? 'AI 설정 확인 필요' : `판매 관리에서 선택 · 예상 ${num(e.total)}원 이하` }); }
   // v5.70: 완성 전 콘텐츠는 여기서 골라 이어서 끝낸다(완성본만 LIBRARY). 촬영 영상은 '영상 편집'에서
   const W = L.filter(p => p.stage !== 'archived' && p.kind !== 'cut' && !C.isDone(p)); const tab = (sessionStorage.getItem('csqTab') === 'wip' && W.length) || !R.length ? 'wip' : 'rec';
   const types = Object.entries(C.TYPES).filter(([k, t]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k) && (!t.anime || (set_.anime?.on === true && +set_.anime.capWon > 0)));
@@ -93,7 +96,7 @@ async function request(box) {
   $('#csreqgo', box).onclick = () => { const t = $('#csreq', box).value.trim(); if (!t) return $('#csreq', box).focus(); start({ type, title: t, text: t, cat: Object.keys(C.TYPE_OF_CAT).find(c => C.TYPE_OF_CAT[c] === type) || 'auto_know' }); };
   $('#csreq', box).onkeydown = e => { if (e.key === 'Enter') $('#csreqgo', box).click(); };
   $$('[data-rec]', box).forEach(b => b.onclick = () => start(R[+b.dataset.rec]));
-  $$('[data-tab]', box).forEach(b => b.onclick = () => { sessionStorage.setItem('csqTab', b.dataset.tab); request(box); });
+  $$('[data-tab]', box).forEach(b => b.onclick = () => { sessionStorage.setItem('csqTab', b.dataset.tab); request(box, q); });
   recPager(box);
 }
 // 추천이 칸보다 많으면 스크롤 대신 들어가는 만큼씩 넘겨 본다(‹ 1 / 2 ›). 창 크기가 바뀌면 다시 나눈다
@@ -119,7 +122,7 @@ const schedule = s => html`<div class="cs-cols3">${[['오늘 게시 예정', s.t
 async function create(box, ctx) {
   const id = ctx.q.get('id');
   if (!id && ctx.q.get('ideas')) return ideaScreen(box, ctx, nav);
-  if (!id && !ctx.q.get('custom')) return request(box);
+  if (!id && !ctx.q.get('custom')) return request(box, ctx.q);
   const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
   if (P?.kind === 'cut') { location.replace(`#/cs/cut?id=${P.id}`); return; } // 촬영 영상은 '영상 편집' 메뉴에서 연다
