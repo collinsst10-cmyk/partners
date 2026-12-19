@@ -139,3 +139,12 @@ export const pilot = () => raw('contentPilot');
 export const savePilot = s => S.write(['appSettings', 'contentPilot'], s);
 export const pilotState = () => raw('contentPilotState');
 export async function pilotTasks() { const f = await fs(), s = await f.getDocs(f.query(f.collection(f.db, 'contentPilot'), f.limit(60))).catch(() => null); return s ? s.docs.map(d => ({ ...d.data(), id: d.id })) : []; }
+
+/* SNS 채널 연결(v5.100 PHASE 01): 계정 정보는 Firestore에서 바로 읽고(토큰 없음), 연결·해제·확인은 서버 함수 snsAuth */
+let snsP;
+export async function runSns(data) {
+  if (demo) throw new Error('예시 미리보기에서는 채널을 연결하지 않아요');
+  snsP ??= (async () => { const [a, m] = await Promise.all([getApp(), import(SDK + 'firebase-functions.js'), api.auth()]); const fn = m.getFunctions(a, 'asia-northeast3'); if (emulator) m.connectFunctionsEmulator(fn, '127.0.0.1', 5001); return m.httpsCallable(fn, 'snsAuth', { timeout: 30000 }); })().catch(e => { snsP = null; throw e; });
+  try { return (await (await snsP)(data)).data; } catch (e) { throw new Error(e?.message && e.code !== 'functions/internal' ? e.message : '채널 연결을 처리하지 못했습니다'); }
+}
+export async function snsAccounts() { const f = await fs(), s = await f.getDocs(f.collection(f.db, 'snsAccounts')).catch(() => null); const o = {}; s?.docs.forEach(d => { o[d.id] = { ...d.data(), id: d.id }; }); return o; }

@@ -327,6 +327,13 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 게시 기록 읽기', ok(getDoc(doc(D, 'contentPublish/p1_youtube'))));
   await t('관리자: 게시 기록 쓰기 차단(서버만)', no(setDoc(doc(D, 'contentPublish/p1_youtube'), { state: 'failed' })));
   await t('대표: 게시 기록 새로 만들기 차단(서버만)', no(setDoc(doc(B, 'contentPublish/p2_youtube'), { state: 'posted' })));
+  // v5.100 SNS 채널 연결: 계정 정보는 관리자 읽기·서버만 씀, 토큰·승인 시도는 서버 전용
+  await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), 'snsAccounts/youtube_main'), { state: 'connected' }); await setDoc(doc(c.firestore(), 'snsTokens/youtube_main'), { box: {} }); });
+  await t('관리자: SNS 계정 정보 읽기', ok(getDoc(doc(D, 'snsAccounts/youtube_main'))));
+  await t('대표: SNS 계정 정보 쓰기 차단(서버만)', no(setDoc(doc(B, 'snsAccounts/youtube_main'), { state: 'connected' })));
+  await t('대표: SNS 토큰 읽기 차단', no(getDoc(doc(B, 'snsTokens/youtube_main'))));
+  await t('비로그인: SNS 계정 정보 차단', no(getDoc(doc(A, 'snsAccounts/youtube_main'))));
+  await t('대표: 승인 시도 쓰기 차단', no(setDoc(doc(B, 'snsAuth/x'), { slot: 'youtube_main' })));
   await t('관리자: 자동 게시 켜기 차단(대표만)', devNo(setDoc(doc(D, 'appSettings/contentPublish'), { live: true })));
   await t('대표: 자동 게시 설정 저장', ok(setDoc(doc(B, 'appSettings/contentPublish'), { live: false })));
   // v4.77 ANALYTICS: 성과 기록·수집 상태는 서버만

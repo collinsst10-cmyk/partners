@@ -38,6 +38,7 @@
 | `docs/AI.md` | AI 검토 결과, 통합 계획, 예산 분리, 권한·인수인계 정책 |
 | `docs/AI_AGENT.md` | AI AGENT 1.0: 문의 누락 방지 업무, 비용·권한·배포·롤백 |
 | `docs/AI_AUTOMATION.md` | AI 자동화 전체 계획(AI-01~08), PHASE 1 매물 등록 현황 점검 |
+| `docs/SNS_OPERATIONS.md` | YouTube·Instagram 연동, 게시·성과·전환, Instagram AI 자동 운영 |
 | `docs/DECISIONS.md` | 주요 결정 이력 |
 | `docs/TASKS.md` | 진행·보류·예정·완료 작업 |
 | `SETUP.md` | 서버 설정·배포 명령 |

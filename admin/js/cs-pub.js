@@ -8,7 +8,7 @@ export const PF = {
   instagram: { name: 'Instagram', short: '인스타그램', outs: ['ig_reels', 'ig_carousel', 'ig_feed'], title: 0, text: 2200, tags: 30 },
 };
 export const platformsOf = P => Object.keys(PF).filter(k => PF[k].outs.some(o => (P.outs || []).includes(o)));
-export const PSTATE = { scheduled: '예약됨', queued: '올리는 중', posting: '올리는 중', posted: '게시 완료', failed: '실패', unknown: '확인 필요', canceled: '취소' };
+export const PSTATE = { scheduled: '예약됨', queued: '올리는 중', posting: '올리는 중', posted: '게시 완료', failed: '실패', unknown: '확인 필요', canceled: '취소', held: '멈춤 · 다시 승인 필요' };
 const tag = t => String(t || '').replace(/^#/, '').replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 30);
 export const tagsOf = (v, n) => [...new Set((Array.isArray(v) ? v : String(v || '').split(/[\s,#]+/)).map(tag).filter(Boolean))].slice(0, n);
 

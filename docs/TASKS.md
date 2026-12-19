@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| SNS 통합 운영 PHASE 01(v5.100) | `docs/SNS_OPERATIONS.md`, 브랜치 `claude/project-thread-l1b26k` | 채널 연결·암호화 토큰·메뉴 승격 구현, 미배포. 사용자 콘솔 설정(SETUP.md) 후 배포·실제 연결 확인. 다음: PHASE 02 YouTube 데이터, Instagram AI 자동 운영 IG-1~7(월 한도 결정 대기) |
 | AI AGENT 1.0(v5.60) | PR 290 위 브랜치 `claude/project-thread-60sgxv`, `docs/AI_AGENT.md` | 0~3단계 구현(기본 꺼짐). 배포 전: PR 290 → 규칙 → 함수(ai·notifyLead·agentLead·agentCustomer·notifyCare·agentApi) → 사이트. 실데이터·실기기 미검증 |
 | AI CENTER 통합(v5.30) | 브랜치 `claude/project-thread-3ek63k`, `docs/AI_CENTER.md` | PHASE 01~05·07·09·14·15 구현, 06·08·10·11 부분(엔진·서버 완료, 화면 연결 다음 단계), 12·13 기존 엔진 재사용. 배포 전(규칙 → 함수 → 사이트). 테스트 aicenter 27·ai 83·규칙 667 |
 | 매물관리 통합 고도화 1차(v5.50) | 브랜치 `claude/project-thread-oevm7m` | 판매 관리 재구성·원가·가격 비교·매입 확정·판매 완료→오너 초대·CONTENT STUDIO 연결·등록 완성도·입력 시간 측정. 계획·남은 단계 `docs/INVENTORY_MANAGEMENT.md`. 사이트만, 배포 승인 대기 |

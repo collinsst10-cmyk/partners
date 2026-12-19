@@ -39,6 +39,8 @@
 | `contentJobs/c_{pid}` (+`cuts/*`) | 차단 | 촬영 영상 AI 편집 작업(v5.2): 받아 적은 낱말·자막 단위·남길 구간·편집본 경로. `cuts/*`는 서버 트리거 문서. 원본은 Storage `content/{pid}/raw/src.*`(관리자만 올림), 원본·편집본은 7일 뒤 자동 삭제(완성본은 PC에 저장), 편집 선택은 `contentProjects.cut` |
 | `contentSources` | 관리자 읽기, 쓰기는 서버 함수(`contentCollect`)만. 관리자는 `verify`(원문 확인 표시)만 바꿀 수 있다 | CONTENT STUDIO 소재: 제목·요약·분류·종류(news·trend·video·listing)·매체·원문 URL·게시일·수집일·키워드·유사 소재(dup)·이미 다룬 프로젝트(made)·확인 상태. 30일 지나면 서버가 지움(확인했거나 다룬 것은 남김). 수집 상태는 `appSettings/contentCollect`(서버만 쓰기) |
 | `contentIdeas` | 차단(관리자만) | AI 아이디어 결과 묶음: 방향·설정·아이디어(제목·Hook·전개·스타일·플랫폼·평가·참고 자료·확인 필요 사실·상태 new/saved/dismissed/used)·비용(예상·실제·캐시). 다시 열 때 AI 비용 없음 |
+| `snsAccounts/{slot}` | 차단 | SNS 채널 연결(v5.100): 자리별 플랫폼·역할·SNS 계정(extId·이름·핸들·팔로워)·권한 단계·상태·마지막 확인·교체 이력. 토큰 없음. 관리자 읽기, 쓰기는 서버만 |
+| `snsTokens/{slot}`·`snsAuth/{id}` | 차단 | 암호화 토큰·일회용 승인 시도. 서버 전용(읽기·쓰기 모두 차단) |
 | `contentPublish/{pid}_{platform}` | 차단 | 게시 기록(v4.76): 방식(api·manual)·상태·예약 시각·게시 글·주소. 관리자 읽기, 쓰기는 서버 함수만(중복 게시 차단). `appSettings/contentPublish`(자동 게시 켜기 `live`)는 대표만 저장. 프로젝트 `pub`(게시 글 초안)·`publish`(상태 요약)·`approved`(최종 검수)·`vers[]`(이전 버전) |
 | `contentStats/{pid}_{platform}` | 차단 | 콘텐츠 성과(v4.77): 조회·좋아요·댓글·공유·저장·도달·시청 분·평균 시청·구독 증가(받지 못하면 null), `src` api·manual, 일별 조회 기록. 관리자 읽기, 쓰기는 서버 함수만. `appSettings/contentStats`(수집 상태)는 서버만 |
 `contentPilot/{YYYYMMDD}` | 자동 운영이 예약한 오늘의 제작 작업(주제·소재·한도·상태 proposed/made/dismissed) | 관리자 읽기, 서버만 쓰기

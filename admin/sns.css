@@ -1,0 +1,28 @@
+/* CONTENT STUDIO 채널 연결 관리(v5.100 SNS PHASE 01). 블랙&화이트, SNS 색은 공식 아이콘에만 */
+.snc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
+@media (max-width:1100px){.snc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.snc{display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:220px}
+.snc header{display:flex;align-items:center;gap:10px}
+.snc header>div{flex:1;display:grid;min-width:0}.snc header small{font-size:12px;color:var(--muted)}
+.snc header b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snc-ico{width:26px;height:26px;flex:none;vertical-align:middle}
+.snc-st{font-style:normal;font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:6px;background:var(--active);color:var(--muted);white-space:nowrap}
+.snc-st--on{background:#111;color:#fff}.snc-st--bad{background:#fff;color:var(--bad);border:1px solid var(--bad)}.snc-st--warn{background:#fff;color:var(--warn);border:1px solid var(--warn)}
+.snc-who{display:flex;align-items:center;gap:12px}
+.snc-who img,.snc-av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--active);display:grid;place-items:center;font-weight:700}
+.snc-who>div{display:grid;min-width:0}.snc-who b{font-size:16px}.snc-who small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snc-num{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}
+.snc-num div{display:grid;gap:2px}.snc-num dt{font-size:12px;color:var(--muted)}.snc-num dd{margin:0;font-size:18px;font-weight:700}
+.snc-num .cs-off{font-size:14px!important}
+.snc-desc{flex:1;margin:0}.snc-need{margin:0;font-size:13px;color:var(--warn)}
+.snc-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto}.snc-btns .btn{min-height:36px;padding:0 13px;font-size:13.5px}.snc-off{margin-left:auto;padding:0 4px!important}
+.snc-meta{margin:0;line-height:1.6}.snc-link{border:0;background:none;padding:0 0 0 6px;font:inherit;font-weight:600;color:var(--text);text-decoration:underline;cursor:pointer}
+.snc-hist summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.snc-hist ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}.snc-hist small{margin-left:8px;color:var(--muted)}
+.snc-setup{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:10px}
+.snc-setup>div{display:grid;gap:6px;align-content:start}
+.snc-setup b{display:flex;align-items:center;gap:8px;font-size:14px}.snc-setup .snc-ico{width:20px;height:20px}
+.snc-app{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.snc-sum{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.snc-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:13.5px;font-weight:600}
+.snc-chip .snc-ico{width:20px;height:20px}

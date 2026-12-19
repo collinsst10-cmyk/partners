@@ -13,6 +13,7 @@ import { publishScreen } from './cs-pubui.js';
 import { pilotHome, pilotSettings } from './cs-pilotui.js';
 import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
 import { cutScreen } from './cs-cut.js';
+import { channelsScreen, channelSummary } from './cs-channels.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -33,7 +34,7 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
   if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
-  const V = { home, create, library, publish, analytics, settings }[tab] || home;
+  const V = { home, create, library, publish, analytics, settings, channels }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
 }
@@ -244,13 +245,15 @@ async function library(box, ctx) {
 /* ---------- PUBLISH ---------- */
 async function publish(box) {
   const L = (await D.list()).filter(p => p.stage !== 'archived'), s = publishLists(L);
-  const conn = await D.pubConn().catch(() => ({})), ready = L.filter(p => p.approved?.at && p.stage !== 'published').slice(0, 8);
+  const ready = L.filter(p => p.approved?.at && p.stage !== 'published').slice(0, 8);
   set(box, html`${nav('publish')}${lead('최종 승인된 결과물만 게시합니다. 처음에는 사람이 확인한 뒤에만 외부에 올립니다.')}
     ${sec('게시 일정', schedule(s))}
-    ${sec('채널 연결', html`<div class="cs-conn"><div><b>YouTube</b><span class="muted small">업로드 권한(youtube.upload) 동의와 Google 검수가 끝나면 자동 게시가 열려요. 지금은 콘텐츠의 '게시 준비'에서 내려받아 직접 올리고 주소를 기록해요.</span></div><span class="cs-off">${conn.live && conn.youtube ? '연결됨' : '연결 전'}</span></div>
-      <div class="cs-conn"><div><b>Instagram</b><span class="muted small">비즈니스 계정·Facebook 페이지 연결과 앱 검수(게시 권한)가 필요해요. 그 전에는 직접 올리기로 써요.</span></div><span class="cs-off">${conn.live && conn.instagram ? '연결됨' : '연결 전'}</span></div>
+    ${sec('채널 연결', html`${await channelSummary()}
       ${ready.length ? html`<h3>게시 준비할 콘텐츠</h3><ul class="cs-mini">${ready.map(p => html`<li><a href="#/cs/create?id=${p.id}&pub=1">${p.title}</a><small>검토 완료</small></li>`)}</ul>` : ''}`)}`);
 }
+
+/* ---------- 채널 연결 관리(v5.100 SNS PHASE 01, 설정 아이콘 안) ---------- */
+const channels = box => channelsScreen(box, { nav, lead });
 
 /* ---------- ANALYTICS ---------- */
 const analytics = box => analyticsScreen(box, { nav, lead });
@@ -262,6 +265,7 @@ async function settings(box) {
   const dayCap = cap(s.dayWon, C.IMG_LIMITS.dayWon), monCap = cap(s.monthWon, C.IMG_LIMITS.monthWon);
   const PS = await pilotSettings(boss);
   set(box, html`${nav('settings', html`<a class="btn" href="#/cs">HOME</a>`)}${lead('평소에는 바꿀 필요가 없는 고급 설정입니다. 저장은 대표만 할 수 있습니다.')}
+    ${sec('채널 연결', await channelSummary())}
     <form id="csset">
     ${sec('제작 방식', html`<div class="cs-pick cs-pick--mode" role="radiogroup" aria-label="제작 방식">${C.AUTO.map(([k, l, d, on]) => html`<label class="${on ? '' : 'is-off'}"><input type="radio" name="mode" value="${k}" ${s.mode === k ? 'checked' : ''} ${on && boss ? '' : 'disabled'}><b>${l}</b><small>${d}</small></label>`)}</div>`)}
     ${sec('AI 이미지·영상 예산', html`<div class="cs-use"><div><span>오늘 사용</span><b>${won(U.day)}</b><small>하루 한도 ${won(dayCap)}</small><i style="--v:${Math.min(100, U.day / dayCap * 100)}%"></i></div><div><span>이번 달 사용</span><b>${won(U.month)}</b><small>월 한도 ${won(monCap)}</small><i style="--v:${Math.min(100, U.month / monCap * 100)}%"></i></div></div>

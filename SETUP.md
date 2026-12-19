@@ -197,6 +197,15 @@ Firebase 콘솔(프로젝트 partners-8333e)에서 한 번만 한다. 켜기 전
 6. (v3.64) 접수 규칙이 '최근 1시간 안 인증'을 확인하므로 규칙을 먼저 배포한 뒤 사이트를 올린다.
 배포 순서: `firebase deploy --only firestore:rules,storage` → 사이트(PR 병합).
 
+## SNS 채널 연결 (v5.100, 승인 후 배포)
+설계: `docs/SNS_OPERATIONS.md`. 서버 계정은 기존 YouTube 연동과 같은 `biz-home@partners-8333e.iam.gserviceaccount.com`.
+1. [Google Auth Platform › 클라이언트](https://console.cloud.google.com/auth/clients?project=partners-8333e): 기존 웹 클라이언트의 승인된 리디렉션 URI에 `https://asia-northeast3-partners-8333e.cloudfunctions.net/snsOAuthCallback` 추가. [대상(Audience)](https://console.cloud.google.com/auth/audience?project=partners-8333e)이 '테스트'면 갱신 토큰이 7일마다 끊기므로 '프로덕션'으로 게시(게시 권한 단계에서 `youtube.upload` 확인 요청이 나올 수 있음).
+2. [Secret Manager](https://console.cloud.google.com/security/secret-manager?project=partners-8333e): 값 없이 비밀 2개 만들기 `biz-sns-crypt-key`(서버가 첫 사용 때 키 생성), `biz-instagram-app-key`(관리자 화면에서 등록). 둘 다 biz-home에 `secretmanager.viewer`·`secretAccessor`·`secretVersionManager`.
+   `gcloud secrets create biz-sns-crypt-key --project partners-8333e --replication-policy=automatic` (instagram도 같은 방식)
+3. [Meta for Developers](https://developers.facebook.com/apps/): 앱 만들기 → Instagram 제품 › 'Instagram 로그인을 통한 API 설정' → 비즈니스 로그인 설정의 리디렉션 URI에 위 주소 추가 → 앱 역할에 테스트 인스타그램 계정 추가(Instagram 테스터 초대 수락). 계정은 프로페셔널(비즈니스·크리에이터)이어야 함. 직접 관리하는 계정만 쓰므로 Standard Access(앱 검수 불필요, 공식 문서 기준).
+4. 관리자 › CONTENT STUDIO › 설정 › 채널 연결에서 Instagram 앱 ID·시크릿 등록 → 각 자리 '연결하기'.
+5. 배포: `firebase deploy --project partners-8333e --only firestore:rules` → `--only functions:snsAuth,functions:snsOAuthCallback,functions:snsDaily,functions:contentPublish` → 사이트.
+
 ## CONTENT STUDIO 소재 수집·AI 아이디어 (v4.69, 2026-12-18 배포됨)
 1. (선택) YouTube 인기 영상 소재: 서버 계정 `ai-func@partners-8333e.iam.gserviceaccount.com`에 비밀 `biz-youtube-key`의 '보안 비밀 접근자' 권한을 준다. 없으면 인기 영상만 빠지고 나머지는 모인다.
 2. `firebase deploy --only firestore:rules` → `firebase deploy --only functions:contentCollect,functions:contentCollectDaily,functions:ai` → 사이트.
