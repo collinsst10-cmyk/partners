@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 옵션 사진 끌어다 놓기 + AI 자동 분류(v4.93) | 브랜치 `claude/project-thread-rsgm2r` | 여러 장 드롭 → AI가 모델·세대·옵션 판단, 없는 옵션은 새 칸, 확신 낮으면 확인 필요. 배포 순서: 함수 `ai` → 사이트(규칙 변경 없음). 배포 승인 대기 |
 | PC 메뉴 아이콘 알아보기 쉽게(v4.90) | 브랜치 `claude/project-thread-0dz8ni` | 아이콘 크게 + 짧은 이름, 매물관리 차·회원관리 회원 여럿·콘텐츠 유튜브+인스타. 사이트만, 규칙 변경 없음. 배포 대기 |
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
 | CONTENT STUDIO 실제 운영 준비 + CINEMA ENGINE A(v4.80~v4.81) | 브랜치 `claude/content-studio-cinema-1797626603` | PR 251 배포 완료(2026-12-19). 첫 실제 제작: 아이디어·기획·음성 성공, 영상 합성은 메모리 한도로 중단 → 수정(미배포). 연출 층 `cinema.js`·품질 점검·기획 기준. 규칙 변경 없음. 배포: 함수 `contentMotion,contentMotionWork,contentPublish,ai` → 사이트. 남은 것: 렌더 재시도, YouTube·Instagram 실제 연동(인증 승인 필요), CINEMA B~D |
