@@ -355,8 +355,7 @@ function sPrice(c) {
     <div class="pc__mv">${d ? html`<div class="pc__vs"><div><p class="pc__label">유사 매물 중앙값</p><p class="pc__ref"><b>${num(Math.round(e.ref))}</b><span>만원</span></p></div>
         <div class="pc__me"><p class="pc__label">PARTNERS 판매가격</p><p class="pc__price"><b>${num(v.price)}</b><span>만원</span></p></div></div>
       <p class="pc__delta"><span>중앙값 대비</span><b>${sign}${num(Math.abs(e.diff))}만원</b><em>${sign}${num(pct)}%</em><i>${T.en}</i></p>
-      ${gauge(v.price, e)}
-      <button type="button" class="pc__src" data-sh="value" aria-label="비교 기준과 분석 상세 보기"><span>비교 ${num(e.n)}대 · ${e.asOf} 조사 · ${e.kind === 'deal' ? '실거래가' : '매물 호가'} 기준</span>${I.next}</button>`
+      ${gauge(v.price, e)}`
       : html`<div class="pc__me"><p class="pc__label">PARTNERS 판매가격</p><p class="pc__price">${v.price > 0 ? html`<b>${num(v.price)}</b><span>만원</span>` : html`<b>가격 문의</b>`}</p></div>
       <p class="pc__note">시세를 비교할 자료가 아직 충분하지 않아요.</p>`}</div>
     ${showVal ? html`<div class="pc__val"><p class="pc__en">${T ? T.why : 'KEY VALUE'}</p><h3>${T ? T.title : '확인된 구매 가치'}</h3>

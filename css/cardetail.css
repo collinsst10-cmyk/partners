@@ -288,7 +288,7 @@
 .dc__l button,.dc__l a{flex:none;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--text);font-size:13.5px;font-weight:650;display:grid;place-items:center}
 
 /* 상세정보: 모델·트림 → 핵심 3칸 → 컴팩트 제원표 */
-.sp{gap:clamp(12px,2.6dvh,24px)}
+.sp{gap:12px}.sp__k{margin-block:clamp(4px,2.8dvh,26px)}.is-tight .sp__k{margin-block:0}
 .sp__m{flex:none;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.sp__m b{font:700 22px/1.2 var(--en);letter-spacing:-.02em}.sp__m span{font-size:15px;color:var(--muted)}
 .sp__k{flex:none;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:12px 0;border-top:1px solid #26292D;border-bottom:1px solid #26292D;text-align:center}
 .sp__k div{display:flex;flex-direction:column-reverse;gap:3px;min-width:0}.sp__k div+div{border-left:1px solid #26292D}
@@ -556,7 +556,7 @@
 .aa__home .aiic{width:13px;height:13px}
 .wsh--ask .aa__home{align-self:flex-start}
 /* MARKET VALUE(v3.55): 중앙값 | 판매가격 직접 비교, 구간 그래프, 구매 가치 B안. 강조색(--tc)은 가격대별 */
-.pc{--tc:#B5BDC8;--market-card:#1B1C1F;--market-line:#33363B;--market-sub:#A9AEB7;gap:clamp(10px,4dvh,40px)}
+.pc{--tc:#B5BDC8;--market-card:#1B1C1F;--market-line:#33363B;--market-sub:#A9AEB7;gap:clamp(18px,6dvh,56px)}
 .pc.is-premium{--tc:#CFB581}.pc.is-smart{--tc:#75C6AC}
 .pc__mv{flex:none;display:grid;gap:10px;padding:14px;border:1px solid var(--market-line);border-radius:16px;background:var(--market-card)}
 .pc__label,.pc__note{font-size:12px;line-height:1.35;color:var(--market-sub)}
@@ -609,7 +609,7 @@
 .pc__why{margin-top:clamp(6px,2.4dvh,22px);display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-left:2px solid var(--tc);background:rgba(207,181,129,.06);font-size:13.5px;font-weight:600;line-height:1.4;color:#fff}.pc__why span{flex:none;padding:1px 6px;border-radius:5px;background:var(--tc);color:#15130e;font-size:11px;font-weight:700;margin-top:1px}
 .pc__cmp{flex:none;min-height:46px;margin-top:8px;padding:0 12px;border:1px solid var(--market-line);border-radius:12px;background:none;color:var(--text);font-size:14px;font-weight:650}
 .pc__cmp svg:first-child{margin-left:auto}.pc__cmp svg:last-child{margin-left:auto;color:var(--market-sub)}
-.is-tight .pc{gap:8px}.is-tight .pc__mv{padding:10px 12px;gap:7px}.is-tight .pc__src{min-height:34px;padding-top:3px}.is-tight .pc__val{gap:6px}.is-tight .pc__why{margin-top:2px}.is-tight .pv{margin-top:0}.is-tight .pc__cmp{margin-top:0}
+.is-tight .pc{gap:11px}.is-tight .pc__mv{padding:10px 12px;gap:7px}.is-tight .pc__src{min-height:34px;padding-top:3px}.is-tight .pc__val{gap:6px}.is-tight .pc__why{margin-top:2px}.is-tight .pv{margin-top:0}.is-tight .pc__cmp{margin-top:0}
 .is-tight .pc-gauge__track{height:44px}.is-tight .pc-gauge__track::before,.is-tight .pc-gauge__range{top:31px}.is-tight .pc-gauge__gap{top:30px}.is-tight .pc-gauge__tick{top:27px}.is-tight .pc-gauge__tick--1{top:22px;height:22px}.is-tight .pc-gauge__car{top:23px}
 .is-tight .pc__en{display:none}.is-tight .pc__cmp{min-height:40px}
 /* 그래도 넘치는 작은 화면: 글자를 줄이지 않고 화면 안에서 스크롤(끝에서 한 번 더 밀면 다음 화면) */
