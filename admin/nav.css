@@ -28,6 +28,13 @@
 .side-fold .rail__g.is-on{background:var(--bg)}
 .side-fold .rail__g.is-on::before{background:radial-gradient(circle at 0 0,transparent 19.5px,var(--bg) 20px) 0 0/20px 20px no-repeat,radial-gradient(circle at 0 100%,transparent 19.5px,var(--bg) 20px) 0 100%/20px 20px no-repeat}
 .rail__end .rail__g{height:44px}.rail__end .rail__g::after{top:0}
+/* v4.90 그룹 아이콘: 크게 + 아래 짧은 이름. 활성 흰 판 홈은 높이에 맞춰 늘린다 */
+.rail__nav .rail__g{flex-direction:column;gap:6px;height:68px;border-radius:22px 0 0 22px}
+.rail__nav .rail__g svg{width:27px;height:27px}
+.rail__nav .rail__g .ico-social,.tile .ico-social{width:42px;height:22px}
+.rail__nav .rail__g::after{left:4px;top:4px;width:calc(100% - 20px);height:calc(100% - 8px);border-radius:16px}
+.rail__nav .rail__g.is-on::before{height:calc(100% + 40px)}
+.rail__lbl{position:relative;z-index:1;font-size:11px;font-weight:600;letter-spacing:-.03em;line-height:1;white-space:nowrap}
 .rail__tip{position:absolute;left:calc(100% + 10px);top:50%;z-index:5;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0E0E0E;color:#fff;font-size:13px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .rail__g:hover .rail__tip,.rail__g:focus-visible .rail__tip{opacity:1}
 body:not(.side-fold) .rail__g[data-g] .rail__tip{display:none}

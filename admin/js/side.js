@@ -1,19 +1,19 @@
 // 관리용 사이드바(v4.70): 왼쪽 검정 아이콘 바(그룹) + 흰 하위 메뉴 판(타일). 메뉴 정의(menu.js)만 읽어 그린다.
 // 타일 안의 세부 화면은 본문 위 탭(ptabs)으로 보인다. 접기 = 하위 메뉴 판을 숨기고 아이콘 바만 남긴다.
-import { $, $$, html, set } from '../../js/core/util.js';
-import { MENU, ICON, tileOf } from './menu.js';
+import { $, $$, html, raw, set } from '../../js/core/util.js';
+import { MENU, ICON, SVG, tileOf } from './menu.js';
 import { isBoss } from './api.js';
 
 const FOLD_KEY = 'partners-side-fold';
 const EXT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
-const ico = d => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ico = d => SVG[d] ? raw(SVG[d]) : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const seen = g => !g.hide && (!g.boss || isBoss());
 const tiles = g => g.items.filter(i => !Array.isArray(i) || i[1] != null).map(tileOf).filter(t => !t.boss || isBoss());
 
 export const sideHtml = end => html`<aside class="side" id="side">
   <div class="rail">
     <a class="rail__logo" href="#/" aria-label="관리자 HOME" title="PARTNERS BUSINESS"><span class="wordmark">P</span></a>
-    <nav class="rail__nav" aria-label="관리자 메뉴">${MENU.map((g, i) => seen(g) ? html`<a class="rail__g" href="#/${tileOf(g.items[0]).to}" data-g="${i}" aria-label="${g.label}">${ico(g.icon)}<span class="rail__tip">${g.label}</span></a>` : '')}</nav>
+    <nav class="rail__nav" aria-label="관리자 메뉴">${MENU.map((g, i) => seen(g) ? html`<a class="rail__g" href="#/${tileOf(g.items[0]).to}" data-g="${i}" aria-label="${g.label}">${ico(g.icon)}<b class="rail__lbl">${g.short || g.label}</b><span class="rail__tip">${g.label}</span></a>` : '')}</nav>
     <div class="rail__end"><a class="rail__g" href="../?view=customer" target="_blank" rel="noopener" aria-label="고객용 홈페이지 (새 탭)">${ico(EXT)}<span class="rail__tip">고객용 홈페이지</span></a>
       <button class="rail__g" type="button" id="fold" aria-label="하위 메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg><span class="rail__tip">하위 메뉴 접기</span></button></div>
   </div>
