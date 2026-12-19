@@ -102,6 +102,12 @@ async function route() {
   }
 }
 addEventListener('hashchange', () => { if (api.currentUser()) route(); });
+// v5.11 같은 메뉴를 다시 누르면 그 화면을 처음 상태로(저장 안 한 내용이 있으면 먼저 묻는다)
+addEventListener('admin:reenter', async () => {
+  if (!api.currentUser()) return;
+  if (guard.dirty?.() && !await confirmBox('저장하지 않은 내용이 있습니다', '이 화면을 떠나면 변경한 내용이 사라집니다.', '나가기', true)) return;
+  guard.dirty = null; shown = ''; route();
+});
 
 if (!configured) set(app, html`<main class="login"><p class="wordmark">PARTNERS</p><h1>서버 연결이 필요합니다</h1><p class="muted">Firebase 프로젝트를 만든 뒤 js/config.js 에 웹 앱 설정을 입력하면 관리자 기능을 사용할 수 있습니다. 순서는 프로젝트의 SETUP.md 에 있습니다.</p></main>`);
 else api.watchUser(u => {
