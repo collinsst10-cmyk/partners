@@ -55,7 +55,14 @@ export function normalizeCenter(raw = {}) {
     retries: [0, 1].includes(r.retries) ? r.retries : 1, // 공급자 5xx 재시도(기존 1회, 0이면 안 함)
   };
 }
-// 업무의 실제 등급: 업무별 지정 > 전체 등급. 추천 등급(GROUPS.tier)은 화면 안내용
-export const tierOf = (c, g) => c.route?.[g]?.tier || c.tier || 'BALANCED';
+// 업무의 실제 등급: 업무별 지정이 있으면 그것. 없으면 전체 품질을 '업무별 추천 등급에서 몇 단계 위·아래'로 쓴다
+// (전체 BALANCED = 업무마다 추천 등급 그대로, ECO = 한 단계 아래, PRO = 한 단계 위, SIGNATURE = 두 단계 위). 고객 예산 업무는 BALANCED까지만(고객 예산 보호)
+export function tierOf(c, g) {
+  const set = c.route?.[g]?.tier; if (set) return set;
+  const rec = TIER_KEYS.indexOf(GROUPS[g]?.tier || 'BALANCED'), shift = TIER_KEYS.indexOf(c.tier || 'BALANCED') - 1;
+  const max = GROUPS[g]?.budget === 'customer' ? 1 : 3;
+  return TIER_KEYS[Math.min(Math.max(rec + shift, 0), max)];
+}
+export const TIER_KO = { ECO: '절약', BALANCED: '기본', PRO: '고품질', SIGNATURE: '최고급' };
 // 대표만 바꾸는 값(예산·중지 해제). 개발자 계정은 모델·등급·자동화만
 export const OWNER_KEYS = ['totalMonthWon', 'maxWon', 'alerts'];

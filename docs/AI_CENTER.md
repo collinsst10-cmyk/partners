@@ -44,7 +44,7 @@ PARTNERS 전체 AI를 한곳에서 관리하는 계층. 대표는 예산·품질
 | PHASE | 상태 | 내용 |
 |---|---|---|
 | 01 현황·구조 | 구현 | 아래 '현황 조사' |
-| 02 UI | 구현 | PC 'AI CENTER' 그룹(기존 'AI 설정' 자리): OVERVIEW · INTELLIGENCE(등급·라우팅 / PARTNERS 지식 / 혼합 실행) · MODELS(모델 / 비교 시험 / 연결·키 = 예전 `settings/ai`) · AUTOMATION · BUDGET · PERFORMANCE. 1280·1440·1920 한 화면(작업 공간 안 스크롤), 가로 넘침 0 |
+| 02 UI | 구현 | 대표용 OVERVIEW = 비용 한도·AI 품질(전체 품질이 업무별 추천 등급을 한 단계씩 이동, 'AI가 알아서 고르기' 켜야 적용)·AI가 하는 일 켜기/끄기 3가지만. PC 'AI CENTER' 그룹(기존 'AI 설정' 자리): OVERVIEW · INTELLIGENCE(업무별 품질 / PARTNERS 지식 / 혼합 실행) · MODELS(모델 / 비교 시험 / 연결·키 = 예전 `settings/ai`) · AUTOMATION · BUDGET · PERFORMANCE. 1280·1440·1920 한 화면(작업 공간 안 스크롤), 가로 넘침 0 |
 | 03 MODEL HUB | 구현 | 상태 8단계(키 등록과 실제 성공 구분), 연결 확인, 같은 입력 비교·평가·채택. 미디어 모델 상태는 콘텐츠 원장 종류별 합계로 판단(모델별 기록은 [계획]) |
 | 04 BUDGET | 구현 | 위 '예산 처리'. 남은 일 2건 |
 | 05 ROUTER | 구현 | AUTO·지정·수동, 검증 모델만, 이유 표시(관리자 응답 `why`), 대체 1회 |

@@ -63,11 +63,12 @@ export function createCenter({ db, FieldValue, ai, tasks = {}, now = Date.now, n
     const byGroup = {}; for (const [k, v] of Object.entries(byTask)) { const g = k.startsWith('cs:') ? 'make' : Object.keys(GROUPS).find(x => GROUPS[x].tasks.includes(k)) || 'system'; byGroup[g] = (byGroup[g] || 0) + v; }
     const errs = Object.values(h1.m || {}).reduce((a, x) => a + (+x.err || 0), 0), calls = Object.values(h1.m || {}).reduce((a, x) => a + (+x.n || 0), 0);
     const ms = await models(me), todo = [];
-    if (!st.settings.enabled) todo.push({ k: 'off', t: 'AI 사용이 꺼져 있습니다', to: 'settings/ai' });
-    for (const p of st.providers) if (!p.hasKey) todo.push({ k: 'key', t: `${p.name} 키 미등록`, to: 'settings/ai' });
-    if (!st.fx && st.settings.fxAuto) todo.push({ k: 'fx', t: '자동 환율을 받지 못함', to: 'settings/ai' });
-    for (const m of ms) if (m.active && ['미등록', '미검증', '키 등록', '설정 필요'].includes(m.state)) todo.push({ k: 'verify', t: m.state === '미등록' ? `${m.label} 키 미등록(설정에서 쓰는 중)` : `${m.label} 실제 호출 기록 없음(${m.state})`, to: m.state === '미등록' ? (m.kind === 'voice' ? 'cs/settings' : 'settings/ai') : 'ai/models' });
-    if (!c.totalMonthWon) todo.push({ k: 'cap', t: '통합 월 한도 미설정(각 예산만 적용 중)', to: 'ai/budget' });
+    // 확인할 일: 쉬운 문장 + 누가 할 일인지(boss = 대표가 정함, dev = 개발자가 설정)
+    if (!st.settings.enabled) todo.push({ k: 'off', who: 'dev', t: 'AI가 꺼져 있어요', to: 'settings/ai' });
+    for (const p of st.providers) if (!p.hasKey) todo.push({ k: 'key', who: 'dev', t: `${p.name} 연결 키가 없어요`, to: 'settings/ai' });
+    if (!st.fx && st.settings.fxAuto) todo.push({ k: 'fx', who: 'dev', t: '환율을 받지 못해 비용 계산이 부정확해요', to: 'settings/ai' });
+    for (const m of ms) if (m.active && ['미등록', '미검증', '키 등록', '설정 필요'].includes(m.state)) todo.push({ k: 'verify', who: 'dev', t: m.state === '미등록' ? `${m.label}: 연결 키가 없어요` : `${m.label}: 아직 실제로 써 본 기록이 없어요`, to: m.state === '미등록' ? (m.kind === 'voice' ? 'cs/settings' : 'settings/ai') : 'ai/models' });
+    if (!c.totalMonthWon) todo.push({ k: 'cap', who: 'boss', t: '한 달 AI 비용 한도를 정해 주세요', to: 'ai' });
     const routeAuto = Object.values(c.route).filter(r => r.mode === 'auto').length;
     return {
       at: t, center: c, test: st.test, sums: sum, caps, capAll, totalSet: !!c.totalMonthWon, proj, level: level(sum.all, capAll, c.alerts), anomaly: anomaly(trend.slice(0, -1).map(r => ({ day: r.day, won: r.won })), trend[trend.length - 1]),
@@ -102,7 +103,7 @@ export function createCenter({ db, FieldValue, ai, tasks = {}, now = Date.now, n
         const won = Math.max(0, ...GROUPS[g].tasks.filter(x => tasks[x]).map(x => B.estimate(sm, tasks[x].maxIn, tasks[x].images ? 1 : 0, tasks[x].maxOut + pad)));
         (est[g] ??= {})[k] = { model: m, won: Math.ceil(won) };
       }
-      return { center: c, groups: GROUPS, tiers: TIERS, automation: AUTOMATION, levels: LEVELS, locked: [...LOCKED_AUTO], templates: TEMPLATES, kinds: KN_KINDS, est, fx: fx || null, models: textModels().map(m => ({ id: m.id, label: m.label, tasks: m.tasks })) };
+      return { center: c, eff: Object.fromEntries(Object.keys(GROUPS).map(g => [g, tierOf(c, g)])), groups: GROUPS, tiers: TIERS, automation: AUTOMATION, levels: LEVELS, locked: [...LOCKED_AUTO], templates: TEMPLATES, kinds: KN_KINDS, est, fx: fx || null, models: textModels().map(m => ({ id: m.id, label: m.label, tasks: m.tasks })) };
     },
     save,
     // 긴급 중지: 관리자 누구나 켤 수 있고, 해제는 대표만. 켜는 즉시 모든 AI 예약이 막힌다(진행 중인 호출은 끝까지 정산)

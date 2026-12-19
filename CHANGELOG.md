@@ -14,10 +14,11 @@
 - 시험: `tests/agent.test.mjs` 11건, `tests/agent-server.test.mjs` 에뮬레이터 20건, 보안 규칙 684건, AI 83·AI CENTER 27건, PC 106개 주소·업무앱 6개 화면 오류 0. 설계·배포 순서·롤백: `docs/AI_AGENT.md`.
 
 ## v5.30 · 2026-12-19 AI를 한곳에서 관리하는 AI CENTER를 만들었어요
-> PC 'AI 설정'이 AI CENTER로 바뀌었어요. 이번 달 AI 비용·남은 예산·월말 예상·오류를 한 화면에서 보고, 버튼 하나로 모든 AI를 바로 멈출 수 있어요.
-> 업무마다 품질 등급(ECO·BALANCED·PRO·SIGNATURE)과 자동화 수준을 고르고, 여러 AI를 같은 질문으로 비교해 평가할 수 있어요. 저장하기 전에는 지금 쓰는 설정이 그대로예요.
+> PC 'AI 설정'이 AI CENTER로 바뀌었어요. 첫 화면에서 대표님은 세 가지만 정하면 돼요: 한 달 AI 비용 한도, AI 품질(절약·기본·고품질·최고급), AI가 하는 일 켜고 끄기.
+> 이번 달 비용·남은 금액·월말 예상을 한눈에 보고, 버튼 하나로 모든 AI를 바로 멈출 수 있어요. 모델·업무별 세부 설정은 개발자용 화면에 따로 있어요.
 > 대표님이 승인한 상담 말투·점검 기준·금지 표현을 모든 AI가 같이 참고해요.
-- 메뉴: OVERVIEW · INTELLIGENCE(등급·라우팅 / PARTNERS 지식 / 혼합 실행) · MODELS(모델 / 비교 시험 / 연결·키 = 예전 AI 설정 주소) · AUTOMATION · BUDGET · PERFORMANCE. `admin/js/aicenter.js`, `admin/aic.css`, `admin/js/menu.js`.
+- OVERVIEW = 대표 결정 3가지 카드(비용 한도 창, 품질 + 'AI가 알아서 고르기' = 업무 선택 방식 수동↔AUTO 일괄, AI가 하는 일 켜기·끄기 = 서버가 OFF 실제 적용) + 확인할 일(대표/개발자 구분) + 30일 비용. 전체 품질은 업무별 추천 등급을 한 단계씩 올리고 내림(고객 예산 업무는 기본까지). 예시 미리보기에서 지어낸 예시 값으로 보임.
+- 메뉴: OVERVIEW · INTELLIGENCE(업무별 품질, 모델 선택 방식은 '세부 설정(개발자)' / PARTNERS 지식 / 혼합 실행) · MODELS(모델 / 비교 시험 / 연결·키 = 예전 AI 설정 주소) · AUTOMATION · BUDGET · PERFORMANCE. `admin/js/aicenter.js`, `admin/aic.css`, `admin/js/menu.js`.
 - 서버: `functions/lib/aicenter/*`(모델 목록·상태 8단계, 운영 등급, 예산 게이트, 라우터, 단계 실행 엔진, AI DIRECTOR·스토리보드, 성과·추천, 개인정보 제거, 서버 동작 `ai` 'c.'). 관리자·고객·콘텐츠 예산 예약이 긴급 중지·통합 월 한도를 같은 트랜잭션에서 확인. AUTO는 실제 성공 기록이 있는 모델만, 장애 시 허용된 대체 모델 1회(따로 예약).
 - 데이터: `appSettings/aiCenter`(서버만 씀), `aiCenter/h-YYYYMM`, `aiCenterHistory`, `aiCompare`, `aiKnowledge`. 보안 규칙 변경 → 배포 순서 규칙 → 서버 함수(ai·memberScan·carStudio·teslaNews·contentVisual·contentMotion·contentMotionWork·contentCut·contentCutWork) → 사이트.
 - 운영 예산값·모델 설정은 바꾸지 않음. 유료 API 실호출 없음(테스트는 모의 공급자). 자세한 범위와 남은 일은 `docs/AI_CENTER.md`.

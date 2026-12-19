@@ -60,7 +60,7 @@ export const MENU = [
   { label: 'AI CENTER', short: 'AI CENTER', icon: ICON.spark, items: [['OVERVIEW', 'ai', 'aicenter', { tab: 'overview' }, 'home'],
     // v5.60 AI AGENT(docs/AI_AGENT.md): 상위 메뉴 8개·기존 주소 그대로, AI CENTER 안 타일 하나
     { t: 'AI AGENT', i: 'agent', kids: [['업무', 'ai/agent', 'agent', { tab: 'work' }], ['검토 대기', 'ai/agent/review', 'agent', { tab: 'review' }], ['활동 기록', 'ai/agent/log', 'agent', { tab: 'log' }], ['설정', 'ai/agent/settings', 'agent', { tab: 'settings' }]] },
-    { t: 'INTELLIGENCE', i: 'spark', kids: [['등급·라우팅', 'ai/intel', 'aicenter', { tab: 'intel' }], ['PARTNERS 지식', 'ai/knowledge', 'aicenter', { tab: 'knowledge' }], ['혼합 실행', 'ai/multi', 'aicenter', { tab: 'multi' }]] },
+    { t: 'INTELLIGENCE', i: 'spark', kids: [['업무별 품질', 'ai/intel', 'aicenter', { tab: 'intel' }], ['PARTNERS 지식', 'ai/knowledge', 'aicenter', { tab: 'knowledge' }], ['혼합 실행', 'ai/multi', 'aicenter', { tab: 'multi' }]] },
     { t: 'MODELS', i: 'list', kids: [['모델', 'ai/models', 'aicenter', { tab: 'models' }], ['비교 시험', 'ai/compare', 'aicenter', { tab: 'compare' }], ['연결·키', 'settings/ai', 'ai', { tab: 'settings' }]] },
     ['AUTOMATION', 'ai/auto', 'aicenter', { tab: 'auto' }, 'auto'], ['BUDGET', 'ai/budget', 'aicenter', { tab: 'budget' }, 'won'], ['PERFORMANCE', 'ai/perf', 'aicenter', { tab: 'perf' }, 'trend']] },
   { label: '운영 관리', short: '운영관리', icon: ICON.gear, items: [

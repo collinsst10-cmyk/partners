@@ -40,7 +40,9 @@ await t('잠금 항목(고객 발송·게시·고비용 제작)은 자동 실행
   const c = normalizeCenter({ auto: { publish: 'auto', follow: 'auto', photo: 'off', x: 'auto' }, route: { listing: { mode: 'fixed', model: 'gpt-9' }, consult: { mode: 'auto', tier: 'ECO', fallback: 'claude-sonnet-5-5' } }, off: ['nope', 'claude-opus-5-5'], retries: 0 });
   assert.equal(c.auto.publish, 'approve'); assert.equal(c.auto.follow, 'approve'); assert.equal(c.auto.photo, 'off'); assert.ok(!('x' in c.auto));
   assert.equal(c.route.listing.mode, 'manual'); assert.equal(c.route.consult.tier, 'ECO'); assert.deepEqual(c.off, ['claude-opus-5-5']); assert.equal(c.retries, 0);
-  assert.equal(tierOf(c, 'consult'), 'ECO'); assert.equal(tierOf(c, 'listing'), 'BALANCED');
+  assert.equal(tierOf(c, 'consult'), 'ECO'); assert.equal(tierOf(c, 'listing'), 'BALANCED'); assert.equal(tierOf(c, 'verify'), 'PRO', '기본 = 업무별 추천 등급');
+  const up = normalizeCenter({ tier: 'SIGNATURE' }), down = normalizeCenter({ tier: 'ECO' });
+  assert.equal(tierOf(up, 'listing'), 'SIGNATURE'); assert.equal(tierOf(up, 'consult'), 'BALANCED', '고객 업무는 BALANCED까지만'); assert.equal(tierOf(down, 'verify'), 'BALANCED'); assert.equal(tierOf(down, 'consult'), 'ECO');
 });
 await t('기존 작업은 모두 업무 묶음에 속함(ping·비교 제외 system)', () => {
   for (const k of Object.keys(TASKS)) if (k !== 'ping') assert.notEqual(groupOf(k), 'system', k);

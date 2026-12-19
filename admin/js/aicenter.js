@@ -7,6 +7,7 @@ import * as AI from './ai-service.js';
 import { head, empty, table, sec, act, busy, confirmBox, go } from './kit.js';
 import { modal } from './ui.js';
 import { loadBiz, months } from './data.js';
+import { demo } from '../../js/core/firebase.js';
 
 const W = v => v == null ? '-' : `${num(Math.round(v))}원`;
 const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
@@ -19,6 +20,7 @@ const pill = st => html`<span class="aic-pill aic-pill--${TONE[st] || 'off'}">${
 const boss = () => api.currentUser()?.owner === true || api.DEV_FULL && api.currentUser()?.kind !== 'staff';
 
 async function load(action, args) {
+  if (demo && action === 'overview') return { d: DEMO.overview };
   try { return { d: await AI.call(`c.${action}`, args) }; }
   catch (e) { return { e: /예시 미리보기/.test(e.message) ? '예시 미리보기에서는 AI CENTER 서버 자료를 불러오지 않습니다.' : e.message }; }
 }
@@ -31,46 +33,108 @@ export default async function (box, ctx) {
   return ({ overview, intel, knowledge, multi, models: modelsV, compare, auto: autoV, budget, perf })[ctx.p.tab || 'overview'](box, ctx);
 }
 
-/* ---------- OVERVIEW ---------- */
+/* ---------- OVERVIEW: 대표가 정하는 3가지(비용 · 품질 · AI가 하는 일) ---------- */
+// 대표 화면에서 켜고 끄는 일: 서버가 OFF를 실제로 막는 항목만(AI를 쓰지 않는 규칙 계산은 빼고)
+const JOBS = {
+  extract: ['서류 사진에서 차량 정보 읽기', '대표가 골라야 입력돼요'], photo: ['사진 분류·사진 문구', '올리면 자동으로 해요'],
+  describe: ['차량 소개글 초안', '반영을 눌러야 적용돼요'], match: ['고객 맞춤 추천 설명', '고객 화면에서 자동'],
+  answer: ['고객 질문 답변', '고객 화면에서 자동'], follow: ['후속 연락할 고객 찾기', '보내는 건 항상 대표'],
+  make: ['콘텐츠 기획·영상 제작', '비용을 확인한 뒤 만들어요'],
+};
+const QUAL = [['ECO', '절약', '비용을 가장 아껴요'], ['BALANCED', '기본', '추천 · 업무마다 알맞게'], ['PRO', '고품질', '더 좋은 모델, 비용이 늘어요'], ['SIGNATURE', '최고급', '가장 좋은 모델, 비용이 가장 커요']];
+export const tierKo = t => ({ ECO: '절약', BALANCED: '기본', PRO: '고품질', SIGNATURE: '최고급' })[t] || t;
+// 예시 미리보기(?demo=1): 지어낸 예시 값만. 저장은 이 탭 안에서만 바뀐다
+const DEMO = (() => {
+  const t = Date.now(), d = i => new Date(t - (29 - i) * 864e5).toISOString().slice(0, 10), w = [0, 0, 120, 340, 90, 0, 410, 260, 0, 180, 520, 300, 140, 0, 660, 380, 210, 90, 0, 450, 1290, 310, 160, 0, 240, 530, 380, 120, 300, 210];
+  const route = Object.fromEntries(['consult', 'recommend', 'listing', 'verify', 'photo', 'assist', 'market', 'news', 'member', 'content'].map(g => [g, { mode: 'manual', tier: '', model: '', fallback: '', off: false }]));
+  const center = { tier: 'BALANCED', route, auto: {}, maxWon: {}, totalMonthWon: null, alerts: [50, 80, 100], stop: false };
+  const trend = w.map((won, i) => ({ day: d(i), ai: Math.round(won * .6), content: won - Math.round(won * .6), won }));
+  const all = w.slice(-new Date(t).getDate()).reduce((a, b) => a + b, 0);
+  return {
+    overview: { center, sums: { all, admin: Math.round(all * .45), customer: Math.round(all * .2), content: all - Math.round(all * .45) - Math.round(all * .2) }, caps: { admin: 10000, customer: 10000, content: 30000 }, capAll: 50000, totalSet: false, proj: { est: Math.round(all / Math.max(1, new Date(t).getDate()) * 30), thin: false }, level: 0, anomaly: null, trend, enabled: true,
+      todo: [{ k: 'cap', who: 'boss', t: '한 달 AI 비용 한도를 정해 주세요', to: 'ai' }, { k: 'verify', who: 'dev', t: '예시 모델: 아직 실제로 써 본 기록이 없어요', to: 'ai/models' }] },
+    policy: { center, groups: Object.fromEntries(Object.keys(route).map(g => [g, { label: g }])), automation: Object.keys(JOBS).map(k => ({ k, now: ['photo', 'match', 'answer'].includes(k) ? 'auto' : k === 'follow' ? 'suggest' : 'approve', tasks: [k] })), locked: ['follow', 'publish', 'make'] },
+  };
+})();
+function demoSave(patch) {
+  const c = DEMO.overview.center; Object.assign(c, patch); if (c.totalMonthWon) DEMO.overview.todo = DEMO.overview.todo.filter(x => x.k !== 'cap'); DEMO.overview.totalSet = !!c.totalMonthWon; if (c.totalMonthWon) DEMO.overview.capAll = c.totalMonthWon;
+  toast('예시 미리보기라 실제 설정은 바뀌지 않아요'); go();
+}
+
 async function overview(box) {
-  const { d: o, e } = await load('overview'); if (!o) return fail(box, 'AI CENTER', e);
-  const c = o.center, cap = o.capAll, left = cap - o.sums.all;
+  const [{ d: o, e }, { d: P }] = await Promise.all([load('overview'), demo ? { d: DEMO.policy } : load('policy')]);
+  if (!o) return fail(box, 'AI CENTER', e);
+  const c = o.center, own = boss(), G = P ? Object.entries(P.groups).filter(([, g]) => !g.hidden).map(([g]) => g) : [];
+  const nAuto = G.filter(g => c.route[g]?.mode === 'auto').length, nFix = G.filter(g => c.route[g]?.mode === 'fixed').length;
+  const smart = !nAuto ? 'off' : nAuto + nFix >= G.length ? 'on' : 'some';
+  const cap = o.capAll, used = o.sums.all, lv = pct(used, cap);
+  const status = c.stop ? 'AI를 모두 멈춘 상태예요' : !o.enabled ? 'AI가 꺼져 있어요' : lv >= 100 ? '이번 달 한도를 다 써서 AI가 멈췄어요' : '정상으로 작동하고 있어요';
   const stopBtn = c.stop ? html`<button class="btn btn--main" id="resume" type="button">${ico('play')}AI 다시 켜기</button>` : html`<button class="btn aic-stop" id="stop" type="button">${ico('stop')}AI 긴급 중지</button>`;
+  const jobs = (P?.automation || []).filter(a => JOBS[a.k] && a.tasks?.length).map(a => ({ ...a, cur: c.auto[a.k] || a.now }));
+  const jobRow = a => html`<li><span>${JOBS[a.k][0]}<small>${a.cur === 'off' ? '꺼짐 · AI 없이 기존 방식으로' : JOBS[a.k][1]}</small></span><label class="sw"><input type="checkbox" data-job="${a.k}" ${a.cur === 'off' ? '' : raw('checked')}><i></i><span class="aic-sr">${JOBS[a.k][0]}</span></label></li>`;
+  const boss1 = o.todo.filter(x => x.who === 'boss'), dev = o.todo.filter(x => x.who !== 'boss');
   const max = Math.max(1, ...o.trend.map(r => r.won)), hasTrend = o.trend.some(r => r.won > 0);
-  const groups = Object.entries(o.byGroup).sort((a, b) => b[1] - a[1]), gsum = groups.reduce((a, [, v]) => a + v, 0);
-  page(box, html`${head('AI CENTER', c.stop ? `긴급 중지 중 · ${day(c.stopAt)} · ${c.stopBy}` : o.enabled ? 'AI 운영 중' : 'AI 사용 꺼짐(기존 기능으로 동작)', stopBtn)}<div class="fit__main aic-main">
-    ${c.stop ? html`<p class="aic-banner aic-banner--bad">${ico('alert')}모든 AI 호출을 막고 있습니다. 매물·상담·콘텐츠의 AI 없는 기능은 그대로 쓸 수 있습니다.</p>` : ''}
-    ${o.level >= 80 ? html`<p class="aic-banner ${o.level >= 100 ? 'aic-banner--bad' : ''}">${ico('alert')}이번 달 AI 비용이 ${o.totalSet ? '통합 한도' : '세 예산 합계'}의 ${o.level}%에 닿았습니다.</p>` : ''}
-    ${o.anomaly ? html`<p class="aic-banner">${ico('alert')}오늘 사용 ${W(o.anomaly.today)}: 지난 7일 하루 평균 ${W(o.anomaly.avg)}의 3배 이상입니다.</p>` : ''}
-    <div class="aic-stats">
-      <div><span>이번 달 사용</span><b>${W(o.sums.all)}</b><small>예약 포함 · 관리자 ${W(o.sums.admin)} · 고객 ${W(o.sums.customer)} · 콘텐츠 ${W(o.sums.content)}</small></div>
-      <div><span>남은 예산</span><b>${W(Math.max(0, left))}</b><small>${o.totalSet ? `통합 한도 ${W(cap)}` : `세 예산 합 ${W(cap)} (통합 한도 미설정)`}</small></div>
-      <div><span>월말 예상</span><b>${o.sums.all ? W(o.proj.est) : '-'}</b><small>${!o.sums.all ? '이번 달 기록 없음' : o.proj.thin ? '이번 달 기록이 3일 미만이라 참고용' : `${o.proj.day}일 평균 × ${o.proj.days}일`}</small></div>
-      <div><span>이번 달 오류</span><b>${o.calls ? `${o.errs}회` : '-'}</b><small>${o.calls ? `글 AI 호출 ${num(o.calls)}회 중 ${pct(o.errs, o.calls)}%` : '아직 호출 기록 없음'}</small></div>
+  page(box, html`${head('AI CENTER', status, stopBtn)}<div class="fit__main aic-main">
+    ${c.stop ? html`<p class="aic-banner aic-banner--bad">${ico('alert')}모든 AI를 멈췄어요. 매물·상담·콘텐츠의 AI 없는 기능은 그대로 쓸 수 있어요.</p>` : ''}
+    ${!c.stop && lv >= 80 ? html`<p class="aic-banner ${lv >= 100 ? 'aic-banner--bad' : ''}">${ico('alert')}이번 달 AI 비용이 한도의 ${lv}%예요.</p>` : ''}
+    ${o.anomaly ? html`<p class="aic-banner">${ico('alert')}오늘 AI 비용 ${W(o.anomaly.today)}: 평소 하루(${W(o.anomaly.avg)})의 3배가 넘어요.</p>` : ''}
+    <div class="aic-dec">
+      <section class="aic-card">
+        <div class="aic-card__h"><h2>이번 달 AI 비용</h2></div>
+        <p class="aic-big"><b>${W(used)}</b><span>/ ${W(cap)}</span></p>
+        <i class="aic-meter aic-meter--lg"><em style="--w:${Math.min(100, lv)}%" class="${lv >= 100 ? 'is-bad' : lv >= 80 ? 'is-warn' : ''}"></em></i>
+        <ul class="aic-kv"><li><span>남은 금액</span><b>${W(Math.max(0, cap - used))}</b></li><li><span>이대로면 월말</span><b>${used && !o.proj.thin ? W(o.proj.est) : '-'}</b></li></ul>
+        <p class="muted aic-note">${o.totalSet ? '한도를 넘으면 AI만 멈추고 다른 기능은 그대로예요.' : '아직 한도를 정하지 않아 메뉴별 기본 예산 합계로 보여요.'}</p>
+        <div class="aic-row"><button class="btn ${o.totalSet ? '' : 'btn--main'}" id="cap" type="button">${o.totalSet ? '한도 바꾸기' : '한도 정하기'}</button></div>
+      </section>
+      <section class="aic-card">
+        <div class="aic-card__h"><h2>AI 품질</h2></div>
+        <label class="aic-smart"><span>AI가 알아서 고르기<small>${smart === 'some' ? '일부 업무만 AI가 고르고 있어요' : '업무에 맞게, 써 본 모델 중에서'}</small></span><span class="sw"><input type="checkbox" id="smart" ${smart === 'off' ? '' : raw('checked')}><i></i><span class="aic-sr">AI가 알아서 고르기</span></span></label>
+        <div class="aic-qual" role="radiogroup" aria-label="AI 품질">${QUAL.map(([k, n, s]) => html`<button type="button" role="radio" aria-checked="${c.tier === k}" data-t="${k}" ${smart === 'off' ? raw('disabled') : ''}><b>${n}</b><small>${s}</small></button>`)}</div>
+        ${smart === 'off' ? html`<p class="muted aic-note">지금은 정해 둔 모델을 그대로 써요. 품질을 고르려면 위 스위치를 켜 주세요.</p>` : ''}
+      </section>
+      <section class="aic-card">
+        <div class="aic-card__h"><h2>AI가 하는 일</h2><span class="muted">끄면 AI 없이 기존 방식</span></div>
+        ${jobs.length ? html`<ul class="aic-jobs">${jobs.map(jobRow)}</ul>` : html`<p class="aic-empty">불러오지 못했어요.</p>`}
+        <p class="muted aic-note">고객에게 보내기·외부 게시·비싼 제작은 항상 대표가 확인해요.</p>
+      </section>
     </div>
-    <div class="aic-cols">
-      <div class="aic-card">
-        <div class="aic-card__h"><h2>최근 30일 비용</h2><span class="muted">글 AI + 콘텐츠 제작</span></div>
-        ${hasTrend ? html`<div class="aic-bars" role="img" aria-label="최근 30일 날짜별 AI 비용">${o.trend.map(r => html`<i style="--h:${Math.max(2, r.won / max * 100)}%" data-tip="${r.day.slice(5)} ${W(r.won)}"><em style="--c:${r.won ? r.content / r.won * 100 : 0}%"></em></i>`)}</div>
-          <p class="aic-legend"><span class="k1"></span>글 AI <span class="k2"></span>콘텐츠 · 최고 ${W(max)}</p>` : html`<p class="aic-empty">최근 30일 비용 기록이 없습니다.</p>`}
-        <div class="aic-card__h aic-card__h--sub"><h2>업무별 비용</h2><span class="muted">이번 달</span></div>
-        ${groups.length ? html`<ul class="aic-dist">${groups.map(([g, v]) => html`<li><span>${o.labels?.[g] || LABEL[g] || g}</span><i style="--w:${pct(v, gsum)}%"></i><b>${W(v)}</b></li>`)}</ul>` : html`<p class="aic-empty">이번 달 업무별 비용 기록이 없습니다.</p>`}
-      </div>
-      <div class="aic-card">
-        <div class="aic-card__h"><h2>운영 등급</h2><a class="link" href="#/ai/intel">업무별 설정</a></div>
-        <div class="aic-seg" id="tier">${['ECO', 'BALANCED', 'PRO', 'SIGNATURE'].map(t => html`<button type="button" aria-pressed="${c.tier === t}" data-t="${t}">${t}</button>`)}</div>
-        <p class="muted aic-note">AUTO 업무의 모델 선택에 쓰입니다 · AUTO ${o.routing.auto} · 모델 지정 ${o.routing.fixed} · 나머지 ${o.routing.total - o.routing.auto - o.routing.fixed}개는 기존 설정</p>
-        <div class="aic-card__h aic-card__h--sub"><h2>공급자 연결</h2><a class="link" href="#/settings/ai">연결·키</a></div>
-        <ul class="aic-chips">${o.providers.map(p => html`<li>${p.name === 'Claude' ? 'Anthropic' : p.name}${pill(p.state)}</li>`)}<li>Google Cloud<span class="muted">서비스 계정</span></li></ul>
-        <div class="aic-card__h aic-card__h--sub"><h2>지금 쓰는 모델</h2><a class="link" href="#/ai/models">MODELS</a></div>
-        ${o.models.length ? html`<ul class="aic-chips">${o.models.map(m => html`<li>${m.label}${pill(m.state)}</li>`)}</ul>` : html`<p class="aic-empty">설정된 모델이 없습니다.</p>`}
-        <div class="aic-card__h aic-card__h--sub"><h2>확인이 필요한 항목</h2><span class="muted">${o.todo.length}개</span></div>
-        ${o.todo.length ? html`<ul class="aic-todo">${o.todo.slice(0, 4).map(x => html`<li><a href="#/${x.to}">${x.t}${ico('link')}</a></li>`)}</ul>` : html`<p class="aic-empty">없습니다.</p>`}
-        <p class="muted aic-note">자동 선택 ${o.routing.auto ? '사용 중' : '꺼짐'} · 혼합 실행 엔진 준비(화면 실행 연결 전) · 예산 최적화는 추천만(자동 변경 없음)</p>
-      </div>
+    <div class="aic-cols aic-cols--even">
+      <section class="aic-card">
+        <div class="aic-card__h"><h2>확인할 일</h2></div>
+        ${boss1.length ? html`<ul class="aic-todo">${boss1.map(x => html`<li><a href="#/${x.to}" ${x.k === 'cap' ? raw('data-cap') : ''}>${x.t}${ico('link')}</a></li>`)}</ul>` : html`<p class="aic-empty">대표가 확인할 일은 없어요.</p>`}
+        ${dev.length ? html`<details class="aic-dev"><summary>개발자가 설정할 일 ${dev.length}개</summary><ul class="aic-todo">${dev.map(x => html`<li><a href="#/${x.to}">${x.t}${ico('link')}</a></li>`)}</ul></details>` : ''}
+      </section>
+      <section class="aic-card">
+        <div class="aic-card__h"><h2>최근 30일 비용</h2>${hasTrend ? html`<span class="muted">하루 최고 ${W(max)}</span>` : ''}</div>
+        ${hasTrend ? html`<div class="aic-bars aic-bars--sm" role="img" aria-label="최근 30일 날짜별 AI 비용">${o.trend.map(r => html`<i style="--h:${Math.max(2, r.won / max * 100)}%" data-tip="${r.day.slice(5)} ${W(r.won)}"><em style="--c:${r.won ? r.content / r.won * 100 : 0}%"></em></i>`)}</div>
+          <p class="aic-legend"><span class="k1"></span>글 AI <span class="k2"></span>콘텐츠 제작</p>` : html`<p class="aic-empty">아직 비용 기록이 없어요.</p>`}
+      </section>
     </div></div>`);
   bindStop(box);
-  $$('#tier button', box).forEach(b => { b.onclick = () => b.getAttribute('aria-pressed') !== 'true' && save({ tier: b.dataset.t }, `운영 등급 ${b.dataset.t}`); });
+  const put = (patch, ok) => demo ? demoSave(patch) : save(patch, ok);
+  const capBox = () => {
+    if (!own) return toast('한도는 대표 계정만 바꿀 수 있어요', 'bad');
+    const m = modal(html`<form class="modal__in"><h2>한 달 AI 비용 한도</h2><p>관리자·고객·콘텐츠 AI를 모두 합친 한 달 상한이에요. 넘으면 AI만 멈춰요.</p>
+      <label class="f"><span class="unit"><input name="v" inputmode="numeric" value="${c.totalMonthWon ?? ''}" placeholder="예: 50000" autofocus><i>원</i></span></label>
+      <div class="modal__btns">${c.totalMonthWon ? html`<button class="btn" type="button" data-clear>한도 없애기</button>` : ''}<button class="btn" type="button" data-close>취소</button><button class="btn btn--main">저장</button></div></form>`, 'modal--sm');
+    $('form', m).onsubmit = ev => { ev.preventDefault(); const v = Number(ev.target.v.value.replace(/[^\d]/g, '')); if (!(v > 0)) return toast('금액을 입력해 주세요', 'bad'); m.close(); put({ totalMonthWon: v }, `한도 ${W(v)}`); };
+    const cl = $('[data-clear]', m); if (cl) cl.onclick = () => { m.close(); put({ totalMonthWon: null }, '한도를 없앴어요'); };
+  };
+  $('#cap', box).onclick = capBox;
+  $$('[data-cap]', box).forEach(a => { a.onclick = ev => { ev.preventDefault(); capBox(); }; });
+  $('#smart', box).onchange = ev => {
+    const on = ev.target.checked, route = {};
+    if (!G.length) return toast('설정을 불러오지 못했어요', 'bad');
+    for (const [g, x] of Object.entries(c.route)) { const r = { ...x }; if (G.includes(g)) { if (on && r.mode === 'manual') r.mode = 'auto'; if (!on && r.mode === 'auto') r.mode = 'manual'; } route[g] = r; }
+    put({ route }, on ? 'AI가 알아서 고르게 했어요' : '정해 둔 모델을 그대로 써요');
+  };
+  $$('.aic-qual button', box).forEach(b => { b.onclick = () => b.getAttribute('aria-checked') !== 'true' && put({ tier: b.dataset.t }, `AI 품질: ${tierKo(b.dataset.t)}`); });
+  $$('[data-job]', box).forEach(i => { i.onchange = () => {
+    const a = jobs.find(x => x.k === i.dataset.job), auto = { ...c.auto };
+    if (i.checked) { auto[a.k] = a.cur === 'off' ? a.now : a.cur; } else auto[a.k] = 'off';
+    put({ auto }, `${JOBS[a.k][0]}: ${i.checked ? '켬' : '끔'}`);
+  }; });
 }
 const LABEL = { 'cs:img': '콘텐츠 이미지', 'cs:vid': '콘텐츠 영상', 'cs:tts': '콘텐츠 음성', 'cs:stt': '받아 적기' };
 function bindStop(box) {
@@ -85,9 +149,9 @@ async function intel(box) {
   const c = P.center, G = Object.entries(P.groups).filter(([, g]) => !g.hidden), T = Object.keys(P.tiers);
   const mopts = (g, cur, none) => html`<option value="">${none}</option>${P.models.filter(m => m.tasks.includes(g)).map(m => html`<option value="${m.id}" ${m.id === cur ? 'selected' : ''}>${m.label}</option>`)}`;
   const estOf = (g, t) => P.est?.[g]?.[t];
-  page(box, html`${head('INTELLIGENCE', '업무마다 등급과 모델 선택 방식을 정합니다. 수동은 지금까지의 AI 설정을 그대로 씁니다.', html`<button class="btn btn--main" form="rt">저장</button>`)}<div class="fit__main aic-main">
+  page(box, html`${head('INTELLIGENCE', '업무마다 품질을 정해요. 보통은 OVERVIEW의 AI 품질 하나로 충분해요.', html`<label class="sw"><input type="checkbox" id="devv"><i></i>세부 설정(개발자)</label><button class="btn btn--main" form="rt">저장</button>`)}<div class="fit__main aic-main">
     <div class="aic-card aic-card--flat">
-      <table class="aic-tiers"><thead><tr><th>등급</th>${T.map(t => html`<th class="${c.tier === t ? 'is-on' : ''}">${t}${c.tier === t ? html`<small>전체 기본</small>` : ''}</th>`)}</tr></thead><tbody>
+      <table class="aic-tiers"><thead><tr><th>품질</th>${T.map(t => html`<th class="${c.tier === t ? 'is-on' : ''}">${tierKo(t)}${c.tier === t ? html`<small>전체 기본</small>` : ''}</th>`)}</tr></thead><tbody>
         <tr><th>방향</th>${T.map(t => html`<td>${P.tiers[t].note}</td>`)}</tr>
         <tr><th>모델 후보</th>${T.map(t => html`<td>${P.tiers[t].models.map(id => P.models.find(m => m.id === id)?.label.replace(/^(Claude|GPT-6\.3) /, '') || id).join(' · ')}</td>`)}</tr>
         <tr><th>검수</th>${T.map(t => html`<td>${P.tiers[t].review ? `${P.tiers[t].review}회` : '없음'}</td>`)}</tr>
@@ -96,17 +160,18 @@ async function intel(box) {
       </tbody></table>
       <p class="muted aic-note">사실 검증·개인정보·보안 기준은 모든 등급이 같습니다. 콘텐츠 이미지·영상 구성은 CONTENT STUDIO 제작 화면의 등급이 따로 정합니다(중복 설정 없음).</p>
     </div>
-    <form id="rt" class="aic-card aic-card--flat"><table class="aic-route"><thead><tr><th>업무</th><th>등급</th><th>선택 방식</th><th>모델</th><th>장애 시 대체</th><th class="n">1회 최대 비용</th><th>AI</th></tr></thead><tbody>
-      ${G.map(([g, x]) => { const r = c.route[g] || {}, t = r.tier || c.tier, est = estOf(g, t); return html`<tr data-g="${g}">
-        <th>${x.label}<small>추천 ${x.tier}${x.budget === 'customer' ? ' · 고객 예산' : ''}</small></th>
-        <td><select name="tier"><option value="">전체(${c.tier})</option>${T.map(k => html`<option ${r.tier === k ? 'selected' : ''}>${k}</option>`)}</select></td>
-        <td><select name="mode">${[['manual', '수동(기존 설정)'], ['auto', 'AUTO'], ['fixed', '모델 지정']].map(([k, l]) => html`<option value="${k}" ${r.mode === k ? 'selected' : ''}>${l}</option>`)}</select></td>
-        <td><select name="model" ${r.mode === 'fixed' ? '' : raw('disabled')}>${mopts(g, r.model, '-')}</select></td>
-        <td><select name="fallback" ${r.mode === 'manual' ? raw('disabled') : ''}>${mopts(g, r.fallback, '쓰지 않음')}</select></td>
+    <form id="rt" class="aic-card aic-card--flat aic-simple"><table class="aic-route"><thead><tr><th>업무</th><th>품질</th><th class="dev">선택 방식</th><th class="dev">모델</th><th class="dev">장애 시 대체</th><th class="n">1회 최대 비용</th><th>AI</th></tr></thead><tbody>
+      ${G.map(([g, x]) => { const r = c.route[g] || {}, t = r.tier || P.eff?.[g] || c.tier, est = estOf(g, t); return html`<tr data-g="${g}">
+        <th>${x.label}<small>추천 ${tierKo(x.tier)}${x.budget === 'customer' ? ' · 고객 예산' : ''}</small></th>
+        <td><select name="tier"><option value="">자동(${tierKo(P.eff?.[g] || c.tier)})</option>${T.map(k => html`<option value="${k}" ${r.tier === k ? 'selected' : ''}>${tierKo(k)}</option>`)}</select></td>
+        <td class="dev"><select name="mode">${[['manual', '수동(기존 설정)'], ['auto', 'AUTO'], ['fixed', '모델 지정']].map(([k, l]) => html`<option value="${k}" ${r.mode === k ? 'selected' : ''}>${l}</option>`)}</select></td>
+        <td class="dev"><select name="model" ${r.mode === 'fixed' ? '' : raw('disabled')}>${mopts(g, r.model, '-')}</select></td>
+        <td class="dev"><select name="fallback" ${r.mode === 'manual' ? raw('disabled') : ''}>${mopts(g, r.fallback, '쓰지 않음')}</select></td>
         <td class="n">${est ? html`${W(est.won)}<small>${est.model.replace('claude-', '').replace('-5-5', '')}</small>` : html`<span class="muted">${P.fx ? '-' : '환율 없음'}</span>`}</td>
         <td><label class="sw"><input type="checkbox" name="on" ${r.off ? '' : raw('checked')}><i></i><span class="aic-sr">AI 사용</span></label></td></tr>`; })}
     </tbody></table>
     <p class="muted aic-note">AUTO와 모델 지정은 실제 호출에 성공한 기록이 있는(검증된) 모델만 씁니다. 고를 수 없으면 기존 설정으로 돌아가고 이유를 남깁니다. 대체 모델은 공급자 장애(5xx·시간 초과·호출 한도)일 때 1번만, 따로 비용을 예약해 부릅니다. 1회 최대 비용은 예약 상한이며 실제 비용은 보통 이보다 작습니다.</p></form></div>`);
+  $('#devv', box).onchange = ev => $('#rt', box).classList.toggle('aic-simple', !ev.target.checked);
   $$('select[name=mode]', box).forEach(s => { s.onchange = () => { const tr = s.closest('tr'); $('select[name=model]', tr).disabled = s.value !== 'fixed'; $('select[name=fallback]', tr).disabled = s.value === 'manual'; }; });
   $('#rt', box).onsubmit = e => {
     e.preventDefault(); const route = {};
@@ -209,7 +274,7 @@ async function autoV(box) {
     ${P.automation.map(a => { const cur = c.auto[a.k] || a.now, r = c.route[a.group] || {}, locked = P.locked.includes(a.k); return html`<tr data-k="${a.k}">
       <th>${a.label}${locked ? html`<small>대표 승인 고정</small>` : ''}</th><td class="muted">${a.nowText}</td>
       <td>${a.rule ? html`<span class="muted">AI 미사용(규칙)</span>` : html`<select name="lv">${lv.map(([k, l]) => html`<option value="${k}" ${cur === k ? 'selected' : ''} ${locked && k === 'auto' ? raw('disabled') : ''}>${l}</option>`)}</select>${cur !== a.now && cur !== 'off' ? html`<small class="aic-sub">저장값만 바뀜 · 기능은 지금 동작 유지</small>` : ''}`}</td>
-      <td>${a.rule ? '-' : html`${r.mode === 'auto' ? 'AUTO' : r.mode === 'fixed' ? r.model : '기존 설정'} · ${r.tier || c.tier}`}</td>
+      <td>${a.rule ? '-' : html`${r.mode === 'auto' ? 'AI가 고름' : r.mode === 'fixed' ? r.model : '기존 설정'} · ${tierKo(r.tier || P.eff?.[a.group] || c.tier)}`}</td>
       <td class="n">${a.rule ? '-' : c.maxWon[a.group] ? W(c.maxWon[a.group]) : html`<span class="muted">제한 없음</span>`}</td></tr>`; })}
     </tbody></table>
     <p class="muted aic-note">OFF는 서버가 바로 적용합니다(그 업무의 AI 호출을 막고 화면은 AI 없는 기존 기능으로 동작). 추천·승인 후 실행·자동 실행은 각 기능에 연결하는 중이라 지금은 '지금 동작'대로 움직입니다. 차량 공개·가격 변경·고객 발송·외부 게시·고비용 제작은 항상 대표 승인입니다. 작업당 최대 비용은 BUDGET에서 정합니다.</p></form></div>`);
@@ -236,14 +301,14 @@ async function budget(box) {
         <label class="f"><span>통합 월 한도 (세 예산 합계 상한)</span><span class="unit"><input name="total" inputmode="numeric" ${lock} value="${c.totalMonthWon ?? ''}" placeholder="비우면 사용 안 함"><i>원</i></span></label>
         <p class="muted aic-note">지금 세 예산 합은 ${W(o.caps.admin + o.caps.customer + o.caps.content)}입니다. 통합 한도는 각 예산 위에 하나 더 두는 상한이라 어떤 예산도 늘리거나 옮기지 않습니다. 넘으면 AI만 멈추고 기존 기능은 그대로입니다.</p>
         <fieldset class="aic-checks aic-checks--row"><legend>예산 알림 (화면 경고)</legend>${[50, 80, 100].map(p => html`<label><input type="checkbox" name="al" value="${p}" ${c.alerts.includes(p) ? 'checked' : ''} ${lock}>${p}%</label>`)}</fieldset>
-        <h3>업무별 작업당 최대 비용</h3>
+        <details class="aic-dev"><summary>업무별 1회 최대 비용(선택)</summary>
         <div class="aic-grid2">${G.map(([g, x]) => html`<label class="f"><span>${x.label}</span><span class="unit"><input name="mw_${g}" inputmode="numeric" ${lock} value="${c.maxWon[g] ?? ''}" placeholder="제한 없음"><i>원</i></span></label>`)}</div>
-        <p class="muted aic-note">한 번의 예상 최대 비용이 이 값을 넘으면 실행 전에 확인을 받습니다. 재시도·대체 호출·검수 호출도 각각 따로 예약·정산됩니다.</p>
+        <p class="muted aic-note">한 번의 예상 최대 비용이 이 값을 넘으면 실행 전에 확인을 받습니다. 재시도·대체 호출·검수 호출도 각각 따로 예약·정산됩니다.</p></details>
         <div class="aic-row"><button class="btn btn--main" ${lock}>저장</button><a class="link" href="#/settings/ai">관리자·고객 예산</a><a class="link" href="#/cs/settings">콘텐츠 예산</a></div>
       </form>
       <div class="aic-card">
-        <div class="aic-card__h"><h2>등급별 1회 최대 비용</h2><span class="muted">예약 기준 상한</span></div>
-        ${P?.est && Object.keys(P.est).length ? table(['업무', ...Object.keys(P.tiers).map(t => ({ t, n: 1 }))], G.map(([g, x]) => [x.label, ...Object.keys(P.tiers).map(t => P.est[g]?.[t] ? W(P.est[g][t].won) : '-')])) : html`<p class="aic-empty">환율이 없어 계산할 수 없습니다.</p>`}
+        <div class="aic-card__h"><h2>품질별 1회 최대 비용</h2><span class="muted">예약 기준 상한</span></div>
+        ${P?.est && Object.keys(P.est).length ? table(['업무', ...Object.keys(P.tiers).map(t => ({ t: tierKo(t), n: 1 }))], G.map(([g, x]) => [x.label, ...Object.keys(P.tiers).map(t => P.est[g]?.[t] ? W(P.est[g][t].won) : '-')])) : html`<p class="aic-empty">환율이 없어 계산할 수 없습니다.</p>`}
         <p class="muted aic-note">콘텐츠 이미지·영상 제작 견적(등급별 장면·초 단위)은 CONTENT STUDIO 제작 화면에서 제작 전에 비교합니다. 실측 자료가 쌓이기 전에는 모두 예상값입니다.</p>
         <div class="aic-card__h aic-card__h--sub"><h2>변경 이력</h2></div>
         ${H?.items?.length ? html`<ul class="aic-list">${H.items.slice(0, 8).map(h => html`<li><span>${day(h.at)} · ${(h.keys || []).join(', ')}<small class="aic-sub">${h.by || ''}</small></span>${h.before && own ? html`<button class="btn btn--sm" type="button" data-h="${h.id}">이전 값으로</button>` : ''}</li>`)}</ul>` : html`<p class="aic-empty">변경 기록이 없습니다.</p>`}
