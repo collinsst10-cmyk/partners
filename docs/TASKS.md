@@ -6,6 +6,7 @@
 | 작업 | 위치 | 상태 |
 |---|---|---|
 | SNS 통합 운영 PHASE 02(v5.130) | `docs/SNS_OPERATIONS.md` §5-1, 브랜치 `claude/project-thread-l1b26k` | CHANNEL 메뉴·영상 동기화·매물 연결·댓글 수신함 구현, 미배포. 다음: 영상 정보 수정·AI 제안·답글(승인 후)·재생목록·브랜딩·진단. PHASE 01(v5.100)은 배포 완료, Meta 설정 대기. 사용자 콘솔 설정(SETUP.md) 후 배포·실제 연결 확인. 다음: PHASE 02 YouTube 데이터, Instagram AI 자동 운영 IG-1~7(월 한도 결정 대기) |
+| CONTENT STUDIO 3.0(v5.140) | 브랜치 `claude/project-thread-1ug8nq`, `docs/CONTENT_STUDIO_3.md` | 최신 모델 등록·MODEL RADAR·공급자 비용 비교·LITE/PRO/ULTRA 공정·시리즈·레퍼런스·브랜드 킷·AI 감독 점검·음성 길이 재계산·QUALITY GATE·채널별 내보내기 계획·성과 학습·테스트 A–E 견적. 유료 호출 0원. 배포 전(규칙 → 함수 studio → ai → 사이트) |
 | CONTENT STUDIO 2.0(v5.70) | 브랜치 `claude/project-thread-m2nglh`, `docs/CONTENT_STUDIO_2.md` | 멀티 AI 어댑터·모델 목록·자동 조합·스토리보드·비교·음성·예산·검수·성과(서버), AI 설정 6탭·장면 스튜디오·PRO/MASTER/LITE 고르기·LIBRARY 완성본만(화면). Mock 검증만, 실제 호출 0원. 배포 전(보관함 → 규칙 → 함수 studio·ai → 사이트) |
 | PC 시장 현황 사진 잘림·정돈(v5.120) | 브랜치 `claude/project-thread-6n92z2` | 모델 카드 차 전체 보이기, 마지막 조회 버튼 넘침, 분포 칸 높이, 큰 7일 변화 흐리게. 사이트만, 배포 승인 대기 |
 | 수요 분석 월간 자동 조사(v5.110) | 브랜치 `claude/project-thread-nthrr5` | 서버 예약·지금 조사·출처 숫자 확인·검토 대기 반영 화면 구현. 배포 순서: 보안 규칙 → 서버 함수(`demandResearch`, `demandResearchMonthly`) → 사이트. 실제 웹 검색 호출·비용은 첫 실행 때 확인(미확인) |

@@ -22,7 +22,8 @@ export async function aiSettings(box, ctx, { nav }) {
   const t = TABS.some(x => x[0] === ctx.q.get('t')) ? ctx.q.get('t') : 'providers';
   let S; try { S = await call('state'); } catch (e) { return page(box, html`${nav('ai')}<div class="nodata"><b>AI 설정을 불러오지 못했습니다</b><p>${e.message}</p></div>`); }
   const body = { providers, models, auto, voice, budget, radar }[t](S);
-  page(box, html`${nav('ai')}<div class="s2-head"><h1>AI 설정</h1><nav class="csp-tabs s2-tabs" role="tablist">${TABS.map(([k, l]) => html`<a role="tab" href="#/cs/ai?t=${k}" aria-selected="${k === t}">${l}</a>`)}</nav></div><div class="fit__main s2-scroll">${body.html}</div>`);
+  page(box, html`${nav('ai')}<div class="s2-head"><h1>AI 설정</h1><nav class="csp-tabs s2-tabs" role="tablist">${TABS.map(([k, l]) => html`<a role="tab" href="#/cs/ai?t=${k}" aria-selected="${k === t}">${l}</a>`)}</nav></div><div class="fit__main s2-scroll s3-snap">${body.html}</div>`);
+  import('./cs3.js').then(m => m.snapPages($('.s3-snap', box)));
   body.bind?.(box, S);
 }
 const reload = () => dispatchEvent(new HashChangeEvent('hashchange'));

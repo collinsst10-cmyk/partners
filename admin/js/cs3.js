@@ -118,7 +118,7 @@ const refView = (r, N) => { const m = r.m || {}; return html`<div class="s3-refh
 export async function brand(box, ctx, { nav }) {
   let R; try { R = await call('brandGet'); } catch (e) { return page(box, html`${nav('settings')}<div class="nodata"><b>불러오지 못했습니다</b><p>${e.message}</p></div>`); }
   const b = R.brand, L = R.links;
-  page(box, html`${nav('settings', html`<a class="btn" href="#/cs/settings">설정으로</a><button class="btn btn--main" form="s3bk">브랜드 저장</button>`)}<div class="fit__main s2-scroll"><form id="s3bk"><div class="s2-cols s3-eq">
+  page(box, html`${nav('settings', html`<a class="btn" href="#/cs/settings">설정으로</a><button class="btn btn--main" form="s3bk">브랜드 저장</button>`)}<div class="fit__main s2-scroll s3-snap"><form id="s3bk" class="s3-snapf"><div class="s2-cols s3-eq">
     <section class="s2-sec"><h2>색·글꼴·자막</h2><div class="s3-colors">${Object.entries({ primary: '기본(검정)', paper: '바탕(흰색)', charcoal: '차콜', accent: '포인트' }).map(([k, l]) => html`<label><input type="color" name="c_${k}" value="${b.colors[k]}"><span>${l}</span></label>`)}</div>
       <div class="s3-grid"><label class="f"><span>제목 글꼴</span><input name="f_title" value="${b.fonts.title}"></label><label class="f"><span>보조 글꼴</span><input name="f_label" value="${b.fonts.label}"></label>
       <label class="f"><span>자막 크기</span><input name="cap_size" type="number" min="36" max="96" value="${b.caption.size}"></label><label class="f"><span>자막 위치</span><select name="cap_pos">${[['lower', '아래'], ['middle', '가운데'], ['upper', '위']].map(([v, l]) => html`<option value="${v}" ${b.caption.pos === v ? 'selected' : ''}>${l}</option>`)}</select></label>
@@ -130,7 +130,7 @@ export async function brand(box, ctx, { nav }) {
       <h3 class="s3-h3">연결 정보 <small class="muted">업체 정보에서 가져와요(여기서 입력하지 않음)</small></h3><dl class="s3-dl"><dt>상담 전화</dt><dd>${L.phone || '미입력'}</dd><dt>카카오톡</dt><dd>${L.kakao || '미입력'}</dd><dt>YouTube</dt><dd>${L.youtube || '미입력'}</dd><dt>Instagram</dt><dd>${L.instagram || '미입력'}</dd></dl><a class="btn btn--text" href="#/settings/company">업체 정보 고치기</a></section></div>
     <section class="s2-sec"><h2>브랜드 자산</h2><p class="s2-note">로고·캐릭터·인트로·아웃트로·효과음·썸네일 틀은 출처와 사용 범위를 확인한 것만 자동으로 써요. 지금 버전 v${b.v}. 프로젝트마다 만들 때의 버전을 남겨요.</p>
       ${b.assets.length ? html`<ul class="s2-list">${b.assets.map(a => html`<li>${tag(R.assets[a.kind])}<b>${a.name}</b><small class="muted">${a.rights.src || '출처 미입력'} · ${R.scopes[a.rights.scope]}</small>${a.rights.ok ? tag('사용 가능', 'ok') : tag('권리 미확인', 'warn')}</li>`)}</ul>` : html`<p class="muted small">등록된 자산이 없어요. 파일 등록은 다음 단계예요(지금은 기존 음악 등록과 로고 설정을 씁니다).</p>`}</section></form></div>`);
-  const f = $('#s3bk', box);
+  const f = $('#s3bk', box); snapPages($('.s3-snap', box));
   f.onsubmit = e => { e.preventDefault(); const v = k => f.elements[k].value; busy($('[form=s3bk]', box), '저장 중', async () => { try {
     await call('brandSave', { brand: { ...b, colors: { primary: v('c_primary'), paper: v('c_paper'), charcoal: v('c_charcoal'), accent: v('c_accent') }, fonts: { title: v('f_title'), label: v('f_label') }, caption: { ...b.caption, size: +v('cap_size'), pos: v('cap_pos'), box: v('cap_box'), maxChars: +v('cap_max') }, logo: { ...b.logo, pos: v('lg_pos'), when: v('lg_when') }, tone: v('tone'), cta: Object.fromEntries(['youtube', 'instagram', 'web', 'kakao'].map(k => [k, v(`cta_${k}`)])) } });
     toast('브랜드를 저장했습니다', 'good'); dispatchEvent(new HashChangeEvent('hashchange')); } catch (x) { err(x); } }); };
@@ -245,4 +245,21 @@ async function demo(a, x) {
   if (a === 'exportPlan') return { plan: [['YouTube Shorts', '9:16', '1080×1920', ''], ['Instagram Reels', '9:16', '1080×1920', ''], ['YouTube 본편', '16:9', '1920×1080', '피사체 위치 확인 2장면(중앙 자르기 위험)'], ['PARTNERS 홈페이지', '16:9', '1920×1080', '']].map(([label, ratio, size, w], i) => ({ label, ratio, size, check: i === 2 ? 2 : 0, regen: 0, lenWarn: '', cta: '', link: `https://collinsst10-cmyk.github.io/partners/?utm_source=${['youtube', 'instagram', 'youtube', 'site'][i]}&utm_medium=content&utm_content=cs_demo` })) };
   if (['seriesSave', 'seriesRemove', 'refNote', 'refRemove', 'brandSave', 'radarScan', 'radarManual', 'radarSeen', 'testSetup', 'carMark'].includes(a)) throw new Error('예시 미리보기에서는 저장하지 않아요');
   return {};
+}
+
+// 구역 단위 넘김(사용자 규칙: 자유 스크롤 금지). 구역 안 목록은 끝까지 내린 뒤에만 다음 구역으로 간다
+export function snapPages(el) {
+  if (!el || el.dataset.snap) return; el.dataset.snap = 1;
+  const parts = () => [...el.querySelectorAll(':scope>:not(p):not(.s3-snapf):not(.s3-dots), :scope>.s3-snapf>*')];
+  const tops = () => [...new Set(parts().map(c => Math.min(c.offsetTop, el.scrollHeight - el.clientHeight)))].sort((a, b) => a - b);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lock = 0; const dots = document.createElement('nav'); dots.className = 's3-dots'; dots.setAttribute('aria-label', '구역');
+  const cur = () => { const t = tops(); let i = 0; t.forEach((v, k) => { if (el.scrollTop >= v - 4) i = k; }); return i; };
+  const draw = () => { const t = tops(); dots.hidden = t.length < 2; dots.innerHTML = t.map((_, k) => `<button type="button" aria-label="${k + 1}번째 구역" aria-current="${k === cur()}"></button>`).join(''); };
+  const go = i => { const t = tops(); i = Math.max(0, Math.min(t.length - 1, i)); el.scrollTo({ top: t[i], behavior: reduce ? 'auto' : 'smooth' }); lock = Date.now() + 700; setTimeout(draw, 720); };
+  const inner = (t, d) => { for (let n = t; n && n !== el; n = n.parentElement) { if (n.scrollHeight > n.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(n).overflowY)) { if (d > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0) return true; } } return false; };
+  el.addEventListener('wheel', e => { if (Math.abs(e.deltaY) < 4 || inner(e.target, e.deltaY)) return; e.preventDefault(); if (Date.now() < lock) return; go(cur() + Math.sign(e.deltaY)); }, { passive: false });
+  el.tabIndex = -1; el.addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = { PageDown: 1, PageUp: -1, ArrowDown: 1, ArrowUp: -1 }[e.key]; if (k && !inner(e.target, k)) { e.preventDefault(); if (Date.now() >= lock) go(cur() + k); } if (e.key === 'Home') go(0); if (e.key === 'End') go(99); });
+  dots.onclick = e => { const b = e.target.closest('button'); if (b) go([...dots.children].indexOf(b)); };
+  el.append(dots); draw(); new ResizeObserver(() => { el.scrollTop = tops()[cur()] || 0; draw(); }).observe(el);
 }
