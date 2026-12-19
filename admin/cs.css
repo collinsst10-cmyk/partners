@@ -521,3 +521,22 @@ button.csx-flag{cursor:pointer}
 .cse-q li p{grid-column:1 / -1;margin:0;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.55)}
 .cse-q li.is-off{opacity:.5}
 @media (max-width:1180px){.csf-board{grid-template-columns:110px minmax(0,1fr);row-gap:6px}}
+
+/* v4.85 결과 검토: PC에서 한 화면에 다 들어오게(스크롤 없이) + 작업률 */
+.csv-prog{display:block;width:min(70%,220px);height:6px;border-radius:99px;background:#3a3a3a;overflow:hidden}.csv-prog i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .6s}
+.csv-pct{font-style:normal;font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+@media (min-width:1181px) and (min-height:620px){
+  .csv{display:flex;flex-direction:column;height:calc(100dvh - var(--csv-off,56px));min-height:520px;overflow:hidden}
+  .csv>*{flex:none}.csv-stage{flex:1 1 0;min-height:0;align-items:stretch}
+  .csv-main{min-height:0;height:100%;grid-template-rows:minmax(0,1fr);align-content:stretch}
+  .csv-main>.csv-f.is-big,.csv-main>video.is-big{height:100%;max-height:100%;min-height:0}
+  .csv-side{min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .csv-strip{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,56px);justify-content:start}
+}
+/* v4.85 HOME: AI 사용 현황(모델·사용 금액) */
+.csu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:10px;margin:0 0 14px}
+.csu>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:#fff;border-radius:20px;padding:12px 6px}
+.csu span{display:grid;gap:2px;padding:2px 12px;border-left:1px solid #ececec;min-width:0}.csu span:first-child{border-left:0}
+.csu small{font-size:11.5px;color:#777}.csu b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.csu i{font-style:normal;font-size:11px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csu-models b{text-transform:capitalize;font-size:13px;white-space:normal;line-height:1.25}.csu-cost{position:relative}
+@media (max-width:1180px){.csu{grid-template-columns:1fr}}@media (max-width:560px){.csu>div{grid-template-columns:1fr 1fr;row-gap:10px}.csu span:nth-child(3){border-left:0}}
