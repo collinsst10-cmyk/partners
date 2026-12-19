@@ -63,6 +63,8 @@ async function route() {
     guard.dirty = null; location.hash = h; return;
   }
   guard.dirty = null; shown = h;
+  // v5.13: 배포로 파일이 바뀌었으면 새로 받아 다시 연다(예전 화면과 새 메뉴가 섞이지 않게)
+  import('./fresh.js').then(m => m.check(() => !!guard.dirty?.())).catch(() => {});
   const r = resolve(h);
   const my = ++seq, page = $('#page'); if (!page) return;
   markSide(r);
