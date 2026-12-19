@@ -18,6 +18,7 @@ ICON.members = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c0-3.300 2.900
 ICON.deal = 'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4.500M9 18.500h3';
 ICON.money = 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.500 12h.01M18.500 12h.01';
 ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
+ICON.spark = 'M10 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6zM18 14c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z';
 export const SVG = {
   car: `<svg viewBox="1 4.500 22 15.500" aria-hidden="true"><path d="${ICON.car}"/></svg>`,
   social: '<svg class="ico-social" viewBox="0 0 46 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M2.600 5.300C3.300 4.600 4.200 4.500 12 4.500s8.700.1 9.400.8c.6.6.9 1.900.9 6.700s-.3 6.100-.9 6.700c-.7.7-1.600.8-9.400.8s-8.700-.1-9.400-.8C2 18.100 1.700 16.800 1.700 12s.3-6.100.9-6.700zM9.800 8.600v6.800l5.800-3.400z"/><rect x="26" y="3" width="18" height="18" rx="5.200"/><circle cx="35" cy="12" r="4.200"/><circle cx="39.700" cy="7.300" r=".6" fill="currentColor"/></svg>',
@@ -38,11 +39,13 @@ export const MENU = [
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
   { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'CREATE' }]] },
+  // v4.90.2 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
+  { label: 'AI', short: 'AI', icon: ICON.spark, items: [['AI 설정', 'settings/ai', 'ai', { tab: 'settings' }, 'spark']] },
   { label: '운영 관리', short: '운영', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
     { t: '콘텐츠', i: 'pages', kids: [['대표 소개', 'site/about', 'dealer', { groups: [0, 2] }], ['유튜브', 'site/youtube', 'contents', { type: 'youtube' }], ['고객 후기', 'site/reviews', 'contents', { type: 'review' }], ['자주 묻는 질문', 'site/faq', 'contents', { type: 'faq' }]] },
     ['미리보기', 'site/preview', 'preview', {}, 'screen'],
-    { t: '설정', i: 'gear', kids: [['업체 정보', 'settings/company', 'dealer', { groups: [3] }], ['상담 채널', 'settings/channels', 'dealer', { groups: [1] }], ['할부·비용', 'settings/loan', 'loanset'], ['데이터 연동', 'settings/data', 'integrations'], ['AI', 'settings/ai', 'ai', { tab: 'settings' }], ['계정·권한', 'settings/accounts', 'accounts'], ['개인정보', 'settings/privacy', 'status', { tab: 'privacy' }], ['시스템', 'settings/status', 'status', { tab: 'status' }], ['시스템 설정', 'settings', 'settings']] }] },
+    { t: '설정', i: 'gear', kids: [['업체 정보', 'settings/company', 'dealer', { groups: [3] }], ['상담 채널', 'settings/channels', 'dealer', { groups: [1] }], ['할부·비용', 'settings/loan', 'loanset'], ['데이터 연동', 'settings/data', 'integrations'], ['계정·권한', 'settings/accounts', 'accounts'], ['개인정보', 'settings/privacy', 'status', { tab: 'privacy' }], ['시스템', 'settings/status', 'status', { tab: 'status' }], ['시스템 설정', 'settings', 'settings']] }] },
   // v4.70 메뉴에서 뺀 화면(지우지 않음, 주소로는 열림)
   { hide: 1, label: '매물관리', icon: '', items: [['PARTNERS REPORT', 'report', 'report', { tile: '보유 차량' }], ['신규 차량 등록', 'vehicles/new', 'editor', { tile: '보유 차량' }], ['판매 완료 차량', 'vehicles?f=sold', 'vehicles', { tile: '보유 차량' }], ['판매 문구 만들기', 'vehicles/copy', 'ai', { tab: 'copy' }]] },
   { hide: 1, label: '회원관리', icon: '', items: [['고객 맞춤 추천', 'proposals', 'proposals', { tile: '고객 관리' }], ['상담 지원', 'customers/assist', 'ai', { tab: 'talk' }], ['고객 이력', 'customers/history', 'history', { tile: '고객 관리' }]] },
