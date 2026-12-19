@@ -146,6 +146,7 @@
 .csx-go .muted a{color:#fff}
 .csx-go .btn:not(.csx-gobtn){color:#EDEDE6;border-color:#3A3A3A;background:none}
 .csx-go .btn--text{border:0}
+.csx-go .csx-adv{color:#9C9C94!important;font-size:13px;font-weight:500}
 .csx-gap{flex:1}
 .csx-stat{margin:10px 0 0;font-size:13.5px;color:#fff;animation:csx-pulse 1.6s ease-in-out infinite}
 @keyframes csx-pulse{50%{opacity:.45}}
