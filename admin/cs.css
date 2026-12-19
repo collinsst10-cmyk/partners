@@ -546,3 +546,16 @@ button.csx-flag{cursor:pointer}
 .csq-tiers b{font-size:13px;letter-spacing:.04em}.csq-tiers small{font-size:11.5px;color:#777;line-height:1.3}.csq-tiers i{font-style:normal;font-size:12px;font-weight:700}
 .csq-tiers [aria-pressed=true]{background:#191919;color:#fff;border-color:#191919}.csq-tiers [aria-pressed=true] small{color:#bbb}
 @media (max-width:560px){.csq-tiers{grid-template-columns:1fr 1fr}}
+/* v4.96 기다리는 동안 작업률·단계 */
+.cswb{display:grid;gap:7px;max-width:560px;animation:none!important;color:inherit;opacity:1}
+.cswb-top{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}.cswb-top b{font-weight:700}.cswb-top em{font-style:normal;font-variant-numeric:tabular-nums;opacity:.8}
+.cswb-bar{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}.cswb-bar i{display:block;height:100%;width:0;border-radius:99px;background:currentColor;transition:width .5s linear}
+.cswb-steps{display:flex;gap:14px;margin:0;padding:0;list-style:none;font-size:12px}.cswb-steps li{opacity:.45}.cswb-steps li.is-on{opacity:1;font-weight:700}.cswb-steps li.is-done{opacity:.75}.cswb-steps li.is-done::before{content:"✓ "}
+p.cswb.muted{color:#111}
+/* v4.96 CREATE: AI 아이디어 받기를 가장 큰 주 버튼으로 */
+.csq-auto{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:20px;background:#111;color:#fff;text-decoration:none;text-align:left;box-shadow:0 10px 34px rgba(0,0,0,.16);transition:transform .15s,background .15s}
+.csq-auto:hover{background:#000;transform:translateY(-1px)}.csq-auto:active{transform:scale(.99)}
+.csq-auto .csx-ai{background:#fff;color:#111;flex:none}
+.csq-auto>span:nth-child(2){flex:1;display:grid;gap:3px}.csq-auto b{font-size:18px;font-weight:700}.csq-auto small{font-size:13px;color:#cfcfcf}
+.csq-auto i{font-style:normal;font-size:20px}
+.csq-or{margin:4px 0 -4px;font-size:13px;color:var(--muted-ink)}

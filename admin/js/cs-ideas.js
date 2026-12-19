@@ -5,6 +5,7 @@ import { perfBrief } from './cs-opt.js';
 import { $, $$, html, set, num, toast } from '../../js/core/util.js';
 import { fullName, keyFacts } from '../../js/core/model.js';
 import { confirmBox, busy } from './ui.js';
+import { waitBar } from './cs-prog.js';
 import * as api from './api.js';
 import { sec, empty, act, formBox } from './kit.js';
 import * as C from './cs-config.js';
@@ -87,14 +88,14 @@ export async function ideaScreen(box, ctx, nav) {
     const p = payload(mode, base), est = estOf(p);
     const what = mode === 'similar' ? '비슷한 아이디어 3개' : mode === 'reframe' ? '다른 관점 아이디어 3개' : `${C.dirOf(o.dir)[1]} 아이디어 ${o.n}개`;
     if (!await confirmBox(`AI로 ${what}를 받을까요?`, `최대 약 ${won(est)} (실제 비용은 보통 더 적어요). 관리자 AI 예산에서 차감되고, 같은 조건은 6시간 동안 저장된 결과를 다시 써요. 이미지·영상은 만들지 않아요.`, '받기')) return;
-    const btn = $('#csgo', box); status('AI가 아이디어를 기획하는 중이에요 (보통 20~40초)');
+    const btn = $('#csgo', box), wb = waitBar($('#csstat', box), [['소재 정리', 8], ['AI 아이디어 기획', 88], ['결과 저장', 100]], 35); setTimeout(() => wb.step(1), 600);
     await busy(btn, '기획 중', async () => {
       try {
         const r = await D.runIdeas(p.data), ideas = (r.text?.ideas || []).map((i, k) => ({ ...i, id: `${Date.now().toString(36)}${k}`, state: 'new', src: i.src.map(n => p.src[n]).filter(Boolean).map(s => ({ id: s.id, t: s.t, url: s.url, src: s.src, at: s.pubAt || s.at || null, kind: s.kind })) }));
         const b = { dir: o.dir, mode, opts: { cats: o.cats, n: o.n, aud: o.aud, dedupe: o.dedupe }, ...(base ? { base: { title: base.title } } : {}), ideas, cost: { est, actual: r.cached ? 0 : (r.cost ?? null), cached: !!r.cached } };
-        cur = await D.saveBatch(b); B = await D.ideaBatches(); status(''); info = null;
+        wb.step(2); cur = await D.saveBatch(b); B = await D.ideaBatches(); wb.done(); info = null;
         toast(r.cached ? '같은 조건의 저장된 결과를 다시 보여 줘요(비용 없음)' : `아이디어 ${ideas.length}개 · 비용 ${won(r.cost)}`, 'good'); draw();
-      } catch (e) { status(''); toast(e.message || 'AI 아이디어를 받지 못했습니다', 'bad'); }
+      } catch (e) { wb.done(); toast(e.message || 'AI 아이디어를 받지 못했습니다', 'bad'); }
     });
   }
   const status = t => { const el = $('#csstat', box); if (el) { el.textContent = t; el.hidden = !t; } };
@@ -201,4 +202,6 @@ export async function ideaScreen(box, ctx, nav) {
   const sum = () => { const s = $('.csx-opt summary span', box); if (s) s.textContent = [o.cats.length ? `관심 분야 ${o.cats.length}개` : '관심 분야 전체', `${o.n}개`, C.AUD.find(a => a[0] === o.aud)[1], o.dedupe ? '중복 제외' : '중복 포함'].join(' · '); };
   bindChecks(box, () => S, () => draw());
   draw();
+  // CREATE의 'AI 아이디어 받기'로 들어오면 바로 비용 확인 창을 연다(한 번만, 확인 없이 실행하지 않는다)
+  if (ctx.q.get('auto')) { history.replaceState(null, '', location.href.replace(/[?&]auto=1/, '')); generate('new'); }
 }

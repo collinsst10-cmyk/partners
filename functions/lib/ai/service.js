@@ -10,6 +10,17 @@ import * as B from './budget.js';
 const KEY = /^[\x21-\x7e]{20,300}$/, OUT_MAX = 6000;
 
 const BEST = 'claude-opus-5-5';
+// 최대 길이에서 끊긴 JSON 응답 살리기: 배열에서 마지막으로 온전히 끝난 항목까지만 남기고 괄호를 닫는다(이미 과금된 결과를 버리지 않는다). 살릴 수 없으면 null
+export function salvage(text) {
+  const st = []; let str = false, esc = false, last = -1, snap = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (str) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true; else if (c === '{' || c === '[') st.push(c);
+    else if (c === '}' || c === ']') { st.pop(); if (st[st.length - 1] === '[') { last = i + 1; snap = [...st]; } }
+  }
+  return last < 0 ? null : text.slice(0, last) + snap.reverse().map(c => c === '{' ? '}' : ']').join('');
+}
 export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl = null, test = false, timeout = 45000, tasks = TASKS, newId = randomUUID }) {
   const running = new Map();
   const admin = me => { if (me?.role !== 'admin') throw new AiError('denied', '관리자만 사용할 수 있습니다.'); };
@@ -65,7 +76,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
       if (r.refusal) throw new AiError('format', 'AI가 이 요청을 처리하지 않았습니다. 내용을 확인해 주세요.');
       if (!r.text) throw new AiError('format', 'AI가 빈 응답을 보냈습니다. 다시 시도해 주세요.');
       let out = r.text.slice(0, OUT_MAX);
-      if (t.json) { try { out = t.check(JSON.parse(out), d); } catch (e) { throw e instanceof AiError ? e : new AiError('format', 'AI 응답 형식이 맞지 않습니다.'); } }
+      if (t.json) { try { let o; try { o = JSON.parse(out); } catch (e) { const fix = r.cut ? salvage(out) : null; if (!fix) throw e; o = JSON.parse(fix); } out = t.check(o, d); } catch (e) { throw e instanceof AiError ? e : new AiError('format', r.cut ? 'AI 응답이 너무 길어 중간에 끊겼습니다. 길이나 개수를 줄여 다시 시도해 주세요.' : 'AI 응답 형식이 맞지 않습니다.'); } }
       if (t.cacheSec) await store.saveCache(hash, { text: out, at: now(), task });
       return { text: out, cached: false, ...(me?.role === 'admin' ? { cost, est } : {}) };
     })().finally(() => running.delete(k));

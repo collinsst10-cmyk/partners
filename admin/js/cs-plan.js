@@ -3,6 +3,7 @@
 // 데이터: contentProjects.lens(보드별 길이), contentProjects.plan(스키마 PLAN_V). 계획 AI는 서버 cs_plan·cs_scene.
 import { $, $$, html, num, toast } from '../../js/core/util.js';
 import { confirmBox, busy } from './ui.js';
+import { waitBar } from './cs-prog.js';
 import * as C from './cs-config.js';
 import * as D from './cs-data.js';
 import { lensFrom, boardsOf, retime, resources, normItem, fromAi, blank, readiness, VIDEO, chars, sec } from './cs-board.js';
@@ -125,13 +126,14 @@ export function bindPlan(env) {
   }
   async function runPlan(btn, est) {
     if (!await confirmBox('AI 제작 계획을 만들까요?', `최대 약 ${won(est)} (실제 비용은 보통 더 적어요). 관리자 AI 예산에서 차감되고, 같은 조건은 24시간 동안 저장된 결과를 다시 써요. 이미지·영상·음성은 만들지 않아요.${P.plan ? ' 지금 계획과 직접 고친 내용은 새 계획으로 바뀝니다.' : ''}`, '만들기')) return;
-    await busy(btn, 'AI가 기획 중 (1~2분)', async () => {
+    const wb = waitBar($('#csplanest', box), [['자료 정리', 5], ['AI 제작 계획 작성', 90], ['계획 저장', 100]], 80); setTimeout(() => wb.step(1), 600);
+    await busy(btn, 'AI가 기획 중', async () => {
       try {
-        const r = await D.runPlan(payload(P, env)), cost = { est, actual: r.cached ? 0 : (r.cost ?? null), cached: !!r.cached, at: Date.now() };
+        const r = await D.runPlan(payload(P, env)); wb.step(2); const cost = { est, actual: r.cached ? 0 : (r.cost ?? null), cached: !!r.cached, at: Date.now() };
         P.plan = fromAi(r.text, P.idea?.sources || [], cost); if (r.text.title && !P.title) P.title = r.text.title;
         env.put({ plan: P.plan, stage: P.stage === 'idea' ? 'planning' : P.stage, cost: { ...(P.cost || {}), actualWon: (P.cost?.actualWon || 0) + (cost.actual || 0) } }, true);
         ui[P.id] = { b: P.plan.boards[0]?.k || 'all', i: 0 }; toast(r.cached ? '같은 조건의 저장된 계획을 다시 썼어요(비용 없음)' : `제작 계획 완성 · 비용 ${won(r.cost)}`, 'good'); env.draw();
-      } catch (e) { toast(e.message || 'AI 제작 계획을 만들지 못했습니다', 'bad'); }
+      } catch (e) { wb.done(); toast(e.message || 'AI 제작 계획을 만들지 못했습니다', 'bad'); env.draw(); }
     });
   }
   const act = (k, fn) => { const el = $(`[data-p="${k}"]`, box); if (el) el.onclick = () => fn(el); };
