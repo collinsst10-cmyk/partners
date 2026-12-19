@@ -393,8 +393,10 @@ export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }
   } catch (e) { if (e instanceof PilotError) throw new HttpsError(e.code === 'forbidden' ? 'permission-denied' : 'invalid-argument', e.message); logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '자동 운영을 처리하지 못했습니다.'); }
 });
 // CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 관리자가 올린 원본(content/{pid}/raw/) → 받아 적기(유료, 승인액·한도 안) → 잘라 붙이기·자막(무료). 작업 contentJobs/c_{pid}, 트리거 문서 cuts/*
+const gcsUrl = async path => { const b = getStorage().bucket(), r = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', { headers: { 'Metadata-Flavor': 'Google' } }), t = await r.json(); return { url: `https://storage.googleapis.com/storage/v1/b/${b.name}/o/${encodeURIComponent(path)}?alt=media`, headers: { Authorization: `Bearer ${t.access_token}` } }; };
 const cutOf = (dir, ff) => createCut({ db, FieldValue, ff, tmp: n => pjoin(dir, n), stt: () => googleStt({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450,
-  store: { get: (path, file) => getStorage().bucket().file(path).download({ destination: file }), put: (path, file, mime) => getStorage().bucket().upload(file, { destination: path, resumable: true, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000' } }) } });
+  store: { url: gcsUrl, get: (path, file) => getStorage().bucket().file(path).download({ destination: file }), del: path => getStorage().bucket().file(path).delete({ ignoreNotFound: true }),
+    put: (path, file, mime) => getStorage().bucket().upload(file, { destination: path, resumable: true, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000' } }) } });
 export const contentCut = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
@@ -409,8 +411,8 @@ export const contentCut = onCall({ ...csOpt, cors: emulator ? true : origins }, 
     logger.error('contentCut 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '영상 편집을 처리하지 못했습니다.');
   }
 });
-// 원본(최대 700MB)과 편집본을 임시 폴더(메모리)에 두므로 4GiB. 한 번에 하나만
-export const contentCutWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/cuts/{tid}', memory: '4GiB', cpu: 2, concurrency: 1, timeoutSeconds: 540, maxInstances: 2, retry: false }, async ev => {
+// 원본은 Storage에서 바로 읽고(내려받지 않음), 영상을 조각으로 나눠 여러 인스턴스가 동시에 만든다. 마지막 잇기는 편집본 전체를 임시 폴더(메모리)에 두므로 16GiB
+export const contentCutWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/cuts/{tid}', memory: '16GiB', cpu: 4, concurrency: 1, timeoutSeconds: 540, maxInstances: 6, retry: false }, async ev => {
   const jid = ev.params.jid; if (!jid.startsWith('c_')) return;
   const dir = await mkdtemp(pjoin(tmpdir(), 'cut-'));
   try { logger.info('cut', { jid, r: await cutOf(dir, await import('./lib/cut-render.js')).work(jid.slice(2), ev.data?.data() || {}) }); }

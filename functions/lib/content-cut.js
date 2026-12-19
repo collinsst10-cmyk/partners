@@ -1,10 +1,10 @@
-// CONTENT STUDIO 촬영 영상 AI 편집(v5.2). 대표가 직접 찍은 영상 → 소리 추출·무음 찾기(무료) → 받아 적기(Google Speech-to-Text, 유료·승인액 안)
+// CONTENT STUDIO 영상 편집(v5.2). 대표가 직접 찍은 영상 → 소리 추출·무음 찾기(무료) → 받아 적기(Google Speech-to-Text, 유료·승인액 안)
 // → 브라우저가 AI 정리(cs_cut: 자를 곳·자막 다듬기·핵심 문구)를 받아 대표가 확인 → 서버가 잘라 붙이고 자막·문구를 입혀 MP4로 만든다(무료).
 // 원칙: 화면 그대로(색·형태 필터, AI 생성 없음). 차량 상태를 말하는 구간(사고·흠집·수리 등)은 자르지 못하게 서버가 막는다.
 // 과금이 불확실한 받아 적기(요청 뒤 응답 없음)는 자동으로 다시 부르지 않는다.
 import { ledgerOf, LIMITS as VLIM } from './content-visual.js';
 
-export const CUT = { maxSec: 300, maxBytes: 700 * 1024 * 1024, chunkSec: 55, gap: 0.45, unitChars: 26, unitSec: 4.5, minPiece: 0.25, leaseMs: 9 * 60e3 };
+export const CUT = { maxSec: 1800, maxBytes: 8 * 1024 ** 3, budgetMs: 380e3, partBase: 120, partMin: 8, partsMax: 400, tries: 2, chunkSec: 55, gap: 0.45, unitChars: 26, unitSec: 4.5, minPiece: 0.25, leaseMs: 9 * 60e3 };
 // Google Speech-to-Text V2 표준 인식 단가(공식 요금표 확인 2026-12-19, 데이터 로깅 없음, 1분당 USD). 초 단위로 셈
 export const STT_USD_MIN = 0.024;
 export const sttWon = (sec, fx) => Math.max(1, Math.ceil(sec / 60 * STT_USD_MIN * fx));
@@ -127,14 +127,31 @@ export function googleStt({ fetch = globalThis.fetch, project = '', model = 'chi
   };
 }
 
-// db: Firestore(admin). store: { get(path,file), put(path,file,mime), exists(path) }. ff: cut-render.js. stt(): 어댑터. fx(): 원/달러
+// 편집본을 조각으로 나눈다. 한 조각이 서버 제한(540초) 안에 끝나게, 화면이 크고 프레임이 많을수록 짧게(1080p30 기준 120초, 4K30 30초, HDR은 1/3)
+export function partSecOf({ w, h }, fps, hdr) { return Math.max(CUT.partMin, Math.min(CUT.partBase, Math.floor(CUT.partBase * (1920 * 1080 * 30) / (w * h * fps) / (hdr ? 3 : 1)))); }
+export function partsOf(ranges, fps, sec) {
+  const P = []; let cur = null, off = 0;
+  const push = () => { if (cur) { cur.frames = Math.max(1, Math.round(cur.len * fps)); P.push(cur); } cur = null; };
+  for (let [a, b] of ranges) {
+    while (b - a > 0.001) {
+      if (!cur) cur = { i: P.length, off: r2(off), len: 0, ranges: [] };
+      const take = Math.min(b - a, sec - cur.len); cur.ranges.push([r2(a), r2(a + take)]); cur.len = r2(cur.len + take); off += take; a += take;
+      if (cur.len >= sec - 0.001) push();
+    }
+  }
+  push(); return P;
+}
+
+// db: Firestore(admin). store: { url(path) → 파일 경로 또는 {url,headers}, get(path,file), put(path,file,mime), del?(path) }. ff: cut-render.js. stt(): 어댑터. fx(): 원/달러
 export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 1450, tmp, now = Date.now }) {
   const { reserve, settle } = ledgerOf({ db, FieldValue, now });
   const J = pid => db.doc(`contentJobs/c_${pid}`), P = pid => db.doc(`contentProjects/${pid}`);
   const conf = async () => (await db.doc('appSettings/contentStudio').get()).data() || {};
   const caps = s => ({ day: s.dayWon > 0 ? s.dayWon : VLIM.dayWon, month: s.monthWon > 0 ? s.monthWon : VLIM.monthWon });
   const okPid = pid => typeof pid === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(pid);
-  const kick = (pid, op) => db.doc(`contentJobs/c_${pid}/cuts/${op}_${now()}`).set({ op, at: new Date(now()) });
+  let seq = 0;
+  const kick = (pid, op, extra = {}) => db.doc(`contentJobs/c_${pid}/cuts/${op}${extra.i ?? ''}_${now()}_${seq++}`).set({ op, ...extra, at: new Date(now()) });
+  const busy = j => j && ['queued', 'running'].includes(j.status) && now() - (j.leaseAt || 0) < CUT.leaseMs;
 
   // 시작: 올린 원본 확인 → 승인액이 받아 적기 예상액 이상인지 → 작업 문서 + 트리거
   async function start({ pid, approvedWon, by }) {
@@ -144,85 +161,124 @@ export function createCut({ db, FieldValue, store, ff, stt, fx = async () => 145
     if (!SRC_RE.test(src || '') || !src.startsWith(`content/${pid}/`)) throw new CutError('bad-request', '원본 영상을 먼저 올려 주세요.');
     if (!(dur > 0.5) || dur > CUT.maxSec + 1) throw new CutError('bad-request', `영상 길이는 ${CUT.maxSec / 60}분까지 편집할 수 있어요.`);
     const j = (await J(pid).get()).data();
-    if (j && ['queued', 'running'].includes(j.status) && now() - (j.leaseAt || 0) < CUT.leaseMs) throw new CutError('busy', '이미 처리 중입니다.');
+    if (busy(j)) throw new CutError('busy', '이미 처리 중입니다.');
     const est = sttWon(dur, await fx());
     if (!(+approvedWon >= est)) throw new CutError('bad-request', `받아 적기 예상 비용(${est}원)을 승인해 주세요.`);
-    await J(pid).set({ kind: 'cut', pid, status: 'queued', leaseAt: now(), step: 'audio', approvedWon: +approvedWon, est, by, at: new Date(now()), err: '', ...(j?.words?.length ? {} : { chunks: [] }) }, { merge: true });
+    await J(pid).set({ kind: 'cut', pid, status: 'queued', leaseAt: now(), step: 'audio', approvedWon: +approvedWon, est, by, at: new Date(now()), err: '' }, { merge: true });
     await kick(pid, 'hear'); return { ok: true, est };
   }
-  // 편집본 만들기(무료): 브라우저가 보낸 남길 구간·자막·문구를 서버가 다시 검사
+  // 편집본 만들기(받아 적기·AI 비용 없음): 브라우저가 보낸 남길 구간·자막·문구를 서버가 다시 검사
   async function render({ pid, ranges, caps: cs, texts, style, by }) {
     if (!okPid(pid)) throw new CutError('bad-request', '프로젝트가 올바르지 않습니다.');
     const [p, j] = await Promise.all([P(pid).get(), J(pid).get()]).then(x => x.map(d => d.data())); if (!p || p.kind !== 'cut' || !j) throw new CutError('bad-request', '받아 적기를 먼저 마쳐 주세요.');
-    if (['queued', 'running'].includes(j.status) && now() - (j.leaseAt || 0) < CUT.leaseMs) throw new CutError('busy', '이미 처리 중입니다.');
+    if (busy(j)) throw new CutError('busy', '이미 처리 중입니다.');
     const err = checkRanges(ranges, j.units || [], +j.dur || +p.cut?.dur || 0); if (err) throw new CutError('bad-request', err);
     const clean = (a, n, k) => (Array.isArray(a) ? a : []).slice(0, n).map(c => ({ s: r2(+c.s || 0), e: r2(+c.e || 0), t: String(c.t || '').replace(/\s+/g, ' ').trim().slice(0, k) })).filter(c => c.t && c.e > c.s);
-    await J(pid).set({ status: 'queued', leaseAt: now(), step: 'render', err: '', edit: { ranges: ranges.map(r => [r2(r[0]), r2(r[1])]), caps: clean(cs, 600, 60), texts: clean(texts, 30, 24), style: style === 'bold' ? 'bold' : 'clean', by, at: new Date(now()) } }, { merge: true });
+    await J(pid).set({ status: 'queued', leaseAt: now(), step: 'render', err: '', edit: { ranges: ranges.flatMap(r => [r2(r[0]), r2(r[1])]), caps: clean(cs, 3000, 60), texts: clean(texts, 30, 24), style: style === 'bold' ? 'bold' : 'clean', by, at: new Date(now()) } }, { merge: true });
     await kick(pid, 'render'); return { ok: true };
   }
   const status = async ({ pid }) => { if (!okPid(pid)) throw new CutError('bad-request', '프로젝트가 올바르지 않습니다.'); return (await J(pid).get()).data() || null; };
 
-  // 트리거 작업(서버): hear = 소리 추출·무음·받아 적기, render = 잘라 붙이기·자막 입히기
-  async function work(pid, { op }) {
-    const ref = J(pid), j = (await ref.get()).data(); if (!j || !['queued', 'running'].includes(j.status)) return 'skip';
-    const lease = now(); await ref.set({ status: 'running', leaseAt: lease }, { merge: true });
+  // 트리거 작업(서버). hear 소리 추출·무음·받아 적기(길면 이어서) / render 조각 계획 / part 조각 하나 / join 잇기 + 소리
+  async function work(pid, task) {
+    const op = task.op, ref = J(pid), j = (await ref.get()).data(); if (!j || !['queued', 'running'].includes(j.status)) return 'skip';
+    const t0 = now(); await ref.set({ status: 'running', leaseAt: t0 }, { merge: true });
     const set = o => ref.set({ ...o, leaseAt: now() }, { merge: true });
-    const p = (await P(pid).get()).data() || {}, src = tmp('src'), wav = tmp('a.flac');
+    const p = (await P(pid).get()).data() || {};
     try {
-      await store.get(p.cut.src, src);
+      const src = await store.url(p.cut.src);
+      if (op === 'part') return await partWork(pid, j, task, src, set);
+      if (op === 'join') return await joinWork(pid, j, task, src, set);
       const info = await ff.probe(src);
       if (!info.ok) return await set({ status: 'failed', err: '영상을 읽지 못했어요. 휴대폰 기본 카메라 MP4·MOV로 올려 주세요.' });
       if (info.dur > CUT.maxSec + 1) return await set({ status: 'failed', err: `영상 길이는 ${CUT.maxSec / 60}분까지예요.` });
       if (op === 'render') {
-        const e = j.edit, out = tmp('final.mp4'), size = ff.fit(info);
-        await set({ step: 'render' });
+        const e = { ...j.edit, ranges: pair(j.edit.ranges) }, size = ff.fit(info), fps = ff.fpsOf(info.fps), rid = String(t0);
         const caps = [], texts = [];
         for (const c of e.caps) { const m = mapSpan(e.ranges, c.s, c.e); if (m) caps.push({ s: m[0], e: m[1], t: c.t }); }
         for (const c of e.texts) { const m = mapSpan(e.ranges, c.s, c.e); if (m) texts.push({ s: m[0], e: Math.max(m[1], m[0] + 2), t: c.t }); }
-        const t0 = now();
-        await ff.cut({ src, out, hdr: !!info.hdr, ranges: e.ranges, ass: assOf({ caps, texts, W: size.w, H: size.h, style: e.style }), size, hasAudio: !!info.acodec, tmp });
-        const q = await ff.probe(out), name = `content/${pid}/cut/final-${t0}.mp4`;
-        if (!q.ok) return await set({ status: 'failed', err: '편집본을 만들지 못했어요. 다시 시도해 주세요.' });
-        await store.put(name, out, 'video/mp4');
-        const tb = tmp('t.jpg'); await ff.thumb(out, tb, Math.min(1, q.dur / 2)).catch(() => {}); const th = `content/${pid}/cut/thumb-${t0}.jpg`; await store.put(th, tb, 'image/jpeg').catch(() => {});
-        await db.doc(`contentAssets/cut_${pid}_${t0}`).set({ kind: 'video', origin: 'own', pid, path: name, thumb: th, dur: q.dur, w: q.w, h: q.h, ratio: q.h > q.w ? '9:16' : '16:9', engine: 'cut', ai: false, won: 0, renderSec: Math.round((now() - t0) / 1000), at: new Date(now()), reusable: false });
-        await set({ status: 'done', step: 'render', out: { path: name, thumb: th, dur: q.dur, w: q.w, h: q.h, at: new Date(now()) } });
-        await P(pid).set({ stage: 'review', updatedAt: new Date(now()) }, { merge: true });
-        return 'rendered';
+        const parts = partsOf(e.ranges, fps, partSecOf(size, fps, info.hdr));
+        if (parts.length > CUT.partsMax) return await set({ status: 'failed', err: '영상이 너무 길거나 커서 나눠 처리할 수 없어요. 더 짧게 나눠 올려 주세요.' });
+        await set({ step: 'render', joining: false, out: null, render: { id: rid, size, fps, hdr: !!info.hdr, rate: ff.rateOf(size, fps), hasAudio: !!info.acodec, n: parts.length, caps, texts, style: e.style, parts: parts.map(x => ({ i: x.i, off: x.off, len: x.len, frames: x.frames, ranges: x.ranges.flat() })), at: t0 }, pst: Object.fromEntries(parts.map(x => [x.i, 'todo'])) });
+        for (const x of parts) await kick(pid, 'part', { i: x.i, rid, n: 0 });
+        return 'planned';
       }
-      // hear: 소리 → FLAC 16kHz mono, 무음 구간
+      // hear: 소리 → FLAC 16kHz mono(Storage에 보관, 이어 할 때 다시 뽑지 않음) → 무음 → 조각별 받아 적기
       if (!info.acodec) return await set({ status: 'failed', err: '소리가 없는 영상이에요. 자막·자르기는 말소리로 정해요.' });
-      await set({ step: 'audio', dur: info.dur, w: info.w, h: info.h });
-      await ff.audio(src, wav);
-      const sil = await ff.silences(wav);
-      const parts = chunksOf(info.dur, sil), rate = await fx(), S = await conf(), engine = stt();
-      const done = Array.isArray(j.chunks) && j.chunks.length === parts.length ? j.chunks : parts.map(([a, b]) => ({ a, b, st: 'todo', words: [] }));
-      await set({ step: 'stt', silences: sil.slice(0, 400), chunks: done.map(c => ({ ...c, words: c.words || [] })) });
-      let spent = 0;
-      for (let i = 0; i < done.length; i++) {
-        const c = done[i]; if (c.st === 'done') continue;
+      const wav = tmp('a.flac'), flac = `content/${pid}/cut/audio.flac`;
+      let sil = j.silences, chunks = j.chunks;
+      if (j.flac === flac && Array.isArray(chunks) && chunks.length) await store.get(flac, wav);
+      else {
+        await set({ step: 'audio', dur: info.dur, w: info.w, h: info.h, unknown: false });
+        await ff.audio(src, wav); await store.put(flac, wav, 'audio/flac');
+        sil = (await ff.silences(wav)).slice(0, 1500);
+        chunks = chunksOf(info.dur, sil).map(([a, b]) => ({ a, b, st: 'todo', words: [] }));
+        await set({ step: 'stt', flac, silences: sil.flat(), chunks });
+      }
+      const rate = await fx(), S = await conf(), engine = stt();
+      let spent = chunks.reduce((a, c) => a + (c.won || 0), 0);
+      for (let i = 0; i < chunks.length; i++) {
+        const c = chunks[i]; if (c.st === 'done') continue;
         if (c.st === 'calling') { await set({ status: 'failed', step: 'stt', err: '받아 적기 응답을 받지 못한 조각이 있어요. 비용이 이미 났을 수 있어 자동으로 다시 하지 않았어요.', unknown: true }); return 'unknown'; }
+        if (now() - t0 > CUT.budgetMs) { await set({ status: 'queued', chunks }); await kick(pid, 'hear'); return 'more'; } // 긴 영상: 서버 제한 전에 끊고 이어서
         const won = sttWon(c.b - c.a, rate);
-        if (spent + won > (j.approvedWon || 0) + done.length) { await set({ status: 'failed', err: '승인한 금액을 넘어 멈췄어요.' }); return 'cap'; }
-        if ((await reserve(won, caps(S), 'stt')) !== 'ok') { await set({ status: 'failed', err: '오늘 또는 이번 달 제작 한도에 닿았어요.' }); return 'limit'; }
-        c.st = 'calling'; await set({ chunks: done });
+        if (spent + won > (j.approvedWon || 0) + chunks.length) { await set({ status: 'failed', err: '승인한 금액을 넘어 멈췄어요.' }); return 'cap'; }
+        if ((await reserve(won, caps(S), 'stt')) !== 'ok') { await set({ status: 'failed', err: '오늘 또는 이번 달 제작 한도에 닿았어요. 설정에서 한도를 확인해 주세요.' }); return 'limit'; }
+        c.st = 'calling'; await set({ chunks });
         const piece = tmp(`c${i}.flac`); await ff.slice(wav, piece, c.a, c.b);
         try {
           const ws = await engine.recognize({ bytes: await ff.read(piece) });
           c.words = ws.map(w => ({ w: w.w, s: r2(c.a + w.s), e: r2(c.a + w.e) })); c.ratio = ws.some(w => w.ratio); c.st = 'done'; c.won = won; spent += won;
-          await set({ chunks: done, spentWon: FieldValue.increment(won) });
+          await set({ chunks, spentWon: FieldValue.increment(won), sttDone: chunks.filter(x => x.st === 'done').length });
           await P(pid).set({ cost: { actualWon: FieldValue.increment(won) } }, { merge: true });
         } catch (e) {
-          if (e.free) { await settle(-won, 'stt'); c.st = 'todo'; await set({ chunks: done, status: 'failed', err: `받아 적기를 하지 못했어요(${String(e.message).slice(0, 60)}).` }); return 'failed'; }
-          await set({ chunks: done, status: 'failed', err: '받아 적기 응답을 받지 못했어요. 비용이 났을 수 있어 자동으로 다시 하지 않았어요.', unknown: true }); return 'unknown';
+          if (e.free) { await settle(-won, 'stt'); c.st = 'todo'; await set({ chunks, status: 'failed', err: `받아 적기를 하지 못했어요(${String(e.message).slice(0, 60)}).` }); return 'failed'; }
+          await set({ chunks, status: 'failed', err: '받아 적기 응답을 받지 못했어요. 비용이 났을 수 있어 자동으로 다시 하지 않았어요.', unknown: true }); return 'unknown';
         }
       }
-      const words = done.flatMap(c => c.words), units = unitsOf(words);
-      await set({ status: 'heard', step: 'ai', words: words.slice(0, 4000), units, engine: engine.id, ratio: done.some(c => c.ratio) });
+      const units = unitsOf(chunks.flatMap(c => c.words));
+      await set({ status: 'heard', step: 'ai', units, engine: engine.id, ratio: chunks.some(c => c.ratio) });
       return 'heard';
     } catch (e) {
+      if (op === 'part') throw e;
       await set({ status: 'failed', err: '처리 중 문제가 생겼어요. 다시 시도해 주세요.', detail: String(e?.message || '').slice(0, 200) }); throw e;
     }
+  }
+  const pair = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
+  const partPath = (pid, rid, i) => `content/${pid}/cut/p/${rid}-${String(i).padStart(3, '0')}.mp4`;
+  async function partWork(pid, j, { i, rid, n = 0 }, src, set) {
+    const R = j.render; if (!R || R.id !== rid || j.pst?.[i] === 'done') return 'stale';
+    const x = R.parts.find(z => z.i === i), ranges = pair(x.ranges), ss = Math.max(0, ranges[0][0] - 1), out = tmp(`p${i}.mp4`);
+    const win = c => c.e > x.off && c.s < x.off + x.len, rel = c => ({ s: Math.max(0, c.s - x.off), e: Math.min(x.len, c.e - x.off), t: c.t });
+    try {
+      await ff.part({ src, out, ss, to: ranges[ranges.length - 1][1] + 1, ranges, frames: x.frames, size: R.size, fps: R.fps, hdr: R.hdr, rate: R.rate, tmp, tag: i,
+        ass: assOf({ caps: R.caps.filter(win).map(rel), texts: R.texts.filter(win).map(rel), W: R.size.w, H: R.size.h, style: R.style }) });
+      await store.put(partPath(pid, rid, i), out, 'video/mp4');
+    } catch (e) {
+      if (n + 1 < CUT.tries) { await set({}); await kick(pid, 'part', { i, rid, n: n + 1 }); return 'retry'; }
+      await set({ status: 'failed', err: '편집본을 만들지 못했어요. 다시 시도해 주세요.', detail: `part ${i}: ${String(e?.message || '').slice(0, 160)}` }); return 'failed';
+    }
+    await set({ pst: { [i]: 'done' } });
+    // 모든 조각이 끝났으면 한 번만 잇기를 낸다
+    const go = await db.runTransaction(async t => { const d = (await t.get(J(pid))).data(); if (d.render?.id !== rid || d.joining || d.status !== 'running' || !Object.values(d.pst || {}).every(v => v === 'done')) return false; t.set(J(pid), { joining: true, step: 'join', leaseAt: now() }, { merge: true }); return true; });
+    if (go) await kick(pid, 'join', { rid });
+    return 'part';
+  }
+  async function joinWork(pid, j, { rid }, src, set) {
+    const R = j.render; if (!R || R.id !== rid) return 'stale';
+    const files = [];
+    for (const x of R.parts) { const f = tmp(`j${x.i}.mp4`); await store.get(partPath(pid, rid, x.i), f); files.push(f); await set({}); }
+    let a = null; if (R.hasAudio) { a = tmp('a.m4a'); await ff.audioCut({ src, out: a, ranges: pair(j.edit.ranges), tmp }); await set({}); }
+    const out = tmp('final.mp4'); await ff.join({ parts: files, audio: a, out, tmp });
+    const q = await ff.probe(out), name = `content/${pid}/cut/final-${rid}.mp4`;
+    if (!q.ok) return await set({ status: 'failed', err: '편집본을 만들지 못했어요. 다시 시도해 주세요.' });
+    await store.put(name, out, 'video/mp4');
+    const tb = tmp('t.jpg'), th = `content/${pid}/cut/thumb-${rid}.jpg`; await ff.thumb(out, tb, Math.min(1, q.dur / 2)).then(() => store.put(th, tb, 'image/jpeg')).catch(() => {});
+    await db.doc(`contentAssets/cut_${pid}_${rid}`).set({ kind: 'video', origin: 'own', pid, path: name, thumb: th, dur: q.dur, w: q.w, h: q.h, fps: R.fps, ratio: q.h > q.w ? '9:16' : '16:9', engine: 'cut', ai: false, won: 0, renderSec: Math.round((now() - R.at) / 1000), at: new Date(now()), reusable: false });
+    await set({ status: 'done', step: 'render', out: { path: name, thumb: th, dur: q.dur, w: q.w, h: q.h, fps: R.fps, at: new Date(now()) } });
+    await P(pid).set({ stage: 'review', updatedAt: new Date(now()) }, { merge: true });
+    if (store.del) await Promise.all(R.parts.map(x => store.del(partPath(pid, rid, x.i)).catch(() => {})));
+    return 'rendered';
   }
   return { start, render, status, work };
 }

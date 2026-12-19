@@ -51,48 +51,70 @@ assert.deepEqual(T.check({ drops: [0, 1, 3].map(i => ({ i, why: '반복' })), ca
 assert.throws(() => T.check({}, { units: [] }), /받아 적은/);
 
 /* ----- 서버 작업 흐름 ----- */
-function world({ sttFail = null, dur = 100, audio = true } = {}) {
-  const db = memDb(), log = { stt: 0, cut: [], put: [] }; let t = 1e12;
-  const ff = { probe: async f => f.endsWith('final.mp4') ? { ok: true, dur: 40, w: 1080, h: 1920 } : { ok: true, dur, w: 1080, h: 1920, acodec: audio ? 'aac' : null, hdr: false }, fit: i => ({ w: i.w, h: i.h }), audio: async () => {}, silences: async () => [[30, 32]], slice: async () => {}, read: async () => Buffer.from('x'), thumb: async () => {}, cut: async a => { log.cut.push(a); } };
+function world({ sttFail = null, dur = 100, audio = true, partFail = null } = {}) {
+  const db = memDb(), log = { stt: 0, cut: [], put: [], audio: 0, acut: [], join: [], del: [] }; let t = 1e12;
+  const ff = { probe: async f => typeof f === 'string' ? { ok: true, dur: 40, w: 1080, h: 1920 } : { ok: true, dur, w: 1080, h: 1920, fps: 59.94, acodec: audio ? 'aac' : null, hdr: false }, fit: i => ({ w: i.w, h: i.h }), fpsOf: () => 60, rateOf: () => 14, audio: async () => { log.audio++; }, silences: async () => [[30, 32]], slice: async () => {}, read: async () => Buffer.from('x'), thumb: async () => {},
+    part: async a => { if (partFail && a.tag === partFail.i && log.cut.filter(x => x.tag === a.tag).length < partFail.times) { log.cut.push(a); throw new Error('boom'); } log.cut.push(a); }, audioCut: async a => { log.acut.push(a); }, join: async a => { log.join.push(a); } };
   const stt = () => ({ id: 'mock', recognize: async () => { log.stt++; if (sttFail && log.stt === sttFail.at) throw Object.assign(new Error('x'), { free: sttFail.free }); return [{ w: '주행거리는', s: 1, e: 2 }, { w: '흠집이', s: 2.1, e: 2.6 }, { w: '있어요.', s: 2.6, e: 3 }]; } });
-  const c = S.createCut({ db, FieldValue: db.FieldValue, ff, stt, fx: async () => 1450, tmp: n => `/tmp/x/${n}`, now: () => t += 1000, store: { get: async () => {}, put: async p => { log.put.push(p); } } });
-  return { db, log, c, J: async () => (await db.doc('contentJobs/c_proj0001').get()).data(), led: async () => (await db.doc(`contentLedger/m${new Date(t + 9 * 3600e3).toISOString().slice(0, 7).replace('-', '')}`).get()).data() };
+  const c = S.createCut({ db, FieldValue: db.FieldValue, ff, stt, fx: async () => 1450, tmp: n => `/tmp/x/${n}`, now: () => t += 1000, store: { url: async p => ({ url: `https://x/${p}`, headers: {} }), get: async () => {}, put: async p => { log.put.push(p); }, del: async p => { log.del.push(p); } } });
+  const drain = async () => { const r = []; while (db.queue.length) { const [, d] = db.queue.shift(); r.push(await c.work('proj0001', d)); } return r; };
+  return { db, log, c, drain, J: async () => (await db.doc('contentJobs/c_proj0001').get()).data(), led: async () => (await db.doc(`contentLedger/m${new Date(t + 9 * 3600e3).toISOString().slice(0, 7).replace('-', '')}`).get()).data() };
 }
 const proj = (db, cut = {}) => db.doc('contentProjects/proj0001').set({ kind: 'cut', title: 't', cut: { src: 'content/proj0001/raw/src.mp4', dur: 100, ...cut } });
 { // 시작 조건
   const w = world(); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 99 }), /촬영 영상 편집 프로젝트/);
   await proj(w.db, { src: 'content/other001/raw/src.mp4' }); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 99 }), /원본 영상/);
-  await proj(w.db, { dur: 400 }); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 99 }), /5분까지/);
+  await proj(w.db, { dur: 1900 }); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 9999 }), /30분까지/);
   await proj(w.db); await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 10 }), /승인/);
   const r = await w.c.start({ pid: 'proj0001', approvedWon: 58, by: 'u' }); assert.equal(r.est, 58);
   await assert.rejects(w.c.start({ pid: 'proj0001', approvedWon: 58 }), /이미 처리 중/);
   // 받아 적기: 100초 → 조각 2개, 원장·프로젝트 비용, 단위 생성
-  assert.equal(await w.c.work('proj0001', { op: 'hear' }), 'heard');
+  assert.deepEqual(await w.drain(), ['heard']);
   const j = await w.J(); assert.equal(w.log.stt, 2); assert.equal(j.status, 'heard'); assert.ok(j.spentWon <= 60 && j.spentWon >= 58);
   assert.equal(j.units.length, 2); assert.ok(j.units.every(u => u.protect)); assert.equal(j.units[1].s, +(j.chunks[1].a + 1).toFixed(2));
   assert.equal((await w.led()).stt, j.spentWon); assert.equal((await w.db.doc('contentProjects/proj0001').get()).data().cost.actualWon, j.spentWon);
   // 편집본: 상태 설명을 자르면 거절, 맞으면 무료 렌더
   await assert.rejects(w.c.render({ pid: 'proj0001', ranges: [[10, 20]], caps: [], texts: [] }), /차량 상태/);
   await w.c.render({ pid: 'proj0001', ranges: [[0.5, 3.5], [j.units[1].s - 0.2, j.units[1].e + 0.2]], caps: [{ s: 1, e: 3, t: ' 주행거리는  흠집이 있어요 ' }], texts: [{ s: 1, e: 3.6, t: '직접 확인' }], style: 'bold', by: 'u' });
-  assert.equal(await w.c.work('proj0001', { op: 'render' }), 'rendered');
+  assert.deepEqual(await w.drain(), ['planned', 'part', 'rendered']);
   const k = await w.J(); assert.equal(k.status, 'done'); assert.match(k.out.path, /^content\/proj0001\/cut\/final-\d+\.mp4$/); assert.equal(w.log.stt, 2); assert.equal((await w.led()).stt, j.spentWon);
-  assert.match(w.log.cut[0].ass, /주행거리는 흠집이 있어요/); assert.match(w.log.cut[0].ass, /0:00:00\.50,0:00:02\.50,Cap/); assert.equal(w.log.cut[0].ranges.length, 2);
+  assert.match(w.log.cut[0].ass, /주행거리는 흠집이 있어요/); assert.match(w.log.cut[0].ass, /0:00:00\.50,0:00:02\.50,Cap/); assert.equal(w.log.cut[0].ranges.length, 2); assert.equal(w.log.cut[0].fps, 60); assert.equal(w.log.cut[0].src.url, 'https://x/content/proj0001/raw/src.mp4');
+  assert.equal(w.log.cut[0].frames, Math.round(S.lenOf(w.log.cut[0].ranges) * 60)); assert.equal(w.log.acut.length, 1); assert.equal(w.log.join[0].parts.length, 1); assert.equal(w.log.del.length, 1); assert.equal(w.log.audio, 1);
   assert.equal((await w.db.doc('contentProjects/proj0001').get()).data().stage, 'review');
 }
 { // 받아 적기 거절(4xx) → 환불, 다시 시작 가능
   const w = world({ sttFail: { at: 1, free: true } }); await proj(w.db); await w.c.start({ pid: 'proj0001', approvedWon: 58 });
-  assert.equal(await w.c.work('proj0001', { op: 'hear' }), 'failed'); assert.equal((await w.led()).stt, 0); assert.equal((await w.J()).status, 'failed');
+  assert.deepEqual(await w.drain(), ['failed']); assert.equal((await w.led()).stt, 0); assert.equal((await w.J()).status, 'failed');
   await w.c.start({ pid: 'proj0001', approvedWon: 58 });
 }
 { // 응답 없음 → 과금 불확실: 멈추고, 다시 돌려도 받아 적기를 부르지 않는다
   const w = world({ sttFail: { at: 2, free: false } }); await proj(w.db); await w.c.start({ pid: 'proj0001', approvedWon: 58 });
-  assert.equal(await w.c.work('proj0001', { op: 'hear' }), 'unknown'); const j = await w.J(); assert.equal(j.unknown, true); assert.equal(j.chunks[1].st, 'calling'); assert.ok((await w.led()).stt >= 58);
+  assert.deepEqual(await w.drain(), ['unknown']); const j = await w.J(); assert.equal(j.unknown, true); assert.equal(j.chunks[1].st, 'calling'); assert.ok((await w.led()).stt >= 58);
   await w.db.doc('contentJobs/c_proj0001').set({ status: 'queued' }, { merge: true });
   assert.equal(await w.c.work('proj0001', { op: 'hear' }), 'unknown'); assert.equal(w.log.stt, 2);
 }
 { // 하루 한도 · 소리 없는 영상
   const w = world(); await proj(w.db); await w.db.doc('appSettings/contentStudio').set({ dayWon: 20 }); await w.c.start({ pid: 'proj0001', approvedWon: 58 });
-  assert.equal(await w.c.work('proj0001', { op: 'hear' }), 'limit'); assert.equal(w.log.stt, 0);
-  const m = world({ audio: false }); await proj(m.db); await m.c.start({ pid: 'proj0001', approvedWon: 58 }); await m.c.work('proj0001', { op: 'hear' }); assert.match((await m.J()).err, /소리가 없는/);
+  assert.deepEqual(await w.drain(), ['limit']); assert.equal(w.log.stt, 0);
+  const m = world({ audio: false }); await proj(m.db); await m.c.start({ pid: 'proj0001', approvedWon: 58 }); await m.drain(); assert.match((await m.J()).err, /소리가 없는/);
+}
+// 조각 나누기: 화면이 크고 프레임이 많을수록 짧게, 조각 길이 합 = 편집본 길이, 구간이 조각 경계에서 나뉨
+assert.equal(S.partSecOf({ w: 1080, h: 1920 }, 30, false), 120); assert.equal(S.partSecOf({ w: 3840, h: 2160 }, 30, false), 30); assert.equal(S.partSecOf({ w: 3840, h: 2160 }, 60, true), 8);
+const PP = S.partsOf([[0, 50], [60, 200], [300, 310]], 30, 60);
+assert.deepEqual(PP.map(x => x.len), [60, 60, 60, 20]); assert.deepEqual(PP[0].ranges, [[0, 50], [60, 70]]); assert.deepEqual(PP.map(x => x.off), [0, 60, 120, 180]); assert.equal(PP[3].frames, 600);
+{ // 긴 영상: 받아 적기를 시간 제한 전에 끊고 이어서(소리는 다시 뽑지 않음), 조각 여러 개 + 실패한 조각 한 번 다시
+  const w = world({ dur: 400, partFail: { i: 1, times: 1 } }); await proj(w.db, { dur: 400 }); S.CUT.budgetMs = 20e3; await w.c.start({ pid: 'proj0001', approvedWon: 240 });
+  const r = await w.drain(); S.CUT.budgetMs = 380e3; assert.ok(r.filter(x => x === 'more').length >= 1); assert.equal(r[r.length - 1], 'heard'); assert.equal(w.log.audio, 1); assert.equal(w.log.stt, 8);
+  const j = await w.J(), U = j.units; assert.equal(U.length, 8);
+  await w.c.render({ pid: 'proj0001', ranges: [[0, 130], [140, 399]], caps: [{ s: 125, e: 128, t: '경계 자막' }], texts: [] });
+  const r2 = await w.drain(); assert.deepEqual(r2.filter(x => x === 'retry').length, 1); assert.equal(r2[r2.length - 1], 'rendered'); assert.equal(r2.filter(x => x === 'rendered').length, 1);
+  const k = await w.J(); assert.equal(k.render.n, 7); assert.equal(w.log.join[0].parts.length, 7); assert.equal(k.status, 'done');
+  const p2 = w.log.cut.filter(x => x.tag === 2).pop(); assert.match(p2.ass, /경계 자막/); assert.match(p2.ass, /0:00:05\.00,0:00:08\.00,Cap/); // 120초부터 시작하는 조각 안에서는 5초
+  assert.ok(w.log.cut.filter(x => x.tag === 0).every(x => !/경계 자막/.test(x.ass)));
+}
+{ // 조각이 두 번 실패하면 작업 실패
+  const w = world({ partFail: { i: 0, times: 2 } }); await proj(w.db); await w.c.start({ pid: 'proj0001', approvedWon: 58 }); await w.drain();
+  const j = await w.J(); await w.c.render({ pid: 'proj0001', ranges: [[0.5, 3.5], [j.units[1].s - 0.2, j.units[1].e + 0.2]], caps: [], texts: [] });
+  assert.deepEqual(await w.drain(), ['planned', 'retry', 'failed']); assert.equal((await w.J()).status, 'failed');
 }
 console.log('content-cut ok');

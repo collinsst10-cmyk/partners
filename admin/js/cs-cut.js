@@ -1,4 +1,4 @@
-// CONTENT STUDIO 촬영 영상 AI 편집(v5.2). CREATE 안의 한 화면: 영상 올리기 → AI가 받아 적고 편집안 제안 → 대표가 확인 → 편집본 만들기.
+// CONTENT STUDIO 영상 편집(v5.2). 하위 메뉴 '영상 편집'(#/cs/cut)의 한 화면: 영상 올리기 → AI가 받아 적고 편집안 제안 → 대표가 확인 → 편집본 만들기.
 // 유료는 받아 적기(Google Speech-to-Text)와 AI 편집안(Claude) 두 번뿐이고 실행 전에 금액을 확인한다. 자르기·자막 입히기는 무료(서버 FFmpeg).
 // 화면은 원본 그대로(색·형태 보정 없음). 차량 상태를 말하는 구간은 '상태 설명'으로 잠겨 뺄 수 없다(서버도 막는다).
 import { SDK, getApp, demo, emulator } from '../../js/core/firebase.js';
@@ -10,7 +10,7 @@ import * as AI from './ai-service.js';
 import { waitBar } from './cs-prog.js';
 import { rangesOf, lenOf, applyAi, payload, mmss } from './cs-cutcalc.js';
 
-const MAX_SEC = 300, MAX_BYTES = 700 * 1024 * 1024, STT_USD_MIN = 0.024; // 서버 content-cut.js와 같은 값
+const MAX_SEC = 1800, MAX_BYTES = 8 * 1024 ** 3, AI_BATCH = 150, STT_USD_MIN = 0.024; // 서버 content-cut.js와 같은 값
 const won = n => `${num(Math.round(n))}원`;
 const sttWon = (sec, fx) => Math.max(1, Math.ceil(sec / 60 * STT_USD_MIN * fx));
 if (!document.querySelector('link[data-cscut]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../cs-cut.css?v=52', import.meta.url).href; l.dataset.cscut = '1'; document.head.append(l); }
@@ -44,14 +44,14 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
     set(box, html`${nav('cut')}<section class="cc-up"><h1>영상 편집</h1>
       <p class="muted">직접 찍은 영상을 올리면 AI가 말소리를 받아 적어 자막을 만들고, 말이 끊긴 곳·다시 말한 곳을 찾아 줄여요. 화면 색과 차량 모습은 그대로 둬요.</p>
       <label class="cc-drop" id="ccdrop"><input type="file" id="ccfile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" hidden>
-        <b>영상 파일을 끌어다 놓거나 눌러서 고르기</b><small>MP4·MOV · ${MAX_SEC / 60}분까지 · ${Math.round(MAX_BYTES / 1024 / 1024)}MB까지 · 말소리가 있는 영상</small></label>
+        <b>영상 파일을 끌어다 놓거나 눌러서 고르기</b><small>MP4·MOV · ${MAX_SEC / 60}분까지 · ${MAX_BYTES / 1024 ** 3}GB까지 · 4K·60프레임 그대로 · 말소리가 있는 영상</small></label>
       ${cars.length ? html`<label class="cc-car"><span>어느 매물 영상인가요 (선택)</span><select id="cccar"><option value="">매물 영상이 아님</option>${cars.map(v => html`<option value="${v.id}">${[v.year && `${v.year}년식`, v.model, v.trim].filter(Boolean).join(' ')}${v.plate ? ` · ${v.plate}` : ''}</option>`)}</select><small>고르면 그 차의 확인된 값(연식·주행거리·가격)만 화면 문구에 쓸 수 있어요.</small></label>` : ''}
       <p class="cc-msg" id="ccmsg" role="status"></p><div id="ccbar" hidden></div>
       ${recent.length ? html`<ul class="cc-recent" aria-label="최근 편집">${recent.map(p => html`<li><a href="#/cs/cut?id=${p.id}"><b>${p.title}</b><small>${mmss(p.cut?.dur || 0)} · ${p.stage === 'review' ? '편집본 완성' : p.cut?.units?.length ? '편집 중' : '준비 중'}</small></a></li>`)}</ul>` : ''}</section>`);
     const drop = $('#ccdrop', box), msg = t => { $('#ccmsg', box).textContent = t; };
     const pick = async file => {
       if (!file) return; msg('');
-      if (file.size > MAX_BYTES) return msg(`파일이 너무 커요(${Math.round(file.size / 1024 / 1024)}MB). ${Math.round(MAX_BYTES / 1024 / 1024)}MB까지 올릴 수 있어요. 휴대폰 촬영 설정을 1080p로 낮추면 줄어들어요.`);
+      if (file.size > MAX_BYTES) return msg(`파일이 너무 커요(${(file.size / 1024 ** 3).toFixed(1)}GB). ${MAX_BYTES / 1024 ** 3}GB까지 올릴 수 있어요. 나눠서 올려 주세요.`);
       let m; try { m = await meta(file); } catch (e) { return msg(e.message); }
       if (!(m.dur > 1)) return msg('영상 길이를 읽지 못했어요.');
       if (m.dur > MAX_SEC) return msg(`영상이 ${mmss(m.dur)}이에요. ${MAX_SEC / 60}분까지 편집할 수 있어요. 나눠서 올려 주세요.`);
@@ -75,26 +75,26 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
 
   /* 2. 비용 확인 → 받아 적기 */
   function ready() {
-    const c = P.cut || {}, est = sttWon(c.dur || 0, fx), aiEst = info?.est ? info.est(Math.round((c.dur || 0) * 9) + 1500, 5000) : null;
+    const c = P.cut || {}, est = sttWon(c.dur || 0, fx), nb = Math.max(1, Math.ceil((c.dur || 0) / 2.8 / AI_BATCH)), aiEst = info?.est ? nb * info.est(Math.round((c.dur || 0) * 9 / nb) + 1500, 5000) : null; // 긴 영상은 AI 편집안을 150줄씩 나눠 받는다
     set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">${mmss(c.dur || 0)} · ${Math.round((c.size || 0) / 1048576)}MB${P.car ? ` · ${P.car.name}` : ''}</p>
       ${J?.status === 'failed' ? html`<p class="cc-msg">${J.err || '처리하지 못했어요.'}</p>` : ''}
-      <div class="cc-cost"><span><small>말소리 받아 적기</small><b>약 ${won(est)}</b></span><span><small>AI 편집안</small><b>${aiEst == null ? 'AI 설정 필요' : `최대 ${won(aiEst)}`}</b></span><span><small>자르기·자막 입히기</small><b>무료</b></span></div>
+      <div class="cc-cost"><span><small>말소리 받아 적기</small><b>약 ${won(est)}</b></span><span><small>AI 편집안</small><b>${aiEst == null ? 'AI 설정 필요' : `최대 ${won(aiEst)}`}</b></span><span><small>자르기·자막 입히기</small><b>추가 비용 없음</b></span></div>
       <div class="cc-go"><button class="btn btn--main" type="button" id="ccstart" ${J?.unknown ? 'disabled' : ''}>AI 편집 시작</button><a class="btn btn--text" href="#/cs/library">나중에</a></div>
       ${J?.unknown ? html`<p class="muted small">비용이 이미 났을 수 있어 자동으로 다시 하지 않았어요. 사용 기록을 확인한 뒤 새로 올려 주세요.</p>` : ''}</section>`);
     $('#ccstart', box).onclick = async e => {
       if (!c.src) return toast('원본 영상을 다시 올려 주세요');
-      if (!await confirmBox('AI 편집을 시작할까요?', `말소리 받아 적기 약 ${won(est)}(제작 한도에서 차감)${aiEst == null ? '' : ` + AI 편집안 최대 ${won(aiEst)}(관리자 AI 예산에서 차감)`}. 자르기와 자막 입히기는 무료예요. 화면 색과 차량 모습은 바꾸지 않아요.`, '시작')) return;
+      if (!await confirmBox('AI 편집을 시작할까요?', `말소리 받아 적기 약 ${won(est)}(제작 한도에서 차감)${aiEst == null ? '' : ` + AI 편집안 최대 ${won(aiEst)}(관리자 AI 예산에서 차감)`}. 자르기와 자막 입히기에는 따로 비용을 받지 않아요. 화면 색과 차량 모습은 바꾸지 않아요.`, '시작')) return;
       busy(e.target, '시작하는 중', async () => { try { await call({ action: 'start', pid: P.id, approvedWon: est }); J = { status: 'queued' }; hearing(); } catch (x) { toast(x.message); } });
     };
   }
   async function hearing() {
-    set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">창을 닫아도 계속 진행돼요. 다시 열면 이어서 보여요.</p><div id="ccwait"></div></section>`);
-    const W = waitBar($('#ccwait', box), [['소리 꺼내기', 15], ['말소리 받아 적기', 80], ['AI 편집안', 100]], Math.max(40, (P.cut?.dur || 60) * 0.6));
+    set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="muted">창을 닫아도 계속 진행돼요. 다시 열면 이어서 보여요.</p><div id="ccwait"></div><p class="muted small cc-sub"></p></section>`);
+    const W = waitBar($('#ccwait', box), [['소리 꺼내기', 15], ['말소리 받아 적기', 80], ['AI 편집안', 100]], Math.max(40, (P.cut?.dur || 60) * 0.5));
     const alive = () => box.isConnected && location.hash.includes(P.id);
     while (alive()) {
       await new Promise(r => setTimeout(r, 3000));
       J = await D.job(`c_${P.id}`).catch(() => J); if (!J) continue;
-      if (J.step === 'stt') W.step(1);
+      if (J.step === 'stt') { W.step(1); const n = J.chunks?.length || 0; if (n > 1) $('.cc-sub', box).textContent = `받아 적기 ${J.sttDone || 0}/${n} 조각`; }
       if (J.status === 'failed') { W.done(); return ready(); }
       if (J.status === 'heard') { W.step(2); await adopt(W); return; }
     }
@@ -104,8 +104,15 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
   async function adopt(W) {
     let units = (J.units || []).map(u => ({ ...u })), texts = [], title = '', aiErr = '', aiWon = 0;
     if (!units.length) { W?.done(); await D.save(P.id, { cut: { ...P.cut, units: [], empty: true } }); set(box, html`${nav('cut')}<section class="cc-up"><h1>${P.title}</h1><p class="cc-msg">말소리를 찾지 못했어요. 말소리가 있는 영상을 올려 주세요.</p><p class="csq-more"><a href="#/cs/cut">다른 영상 올리기</a></p></section>`); return; }
-    try { const r = await AI.call('run', { task: 'cs_cut', data: { units: units.map(u => ({ t: u.t, s: u.s, e: u.e, lock: u.protect })), car: P.car?.facts || '' } }); ({ units, texts, title } = applyAi(units, r.text)); aiWon = r.cached ? 0 : r.cost || 0; }
-    catch (e) { aiErr = e?.message || 'AI 편집안을 받지 못했어요'; }
+    try { // 150줄씩 나눠 받는다(한 번에 너무 길면 답이 끊긴다). 번호는 묶음 안 순서 → 전체 번호로 되돌린다
+      const all = { drops: [], caps: [], texts: [], title: '' };
+      for (let k = 0; k < units.length; k += AI_BATCH) {
+        const part = units.slice(k, k + AI_BATCH), r = await AI.call('run', { task: 'cs_cut', data: { units: part.map(u => ({ t: u.t, s: u.s, e: u.e, lock: u.protect })), car: P.car?.facts || '' } }), back = a => (a || []).filter(x => part[x.i]).map(x => ({ ...x, i: part[x.i].i }));
+        all.drops.push(...back(r.text.drops)); all.caps.push(...back(r.text.caps)); all.texts.push(...back(r.text.texts)); all.title ||= r.text.title; aiWon += r.cached ? 0 : r.cost || 0;
+        const sub = $('.cc-sub', box); if (sub && units.length > AI_BATCH) sub.textContent = `AI 편집안 ${Math.min(units.length, k + AI_BATCH)}/${units.length}줄`;
+      }
+      all.texts = all.texts.slice(0, 8); ({ units, texts, title } = applyAi(units, all));
+    } catch (e) { aiErr = e?.message || 'AI 편집안을 받지 못했어요'; }
     W?.done();
     await D.save(P.id, { ...(title && !P.titleSet ? { title } : {}), cut: { ...P.cut, dur: J.dur || P.cut.dur, units, texts, opt: { cap: true, rest: true, style: 'clean' }, aiErr, aiWon, sttWon: J.spentWon || 0, ratio: !!J.ratio } });
     return reopen();
@@ -138,7 +145,7 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
       const li = e.target.closest('li'); if (!li) return; const u = U.find(x => x.i === +li.dataset.i);
       if (e.target.dataset.seek != null) { v.currentTime = u.s; return; }
       if (e.target.closest('[data-tog]')) { u.keep = u.keep === false; u.touched = true; if (u.keep) u.why = ''; else T = T.filter(t => t.i !== u.i); draw(); save(); }
-      if (e.target.closest('[data-key]')) { const k = T.findIndex(t => t.i === u.i); if (k >= 0) T.splice(k, 1); else if (T.length >= 5) return toast('핵심 문구는 5개까지예요'); else T.push({ i: u.i, t: (u.cap ?? u.t).slice(0, 14) }); T.sort((a, b) => a.i - b.i); draw(); save(); }
+      if (e.target.closest('[data-key]')) { const k = T.findIndex(t => t.i === u.i); if (k >= 0) T.splice(k, 1); else if (T.length >= 12) return toast('핵심 문구는 12개까지예요'); else T.push({ i: u.i, t: (u.cap ?? u.t).slice(0, 14) }); T.sort((a, b) => a.i - b.i); draw(); save(); }
     };
     list.oninput = e => { const li = e.target.closest('li'); if (!li || e.target.tagName !== 'INPUT') return; const u = U.find(x => x.i === +li.dataset.i); u.cap = e.target.value; u.touched = true; save(); };
     $('#cckeys', box).oninput = e => { const n = e.target.dataset.kt; if (n != null) { T[+n].t = e.target.value; save(); } };
@@ -160,13 +167,15 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
     const watch = async () => { const t0 = Date.now();
       while (box.isConnected && location.hash.includes(P.id)) {
         await new Promise(r => setTimeout(r, 3000)); J = await D.job(`c_${P.id}`).catch(() => J);
-        state(`편집본 만드는 중 · ${Math.round((Date.now() - t0) / 1000)}초 (창을 닫아도 계속돼요)`);
+        const pst = Object.values(J?.pst || {}), dn = pst.filter(x => x === 'done').length;
+        state(`편집본 만드는 중 · ${J?.step === 'join' ? '합치는 중' : pst.length ? `${dn}/${pst.length} 조각` : '준비'} · ${Math.round((Date.now() - t0) / 1000)}초 (창을 닫아도 계속돼요)`);
+        if (J?.leaseAt && Date.now() - J.leaseAt > 10 * 60e3) return state('서버 작업이 멈춘 것 같아요. 다시 만들기를 눌러 주세요.');
         if (J?.status === 'done') return reopen();
         if (J?.status === 'failed') return state(J.err || '만들지 못했어요');
       } };
     if (J?.step === 'render' && ['queued', 'running'].includes(J.status)) busy($('#ccmake', box), '만드는 중', watch);
     else if (J?.step === 'render' && J.status === 'failed') state(J.err || '만들지 못했어요');
-    else if (out) state(`편집본 ${mmss(out.dur)} 완성 · 받아 적기 ${won(c.sttWon || 0)} + AI ${won(c.aiWon || 0)}`);
+    else if (out) state(`편집본 ${mmss(out.dur)} · ${out.w}×${out.h}${out.fps ? ` ${out.fps}프레임` : ''} 완성 · 받아 적기 ${won(c.sttWon || 0)} + AI ${won(c.aiWon || 0)}`);
     $('#ccmake', box).onclick = async e => {
       const pl = payload(U, T, dur, opt); if (!pl.ranges.length) return toast('남길 구간이 없어요');
       if (demo) return toast('예시 미리보기에서는 실제 편집본을 만들지 않아요');
