@@ -630,9 +630,15 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-bands button{position:relative;overflow:hidden;isolation:isolate;padding:12px 14px;transition:transform .15s,box-shadow .2s,border-color .2s}
 .csq-bands button:hover{transform:translateY(-1px)}
 .csq-bands b{font-size:15px;letter-spacing:.08em}
-.csq-bands [data-band=lite]{background:#FAFAF8}
 .csq-bands [data-band=lite] b{color:#555}
-.csq-bands [data-band=pro]{border-color:#BDBDB5;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.csq-bands [data-band=lite]{background:#F1F1EE;border-color:#E2E2DD;box-shadow:none}
+.csq-bands [data-band=lite] small,.csq-bands [data-band=lite] i{color:#8A8A85}
+/* PRO = 실버: 흰 카드 + 은색 금속 테두리(천천히 회전) + 은은한 빛 */
+.csq-bands [data-band=pro]{background:#fff;border-color:transparent;box-shadow:0 6px 20px rgba(0,0,0,.10)}
+.csq-bands [data-band=pro] b{background:linear-gradient(100deg,#2F3237,#8E949B 45%,#43474D 70%,#7A8087);-webkit-background-clip:text;background-clip:text;color:transparent}
+.csq-bands [data-band=pro]::before{content:'';position:absolute;inset:-60%;z-index:-2;background:conic-gradient(from 90deg,#9DA2A8,#F4F6F8,#6E737A,#E3E6EA,#9DA2A8);animation:csqSpin 9s linear infinite}
+.csq-bands [data-band=pro]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#fff}
+.csq-bands [data-band=pro] > *{position:relative}
 .csq-bands [data-band=master]{background:#0d0d0c;color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(60,45,15,.28)}
 .csq-bands [data-band=master] b{background:linear-gradient(100deg,#B8995A,#F3E2B4 45%,#C9AE72 70%,#F7EBC8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .csq-bands [data-band=master] i{color:#E9D9AE}
@@ -644,7 +650,7 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-bands [data-band=master]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#111}
 /* 빛 스침: PRO 은은하게, ULTRA 밝게 */
 .csq-bands [data-band=pro] i::after,.csq-bands [data-band=master] i::after{content:'';position:absolute;top:-200%;bottom:-200%;left:-40%;width:30%;pointer-events:none;transform:skewX(-20deg);animation:csqSweep 4.5s ease-in-out infinite}
-.csq-bands [data-band=pro] i::after{background:linear-gradient(90deg,transparent,rgba(0,0,0,.06),transparent)}
+.csq-bands [data-band=pro] i::after{background:linear-gradient(90deg,transparent,rgba(160,168,178,.22),transparent)}
 .csq-bands [data-band=master] i::after{background:linear-gradient(90deg,transparent,rgba(243,226,180,.28),transparent);animation-duration:3.6s}
 .csq-bands i{position:static}
 /* 선택 = 바깥 링 + 체크(색은 등급 디자인 그대로) */
@@ -653,5 +659,6 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-bands [aria-checked=true] b::after{content:'✓';margin-left:6px;font-size:12px}
 @keyframes csqSpin{to{transform:rotate(1turn)}}
 @keyframes csqSweep{0%,55%{left:-40%}100%{left:130%}}
-@media (prefers-reduced-motion:reduce){.csq-bands [data-band=master]::before,.csq-bands i::after{animation:none}}
+.csq-bands [data-band] b::after{-webkit-text-fill-color:currentColor}
+@media (prefers-reduced-motion:reduce){.csq-bands [data-band=pro]::before,.csq-bands [data-band=master]::before,.csq-bands i::after{animation:none}}
 @media (max-width:560px){.csq-bands{grid-template-columns:1fr}}
