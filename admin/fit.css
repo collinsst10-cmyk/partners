@@ -149,3 +149,41 @@
   .view.fit>.hm>.hm__pair{flex:1 1 0;min-height:200px}
   .view.fit .hm__box{height:auto;min-height:0}
 }
+
+/* v5.3 직원 관리: 왼쪽 직원 목록 + 오른쪽 권한(한 화면, 목록만 칸 안에서 스크롤) */
+.stf{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;min-height:420px}
+.stf__list,.stf__det{min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,20px)}
+.stf__list{padding:8px;overflow:auto}
+.stf__list ul{list-style:none;margin:0;padding:0}
+.stf__list button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px;border:0;border-radius:14px;background:none;color:inherit;text-align:left;cursor:pointer}
+.stf__list button:hover{background:var(--soft)}
+.stf__list button[aria-current]{background:var(--active)}
+.stf__av{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#0E0E0E;color:#fff;font-weight:600}
+.stf__m{flex:1;min-width:0;display:flex;flex-direction:column}
+.stf__m b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stf__m small{color:var(--muted-ink);font-size:13px}
+.stf__st{flex:none;display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;color:var(--muted-ink)}
+.stf__st::before{content:"";width:7px;height:7px;border-radius:50%;background:#C8C8C8}
+.stf__st.is-on::before{background:var(--good,#2E9B5F)}
+.stf__det{padding:22px 26px;overflow:auto}
+.stf__h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.stf__h>div{flex:1;min-width:0}.stf__h>.btn{flex:none;width:auto}
+.stf__h h2{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.stf__kind{display:flex;align-items:center;gap:14px;padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.stf__kind>span{font-weight:600}
+.stf__kind .seg button{min-height:34px;padding:0 18px}
+.stf__perm{list-style:none;margin:0;padding:0}
+.stf__perm li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;border-bottom:1px solid var(--line)}
+.stf__perm li:last-child{border-bottom:0}
+.stf__perm li>span:first-child{display:flex;flex-direction:column}
+.stf__perm small{color:var(--muted-ink);font-size:13px}
+.stf__perm .is-lock b{color:var(--muted-ink);font-weight:500}
+.stf__perm .sw{min-height:0}
+.stf__perm .sw input:disabled+i{opacity:.45}
+.stf-add .seg{margin:10px 0 4px}
+.stf-add__mem{list-style:none;margin:10px 0 0;padding:0;max-height:50dvh;overflow:auto}
+.stf-add__mem li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.stf-add__mem li>span{display:flex;flex-direction:column}
+.stf-id{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0}
+.stf-id dt{color:var(--muted-ink)}
+.stf-id dd{margin:0;font-weight:600;word-break:break-all}
