@@ -583,3 +583,18 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 @keyframes csx-skin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.csx-skel,.csx-skel i{animation:none}}
 @media (max-width:1280px){.csx-dirs button[data-dir="auto"]{grid-column:span 2}}
+
+/* v5.12 아이디어 화면: 읽기 편한 너비와 여백, 핵심 버튼 강조(빛 지나감 + 은은한 숨쉬기) */
+.csx-page{max-width:1200px;margin:0 auto;padding:0 32px 88px}
+.csx-page .csx-hero{padding:28px 32px 30px}
+.csx-page .csx-go{margin-top:20px;gap:16px}
+.csx-gobtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:250px;height:58px;padding:0 30px;border-radius:99px;font-size:17px!important;font-weight:800!important;letter-spacing:-.01em;animation:csx-breathe 2.6s ease-in-out infinite;transition:transform .15s}
+.csx-gobtn svg{width:20px;height:20px;flex:none;animation:csx-twinkle 2.6s ease-in-out infinite}
+.csx-gobtn::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(0,0,0,.14) 45%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.14) 55%,transparent);transform:skewX(-18deg);animation:csx-sweep 2.6s ease-in-out infinite;pointer-events:none}
+.csx-gobtn:hover{transform:translateY(-1px) scale(1.02)}.csx-gobtn:active{transform:scale(.98)}
+.csx-gobtn:disabled,.csx-gobtn:disabled svg,.csx-gobtn:disabled::after{animation:none}
+@keyframes csx-breathe{0%,100%{box-shadow:0 0 0 1px #fff,0 0 18px rgba(255,255,255,.4)}50%{box-shadow:0 0 0 1px #fff,0 0 0 6px rgba(255,255,255,.14),0 0 44px rgba(255,255,255,.85)}}
+@keyframes csx-sweep{0%,35%{left:-60%}75%,100%{left:120%}}
+@keyframes csx-twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.2) rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.csx-gobtn,.csx-gobtn svg,.csx-gobtn::after{animation:none}}
+@media (max-width:1100px){.csx-page{padding:0 8px 56px}}
