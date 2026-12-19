@@ -17,7 +17,7 @@ export const move = (v, text) => v == null ? html`<span class="muted">-</span>` 
 const conf = n => { const c = confidence(n, D.conf.min); return html`<span class="mk-conf mk-conf--${c.k}">${c.t}</span>`; };
 const un = v => v == null || v === '' ? html`<span class="muted">미확인</span>` : v;
 // 모델 사진: 고객 HOME과 같은 라인업 사진(검정 배경). 사진이 없는 모델은 이름만 크게
-const PHOTO = { 'Model 3': 'model-3', 'Model Y': 'model-y', 'Model S': 'model-s', 'Model X': 'model-x', Cybertruck: 'cybertruck' }, HAS = new Set(['Model 3', 'Model Y', 'Model S', 'Model X']);
+const PHOTO = { 'Model 3': 'model-3', 'Model Y': 'model-y', 'Model S': 'model-s', 'Model X': 'model-x', Cybertruck: 'cybertruck' }, HAS = new Set(['Model 3', 'Model Y', 'Model S', 'Model X', 'Cybertruck']);
 const shape = m => html`<figure class="mk-ph">${HAS.has(m) ? html`<img src="../assets/lineup/${PHOTO[m]}.webp" alt="" loading="lazy" decoding="async">` : html`<span>${m}</span>`}</figure>`;
 const BANDS = [[0, 2000], [2000, 3000], [3000, 4000], [4000, 5000], [5000, 6000], [6000, 8000], [8000, 10000], [10000, 1e9]];
 const bandName = ([a, b]) => a === 0 ? `${num(b)}만원 미만` : b > 1e8 ? `${num(a)}만원 이상` : `${num(a)}~${num(b)}만원`;
