@@ -16,6 +16,7 @@ const TABS = [
   ['data', '데이터 분석', 'M4 4v16h16M7 15l4-4 3 2 6-7m-4 0h4v4'], // 시장분석을 합침(v3.53): 시장분석 아이콘 사용
   ['ops', '운영관리', 'M3 8h5m4 0h9M3 16h11m4 0h3M8 5v6m10 2v6'],
 ];
+const PERM_TAB = { cars: 'cars', talk: 'talk', data: 'data', ops: 'ops' };
 const TAB_OF = { car: 'cars', new: 'cars', shoot: 'cars', reg: 'cars', members: 'talk', stats: 'data' };
 export const state = { me: null, unread: 0 };
 
@@ -37,8 +38,10 @@ function badge() { dispatchEvent(new Event('biz:badge')); const n = (state.unrea
 
 async function route() {
   const my = ++token, parts = (location.hash.replace(/^#\/?/, '') || 'today').split('/').map(decodeURIComponent);
-  const name = VIEWS[parts[0]] ? parts[0] : 'today', tab = TAB_OF[name] || name;
-  document.querySelectorAll('.tabbar a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  // v4.100 직원 권한: 대표가 끈 메뉴는 탭에서 숨기고 주소로 들어와도 HOME을 연다(today = 누구나)
+  let name = VIEWS[parts[0]] ? parts[0] : 'today', tab = TAB_OF[name] || name;
+  if (!api.can(PERM_TAB[tab])) { name = 'today'; tab = 'today'; }
+  document.querySelectorAll('.tabbar a').forEach(a => { a.hidden = !api.can(PERM_TAB[a.dataset.tab]); a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   const old = $('#view'), started = performance.now();
   if (!old.children.length || old.querySelector('partners-loading')) {
     set(old, html`<partners-loading layout="business" route="${started}"></partners-loading>`);
@@ -125,8 +128,8 @@ function login(msg = '') {
     <h1>PARTNERS <b>Business</b></h1><p class="muted">대표·직원 전용 업무 앱입니다. MEMBERS에 가입한 계정으로 로그인하세요.</p>
     ${msg ? html`<p class="note note--bad">${msg}</p>` : ''}
     ${configured ? html`<div class="login__sso"><button class="btn btn--block" type="button" data-sso="kakao">카카오로 로그인</button><button class="btn btn--block" type="button" data-sso="google">구글로 로그인</button></div>
-    <details class="login__mail"><summary>이메일로 로그인</summary><form id="lf" class="card form">
-      <label class="f"><span>이메일</span><input name="email" type="email" autocomplete="username" required inputmode="email"></label>
+    <details class="login__mail"><summary>이메일·직원 ID로 로그인</summary><form id="lf" class="card form">
+      <label class="f"><span>이메일 또는 직원 ID</span><input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required inputmode="email"></label>
       <label class="f"><span>비밀번호</span><input name="pw" type="password" autocomplete="current-password" required></label>
       <button class="btn btn--main btn--block" type="submit">로그인</button>
       <button class="btn btn--text" type="button" id="reset">비밀번호를 잊었어요</button></form></details>` : html`<p class="note note--bad">서버 설정 전입니다.</p>`}
@@ -146,7 +149,7 @@ export async function logout() { stopChat?.(); stopChat = null; stopLeads?.(); s
 
 api.watchUser(me => {
   if (!me) return login();
-  if (me.denied) return login(`${me.email || '이 계정'}은 아직 업무앱 직원이 아닙니다. 대표가 상담문의 › 회원 › 업무앱 직원에서 지정하면 들어올 수 있어요. 계정 번호: ${me.uid}`);
+  if (me.denied) return login(`${me.email || '이 계정'}은 아직 업무앱 직원이 아닙니다. 대표가 상담문의 › 회원 › 직원 관리에서 지정하면 들어올 수 있어요. 계정 번호: ${me.uid}`);
   if (me.error) return login('계정 정보를 확인하지 못했습니다. 인터넷 연결을 확인해 주세요.');
   const first = !state.me; state.me = me;
   if (first) { setTimeout(() => (window.requestIdleCallback || setTimeout)(() => new Set(Object.values(VIEWS)).forEach(f => f().catch(() => {}))), 2500); shell(); watchUnread(); watchLeads(); addEventListener('hashchange', route); setTimeout(() => import('../../admin/js/autoframe.js').then(m => m.autoFrame()).then(n => { if (n) toast(`AI가 사진 ${n}장의 고객 화면 구도를 맞췄어요`); }).catch(e => console.warn('사진 구도 자동 맞춤 실패', e)), 4000); setTimeout(() => api.fixPhotoCache().catch(e => console.warn('사진 보관 기간 정리 실패', e)), 8000); }

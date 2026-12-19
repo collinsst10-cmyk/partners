@@ -27,14 +27,16 @@ const get = async path => (await (await fetch(`${FS}/${path}`, { headers: H })).
   await login(pg, 'boss@test.kr'); await pg.waitForFunction(() => !document.querySelector('.login'), null, { timeout: 15000 });
   await pg.goto(`${SITE}/biz/#/members`); await pg.waitForSelector('[data-crew]', { state: 'attached', timeout: 15000 });
   await pg.evaluate(() => document.querySelector('[data-crew]').click());
-  await pg.waitForSelector(`[data-crew-set="${crew}|1"]`); await pg.screenshot({ path: '/tmp/crew-sheet.png' });
-  await pg.click(`[data-crew-set="${crew}|1"]`); await pg.waitForTimeout(1500);
-  const u = await get(`users/${crew}`); ck('직원 지정 → users 문서', u?.role?.stringValue === 'admin' && u?.active?.booleanValue === true, JSON.stringify(u));
+  await pg.click('[data-crew-mem]'); // v4.100 직원 관리 › 회원에서 지정
+  await pg.waitForSelector(`[data-crew-set="${crew}"]`); await pg.screenshot({ path: '/tmp/crew-sheet.png' });
+  await pg.click(`[data-crew-set="${crew}"]`); await pg.waitForTimeout(1500);
+  const u = await get(`users/${crew}`); ck('직원 지정 → users 문서(직원 구분)', u?.role?.stringValue === 'admin' && u?.active?.booleanValue === true && u?.kind?.stringValue === 'staff', JSON.stringify(u));
   const p2 = await (await ctx()).newPage();
   await login(p2, 'crew@test.kr'); await p2.waitForTimeout(4000);
   ck('지정된 직원이 업무앱에 들어옴', await p2.evaluate(() => !document.querySelector('.login')));
   // 중지
-  await pg.waitForSelector(`[data-crew-set="${crew}|0"]`, { timeout: 8000 }); await pg.click(`[data-crew-set="${crew}|0"]`); await pg.waitForTimeout(1500);
+  await pg.waitForSelector(`[data-crew-open="${crew}"]`, { timeout: 8000 }); await pg.click(`[data-crew-open="${crew}"]`);
+  await pg.waitForSelector('[data-act]'); await pg.click('[data-act]'); await pg.waitForTimeout(1500);
   ck('중지 → active false', (await get(`users/${crew}`))?.active?.booleanValue === false);
   await put(`users/${crew}`, { role: 'admin', active: true, name: '직원후보' });
   // 관리자 계정의 회원 탈퇴: 회원 문서만 지우고 로그인 계정은 남긴다

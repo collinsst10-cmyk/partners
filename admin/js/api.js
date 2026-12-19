@@ -1,4 +1,4 @@
-import { SDK, getApp, fs, emulator, mediaPath, fileUrl, demo, demoStore, cached, clearCache } from '../../js/core/firebase.js';
+import { SDK, getApp, fs, emulator, mediaPath, fileUrl, demo, demoStore, cached, clearCache, namedApp, projectId } from '../../js/core/firebase.js';
 import { newVehicle, newPrivate, withDefaults, canFeature, publishProblems, DEFAULT_HOME, isListed } from '../../js/core/model.js';
 import { uid, clone, toMs } from '../../js/core/util.js';
 import { ADMIN_HINT } from '../../js/core/track.js';
@@ -19,9 +19,17 @@ const hint = on => { try { on ? localStorage.setItem(ADMIN_HINT, '1') : localSto
 export const currentUser = () => me;
 // 판매 대수·매출·수익 같은 사업 실적 숫자는 대표 계정만 본다(개발자 계정은 화면에서 숨김)
 // 임시(사용자 2026-12-19 "개발자는 우선 다 접근 가능하게"): 대표가 아닌 관리자(개발자·직원)도 대표와 같은 화면·권한.
-// 되돌릴 때는 이 값과 firestore.rules 의 devFull()을 함께 false로 바꾼다
+// 되돌릴 때는 이 값과 firestore.rules 의 devOn(), functions/lib/notify-service.js DEV_FULL을 함께 false로 바꾼다. 직원(kind staff)은 예외 없음(v4.100)
 export const DEV_FULL = true;
 export const isBoss = () => me?.owner === true;
+/* 직원 권한(v4.100): users/{uid}.kind = 'staff'(직원) | 'dev'(개발자, 없으면 개발자). 직원은 개발 기간 예외(DEV_FULL)를 받지 않는다.
+   perm = 메뉴별 켜고 끔. 화면에서만 숨긴다(사용자 선택). 매출·대표 채팅·직원 관리는 보안 규칙이 대표만 허용한다 */
+export const PERMS = [['cars', '매물관리', '보유 차량·판매·매입·옵션 사진'], ['talk', '상담·회원', '고객·상담 접수·방문 예약·MEMBERS'], ['data', '데이터 분석', '매물 성과·수요·시장·유입'], ['cs', 'CONTENT STUDIO', '콘텐츠 만들기·게시'], ['ops', '운영 관리', '홈페이지·업체 정보·설정']];
+export const PERM_DEF = { cars: true, talk: true, data: false, cs: false, ops: false };
+export const permOf = u => ({ ...PERM_DEF, ...(u?.perm || {}) });
+export const roleOf = u => u?.owner === true ? '대표' : u?.kind === 'staff' ? '직원' : '개발자';
+// 이 메뉴를 볼 수 있는지(k가 없으면 누구나). 대표(개발 기간 개발자 포함)는 전부
+export const can = k => !k || !me || me.owner === true || permOf(me)[k] === true;
 // fast(업무 앱): 이 기기에서 지난번 확인된 계정(이름·대표 여부만)으로 화면을 먼저 열고, 로그인 복원과 권한 확인은 뒤에서 한다.
 // 자료 읽기는 Firestore가 로그인 복원을 기다렸다가 보내므로 그대로 보안 규칙이 지킨다. 다른 계정·로그아웃·권한 없음이면 바로 로그인 화면으로 바꾼다.
 // 고객 화면에서 잘리면 안 되는 영역(위 ft·아래 fb, 사진 높이 %). AI가 사진을 올릴 때 정하고, 나중에 넣은 문구 줄도 넓혀 포함한다
@@ -46,7 +54,8 @@ export async function watchUser(cb, { fast = false } = {}) {
     try {
       const f = await fs(), s = await f.getDoc(f.doc(f.db, 'users', u.uid)), d = s.exists() ? s.data() : null;
       if (d?.role === 'admin' && d.active === true) {
-        const next = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true || DEV_FULL }, changed = !same || next.owner !== me.owner || next.name !== me.name || next.email !== me.email;
+        const next = { uid: u.uid, email: u.email, name: d.name || '', owner: d.owner === true || (DEV_FULL && d.kind !== 'staff'), kind: d.owner === true ? 'owner' : d.kind || 'dev', ...(d.kind === 'staff' ? { perm: permOf(d) } : {}) },
+          changed = !same || next.owner !== me.owner || next.name !== me.name || next.email !== me.email || JSON.stringify(next.perm) !== JSON.stringify(me.perm);
         me = next; hint(true); if (fast) keepMe(me);
         return changed && cb(me);
       }
@@ -55,7 +64,25 @@ export async function watchUser(cb, { fast = false } = {}) {
     } catch (e) { console.error(e); if (same) return; cb({ error: true, email: u.email }); }
   });
 }
-export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email, pw); }
+// 직원 ID(v4.100): '@'가 없으면 직원 ID로 보고 이 프로젝트의 ID 주소로 바꾼다(js/core/member.js idEmail과 같은 형식)
+export const ID_RE = /^[a-z][a-z0-9]{3,19}$/;
+export const idEmail = id => `${String(id).trim().toLowerCase()}@id.${projectId}.firebaseapp.com`;
+export const idOf = email => String(email || '').match(/^([a-z0-9]+)@id\./)?.[1] || '';
+export async function login(email, pw) { const m = await auth(); await m.signInWithEmailAndPassword(m.au, email.includes('@') ? email : idEmail(email), pw); }
+// 직원 ID 계정 만들기: 이 탭의 별도 로그인 앱에서 만들고 바로 로그아웃한다(대표 로그인은 그대로). 비밀번호는 저장하지 않는다.
+// 계정만 만들어지고 권한 저장이 실패했던 ID는 같은 비밀번호면 그 계정을 이어 쓴다(reuse)
+export async function createIdAccount(id, pw, reuse = true) {
+  const am = await import(SDK + 'firebase-auth.js'), au = am.getAuth(await namedApp('staff-id'));
+  if (emulator && !au.emulatorConfig) am.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
+  let c;
+  try { c = await am.createUserWithEmailAndPassword(au, idEmail(id), pw); }
+  catch (x) { if (x?.code !== 'auth/email-already-in-use' || !reuse) throw x; try { c = await am.signInWithEmailAndPassword(au, idEmail(id), pw); } catch { throw x; } }
+  const u = c.user.uid; await am.signOut(au); return u;
+}
+export const idErr = x => x?.code === 'auth/email-already-in-use' ? '이미 있는 ID입니다. 다른 ID를 넣어 주세요.'
+  : ['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(x?.code) ? 'Firebase 콘솔에서 이메일/비밀번호 로그인과 가입 허용을 켜야 합니다.'
+  : x?.code === 'auth/weak-password' ? '비밀번호는 8자 이상으로 넣어 주세요.' : errText(x);
+export const pwGen = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join(''); };
 // 구글·카카오 로그인(v4.64): 고객 MEMBERS와 같은 계정. 업무앱 권한은 대표가 회원 관리 › 업무앱 직원에서 지정한다(users/{uid})
 export async function socialLogin(k) {
   const m = await auth(), p = k === 'google' ? new m.GoogleAuthProvider() : new m.OAuthProvider('oidc.kakao');
@@ -74,11 +101,13 @@ export function loginErr(e) {
   return errText(e);
 }
 // 업무앱 직원 지정·해제(v4.64, 대표만: 보안 규칙이 막는다). 처음이면 만들고, 있으면 사용 여부만 바꾼다
-export async function setStaff(uid, on, name = '') {
+export async function setStaff(uid, on, name = '', extra = {}) {
   const f = await fs(), d = f.doc(f.db, 'users', uid), s = await f.getDoc(d);
   if (s.exists()) await f.updateDoc(d, { active: on });
-  else if (on) await f.setDoc(d, { role: 'admin', active: true, ...(name ? { name } : {}) });
+  else if (on) await f.setDoc(d, { role: 'admin', active: true, kind: 'staff', perm: { ...PERM_DEF }, ...(name ? { name } : {}), ...extra });
 }
+// 직원 구분·권한·이름 바꾸기(대표만, 보안 규칙이 막는다)
+export async function saveStaff(uid, patch) { const f = await fs(); await f.updateDoc(f.doc(f.db, 'users', uid), patch); }
 export async function logout() { clearCache(); if (demo) { await (await demoStore()).clear(); location.href = '?demo=0#/'; return; } const m = await auth(); await m.signOut(m.au); }
 export async function resetPassword(email) { const m = await auth(); await m.sendPasswordResetEmail(m.au, email); }
 

@@ -1,13 +1,13 @@
 // 관리용 사이드바(v4.70): 왼쪽 검정 아이콘 바(그룹) + 흰 하위 메뉴 판(타일). 메뉴 정의(menu.js)만 읽어 그린다.
 // 타일 안의 세부 화면은 본문 위 탭(ptabs)으로 보인다. 접기 = 하위 메뉴 판을 숨기고 아이콘 바만 남긴다.
 import { $, $$, html, raw, set } from '../../js/core/util.js';
-import { MENU, ICON, SVG, tileOf } from './menu.js';
-import { isBoss } from './api.js';
+import { MENU, ICON, SVG, tileOf, PERM_OF } from './menu.js';
+import { isBoss, can } from './api.js';
 
 const FOLD_KEY = 'partners-side-fold';
 const EXT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 const ico = d => SVG[d] ? raw(SVG[d]) : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const seen = g => !g.hide && (!g.boss || isBoss());
+const seen = g => !g.hide && (!g.boss || isBoss()) && can(PERM_OF[g.label]); // v4.100 직원은 대표가 켠 메뉴만
 const tiles = g => g.items.filter(i => !Array.isArray(i) || i[1] != null).map(tileOf).filter(t => !t.boss || isBoss());
 
 export const sideHtml = end => html`<aside class="side" id="side">

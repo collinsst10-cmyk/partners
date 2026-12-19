@@ -109,7 +109,7 @@ export default async function (box, ctx) {
           <small class="muted">${[viaOf(g), `관심 ${(g.wish || []).length}대`, (g.want || []).length ? `입고 ${g.want.join('·')}` : '', ago(g.createdAt)].filter(Boolean).join(' · ')}</small></span>
           ${telHref(g.phone) ? html`<a class="btn btn--sm" href="${telHref(g.phone)}" aria-label="전화">${ic('phone')}</a>` : ''}${smsHref(g.phone) ? html`<a class="btn btn--sm" href="${smsHref(g.phone)}" aria-label="문자">${ic('msg')}</a>` : ''}</div></li>`)}</ul>`) : ''}${scr('회원 설정', html`
       ${invs.length ? html`<p class="muted small">보낸 초대 ${invs.length}건 대기 중 (14일 안에 사용)</p>` : ''}
-      <ul class="dh-list">${ctx.me?.owner ? html`<li><button type="button" data-crew>${ic('userplus')}<span>업무앱 직원<small>MEMBERS에 가입한 계정을 직원으로 지정</small></span>${ic('chev')}</button></li>` : ''}<li><button type="button" data-staff>${ic('userplus')}<span>개발자·직원 ID 발급<small>ID·비밀번호로 MEMBERS 확인 · 회원 번호를 쓰지 않음</small></span>${ic('chev')}</button></li><li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li>${(r => html`<li><button type="button" data-refer>${ic('userplus')}<span>지인 소개 ${r.reduce((n, g) => n + g.n, 0)}명<small>${r.length ? `소개한 회원 ${r.length}명 · 구매 ${r.reduce((n, g) => n + g.bought, 0)}명` : cfg().referOn ? '아직 소개로 들어온 문의가 없습니다' : '꺼짐 · 회원 혜택 설정에서 켜기'}</small></span>${ic('chev')}</button></li>`)(referrals(L, M))}<li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
+      <ul class="dh-list">${ctx.me?.owner ? html`<li><button type="button" data-crew>${ic('userplus')}<span>직원 관리<small>직원 ID 만들기 · 메뉴별 권한</small></span>${ic('chev')}</button></li>` : ''}<li><button type="button" data-shops>${ic('check')}<span>제휴 매장 ${shopsAll().length}곳<small>${shopSub()}</small></span>${ic('chev')}</button></li>${(r => html`<li><button type="button" data-refer>${ic('userplus')}<span>지인 소개 ${r.reduce((n, g) => n + g.n, 0)}명<small>${r.length ? `소개한 회원 ${r.length}명 · 구매 ${r.reduce((n, g) => n + g.bought, 0)}명` : cfg().referOn ? '아직 소개로 들어온 문의가 없습니다' : '꺼짐 · 회원 혜택 설정에서 켜기'}</small></span>${ic('chev')}</button></li>`)(referrals(L, M))}<li><button type="button" data-ben>${ic('check')}<span>회원 혜택 설정<small>${benefitSub()}</small></span>${ic('chev')}</button></li></ul>
     `)}</div><nav class="fps__dots" aria-label="화면 이동"></nav></div>`);
     fps($('.mem-fps', box));
     if (kind === 'invite') { kind = ''; invite(id); }
@@ -222,20 +222,9 @@ export default async function (box, ctx) {
 
   /* 개발자·직원 ID: 업무앱에서 ID·비밀번호를 만들면 직원 전용 주소(club/#id)에서 바로 쓴다(고객 로그인 화면에는 링크 없음, v4.38)(DEV- 번호, 회원 번호를 쓰지 않음).
      계정은 이 탭의 별도 로그인 앱에서 만들고 곧바로 로그아웃한다(대표 로그인은 그대로). 비밀번호는 어디에도 저장하지 않는다 */
-  const pwGen = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join(''); };
-  async function makeAccount(id, pw) {
-    const { SDK, namedApp, emulator } = await import('../../js/core/firebase.js');
-    const am = await import(SDK + 'firebase-auth.js'), au = am.getAuth(await namedApp('staff-id'));
-    if (emulator && !au.emulatorConfig) am.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
-    let c;
-    try { c = await am.createUserWithEmailAndPassword(au, M2.idEmail(id), pw); }
-    catch (x) {
-      // 계정만 만들어지고 회원 정보 저장이 실패했던 ID(목록에 없음): 같은 비밀번호면 그 계정을 그대로 이어 쓴다
-      if (x?.code !== 'auth/email-already-in-use' || M.some(m => m.loginId === id)) throw x;
-      try { c = await am.signInWithEmailAndPassword(au, M2.idEmail(id), pw); } catch { throw x; }
-    }
-    const u = c.user.uid; await am.signOut(au); return u;
-  }
+  const pwGen = api.pwGen;
+  // 계정만 만들어지고 회원 정보 저장이 실패했던 ID(목록에 없음)는 같은 비밀번호면 그 계정을 이어 쓴다
+  const makeAccount = (id, pw) => api.createIdAccount(id, pw, !M.some(m => m.loginId === id));
   const idErr = x => x?.code === 'auth/email-already-in-use' ? '이미 있는 ID입니다. 다른 ID를 넣거나, 처음 만들 때 쓴 비밀번호를 넣어 주세요.'
     : ['auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(x?.code) ? 'Firebase 콘솔에서 이메일/비밀번호 로그인과 가입 허용을 켜야 합니다.'
     : x?.code === 'auth/weak-password' ? '비밀번호는 8자 이상으로 넣어 주세요.' : api.errText(x);
@@ -371,20 +360,71 @@ export default async function (box, ctx) {
     let U = []; try { U = await api.listUsers(); } catch (x) { return toast(api.errText(x), 'bad'); }
     const me = api.currentUser()?.uid, on = new Map(U.filter(u => u.role === 'admin').map(u => [u.id, u]));
     const who = m => m.name || telFmt(m.phone) || m.email || '회원';
-    const staffRows = U.filter(u => u.role === 'admin' && u.owner !== true && u.id !== me).map(u => ({ u, m: M.find(x => x.id === u.id) }));
+    const how = u => u.loginId ? `ID ${u.loginId}` : M.find(x => x.id === u.id) ? viaOf(M.find(x => x.id === u.id)) : '이메일';
+    const rows = U.filter(u => u.role === 'admin' && u.owner !== true && u.id !== me);
     const cand = M.filter(m => !m.loginId && !m.isTest && !on.get(m.id)?.active).sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt));
-    const d = sheet(html`<h2>업무앱 직원</h2><p class="muted">직원이 먼저 고객 화면 MEMBERS에 가입하면 아래에 보여요. 지정하면 업무앱에서 같은 방법(구글·카카오 등)으로 로그인해요.</p>
-      ${staffRows.length ? html`<h3 class="ops-h">직원 ${staffRows.filter(x => x.u.active).length}</h3><ul class="list">${staffRows.map(({ u, m }) => html`<li><div class="row"><span class="row__m"><b>${u.name || (m && who(m)) || '이름 없음'}</b><small class="muted">${u.active ? '사용 중' : '중지'}${m ? ` · ${viaOf(m)}` : ''}</small></span><button class="btn btn--sm" type="button" data-crew-set="${u.id}|${u.active ? 0 : 1}">${u.active ? '중지' : '다시 사용'}</button></div></li>`)}</ul>` : ''}
-      <h3 class="ops-h">회원에서 지정</h3>
-      ${cand.length ? html`<ul class="list">${cand.slice(0, 50).map(m => html`<li><div class="row"><span class="row__m"><b>${who(m)}</b><small class="muted">${[viaOf(m), m.status === 'verified' ? '오너' : '일반', ago(m.createdAt)].filter(Boolean).join(' · ')}</small></span><button class="btn btn--sm" type="button" data-crew-set="${m.id}|1">직원으로</button></div></li>`)}</ul>` : html`<p class="muted small">지정할 회원이 없습니다.</p>`}`);
-    d.addEventListener('click', async e => {
-      const b = e.target.closest('[data-crew-set]'); if (!b) return;
-      const [u, v] = b.dataset.crewSet.split('|'), m = M.find(x => x.id === u), next = v === '1';
-      if (!confirm(next ? `${m ? who(m) : '이 계정'}에게 업무앱(매물·고객 정보) 권한을 줄까요?` : '이 직원의 업무앱 권한을 중지할까요?')) return;
-      await busy(b, '저장 중', async () => {
-        try { await api.setStaff(u, next, m?.name || ''); toast(next ? '직원으로 지정했어요' : '중지했어요'); d.close(); crew(); } catch (x) { toast(api.errText(x), 'bad'); }
+    const d = sheet(html`<h2>직원 관리</h2><p class="muted">직원을 누르면 볼 수 있는 메뉴를 켜고 끕니다.</p>
+      ${rows.length ? html`<ul class="list">${rows.map(u => html`<li><button type="button" class="row" data-crew-open="${u.id}"><span class="row__m"><b>${u.name || '이름 없음'}</b><small class="muted">${[api.roleOf(u), how(u), u.active ? '사용 중' : '중지'].join(' · ')}</small></span>${ic('chev')}</button></li>`)}</ul>` : html`<p class="muted small">아직 직원이 없습니다.</p>`}
+      <div class="sheet__btns"><button class="btn" type="button" data-crew-mem>회원에서 지정</button><button class="btn btn--main" type="button" data-crew-new>새 직원 ID</button></div>
+      <button class="btn btn--text" type="button" data-staff>MEMBERS 화면 확인용 ID(개발자용)</button>`);
+    d.addEventListener('click', e => {
+      const o = e.target.closest('[data-crew-open]'); if (o) { d.close(); return crewOne(U.find(u => u.id === o.dataset.crewOpen)); }
+      if (e.target.closest('[data-crew-new]')) { d.close(); return crewNew(U); }
+      if (e.target.closest('[data-staff]')) { d.close(); return staff(); }
+      if (!e.target.closest('[data-crew-mem]')) return;
+      d.close();
+      const p = sheet(html`<h2>회원에서 지정</h2><p class="muted">직원이 먼저 고객 화면 MEMBERS에 가입하면 아래에 보여요. 지정하면 업무앱에서 같은 방법(구글·카카오 등)으로 로그인해요.</p>
+        ${cand.length ? html`<ul class="list">${cand.slice(0, 50).map(m => html`<li><div class="row"><span class="row__m"><b>${who(m)}</b><small class="muted">${[viaOf(m), m.status === 'verified' ? '오너' : '일반', ago(m.createdAt)].filter(Boolean).join(' · ')}</small></span><button class="btn btn--sm" type="button" data-crew-set="${m.id}">직원으로</button></div></li>`)}</ul>` : html`<p class="muted small">지정할 회원이 없습니다.</p>`}`);
+      p.addEventListener('click', async ev => {
+        const b = ev.target.closest('[data-crew-set]'); if (!b) return; const m = M.find(x => x.id === b.dataset.crewSet);
+        if (!confirm(`${who(m)}을(를) 직원으로 지정할까요? 처음에는 매물관리·상담문의만 보입니다.`)) return;
+        await busy(b, '저장 중', async () => { try { await api.setStaff(m.id, true, m.name || ''); toast('직원으로 지정했어요'); p.close(); crew(); } catch (x) { toast(api.errText(x), 'bad'); } });
       });
     });
+  }
+  /* 직원 한 명: 구분·메뉴 권한·사용 중지(v4.100). 바꾸면 바로 저장 */
+  function crewOne(u) {
+    const P = api.permOf(u), staffK = u.kind === 'staff';
+    const d = sheet(html`<h2>${u.name || '직원'}</h2><p class="muted">${api.roleOf(u)}${u.loginId ? ` · ID ${u.loginId}` : ''} · ${u.active ? '사용 중' : '중지'}</p>
+      ${staffK ? html`<div class="perm">${api.PERMS.map(([k, t, x]) => html`<label class="sw"><span><b>${t}</b><small class="muted">${x}</small></span><input type="checkbox" data-perm="${k}" ${P[k] ? 'checked' : ''}></label>`)}
+        <p class="muted small">매출·대표 채팅·직원 관리는 대표 전용이에요.</p></div>`
+        : html`<p class="muted small">개발자 계정이에요${api.DEV_FULL ? '. 개발 기간에는 대표와 같은 권한입니다' : ''}. 메뉴를 고르려면 직원으로 바꿔 주세요.</p>`}
+      <div class="sheet__btns"><button class="btn" type="button" data-kind>${staffK ? '개발자로 바꾸기' : '직원으로 바꾸기'}</button><button class="btn ${u.active ? '' : 'btn--main'}" type="button" data-act>${u.active ? '사용 중지' : '다시 사용'}</button></div>`);
+    d.addEventListener('change', async e => {
+      const c = e.target.closest('[data-perm]'); if (!c) return; const next = { ...api.permOf(u), [c.dataset.perm]: c.checked };
+      try { await api.saveStaff(u.id, { perm: next }); u.perm = next; toast(c.checked ? '켰어요' : '껐어요'); } catch (x) { c.checked = !c.checked; toast(api.errText(x), 'bad'); }
+    });
+    d.addEventListener('click', async e => {
+      const k = e.target.closest('[data-kind]'), a = e.target.closest('[data-act]'); if (!k && !a) return;
+      if (a && u.active && !confirm('이 직원의 업무앱 권한을 중지할까요?')) return;
+      if (k && staffK && !confirm(api.DEV_FULL ? '개발자는 개발 기간에 매출·대표 채팅까지 대표와 같은 권한을 받아요. 바꿀까요?' : '개발자로 바꿀까요?')) return;
+      const patch = a ? { active: !u.active } : staffK ? { kind: 'dev' } : { kind: 'staff', perm: api.permOf(u) };
+      await busy(k || a, '저장 중', async () => { try { await api.saveStaff(u.id, patch); Object.assign(u, patch); toast('저장했어요'); d.close(); crewOne(u); } catch (x) { toast(api.errText(x), 'bad'); } });
+    });
+  }
+  /* 새 직원 ID: 업무앱·PC 관리자 로그인용(v4.100). 비밀번호는 저장하지 않고 이 창에서만 보여 준다 */
+  function crewNew(U) {
+    const s = sheet(html`<h2>새 직원 ID</h2><p class="muted">업무앱 로그인 화면의 '이메일로 로그인' 칸에 ID를 그대로 넣으면 돼요. 처음에는 매물관리·상담문의만 보여요.</p>
+      <form><div class="grid2"><label class="f"><span>이름</span><input name="name" maxlength="20" required></label><label class="f"><span>ID <small>영문 소문자·숫자 4~20자</small></span><input name="id" maxlength="20" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="예: staff01" required></label></div>
+        <label class="f"><span>비밀번호 <small>8자 이상</small></span><input name="pw" maxlength="40" value="${api.pwGen()}" autocomplete="off" required></label>
+        <div class="sheet__btns"><button class="btn" type="button" data-close>취소</button><button class="btn btn--main">ID 만들기</button></div></form>`);
+    const f = $('form', s);
+    f.onsubmit = async e => {
+      e.preventDefault(); const name = f.name.value.trim(), id = f.id.value.trim().toLowerCase(), pw = f.pw.value;
+      if (!api.ID_RE.test(id)) return toast('ID는 영문 소문자로 시작하는 4~20자(영문·숫자)로 넣어 주세요', 'bad');
+      if (U.some(u => u.loginId === id)) return toast('이미 있는 ID입니다', 'bad');
+      if (pw.length < 8) return toast('비밀번호는 8자 이상으로 넣어 주세요', 'bad');
+      await busy(f.querySelector('.btn--main'), '만드는 중', async () => {
+        try {
+          const u = await api.createIdAccount(id, pw); await api.setStaff(u, true, name, { loginId: id }); s.close();
+          const text = `[PARTNERS] 업무앱 직원 ID\n${name}님\nID: ${id}\n비밀번호: ${pw}\n${SITE}biz/\n(이메일로 로그인 칸에 ID를 그대로 넣어 주세요)`;
+          const r = sheet(html`<h2>직원 ID를 만들었어요</h2><p class="muted">이 창을 닫으면 비밀번호를 다시 볼 수 없어요. 지금 복사해서 보내 주세요.</p>
+            <ul class="list"><li><div class="row"><span class="row__m"><small class="muted">ID</small><b>${id}</b></span></div></li><li><div class="row"><span class="row__m"><small class="muted">비밀번호</small><b>${pw}</b></span></div></li></ul>
+            <div class="sheet__btns"><button class="btn" type="button" data-close>닫기</button><button class="btn btn--main" type="button" data-cp>ID·비밀번호 복사</button></div>`);
+          r.addEventListener('click', async ev => { if (ev.target.closest('[data-cp]')) { await copyText(text); toast('복사했습니다'); } });
+        } catch (x) { console.error(x); toast(api.idErr(x), 'bad'); }
+      });
+    };
   }
 
   box.addEventListener('click', e => {
