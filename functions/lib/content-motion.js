@@ -148,10 +148,7 @@ export function createMotion({ db, FieldValue, store, render, veo, tts, tcast = 
     if (approved > cap) throw new MotionError('bad-request', `한 콘텐츠의 승인액은 ${cap.toLocaleString()}원까지입니다.`);
     let est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) });
     // 승인액이 AI 영상 비용보다 작으면 AI 영상 장면을 사진·그래픽으로 바꾼다(저비용 대체)
-<<<<<<< HEAD
     if (est.vidWon > approved && anime) throw new MotionError('bad-request', `애니메이션은 AI 영상 장면이 꼭 필요합니다. 예상 ${est.vidWon.toLocaleString()}원 이상을 승인해 주세요.`); // 애니메이션은 그래픽으로 바꿔 만들지 않는다(저품질 방지)
-=======
->>>>>>> origin/main
     if (est.vidWon > approved) { tl = timeline(P, b, { aiVideo: false, capStyle: aud.cap }); est = estimate(tl, { model, res, fx: rate, tc: s.voiceEngine === 'typecast' && tcVoiceOk(s.tcVoice) }); }
     const ref = jref(pid), runId = newId();
     const ok = await db.runTransaction(async t => {

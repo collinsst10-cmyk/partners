@@ -256,12 +256,9 @@ async function settings(box) {
       <div class="cs-links" id="csvo" style="margin-top:10px;align-items:center"><span class="muted small" id="csvostate">확인 중</span>${boss ? html`<input type="password" id="csvokey" autocomplete="off" placeholder="타입캐스트 API 키" aria-label="타입캐스트 API 키" style="flex:1;min-width:180px"><button class="btn" type="button" data-vo="key">키 등록</button>` : ''}<button class="btn" type="button" data-vo="list">목소리 불러오기</button><button class="btn" type="button" data-vo="test">미리 듣기</button></div>
       <audio id="csvoau" controls hidden style="width:100%;margin-top:8px"></audio>
       <p class="muted small">키는 서버 비밀 저장소에만 보관하고 화면이나 DB에 남기지 않아요. 타입캐스트를 고르면 내레이션 비용이 1,000자당 약 $0.09로 계산돼요(30초 영상 한 편 약 20~30원). 대표 직접 스타일은 계속 실제 녹음만 써요. 미리 듣기는 한 문장을 실제로 만들어 몇 원이 들어요.</p>`)}
-<<<<<<< HEAD
     ${sec('애니메이션 제작 (고품질 AI 영상)', html`<label class="cs-check"><input type="checkbox" name="animeOn" ${s.anime?.on === true ? 'checked' : ''} ${dis}><span><b>차 배틀 같은 애니메이션 만들기</b><small>모든 장면을 최상위 AI 영상 모델(Veo 3.1, 1초 약 $0.20)로 만들어요. 8초 장면 8개면 한 편에 약 ${won(Math.ceil(C.ANIME.scenes * C.ANIME.secs * C.ANIME.usd * 1450))}이고, 다시 뽑으면 그만큼 더 들어요. 실제 브랜드 로고·엠블럼은 넣지 않고, 실제 매물 콘텐츠에는 쓰지 않아요.</small></span></label>
       <div class="grid grid--2"><label class="f"><span>애니메이션 1편 최대</span><span class="unit"><input name="animeCap" inputmode="numeric" value="${s.anime?.capWon ?? ''}" placeholder="예: 60000" ${dis}><i>원</i></span></label></div>
       <p class="muted small">켜고 1편 최대 금액을 적어야만 CREATE에 '차 배틀 애니메이션'이 나타나요. 위의 하루·월 한도도 그대로 적용되니, 한도가 1편 금액보다 작으면 만들다 멈춰요. 캐릭터 기준 그림 만들기 화면은 준비 중이라 아직 실제 제작은 시작되지 않아요.</p>`)}
-=======
->>>>>>> origin/main
     ${sec('AI 영상 (선택)', html`<label class="cs-check"><input type="checkbox" name="aiVideo" ${s.aiVideo === true ? 'checked' : ''} ${dis}><span><b>꼭 필요한 장면에만 AI 영상 쓰기</b><small>꺼 두면 모든 영상을 사진 움직임과 그래픽으로만 만들어요(추가 비용 없음). 켜도 실제 매물 콘텐츠에는 쓰지 않고, 구매 가이드·관리법 1장면, 브랜드 3장면까지만 써요.</small></span></label>
       <div class="grid grid--2"><label class="f"><span>AI 영상 모델 (Google Vertex AI)</span><select name="vidModel" ${dis}>${Object.entries(C.VID_PRICE).map(([k, [l, a, b]]) => html`<option value="${k}" ${(C.VID_PRICE[s.vidModel] ? s.vidModel : C.VID_DEFAULT) === k ? 'selected' : ''}>${l} · 1초 $${a}(720p) / $${b}(1080p)</option>`)}</select></label>
       <label class="f"><span>AI 영상 화질</span><select name="vidRes" ${dis}><option value="720p" ${s.vidRes !== '1080p' ? 'selected' : ''}>720p (완성본은 1080×1920로 맞춤)</option><option value="1080p" ${s.vidRes === '1080p' ? 'selected' : ''}>1080p</option></select></label></div>
@@ -301,10 +298,6 @@ async function settings(box) {
     e.preventDefault(); if (!boss) return;
     const n = k => { const v = f.elements[k].value.replace(/[^0-9]/g, ''); return v ? +v : null; };
     const mode = f.querySelector('[name=mode]:checked')?.value || 'oneclick';
-<<<<<<< HEAD
     await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, anime: { on: f.elements.animeOn.checked && n('animeCap') > 0, capWon: n('animeCap') ?? null }, voiceEngine: f.elements.voiceEngine.value === 'typecast' && f.elements.tcVoice.value ? 'typecast' : 'google', tcVoice: f.elements.tcVoice.value || null, tcName: f.elements.tcVoice.selectedOptions[0]?.textContent?.slice(0, 60) || null, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
-=======
-    await busy($('.btn--main', f), '저장 중', () => act(() => D.saveSettings({ mode, dayWon: n('dayWon'), monthWon: n('monthWon'), imgModel: f.elements.imgModel.value, aiVideo: f.elements.aiVideo.checked, voiceEngine: f.elements.voiceEngine.value === 'typecast' && f.elements.tcVoice.value ? 'typecast' : 'google', tcVoice: f.elements.tcVoice.value || null, tcName: f.elements.tcVoice.selectedOptions[0]?.textContent?.slice(0, 60) || null, vidModel: f.elements.vidModel.value, vidRes: f.elements.vidRes.value, tier: s.tier, tiers: { ...s.tiers, signature: n('t_signature') ?? s.tiers.signature } }), '저장했습니다'));
->>>>>>> origin/main
   };
 }
