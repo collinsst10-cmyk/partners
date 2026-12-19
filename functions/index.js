@@ -23,6 +23,7 @@ import { createPublish, PublishError } from './lib/content-publish.js';
 import { createPilot, PilotError } from './lib/content-pilot.js';
 import { createStats, youtubePublic, youtubePrivate, StatsError } from './lib/content-stats.js';
 import { googleTts, typecastTts } from './lib/content-audio.js';
+import { createCut, googleStt, CutError } from './lib/content-cut.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join as pjoin } from 'node:path';
@@ -292,6 +293,8 @@ export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins
 export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
   // AUTO PILOT(v4.79): 같은 스케줄러에서 하루 한 번(새 스케줄러·새 비용 없음). 유료 호출 없이 게시 예약 처리·성과 수집·오늘 작업 예약만 한다
+  // 영상 편집(v5.2): 3일 지난 원본·편집본을 지운다(서버에 쌓아 두지 않음, 완성본은 대표 PC에 저장)
+  try { const r = await cutOf(tmpdir(), null).sweep(); if (r.length) logger.info('cutSweep', { n: r.length }); } catch (e) { logger.error('cutSweep 실패', { msg: String(e?.message || '').slice(0, 160) }); }
   try { const r = await pilot().tick(); logger.info('contentPilot', { day: r.day, task: r.task?.title || '', why: r.why }); } catch (e) { logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); }
 });
 
@@ -390,6 +393,34 @@ export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }
     if (d.action === 'run') { if (u.owner !== true) throw new PilotError('forbidden', '대표 계정만 실행할 수 있습니다.'); const r = await pilot().tick(); return { day: r.day, task: r.task ? { title: r.task.title } : null, why: r.why }; }
     return await pilot().mark({ day: d.day, state: d.action === 'made' ? 'made' : 'dismissed', projectId: d.projectId });
   } catch (e) { if (e instanceof PilotError) throw new HttpsError(e.code === 'forbidden' ? 'permission-denied' : 'invalid-argument', e.message); logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '자동 운영을 처리하지 못했습니다.'); }
+});
+// CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 관리자가 올린 원본(content/{pid}/raw/) → 받아 적기(유료, 승인액·한도 안) → 잘라 붙이기·자막(무료). 작업 contentJobs/c_{pid}, 트리거 문서 cuts/*
+const gcsUrl = async path => { const b = getStorage().bucket(), r = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', { headers: { 'Metadata-Flavor': 'Google' } }), t = await r.json(); return { url: `https://storage.googleapis.com/storage/v1/b/${b.name}/o/${encodeURIComponent(path)}?alt=media`, headers: { Authorization: `Bearer ${t.access_token}` } }; };
+const cutOf = (dir, ff) => createCut({ db, FieldValue, ff, tmp: n => pjoin(dir, n), stt: () => googleStt({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450,
+  store: { url: gcsUrl, get: (path, file) => getStorage().bucket().file(path).download({ destination: file }), del: path => getStorage().bucket().file(path).delete({ ignoreNotFound: true }), delPrefix: prefix => getStorage().bucket().deleteFiles({ prefix, force: true }),
+    put: (path, file, mime, name) => getStorage().bucket().upload(file, { destination: path, resumable: true, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000', ...(name ? { contentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } : {}) } }) } });
+export const contentCut = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {
+  if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
+  const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
+  if (u?.role !== 'admin' || u.active !== true) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
+  const d = req.data || {}, c = cutOf(tmpdir(), null);
+  try {
+    if (d.action === 'start') return await c.start({ pid: d.pid, approvedWon: d.approvedWon, by: req.auth.uid });
+    if (d.action === 'clean') return await c.clean({ pid: d.pid });
+    if (d.action === 'render') return await c.render({ pid: d.pid, ranges: d.ranges, caps: d.caps, texts: d.texts, style: d.style, by: req.auth.uid });
+    return await c.status({ pid: d.pid });
+  } catch (e) {
+    if (e instanceof CutError) throw new HttpsError(e.code === 'busy' ? 'failed-precondition' : 'invalid-argument', e.message);
+    logger.error('contentCut 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '영상 편집을 처리하지 못했습니다.');
+  }
+});
+// 원본은 Storage에서 바로 읽고(내려받지 않음), 영상을 조각으로 나눠 여러 인스턴스가 동시에 만든다. 마지막 잇기는 편집본 전체를 임시 폴더(메모리)에 두므로 16GiB
+export const contentCutWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/cuts/{tid}', memory: '16GiB', cpu: 4, concurrency: 1, timeoutSeconds: 540, maxInstances: 6, retry: false }, async ev => {
+  const jid = ev.params.jid; if (!jid.startsWith('c_')) return;
+  const dir = await mkdtemp(pjoin(tmpdir(), 'cut-'));
+  try { logger.info('cut', { jid, r: await cutOf(dir, await import('./lib/cut-render.js')).work(jid.slice(2), ev.data?.data() || {}) }); }
+  catch (e) { logger.error('contentCutWork 실패', { jid, msg: String(e?.message || '').slice(0, 200) }); }
+  finally { await rm(dir, { recursive: true, force: true }); }
 });
 export const contentMotionWork = onDocumentCreated({ ...csOpt, document: 'contentJobs/{jid}/scenes/{tid}', memory: '2GiB', cpu: 2, concurrency: 1, timeoutSeconds: 540, maxInstances: 4, retry: false }, async ev => { // concurrency 1: 한 인스턴스가 장면 하나만 그린다(v4.81, 실제 운영에서 9개 동시 렌더로 메모리 초과)
   const jid = ev.params.jid; if (!jid.startsWith('m_')) return;

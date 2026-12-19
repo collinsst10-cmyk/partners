@@ -626,3 +626,34 @@ TASKS.cs_meta = {
     return r;
   },
 };
+
+// CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 받아 적은 말(units) → 뺄 곳·자막 다듬기·핵심 문구. 말하지 않은 내용·숫자를 만들지 않고, 차량 상태를 말하는 구간(lock)은 빼지 못한다(서버 렌더도 다시 막는다)
+const CUT_WHY = ['반복', '말실수', '군말', '주제 밖'];
+const cutUnits = d => (Array.isArray(d?.units) ? d.units.slice(0, 400) : []).map((u, i) => ({ i, t: str(u?.t, 80), sec: Math.round(((+u?.e || 0) - (+u?.s || 0)) * 10) / 10, ...(u?.lock ? { lock: true } : {}) }));
+const digits = t => (String(t || '').match(/\d+(?:[.,]\d+)*/g) || []).map(x => x.replace(/,/g, ''));
+TASKS.cs_cut = {
+  budget: 'admin', maxIn: 12000, maxOut: 5000, cacheSec: 0, timeoutMs: 120000,
+  build(d) {
+    return { instructions: `너는 PARTNERS(테슬라 중고차 전문) 영상 편집자다. 대표가 직접 찍고 말한 영상을 받아 적은 글(data.units, 순서대로, i 번호·글 t·길이 sec)을 보고 편집안을 만든다.
+- drops: 영상에서 뺄 단위. 같은 말을 다시 한 경우 앞의 것(반복), 말을 하다 멈추고 다시 시작한 것(말실수), 뜻 없는 소리(군말), 촬영과 상관없는 혼잣말·잡담(주제 밖)만 뺀다. 확실하지 않으면 빼지 않는다. lock=true인 단위(차량 상태 설명)는 절대 빼지 않는다. 뜻이 달라지거나 문장이 끊기게 빼지 않는다. 전체의 절반 넘게 빼지 않는다.
+- caps: 남기는 단위마다 화면 자막. 들린 말을 그대로 쓰되 받아 적기 오타(차 이름·용어: Tesla 테슬라, 모델 Y, FSD, 오토파일럿, SOH, kWh 등)와 띄어쓰기만 고친다. 뜻·숫자·단위를 바꾸지 않고, 말하지 않은 내용을 넣지 않는다. 한 단위 26자 이내.
+- texts: 화면 위쪽에 잠깐 띄울 핵심 문구 0~5개. i는 그 문구가 나올 단위 번호. 14자 이내, 그 단위 근처에서 실제로 말한 내용이나 data.car의 확인된 값(연식·주행거리·가격 등)만 쓴다. 과장·추천·희소성 표현('강력 추천', '마지막 기회' 등)과 말하지 않은 숫자는 쓰지 않는다. 쓸 것이 없으면 빈 배열.
+- title: 영상 제목(28자 이내, 말한 내용 기준).
+- 한국어, 느낌표·이모지 없이. ${GUARD}`,
+      data: { units: cutUnits(d), car: str(d?.car, 300), note: str(d?.note, 200) } };
+  },
+  json: { name: 'cs_cut', schema: obj({ title: { type: 'string' }, drops: { type: 'array', items: obj({ i: { type: 'integer' }, why: { type: 'string', enum: CUT_WHY } }) }, caps: { type: 'array', items: obj({ i: { type: 'integer' }, t: { type: 'string' } }) }, texts: { type: 'array', items: obj({ i: { type: 'integer' }, t: { type: 'string' } }) } }) },
+  check(o, d) {
+    const U = cutUnits(d), n = U.length, one = (v, k) => clean(v, k).replace(/\n/g, ' '), ok = i => Number.isInteger(i) && i >= 0 && i < n;
+    if (!n) throw new AiError('format', '받아 적은 말이 없습니다.');
+    let drops = (Array.isArray(o?.drops) ? o.drops : []).filter(x => ok(x?.i) && !U[x.i].lock).map(x => ({ i: x.i, why: CUT_WHY.includes(x.why) ? x.why : '반복' }));
+    drops = [...new Map(drops.map(x => [x.i, x])).values()];
+    if (drops.length > n / 2) drops = []; // 절반 넘게 빼라는 답은 믿지 않는다
+    // 자막: 숫자가 원문과 다르면 원문 그대로
+    const caps = (Array.isArray(o?.caps) ? o.caps : []).filter(x => ok(x?.i)).map(x => { const t = one(x.t, 40), a = digits(U[x.i].t), b = digits(t); return { i: x.i, t: t && a.join('|') === b.join('|') ? t : U[x.i].t }; });
+    // 핵심 문구: 숫자는 말한 내용이나 차량 정보에 있는 것만
+    const said = new Set([...digits(U.map(u => u.t).join(' ')), ...digits(str(d?.car, 300))]);
+    const texts = (Array.isArray(o?.texts) ? o.texts : []).filter(x => ok(x?.i) && !drops.some(z => z.i === x.i)).map(x => ({ i: x.i, t: one(x.t, 20) })).filter(x => x.t && digits(x.t).every(v => said.has(v)) && !/추천|마지막|한정|최저|최고|보장/.test(x.t)).slice(0, 5);
+    return { title: one(o?.title, 40), drops, caps: [...new Map(caps.map(x => [x.i, x])).values()], texts };
+  },
+};

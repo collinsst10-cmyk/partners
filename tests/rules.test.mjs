@@ -334,6 +334,13 @@ await t('FAQ: 초안 조회 차단', no(getDoc(doc(A, 'contents/f1'))));
   await t('관리자: 영상 파일 보기', ok(getBytes(ref(adm.storage(), 'content/p1/m/final-1.mp4'))));
   await t('관리자: 영상 파일 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/m/x.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
   await t('비로그인: 영상 파일 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/m/final-1.mp4'))));
+  // 촬영 영상 AI 편집(v5.2): 원본(content/{pid}/raw/src.*)만 관리자가 올린다. 편집본(cut/)은 서버만
+  await t('관리자: 촬영 원본 올리기', ok(uploadBytes(ref(adm.storage(), 'content/p1/raw/src.mp4'), new Uint8Array([1, 2]), { contentType: 'video/mp4' })));
+  await t('관리자: 촬영 원본 이름·형식 제한', no(uploadBytes(ref(adm.storage(), 'content/p1/raw/other.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('관리자: 촬영 원본에 영상 아닌 파일 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/raw/src.mov'), new Uint8Array([1]), { contentType: 'image/png' })));
+  await t('관리자: 편집본 직접 올리기 차단', no(uploadBytes(ref(adm.storage(), 'content/p1/cut/final-1.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('비로그인: 촬영 원본 올리기·보기 차단', no(uploadBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/raw/src.mp4'), new Uint8Array([1]), { contentType: 'video/mp4' })));
+  await t('비로그인: 촬영 원본 보기 차단', no(getBytes(ref(env.unauthenticatedContext().storage(), 'content/p1/raw/src.mp4'))));
   await t('대표: AI 예산 변경', ok(setDoc(doc(B, 'appSettings/ai'), { ...AI0, admin: { ...AI0.admin, monthWon: 20000 } })));
   await t('개발자: 상담 가능 스위치 차단', devNo(setDoc(doc(D, 'homepageSettings/live'), { on: true })));
   await t('개발자: 금리 기본값 차단', devNo(setDoc(doc(D, 'homepageSettings/cost'), { rate: 5 })));

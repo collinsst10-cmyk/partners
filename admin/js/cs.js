@@ -12,6 +12,7 @@ import { formatPane, stylePane, planPane, bindPlan } from './cs-plan.js';
 import { publishScreen } from './cs-pubui.js';
 import { pilotHome, pilotSettings } from './cs-pilotui.js';
 import { analyticsScreen, load as loadPerf } from './cs-statsui.js';
+import { cutScreen } from './cs-cut.js';
 import { recommend, recThumbs, estimate, createFrom, make, review, applyJob, b64Of } from './cs-visual.js';
 
 const won = n => n == null ? '-' : `${num(Math.round(n))}원`;
@@ -31,11 +32,17 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
+  if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
   const V = { home, create, library, publish, analytics, settings }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);
 }
 
+async function cutTab(box, ctx) {
+  const id = ctx.q.get('id'), P = id ? await D.get(id) : null;
+  if (id && (!P || P.kind !== 'cut')) return set(box, html`${nav('cut')}${empty('영상을 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/cut">영상 편집</a>`)}`);
+  return cutScreen(box, ctx, { nav, P, recent: P ? [] : (await D.list()).filter(p => p.kind === 'cut' && p.stage !== 'archived').slice(0, 4) });
+}
 /* ---------- HOME (v4.72 AI 마케팅 직원): 검토할 콘텐츠 → 오늘의 추천 → 만드는 중 → 최근 성과 ---------- */
 async function home(box) {
   const [L, set_, J] = await Promise.all([D.list(), D.settings(), D.jobs().catch(() => [])]), st = D.stats(L, set_), info = D.aiInfo().catch(() => null);
@@ -102,6 +109,7 @@ async function create(box, ctx) {
   if (!id && !ctx.q.get('custom')) return request(box);
   const set_ = await D.settings();
   let P = id ? await D.get(id) : null;
+  if (P?.kind === 'cut') { location.replace(`#/cs/cut?id=${P.id}`); return; } // 촬영 영상은 '영상 편집' 메뉴에서 연다
   if (id && !P) return set(box, html`${nav('create')}${empty('프로젝트를 찾지 못했습니다', '삭제되었을 수 있습니다.', html`<a class="btn" href="#/cs/library">LIBRARY</a>`)}`);
   // 기본 화면은 결과 검토. 상세 편집(edit=1)·직접 만든 프로젝트는 기존 단계 화면(PHASE 04 PLAN 작업공간)
   if (P && !ctx.q.get('edit') && (P.plan?.boards?.some(b => [...b.scenes, ...b.pages].some(x => x.asset)) || P.auto)) {

@@ -46,8 +46,8 @@ export const MENU = [
     { t: '매출', i: 'won', boss: 1, kids: [['매출 현황', 'finance', 'finance', { tab: 'sales', boss: 1 }], ['차량별 수익', 'finance/vehicles', 'finance', { tab: 'vehicles', boss: 1 }]] }] },
   // CONTENT STUDIO(v4.68, docs/CONTENT_STUDIO.md): 모듈 cs에 tab 값을 넘긴다. v4.66 매물 세로 영상은 도구로 남는다
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
-  { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
-  { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'CREATE' }]] },
+  { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['AI CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['영상 편집', 'cs/cut', 'cs', { tab: 'cut' }, 'video'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
+  { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'AI CREATE' }]] },
   // v5.4 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
   { label: 'AI 설정', short: 'AI 설정', icon: ICON.spark, items: [['AI 설정', 'settings/ai', 'ai', { tab: 'settings' }, 'spark']] },
   { label: '운영 관리', short: '운영관리', icon: ICON.gear, items: [
