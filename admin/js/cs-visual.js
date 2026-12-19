@@ -44,7 +44,12 @@ export function estimate(type, info, set_, tier = '') {
   const plan = info?.ok ? info.est(5200, C.PLAN_MAX_OUT) : null, img = imgWon(aiMax, model, info?.fx);
   // 영상(v4.73): 렌더는 서버 계산 비용만, AI 영상은 설정에서 켠 경우에만 유형별 몇 장면
   const hasVid = (T.outs || []).some(o => ['yt_shorts', 'ig_reels', 'yt_video'].includes(o)), vp = C.VID_PRICE[set_?.vidModel] || C.VID_PRICE[C.VID_DEFAULT];
+<<<<<<< HEAD
+  const vid = hasVid && set_?.aiVideo === true && !T.vis?.includes('real') && (!tier || ['premium', 'signature', 'custom'].includes(tier)) ? Math.ceil((C.VID_PER[type] || 0) * 8 * vp[set_?.vidRes === '1080p' ? 2 : 1] * (info?.fx || 1450)) : 0, render = hasVid ? C.RENDER_WON : 0, anime = T.anime ? Math.ceil(C.ANIME.scenes * C.ANIME.secs * C.ANIME.usd * (info?.fx || 1450)) : 0, tts = hasVid ? set_?.voiceEngine === 'typecast' && set_?.tcVoice ? C.TTS_WON_TC : C.TTS_WON : 0;
+  if (anime) return { plan, img: 0, vid: anime, render, tts, total: plan == null ? null : plan + anime + render + tts, aiMax: 0, model };
+=======
   const vid = hasVid && set_?.aiVideo === true && !T.vis?.includes('real') && (!tier || ['premium', 'signature', 'custom'].includes(tier)) ? Math.ceil((C.VID_PER[type] || 0) * 8 * vp[set_?.vidRes === '1080p' ? 2 : 1] * (info?.fx || 1450)) : 0, render = hasVid ? C.RENDER_WON : 0, tts = hasVid ? set_?.voiceEngine === 'typecast' && set_?.tcVoice ? C.TTS_WON_TC : C.TTS_WON : 0;
+>>>>>>> origin/main
   return { plan, img, vid, render, tts, total: plan == null ? null : plan + img + vid + render + tts, aiMax, model };
 }
 
@@ -77,9 +82,10 @@ export async function make(P, { box, set_, info, redo = false, onDone }) {
       const S = C.STYLE_SET[P.style], src = P.idea?.sources || [];
       const data = { idea: { title: P.title, core: P.idea?.core || P.topic || '', hook: P.idea?.hook || '', flow: P.idea?.flow || [], diff: P.idea?.diff || '', aud: P.idea?.aud || '', checks: P.idea?.checks || [], note: P.car ? `실제 매물 콘텐츠. 확인된 사실만: ${(P.car.facts || []).join(', ')}. 사진은 실제 매물 사진만 쓴다.` : '' },
         boards: C.boardsOf(P.outs, { ...lensFrom(P), ...(P.lens || {}) }).map(b => ({ k: b.k, outs: b.outs, len: b.len })), cap: C.capOf(P.budget, set_), style: P.style, preset: S,
-        refs: src.map(s => ({ t: s.t, src: s.src, at: s.at ? String(s.at).slice(0, 10) : '' })), vis: P.vis || C.TIER_VIS[P.budget?.tier] || C.TIER_VIS.standard, ...(redo ? { variant: Date.now() % 1000 } : {}) };
+        refs: src.map(s => ({ t: s.t, src: s.src, at: s.at ? String(s.at).slice(0, 10) : '' })), ...(type === 'battle' ? { format: 'battle' } : {}), vis: P.vis || C.TIER_VIS[P.budget?.tier] || C.TIER_VIS.standard, ...(redo ? { variant: Date.now() % 1000 } : {}) };
       const r = await D.runPlan(data), cost = { est: est.plan, actual: r.cached ? 0 : (r.cost ?? null), cached: !!r.cached, at: Date.now() };
       P.plan = fromAi(r.text, src, cost); spent += cost.actual || 0;
+      if (type === 'battle') P.castPlan = r.text.cast || [];
       if (r.text.title && P.auto) P.title = r.text.title;
     }
     ui.step(1, '사진과 그래픽을 고르고 있어요');
