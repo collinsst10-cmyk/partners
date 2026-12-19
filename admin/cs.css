@@ -636,15 +636,15 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 /* PRO = 실버: 흰 카드 + 은색 금속 테두리(천천히 회전) + 은은한 빛 */
 .csq-bands [data-band=pro]{background:#fff;border-color:transparent;box-shadow:0 6px 20px rgba(0,0,0,.10)}
 .csq-bands [data-band=pro] b{background:linear-gradient(100deg,#2F3237,#8E949B 45%,#43474D 70%,#7A8087);-webkit-background-clip:text;background-clip:text;color:transparent}
-.csq-bands [data-band=pro]::before{content:'';position:absolute;inset:-60%;z-index:-2;background:conic-gradient(from 90deg,#9DA2A8,#F4F6F8,#6E737A,#E3E6EA,#9DA2A8);animation:csqSpin 9s linear infinite}
+.csq-bands [data-band=pro]::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:linear-gradient(135deg,#C9CDD2,#8E949B 50%,#C9CDD2)}
 .csq-bands [data-band=pro]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#fff}
 .csq-bands [data-band=pro] > *{position:relative}
 .csq-bands [data-band=master]{background:#0d0d0c;color:#fff;border-color:transparent;box-shadow:0 10px 30px rgba(60,45,15,.28)}
 .csq-bands [data-band=master] b{background:linear-gradient(100deg,#B8995A,#F3E2B4 45%,#C9AE72 70%,#F7EBC8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .csq-bands [data-band=master] i{color:#E9D9AE}
 .csq-bands [data-band=master] small{color:#BDBDB5}
-/* 금속 테두리(회전) */
-.csq-bands [data-band=master]::before{content:'';position:absolute;inset:-60%;z-index:-2;background:conic-gradient(from 0deg,#3a3122,#F3E2B4,#8C7444,#FFF6DD,#B8995A,#3a3122);animation:csqSpin 6s linear infinite}
+/* 금속 테두리(고정, v5.70.3 회전 제거) */
+.csq-bands [data-band=master]::before{content:'';position:absolute;inset:0;z-index:-2;border-radius:inherit;background:linear-gradient(135deg,#E9D6A4,#9C8250 50%,#E9D6A4)}
 .csq-bands [data-band=master] > *{position:relative}
 .csq-bands [data-band=master]{background-clip:padding-box}
 .csq-bands [data-band=master]::after{content:'';position:absolute;inset:1.5px;z-index:-1;border-radius:inherit;background:#111}
