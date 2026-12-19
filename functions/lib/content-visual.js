@@ -2,6 +2,8 @@
 // 실제 매물 사진·보관함 재사용·글자 그래픽은 관리자 화면이 고르고(무료), 여기서는 유료 생성만 맡는다.
 // 원칙: 승인액·하루·한 달 한도를 서버가 강제, 같은 조건(모델·프롬프트·비율)은 저장된 이미지를 다시 쓴다, 실패해도 다시 부르면 남은 것만 이어서 한다.
 import { createHash, randomUUID } from 'node:crypto';
+import { normalizeCenter } from './aicenter/policy.js';
+import { check, totals } from './aicenter/gate.js';
 
 // 이미지 모델(교체 가능). usd = 1K 이미지 1장 공식 단가(Vertex AI 요금표 확인 2026-12-18), out/in = 100만 토큰당 단가(실제 사용 토큰으로 계산)
 // 2.5 Flash Image는 2027-03-15 종료 예정 → 3.1 Flash-Lite Image로 바꿀 수 있게 설정값(appSettings/contentStudio.imgModel)으로 고른다
@@ -88,11 +90,12 @@ export function openaiImage({ model, key = async () => '', fetch = globalThis.fe
 
 // 비용 원장(하루·한 달, 이미지·영상 공통, v4.73에서 영상과 함께 씀). kind별 합계(img·vid)도 남긴다
 export function ledgerOf({ db, FieldValue, now = Date.now }) {
-  // 한도 안에서 미리 잡아 둔다(트랜잭션). 넘으면 'day'|'month'
+  // 한도 안에서 미리 잡아 둔다(트랜잭션). 넘으면 'day'|'month', AI CENTER 긴급 중지 'stop'·통합 월 한도 'total'(v5.30, 같은 트랜잭션에서 AI 예산도 읽는다)
   async function reserve(won, caps, kind = 'img') {
     const t0 = now(), d = db.doc(`contentLedger/d${ymd(t0)}`), m = db.doc(`contentLedger/m${ym(t0)}`);
     return db.runTransaction(async t => {
-      const [a, b] = await Promise.all([t.get(d), t.get(m)]), dw = a.data()?.won || 0, mw = b.data()?.won || 0;
+      const [a, b, cen, qa, qc] = await Promise.all([t.get(d), t.get(m), t.get(db.doc('appSettings/aiCenter')), t.get(db.doc('aiQuota/admin')), t.get(db.doc('aiQuota/customer'))]), dw = a.data()?.won || 0, mw = b.data()?.won || 0;
+      const g = check(normalizeCenter(cen.data() || {}), totals({ admin: qa.data(), customer: qc.data(), ledger: b.data() }, t0), won); if (g) return g.code;
       if (dw + won > caps.day) return 'day'; if (mw + won > caps.month) return 'month';
       t.set(d, { won: dw + won, [kind]: (a.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); t.set(m, { won: mw + won, [kind]: (b.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); return 'ok';
     });

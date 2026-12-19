@@ -99,6 +99,15 @@ const { addDoc } = await import('firebase/firestore');
 for (const c of ['marketApi/config', 'marketQuota/encarapi', 'marketData/encarapi', 'marketData/encarapi/parts/0', 'marketDaily/encarapi_2026-12', 'aiQuota/admin', 'aiQuota/customer', 'aiCache/x']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
   await t(`${who}: ${c} 읽기 차단`, no(getDoc(doc(F, c)))); await t(`${who}: ${c} 쓰기 차단`, no(setDoc(doc(F, c), { dayUsed: 0 })));
 }
+// AI CENTER(v5.30): 설정·기록·이력·비교는 서버만, 지식은 관리자 읽기만
+for (const c of ['aiCenter/h-202612', 'aiCenterHistory/x', 'aiCompare/x']) for (const [who, F] of [['비로그인', A], ['관리자', D]]) {
+  await t(`${who}: ${c} 읽기 차단`, no(getDoc(doc(F, c)))); await t(`${who}: ${c} 쓰기 차단`, no(setDoc(doc(F, c), { a: 1 })));
+}
+await t('관리자(대표 포함): appSettings/aiCenter 직접 쓰기 차단(서버만)', no(setDoc(doc(D, 'appSettings/aiCenter'), { stop: false, totalMonthWon: 999999 })));
+await t('비로그인: appSettings/aiCenter 읽기 차단', no(getDoc(doc(A, 'appSettings/aiCenter'))));
+await t('관리자: aiKnowledge 읽기', ok(getDoc(doc(D, 'aiKnowledge/x'))));
+await t('비로그인: aiKnowledge 읽기 차단', no(getDoc(doc(A, 'aiKnowledge/x'))));
+await t('관리자: aiKnowledge 직접 쓰기 차단(승인 우회 방지)', no(setDoc(doc(D, 'aiKnowledge/x'), { status: 'approved', body: 'x' })));
 const BIZ = ['vehicleFinance', 'expenses', 'marketListings', 'insights', 'contentProjects', 'contentIdeas'];
 await t('접수 꺼짐: 고객 접수 거부', no(setDoc(doc(A, 'leads/l0'), LEAD())));
 await t('통계 꺼짐: 기록 거부', no(addDoc(collection(A, 'events'), EVT())));

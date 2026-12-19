@@ -10,6 +10,9 @@ import { MarketError } from './lib/errors.js';
 import { createAiService } from './lib/ai/service.js';
 import { createAiStore } from './lib/ai/store.js';
 import { AiError } from './lib/ai/errors.js';
+import { TASKS } from './lib/ai/tasks.js';
+import { CENTER_TASKS } from './lib/aicenter/tasks.js';
+import { createCenter } from './lib/aicenter/center.js';
 import { sharePage, listed, ID_RE } from './lib/share.js';
 import { createPayService, PayError } from './lib/pay.js';
 import { createBusinessHome } from './lib/business-home.js';
@@ -93,23 +96,30 @@ export const market = onCall({ region: 'asia-northeast3', maxInstances: 1, concu
 
 // AI: 개발(에뮬레이터)은 기본으로 모의 서버(AI_MOCK_URL)만 부른다. AI_LIVE=1일 때만 실제 공급자(개발용 키)로 보낸다
 const aiService = createAiService({
-  store: createAiStore(db, FieldValue),
+  store: createAiStore(db, FieldValue), tasks: { ...TASKS, ...CENTER_TASKS }, // AI CENTER 작업(모델 비교·AI DIRECTOR) 추가(v5.30)
   secrets: emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'ai' }),
   fetch: globalThis.fetch, test: emulator,
   baseUrl: emulator && process.env.AI_LIVE !== '1' ? process.env.AI_MOCK_URL || 'http://127.0.0.1:5598' : null,
 });
+const DEV_FULL = true;
+const center = createCenter({ db, FieldValue, ai: aiService, tasks: { ...TASKS, ...CENTER_TASKS } });
 export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 180, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
   const { action, ...args } = req.data || {};
   let me = { role: 'customer', who: typeof args.sid === 'string' ? `c:${args.sid.slice(0, 24)}` : '', app: !!req.app };
   if (req.auth && !req.auth.token.firebase?.sign_in_provider?.includes('anonymous')) {
     const u = (await db.doc(`users/${req.auth.uid}`).get()).data();
-    if (u?.role === 'admin' && u.active === true) me = { role: 'admin', uid: req.auth.uid, email: req.auth.token.email || '', who: `a:${req.auth.uid}` };
+    // owner: 대표(개발 기간에는 직원이 아닌 관리자도, firestore.rules devOn()·notify-service.js DEV_FULL과 함께 되돌린다)
+    if (u?.role === 'admin' && u.active === true) me = { role: 'admin', uid: req.auth.uid, email: req.auth.token.email || '', who: `a:${req.auth.uid}`, owner: u.owner === true || (DEV_FULL && u.kind !== 'staff') };
   }
   // 고객은 작업 실행만 할 수 있다(설정·키·사용량은 관리자)
   if (me.role !== 'admin' && action !== 'run') throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
-  try { return await aiService.run(action, args, me); }
+  try {
+    // AI CENTER(v5.30): 'c.<동작>'(관리자만, 위에서 확인)
+    if (typeof action === 'string' && action.startsWith('c.')) { const f = center[action.slice(2)]; if (!f) throw new AiError('bad-request', '지원하지 않는 요청입니다.'); return await f(args, me); }
+    return await aiService.run(action, args, me);
+  }
   catch (e) {
-    if (e instanceof AiError || e instanceof MarketError) throw new HttpsError(e.grpc, e.message, { code: e.code });
+    if (e instanceof AiError || e instanceof MarketError) throw new HttpsError(e.grpc, e.message, { code: e.code, ...(e.est ? { est: Math.ceil(e.est) } : {}) });
     logger.error('ai 처리 실패', { action: String(action).slice(0, 20), task: String(args.task).slice(0, 20), name: e?.name, code: e?.code });
     throw new HttpsError('internal', '서버에서 처리하지 못했습니다.', { code: 'internal' });
   }
@@ -165,12 +175,16 @@ export const carStudio = onCall({ region: 'asia-northeast3', maxInstances: 1, co
   if (!(u?.role === 'admin' && u.active === true)) throw new HttpsError('permission-denied', '관리자만 사용할 수 있습니다.');
   const image = req.data?.image;
   if (typeof image !== 'string' || image.length < 1000 || image.length > 8e6) throw new HttpsError('invalid-argument', '사진을 다시 골라 주세요.');
+  if ((await db.doc('appSettings/aiCenter').get()).data()?.stop === true) throw new HttpsError('failed-precondition', 'AI 긴급 중지 중입니다.'); // AI CENTER 긴급 중지(v5.30)
   const ref = db.doc(`studioUse/${kst().slice(0, 10)}`);
   const ok = await db.runTransaction(async t => { const n = (await t.get(ref)).data()?.n || 0; if (n >= STUDIO_DAY) return false; t.set(ref, { n: n + 1 }, { merge: true }); return true; });
   if (!ok) throw new HttpsError('resource-exhausted', '오늘은 더 만들 수 없어요. 내일 다시 시도해 주세요.');
-  try { return await studioPhoto({ project: process.env.GCLOUD_PROJECT, image }); }
+  // 비용 기록(v5.30): 1장 공식 단가 $0.039(Gemini 2.5 Flash Image, content-visual.js) × 환율. 실측 토큰이 아니라 예상값(est)으로 남긴다
+  const log = async (err, t0) => { const fx = +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 0; await db.collection('aiUsageLogs').add({ task: 'studio', budget: 'admin', provider: 'google', model: 'gemini-2.5-flash-image', won: !err && fx ? Math.ceil(0.039 * fx) : 0, estOnly: true, err, ms: Date.now() - t0, by: req.auth.token.email || 'admin', at: FieldValue.serverTimestamp() }).catch(() => {}); };
+  const t0 = Date.now();
+  try { const r = await studioPhoto({ project: process.env.GCLOUD_PROJECT, image }); await log('', t0); return r; }
   catch (e) {
-    logger.error('carStudio 실패', { msg: e?.message, status: e?.status, body: e?.body });
+    logger.error('carStudio 실패', { msg: e?.message, status: e?.status, body: e?.body }); await log('error', t0);
     throw new HttpsError('unavailable', '지금은 만들 수 없어요. 잠시 후 다시 시도해 주세요.');
   }
 });
