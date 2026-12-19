@@ -41,15 +41,22 @@ export default async function (box, { alive = () => true } = {}) {
   const td0 = today(), tdK = C.kday(Date.now());
 
   /* ---------- 틀 먼저(Skeleton), 영역별로 채운다 ---------- */
+  // v5.150.1 풀 페이지 스크롤(사용자 규칙: 자유 스크롤 없이 한 화면씩): 1 운영 현황·브리핑·채널 통계 / 2 고객 관심 / 3 오늘의 업무·확인 사항
   set(box, html`<div class="hm">
+    <section class="hm__pg hm__pg--1" aria-label="운영 현황">
     <div class="hm__head"><h1>HOME</h1><p>${new Date().toLocaleDateString('ko-KR', { dateStyle: 'full' })}</p></div>
     <nav class="hm__kpi" id="hK" aria-label="운영 현황">${[1, 2, 3, 4].map(() => html`<div class="hm__card">${SK(88)}</div>`)}</nav>
     <section class="hm__brief" id="hB" aria-label="AI BRIEFING">${SK(44)}</section>
     <div class="hm__sh"><h2>채널 운영</h2><div class="seg hm__seg" role="group" aria-label="기간">${C.RANGES.map(n => html`<button type="button" data-range="${n}" aria-pressed="${n === range}">${n}일</button>`)}</div></div>
     <div class="hm__ch"><section class="hm__card hm__web" id="hW" aria-label="WEBSITE">${SK(300)}</section><section class="hm__card hm__soc" id="hS" aria-label="SOCIAL MEDIA">${SK(300)}</section></div>
+    </section>
+    <section class="hm__pg hm__pg--2" aria-label="고객 관심">
     <div class="hm__sh"><h2>고객 관심</h2><p class="hm__sub" id="hIs"></p></div>
     <div class="hm__int" id="hI">${[1, 2, 3].map(() => html`<section class="hm__card">${SK(230)}</section>`)}</div>
+    </section>
+    <section class="hm__pg hm__pg--3" aria-label="오늘의 업무">
     <div class="hm__pair" id="hP"><section class="hm__box">${SK(200)}</section><section class="hm__box">${SK(200)}</section></div>
+    </section>
   </div>`);
   bindCharts(box);
 
@@ -103,7 +110,7 @@ export default async function (box, { alive = () => true } = {}) {
   const drawSoc = guard('#hS', () => {
     const el = $('#hS', box), i = C.SLOTS_UI.findIndex(([, k]) => k === tab), [slot, , label] = C.SLOTS_UI[i], a = acc[i];
     const tabs = html`<div class="hm__tabs" role="tablist">${C.SLOTS_UI.map(([, k, l]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`)}</div>`;
-    const head = html`<div class="hm__ct"><h3>SOCIAL MEDIA</h3>${tabs}</div>`;
+    const head = html`<div class="hm__ct"><h3>SOCIAL MEDIA</h3><span class="hm__sync hm__sync--soc">${a?.lastSync && a?.extId ? `동기화 ${when(toMs(a.lastSync))}` : ''}</span>${tabs}</div>`;
     const ok = a?.extId && ['connected', 'limited'].includes(a.state);
     if (!ok) {
       const why = !a?.extId ? `${label} ${tab === 'instagram' ? '사업용 계정' : '채널'}이 아직 연결되지 않았습니다` : a.state === 'reauth' ? `${label} 인증이 만료되었습니다` : `${label} 연결에 문제가 있습니다`;
@@ -112,11 +119,10 @@ export default async function (box, { alive = () => true } = {}) {
     const s = C.sns(sum, slot, range, tdK), yt = tab === 'youtube';
     const st = (l, v, x = '') => html`<div><span>${l}</span><b>${v == null ? html`<i class="hm__na">미제공</i>` : N(v)}</b>${x}</div>`;
     const rec = (s.recent || []).slice(0, 4);
-    set(el, html`${head}<div class="hm__prof">${a.avatar ? html`<img src="${a.avatar}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<i class="hm__av">${yt ? YT : ''}</i>`}<span><b>${a.name || label}</b><small>${a.handle || ''}</small></span><span class="hm__sync">${a.lastSync ? `동기화 ${when(toMs(a.lastSync))}` : ''}</span></div>
-      <div class="hm__big"><b>${N(s.followers ?? a.followers ?? null)}<small>${yt ? '구독자' : '팔로워'}</small></b>${s.fd == null ? html`<span class="hm__d is-na">${s.has ? '비교 불가' : '스냅숏 수집 전'}</span>` : html`<span class="hm__d ${s.fd > 0 ? 'is-up' : s.fd < 0 ? 'is-down' : ''}">${s.fd > 0 ? '▲ ' : s.fd < 0 ? '▼ ' : ''}${s.fd === 0 ? '변동 없음' : `${N(Math.abs(s.fd))}명`}</span>`}</div>
+    set(el, html`${head}<div class="hm__prof">${a.avatar ? html`<img src="${a.avatar}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<i class="hm__av">${yt ? YT : ''}</i>`}<span><b>${a.name || label}</b><small>${a.handle || ''}</small></span><div class="hm__big hm__big--r"><b>${N(s.followers ?? a.followers ?? null)}<small>${yt ? '구독자' : '팔로워'}</small></b>${s.fd == null ? html`<span class="hm__d is-na">${s.has ? '비교 불가' : '스냅숏 수집 전'}</span>` : html`<span class="hm__d ${s.fd > 0 ? 'is-up' : s.fd < 0 ? 'is-down' : ''}">${s.fd > 0 ? '▲ ' : s.fd < 0 ? '▼ ' : ''}${s.fd === 0 ? '변동 없음' : `${N(Math.abs(s.fd))}명`}</span>`}</div></div>
       ${line(s.line, { unit: yt ? '회' : '', label: yt ? `최근 ${range}일 일별 조회수` : `최근 ${range}일 도달` }) || html`<p class="hm__none">${yt ? '일별 조회 스냅숏이 쌓이면 추이가 나옵니다.' : '도달·조회 지표는 Instagram 통계 연동 뒤 나옵니다.'}</p>`}
       <div class="hm__stats">${yt ? html`${st('조회수', s.views, s.views == null ? '' : chg(s.viewsChange))}${st('시청 시간(분)', s.watch)}` : html`${st('도달', s.reach)}${st('콘텐츠 반응', s.eng)}`}${st('홈페이지 유입', s.site, chg(s.siteChange))}</div>
-      ${rec.length ? html`<ul class="hm__rec">${rec.map(r => html`<li><a href="${yt ? `https://www.youtube.com/watch?v=${encodeURIComponent(r.id)}` : r.url || '#/cs/analytics'}" target="_blank" rel="noopener">${r.thumb ? html`<img src="${r.thumb}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<i></i>`}<span>${r.title || '제목 없음'}</span><small>${r.views == null ? '조회 미제공' : `조회 ${N(r.views)}`}</small></a></li>`)}</ul>` : ''}`);
+      ${rec.length ? html`<ul class="hm__rec">${rec.map(r => html`<li><a href="${yt ? `https://www.youtube.com/watch?v=${encodeURIComponent(r.id)}` : r.url || '#/cs/analytics'}" target="_blank" rel="noopener" title="${r.title || ''}">${r.thumb ? html`<img src="${r.thumb}" alt="" loading="lazy" referrerpolicy="no-referrer">` : html`<i></i>`}<span>${r.title || '제목 없음'}</span><small>${r.views == null ? '조회 미제공' : `조회 ${N(r.views)}`}</small></a></li>`)}</ul>` : ''}`);
   });
 
   /* ROW 04 고객 관심 */
@@ -209,9 +215,23 @@ export default async function (box, { alive = () => true } = {}) {
         const b = li.querySelector('.tk__b b'); if (b && !b.querySelector('.tk__late')) b.insertAdjacentHTML('beforeend', '<span class="tk__late">기한 지남</span>');
         Lw.prepend(li);
       }
+      fitRows();
     }).catch(() => {});
-    stat();
+    stat(); requestAnimationFrame(fitRows);
   });
+  // PC 풀 페이지: 칸 높이에 들어가는 만큼 보여 준다(최소 4개). 넘치는 것만 '펼쳐보기'(펼치면 칸 안에서 스크롤)
+  const snapMq = matchMedia('(min-width:861px) and (min-height:600px)');
+  const fitRows = () => {
+    for (const l of $$('.hm__l', box)) {
+      const bx = l.closest('.hm__box'), m = bx.querySelector('[data-more]'), li = [...l.children];
+      if (!snapMq.matches || l.classList.contains('is-all')) { l.classList.remove('is-fit'); li.forEach(x => x.classList.remove('is-off')); continue; }
+      l.classList.add('is-fit'); li.forEach(x => x.classList.remove('is-off'));
+      if (m) m.hidden = true;
+      let n = li.length; while (n > 4 && bx.scrollHeight > bx.clientHeight + 1) li[--n].classList.add('is-off');
+      if (m) { m.hidden = n >= li.length; if (n < li.length) { m.hidden = false; while (n > 4 && bx.scrollHeight > bx.clientHeight + 1) li[--n].classList.add('is-off'); m.lastElementChild.textContent = li.length - n; } }
+    }
+  };
+  addEventListener('resize', () => { if (alive()) fitRows(); });
   const stat = () => {
     const rows = $$('.tk', box), d = rows.filter(x => x.classList.contains('is-done')).length, p = rows.length ? Math.round(d / rows.length * 100) : 0;
     if (!$('#hwS', box)) return;
@@ -248,7 +268,7 @@ export default async function (box, { alive = () => true } = {}) {
       return;
     }
     const m = e.target.closest('[data-more]');
-    if (m) { const open = m.getAttribute('aria-expanded') !== 'true', l = $(`#${m.dataset.more}`, box); l.classList.toggle('is-all', open); m.setAttribute('aria-expanded', open); m.firstChild.textContent = open ? '접기 ' : '펼쳐보기 '; m.lastElementChild.hidden = open; return; }
+    if (m) { const open = m.getAttribute('aria-expanded') !== 'true', l = $(`#${m.dataset.more}`, box); l.classList.toggle('is-all', open); m.setAttribute('aria-expanded', open); m.firstChild.textContent = open ? '접기 ' : '펼쳐보기 '; m.lastElementChild.hidden = open; fitRows(); return; }
     if (e.target.closest('#hsd')) {
       const staleDays = core.T?.staleDays;
       const o = await formBox({ title: '장기 보유 기준', sub: '판매 가능 상태로 이 기간을 넘긴 차량을 확인이 필요한 사항에 표시합니다.', ok: '저장', data: { d: staleDays }, fields: [{ k: 'd', label: '기준 일수', type: 'num', unit: '일', req: 1, check: v => v < 7 || v > 365 ? '7일에서 365일 사이로 입력해 주세요.' : '' }] });
