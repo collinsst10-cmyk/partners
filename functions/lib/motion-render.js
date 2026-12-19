@@ -94,6 +94,8 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
     C.progress(x, W, u, S, L, sc.i || 0, sc.n || 0, p, onPhoto);
     // 3 장면 종류별 연출
     const a = k2 => clamp((t - k2) / P.inSec);
+    // 그래픽 장면은 글자가 다 나온 뒤에도 화면이 멈춰 보이지 않게 아주 천천히 다가간다(v4.92, 3%)
+    const drift = !onPhoto && sc.kind !== 'cta'; if (drift) { const z = 1 + .03 * clamp(t / Math.max(1, sc.dur)); x.save(); x.translate(W / 2, H * .45); x.scale(z, z); x.translate(-W / 2, -H * .45); }
     if (sc.brand === 'intro' && t < 1.6) brandMark(x, W, S.t * u - 40 * u, u, clamp(t / .5) * clamp((1.6 - t) / .4));
     if (sc.kind === 'count' && sc.num) C.stat(x, { W, H, u, L, n: sc.num, p: E.out(clamp(t / Math.min(1.4, sc.dur * .6))), onPhoto });
     if (sc.kind === 'price' && sc.price) price(x, W, H, S, u, sc.price, t, P);
@@ -114,7 +116,7 @@ export async function renderScene(sc, out, { bg = null, video = null, fps = 30 }
     else if (sub && sc.capStyle !== 'none') lines(x, sub, S, u, W, H, 'sub', a(.25), P, '600', 0);
     if (sc.tag) { x.font = `600 ${24 * u}px Pretendard`; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'left'; x.fillText(sc.tag, S.l * u, S.t * u); }
     else if (sc.kicker) C.kicker(x, sc.kicker, { W, u, S, L, t, where: onPhoto ? 'left' : L.type, y: S.t * u + 6 * u, onPhoto });
-    // 5 끝부분 살짝 어둡게(다음 장면과 이어지게)
+    if (drift) x.restore();
     await write(c.data());
   }
   if (vproc) vproc.kill('SIGKILL');

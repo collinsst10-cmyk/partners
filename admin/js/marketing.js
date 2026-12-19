@@ -32,7 +32,7 @@ export default async function (box, { p, label, alive }) {
       const R = perf(s => s?.source === 'youtube' ? s.content || '영상 미지정' : null), clicks = count(ev.filter(e => e.t === 'video'), e => e.v);
       return html`${head(label, '영상 조회수가 아니라 상담과 판매로 이어진 성과를 봅니다. 최근 90일.')}
         <p class="note">YouTube Studio·Analytics는 연동되어 있지 않습니다. 영상 설명란에 아래에서 만든 링크를 넣으면 영상별 유입을 구분합니다.</p>
-        ${sec('영상별 성과', R.length ? ptbl(R, title) : off)}${sec('영상별 링크 만들기', maker)}
+        ${sec('영상별 성과', R.length ? ptbl(R, title) : off)}<details class="sec dx-more"><summary>영상별 링크 만들기</summary>${maker}</details>
         ${clicks.length ? sec('홈페이지에서 본 영상', hbars(clicks.map(([k, n]) => [title(k), n]), { fmt: v => `${v}회` })) : ''}`;
     },
     traffic() {
@@ -40,7 +40,7 @@ export default async function (box, { p, label, alive }) {
       return html`${head(label, '최근 90일. 관리자 접속은 제외합니다.')}
         ${visits.length ? kpis([['방문 세션', num(tot)], ['모바일 비율', pct(dev[0][1], tot)], ['차량 조회 세션', num(uniq(ev.filter(e => e.t === 'view')))], ['상담 클릭 세션', num(uniq(ev.filter(e => ['tel', 'kakao'].includes(e.t))))], ['상담 접수', num(L.filter(l => l.origin === 'web').length)]]) : ''}
         ${sec('유입 경로별 성과', R.length ? ptbl(R) : off)}
-        <div class="cols">${sec('접속 기기', tot ? hbars(dev, { fmt: v => `${v}회` }) : off)}${sec('처음 들어온 화면', page.length ? hbars(page, { fmt: v => `${v}회` }) : off)}${sec('방문자가 조회한 차량', views.length ? hbars(views.map(([k, n]) => [nm(k), n]), { fmt: v => `${v}회` }) : off)}</div>${sec('유입 링크 만들기', maker)}`;
+        <div class="cols cols--3">${sec('접속 기기', tot ? hbars(dev, { fmt: v => `${v}회` }) : off)}${sec('처음 들어온 화면', page.length ? hbars(page, { fmt: v => `${v}회` }) : off)}${sec('방문자가 조회한 차량', views.length ? hbars(views.map(([k, n]) => [nm(k), n]), { fmt: v => `${v}회` }) : off)}</div><details class="sec dx-more"><summary>유입 링크 만들기</summary>${maker}</details>`;
     },
     content() {
       const R = perf(s => s?.campaign || null), page = count(ev.filter(e => e.t === 'lead'), e => e.page), interest = count(ev.filter(e => e.t === 'search'), e => e.q?.model);

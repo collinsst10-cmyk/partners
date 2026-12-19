@@ -244,16 +244,27 @@ function biz(D) {
 export function seed() { const D = {}; cars(D); site(D); people(D); biz(D); return D; }
 // 시세 차트 예시: 시장분석 서버가 날마다 쌓는 기록과 같은 모양(최근 1년, 사흘 간격). 외부 시세를 부르지 않는다
 export function marketSnap() {
-  const base = { 'Model 3': [3950, { 'Long Range AWD': 4420, RWD: 3420, Performance: 3880 }], 'Model Y': [4380, { 'Long Range AWD': 4750, RWD: 3870, Performance: 4300 }], 'Model S': [6900, { Plaid: 8800, 'Long Range': 6300 }], 'Model X': [8600, { AWD: 9300, Plaid: 10800 }] };
-  const daily = [];
+  // 모델: [대표 시세, {등급: 시세}, 예시 매물 수]. 매물은 고정 씨앗으로 만들어 열 때마다 같은 목록이 나온다
+  const base = { 'Model 3': [3950, { 'Long Range AWD': 4420, RWD: 3420, Performance: 3880 }, 70], 'Model Y': [4380, { 'Long Range AWD': 4750, RWD: 3870, Performance: 4300 }, 90], 'Model S': [6900, { Plaid: 8800, 'Long Range': 6300 }, 12], 'Model X': [8600, { AWD: 9300, Plaid: 10800 }, 10], Cybertruck: [18900, { 'Cyberbeast': 18900 }, 1] };
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const REG = ['서울', '경기', '인천', '부산', '대구', '대전', '광주'], at = Date.now() - 36e5, prevAt = at - 3 * DAY, items = [];
+  const st = L => { const s = L.map(x => x.price).sort((a, b) => a - b), q = f => s[Math.floor((s.length - 1) * f)]; return s.length ? { n: s.length, med: q(.5), q1: q(.25), q3: q(.75), min: s[0], max: s.at(-1) } : null; };
+  let id = 41000000;
+  for (const [m, [, T, n]] of Object.entries(base)) for (let i = 0; i < n; i++) {
+    const [t, v] = Object.entries(T)[i % Object.keys(T).length], year = 2020 + Math.floor(rnd() * 5), km = Math.round((2025 - year) * (9000 + rnd() * 9000) / 100) * 100;
+    const price = Math.round(v * (1 - (2024 - year) * .07) * (0.92 + rnd() * .16) / 10) * 10, first = rnd() < .12 ? at : at - Math.round(5 + rnd() * 60) * DAY;
+    const cut = rnd() < .18 ? price + Math.round(50 + rnd() * 250) : null;
+    items.push({ provider: 'demo', id: String(id++), model: m, trim: t, gen: year >= 2024 && m === 'Model 3' ? '하이랜드' : '', year, month: 1 + Math.floor(rnd() * 12), km, price, prevPrice: cut, region: REG[Math.floor(rnd() * REG.length)], source: '엔카', url: '', first, firstPrice: cut || price, last: at, active: true,
+      priceOdd: rnd() < .02, deal: rnd() < .03 ? 'lease' : '', hist: cut ? [{ at: first, p: cut }, { at: at - Math.round(rnd() * 3) * DAY, p: price }] : [{ at: first, p: price }] });
+  }
+  for (let i = 0; i < 6; i++) Object.assign(items[i * 17], { active: false, goneAt: at - i * DAY });
+  const daily = [], ok = items.filter(x => x.active && !x.priceOdd && !x.deal);
   for (let d = 363; d >= 0; d -= 3) {
-    const k = d / 365, w = Math.sin(d / 23) * .012, row = { day: day(d), models: {}, trims: {} };
-    for (const [m, [med, T]] of Object.entries(base)) {
-      const f = 1 + k * .09 + w, n = m === 'Model 3' || m === 'Model Y' ? 40 + (d % 7) : 9 + (d % 3);
-      row.models[m] = { med: Math.round(med * f), n, lo: Math.round(med * f * .82), hi: Math.round(med * f * 1.2) };
-      for (const [t, v] of Object.entries(T)) row.trims[`${m}|${t}`] = { med: Math.round(v * (f + Math.cos(d / 17) * .006)), n: Math.max(5, Math.round(n / 3)) };
-    }
+    const k = d / 365, w = Math.sin(d / 23) * .012, f = 1 + k * .09 + w, sc = L => { const s = st(L); return s && { ...s, med: Math.round(s.med * f), q1: Math.round(s.q1 * f), q3: Math.round(s.q3 * f), min: Math.round(s.min * f), max: Math.round(s.max * f) }; };
+    const row = { day: day(d), got: ok.length - (d % 5), added: 2 + (d % 4), cut: 1 + (d % 3), gone: d % 3, all: sc(ok), models: {}, trims: {} };
+    for (const [m, [, T]] of Object.entries(base)) { const L = ok.filter(x => x.model === m); if (L.length) row.models[m] = sc(L); for (const t of Object.keys(T)) { const LT = L.filter(x => x.trim === t); if (LT.length) row.trims[`${m}|${t}`] = sc(LT); } }
     daily.push(row);
   }
-  return { provider: 'demo', at: Date.now() - 36e5, items: [], daily, empty: false };
+  const active = items.filter(x => x.active).length;
+  return { provider: 'demo', source: '예시', providerName: '예시 자료', at, prevAt, items, daily, empty: false, complete: true, total: active, stored: { count: items.length, active, firstAt: at - 363 * DAY, retainDays: 180 } };
 }

@@ -16,7 +16,7 @@ import { SHOW } from '../../js/core/show.js';
 import { perCar, carsPerDay } from './aiuse-calc.js';
 
 // 서버 functions/lib/ai/tasks.js 의 작업 이름
-const TASK = { story: '소개글', checksum: '점검 의견', reply: '채팅 답장 초안', leadnote: '통화 포인트', qa: '상세 질문 답변', mscan: '회원 화면 사진', tnews: '테슬라 소식', copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', faq: '질문 묶기', ping: '연결 확인' };
+const TASK = { story: '소개글', checksum: '점검 의견', reply: '채팅 답장 초안', leadnote: '통화 포인트', qa: '상세 질문 답변', mscan: '회원 화면 사진', tnews: '테슬라 소식', copy: '판매 문구', talk: '상담 답장', caption: '사진 설명', photos: '사진 분류', optart: '옵션 사진 분류', docs: '서류 읽기', demand: '수요 분석', recommend: '고객 추천 설명', faq: '질문 묶기', ping: '연결 확인' };
 const won = n => `${num(Math.round(n || 0))}원`;
 const pct = (a, b) => b > 0 ? Math.min(100, Math.round(a / b * 100)) : 0;
 const back = '#/ops';

@@ -37,7 +37,7 @@ export const SOUND = {
   magazine: { mood: 'lofi', open: null, trans: null, num: null, sfxVol: 0.25, musicVol: 0.2 },
   story: { mood: 'warm', open: null, trans: null, num: null, sfxVol: 0.25, musicVol: 0.2 },
   humor: { mood: 'fun', open: 'pop', trans: 'whoosh', num: 'pop', sfxVol: 0.5, musicVol: 0.22 },
-  minimal: { mood: 'ambient', open: null, trans: null, num: 'tick', sfxVol: 0.25, musicVol: 0.16 },
+  minimal: { mood: 'ambient', open: 'pop', trans: 'whoosh', num: 'tick', sfxVol: 0.22, musicVol: 0.16 },
   ceo: { mood: 'calm', open: null, trans: null, num: null, sfxVol: 0.2, musicVol: 0.1 },
 };
 export const MOODS = ['ambient', 'calm', 'beat', 'news', 'light', 'lofi', 'warm', 'fun'];
