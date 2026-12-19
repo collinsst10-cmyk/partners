@@ -39,6 +39,9 @@ export const DEFAULTS = { monthWon: null, dayWon: null, mode: 'oneclick', imgMod
 export const catOf = k => CATS.find(c => c[0] === k);
 export const styleOf = k => STYLES.find(s => s[0] === k);
 export const tierOf = k => TIERS.find(t => t[0] === k);
+// 등급별 AI 이미지 장수(v4.91): 실제 매물 유형은 항상 0(오인 방지). BASIC 0장, STANDARD 유형 기본, PREMIUM 6장 이상, CINEMA 8장 이상
+export const tierAi = (tier, type) => { const T = TYPES[type] || TYPES.guide; if (T.vis.includes('real')) return 0; return tier === 'basic' ? 0 : tier === 'premium' ? Math.max(T.ai, 6) : tier === 'signature' ? Math.max(T.ai, 8) : T.ai; };
+export const TIER_HINT = { basic: '글자·그래픽·실제 사진만', standard: 'AI 이미지 조금', premium: 'AI 이미지 넉넉히', signature: 'AI 이미지 최대 + AI 영상(설정에서 켠 경우)' };
 // 프로젝트의 예산 상한(원). CUSTOM은 입력값
 export const capOf = (b, set = DEFAULTS) => !b?.tier ? null : b.tier === 'custom' ? (+b.capWon > 0 ? +b.capWon : null) : (set.tiers?.[b.tier] ?? tierOf(b.tier)?.[2] ?? null);
 
