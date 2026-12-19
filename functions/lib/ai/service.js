@@ -48,8 +48,9 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
     if (t.budget === 'customer' && me?.role !== 'admin') { if (!/^c:[\w-]{6,24}$/.test(me?.who || '')) throw new AiError('bad-request', '세션 정보가 없습니다.'); if (s.customer.appCheck && !me.app) throw new AiError('denied', '확인되지 않은 요청입니다.'); }
     // 고객이 읽는 중요한 글(차량 상세 소개)은 Claude 사용 시 가장 좋은 모델로(사용자 요청 2026-12-09)
     const best = s.provider === 'claude' && t.best?.(data) ? BEST : '';
-    const model = best || (t.budget === 'customer' && s.customer.model ? s.customer.model : s.model), sm = B.forModel(s, model); // 고객 작업은 고객용 모델(비우면 기본 모델)
-    const p = providerOf(s.provider); if (!p || !model || !B.priced(sm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
+    const cs = task.startsWith('cs_') && s.csModel ? s.csModel : ''; // 콘텐츠 기획 전용 모델(설정 csModel, 비우면 기본 모델)
+    const model = cs || best || (t.budget === 'customer' && s.customer.model ? s.customer.model : s.model), sm = B.forModel(s, model); // 고객 작업은 고객용 모델(비우면 기본 모델)
+    const p = providerOf(cs ? B.providerOfModel(cs, s.provider) : s.provider); if (!p || !model || !B.priced(sm)) throw new AiError('setup', 'AI 설정(모델, 단가, 환율)을 먼저 입력해 주세요.');
     const d = t.load ? await t.load(data, store) : data;
     // 고객 질문은 답을 만들기 전에 센다(캐시 답이어도 고객이 물은 것). 기록 실패는 답에 영향 없음
     if (t.log && me?.role !== 'admin' && store.noteAsk) await store.noteAsk(t.log(d, data), now()).catch(() => {});
@@ -62,7 +63,7 @@ export function createAiService({ store, secrets, fetch, now = Date.now, baseUrl
       const key = await secrets.get(p.id); if (!key) throw new AiError('no-key', 'AI 키를 먼저 등록해 주세요.');
       const pad = p.pad ? p.pad(model) : 0, est = B.estimate(sm, text.length + b.instructions.length, imgs.length, t.maxOut + pad), lim = B.limitsOf(s, t.budget), id = newId();
       await B.reserve(store, t.budget, lim, { id, who, hash, est }, now());
-      const req = p.request({ key, model, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut + pad, json: t.json, effort: s.effort });
+      const req = p.request({ key, model, instructions: b.instructions, text, images: imgs, maxOut: t.maxOut + pad, json: t.json, effort: p.effort ? p.effort(model, s.effort) : s.effort });
       // vid: 어느 차량 작업인지(관리자 작업만, 1대당 비용 계산용). ms: 공급자 응답까지 걸린 시간
       const base = { task, budget: t.budget, provider: p.id, model, est, by: me?.role === 'admin' ? me.email || 'admin' : 'customer', ...(me?.role === 'admin' && typeof vid === 'string' && /^[\w-]{4,40}$/.test(vid) ? { vid } : {}) }, t0 = now();
       let j;

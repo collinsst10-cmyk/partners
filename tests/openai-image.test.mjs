@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { openaiImage, OPENAI_SIZE, isOpenAi, IMG_MODELS } from '../functions/lib/content-visual.js';
+let sent; const png = Buffer.alloc(9000, 7).toString('base64');
+const g = openaiImage({ model: 'gpt-image-2.5-flare', key: async () => 'k'.repeat(30), fetch: async (u, o) => { sent = { u, o }; return { ok: true, json: async () => ({ data: [{ b64_json: png }], usage: { input_tokens: 50, output_tokens: 6000 } }) }; } });
+const r = await g.generate({ prompt: 'a car', ratio: '9:16' }), b = JSON.parse(sent.o.body);
+assert.equal(sent.u, 'https://api.openai.com/v1/images/generations'); assert.match(sent.o.headers.Authorization, /^Bearer k+$/);
+assert.deepEqual([b.model, b.size, b.n, b.quality], ['gpt-image-2.5-flare', '1024x1536', 1, 'high']);
+assert.deepEqual(r.usage, { candidatesTokenCount: 6000, promptTokenCount: 50 }); assert.equal(r.bytes.length, 9000);
+assert.deepEqual(['1:1', '16:9', '4:5'].map(OPENAI_SIZE), ['1024x1024', '1536x1024', '1024x1536']);
+assert.ok(isOpenAi('gpt-image-2.5-flare') && !isOpenAi('gemini-2.5-flash-image')); assert.equal(IMG_MODELS['gpt-image-2.5-flare'].out, 30);
+await assert.rejects(openaiImage({ model: 'x', key: async () => '' }).generate({ prompt: 'a', ratio: '1:1' }), e => e.free === true);
+await assert.rejects(openaiImage({ model: 'x', key: async () => 'k', fetch: async () => ({ ok: false, status: 400, text: async () => 'moderation_blocked' }) }).generate({ prompt: 'a', ratio: '1:1' }), e => e.free === true && e.code === 'blocked');
+console.log('openai-image: 요청 형식·크기·사용량 변환·오류 구분 OK');

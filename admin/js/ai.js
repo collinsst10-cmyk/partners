@@ -69,6 +69,7 @@ async function setV(box, { label }) {
       <label class="sw f--w"><input type="checkbox" name="enabled" ${on(s.enabled)}><i></i><span>AI 사용</span></label>
       <label class="f"><span>공급자</span><select name="provider">${opts({ claude: 'Claude (Anthropic)', openai: 'OpenAI' }, s.provider)}</select></label>
       <label class="f"><span>기본 모델 (관리자 작업)</span><select name="model">${opts(mlist(s.model), s.model || 'claude-sonnet-5-5')}</select></label>
+      <label class="f"><span>콘텐츠 기획 모델 (CONTENT STUDIO 아이디어·제작 계획)</span><select name="csModel">${opts({ '': '기본 모델과 같게', ...Object.fromEntries(Object.entries(AI.MODELS).map(([k, v]) => [k, `${v[2]} (${k})`])) }, s.csModel || '')}</select></label>
       <label class="f"><span>추론 강도 (선택)</span><select name="effort">${opts({ '': '보내지 않음', minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' }, s.effort)}</select></label>
       <label class="f"><span>입력 단가</span><span class="unit"><input name="priceIn" inputmode="decimal" value="${s.priceIn ?? ''}"><i>USD / 100만 토큰</i></span></label>
       <label class="f"><span>출력 단가</span><span class="unit"><input name="priceOut" inputmode="decimal" value="${s.priceOut ?? ''}"><i>USD / 100만 토큰</i></span></label>
@@ -95,7 +96,7 @@ async function setV(box, { label }) {
       <div class="ph__btns f--w"><button class="btn btn--main">키 등록·교체</button><button class="btn" type="button" id="kd">키 삭제</button><button class="btn" type="button" id="kt">연결 확인</button></div></form>
       <p class="muted">키를 바꾸면 이전 키는 서버에서 폐기됩니다. 키를 대화, 메일, 문서에 남기지 마세요. 연결 확인은 아주 짧은 요청 1회를 관리자 예산에서 씁니다.</p>`)}</div>`);
   $('#f', box).onsubmit = async e => {
-    e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value), fxAuto: f.fxAuto.checked,
+    e.preventDefault(); const f = e.target, x = { enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), effort: f.effort.value, csModel: f.csModel.value, priceIn: nv(f.priceIn.value), priceOut: nv(f.priceOut.value), usdKrw: nv(f.usdKrw.value), fxAuto: f.fxAuto.checked,
       admin: { day: nv(f.aDay.value) ?? 0, monthWon: nv(f.aMonth.value) ?? 0, userDay: nv(f.aUser.value) ?? 0 }, customer: { enabled: f.cOn.checked, model: f.cModel.value.trim(), day: nv(f.cDay.value) ?? 0, monthWon: nv(f.cMonth.value) ?? 0, sessionDay: nv(f.cSes.value) ?? 0, appCheck: f.cApp.checked } };
     if (!boss) { x.admin = s.admin; x.customer = { ...s.customer, model: x.customer.model, appCheck: x.customer.appCheck }; for (const k of ['dailyLimit', 'monthlyWon']) if (s[k] != null) x[k] = s[k]; }
     const nums = [x.priceIn, x.priceOut, x.usdKrw, ...Object.values(x.admin), x.customer.day, x.customer.monthWon, x.customer.sessionDay];
