@@ -293,7 +293,7 @@ export const contentCollect = onCall({ ...csOpt, cors: emulator ? true : origins
 export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *', timeZone: 'Asia/Seoul', retryCount: 0 }, async () => {
   try { logger.info('contentCollectDaily', await csRun()); } catch (e) { logger.error('contentCollectDaily 실패', { name: e?.name, msg: String(e?.message || '').slice(0, 120) }); }
   // AUTO PILOT(v4.79): 같은 스케줄러에서 하루 한 번(새 스케줄러·새 비용 없음). 유료 호출 없이 게시 예약 처리·성과 수집·오늘 작업 예약만 한다
-  // 영상 편집(v5.2): 3일 지난 원본·편집본을 지운다(서버에 쌓아 두지 않음, 완성본은 대표 PC에 저장)
+  // 영상 편집(v5.2): 1주일 지난 원본·편집본을 지운다(서버에 쌓아 두지 않음, 완성본은 대표 PC에 저장)
   try { const r = await cutOf(tmpdir(), null).sweep(); if (r.length) logger.info('cutSweep', { n: r.length }); } catch (e) { logger.error('cutSweep 실패', { msg: String(e?.message || '').slice(0, 160) }); }
   try { const r = await pilot().tick(); logger.info('contentPilot', { day: r.day, task: r.task?.title || '', why: r.why }); } catch (e) { logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); }
 });
