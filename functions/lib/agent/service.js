@@ -51,7 +51,8 @@ export function createAgent({ db, FieldValue, ai, site = '', push = async () => 
   async function onLead(id) {
     const c = await conf(); if (!c.enabled || c.paused) return { made: [] };
     const r = await sync('L', id, c);
-    for (const w of r.made) if (w.type === 'reply' && c.aiAuto) await runAi(w.id, { role: 'admin', uid: 'agent', email: 'agent', who: 'agent', system: true }, {}).catch(e => log('agent ai 실패', { code: e?.code }));
+    // 같은 이벤트가 겹쳐 와서 다른 실행이 업무를 만들었어도 AI 정리는 여기서 시도한다(실행권 트랜잭션이 한 번만 부르게 막는다)
+    if (c.aiAuto) await runAi(R.taskId('reply', 'L', id, 1), { role: 'admin', uid: 'agent', email: 'agent', who: 'agent', system: true }, {}).catch(e => log('agent ai 실패', { code: e?.code }));
     return r;
   }
 
@@ -69,7 +70,7 @@ export function createAgent({ db, FieldValue, ai, site = '', push = async () => 
     if (!c.enabled || c.paused) throw new AgentError('failed-precondition', 'AI AGENT가 꺼져 있거나 멈춰 있습니다.', 'off');
     // 1) 실행권: 열린 업무·응답 업무만, 이미 정리됐거나 실행 중·확인 대기·3회 시도면 실행하지 않는다
     const claim = await db.runTransaction(async t => {
-      const s = await t.get(T(id)); if (!s.exists) throw bad('업무가 없습니다.');
+      const s = await t.get(T(id)); if (!s.exists) return { skip: 'none' }; // 응답 업무가 없는 문의(판매 상담 등)
       const k = s.data(), at = now(); if (k.type !== 'reply' || k.st !== 'open') return { skip: 'closed' };
       const ls = await t.get(SRC(k.src)), L = ls.exists ? ls.data() : null, rc = R.recheck({ id, ...k }, L);
       if (rc) { t.update(T(id), { st: rc.st, why: rc.why, openDue: FieldValue.delete(), upd: at, end: at }); logOnce(t, `${id}_${rc.st}`, { task: id, type: k.type, what: rc.st, why: rc.why, by: 'system' }); return { skip: 'recheck' }; }
