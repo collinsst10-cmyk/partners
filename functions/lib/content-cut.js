@@ -4,7 +4,7 @@
 // 과금이 불확실한 받아 적기(요청 뒤 응답 없음)는 자동으로 다시 부르지 않는다.
 import { ledgerOf, LIMITS as VLIM } from './content-visual.js';
 
-export const CUT = { maxSec: 1800, maxBytes: 8 * 1024 ** 3, budgetMs: 380e3, partBase: 120, partMin: 8, partsMax: 400, tries: 2, chunkSec: 55, gap: 0.45, unitChars: 26, unitSec: 4.5, minPiece: 0.25, leaseMs: 9 * 60e3, keepDays: 3 };
+export const CUT = { maxSec: 1800, maxBytes: 8 * 1024 ** 3, budgetMs: 380e3, partBase: 120, partMin: 8, partsMax: 400, tries: 2, chunkSec: 55, gap: 0.45, unitChars: 26, unitSec: 4.5, minPiece: 0.25, leaseMs: 9 * 60e3, keepDays: 7 };
 // Google Speech-to-Text V2 표준 인식 단가(공식 요금표 확인 2026-12-19, 데이터 로깅 없음, 1분당 USD). 초 단위로 셈
 export const STT_USD_MIN = 0.024;
 export const sttWon = (sec, fx) => Math.max(1, Math.ceil(sec / 60 * STT_USD_MIN * fx));

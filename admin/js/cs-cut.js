@@ -13,7 +13,7 @@ import { rangesOf, lenOf, applyAi, payload, mmss } from './cs-cutcalc.js';
 const MAX_SEC = 1800, MAX_BYTES = 8 * 1024 ** 3, AI_BATCH = 150, STT_USD_MIN = 0.024; // 서버 content-cut.js와 같은 값
 const won = n => `${num(Math.round(n))}원`;
 const sttWon = (sec, fx) => Math.max(1, Math.ceil(sec / 60 * STT_USD_MIN * fx));
-if (!document.querySelector('link[data-cscut]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../cs-cut.css?v=516', import.meta.url).href; l.dataset.cscut = '1'; document.head.append(l); }
+if (!document.querySelector('link[data-cscut]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../cs-cut.css?v=519', import.meta.url).href; l.dataset.cscut = '1'; document.head.append(l); }
 
 let fnP, stP;
 async function call(data) {
@@ -43,11 +43,11 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
   /* 1. 올리기 */
   function upload() {
     set(box, html`${nav('cut')}<section class="cc-up"><h1>영상 편집</h1>
-      <p class="muted cc-lead">직접 찍은 영상을 올리면 AI가 말소리를 받아 적어 자막을 만들고,<br>말이 끊긴 곳·다시 말한 곳을 찾아 줄여요.<br>화면 색과 차량 모습은 그대로 둬요.</p>
+      <p class="muted cc-lead">완성한 영상은 PC에 저장해요.<br>서버에 올린 파일은 1주일 뒤 자동으로 지워져요.</p>
       <label class="cc-drop" id="ccdrop"><input type="file" id="ccfile" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" hidden>
         <b>영상 파일을 끌어다 놓거나 눌러서 고르기</b><small>MP4·MOV · ${MAX_SEC / 60}분까지 · ${MAX_BYTES / 1024 ** 3}GB까지 · 4K·60프레임 그대로 · 말소리가 있는 영상</small></label>
       ${cars.length ? html`<label class="cc-car"><span>어느 매물 영상인가요 (선택)</span><select id="cccar"><option value="">매물 영상이 아님</option>${cars.map(v => html`<option value="${v.id}">${[v.year && `${v.year}년식`, v.model, v.trim].filter(Boolean).join(' ')}${v.plate ? ` · ${v.plate}` : ''}</option>`)}</select><small>고르면 그 차의 확인된 값(연식·주행거리·가격)만 화면 문구에 쓸 수 있어요.</small></label>` : ''}
-      <p class="muted small">완성한 영상은 PC에 저장해요. 서버에 올린 파일은 3일 뒤 자동으로 지워져요.</p><p class="cc-msg" id="ccmsg" role="status"></p><div id="ccbar" hidden></div>
+      <p class="cc-msg" id="ccmsg" role="status"></p><div id="ccbar" hidden></div>
       ${recent.length ? html`<ul class="cc-recent" aria-label="최근 편집">${recent.map(p => html`<li><a href="#/cs/cut?id=${p.id}"><b>${p.title}</b><small>${mmss(p.cut?.dur || 0)} · ${p.cut?.gone ? 'PC 저장 완료' : p.stage === 'review' ? '편집본 완성 · PC에 저장해 주세요' : p.cut?.units?.length ? '편집 중' : '준비 중'}</small></a></li>`)}</ul>` : ''}</section>`);
     const drop = $('#ccdrop', box), msg = t => { $('#ccmsg', box).textContent = t; };
     const pick = async file => {
@@ -165,9 +165,9 @@ export async function cutScreen(box, ctx, { nav, P = null, recent = [] }) {
       const li = u && list.querySelector(`li[data-i="${u.i}"]`); if (li && !li.classList.contains('is-now')) { $$('.is-now', list).forEach(x => x.classList.remove('is-now')); li.classList.add('is-now'); li.scrollIntoView({ block: 'nearest' }); }
     };
     const state = t => { $('#ccstate', box).textContent = t; };
-    // 완성본은 PC에 저장하고 서버에는 쌓아 두지 않는다: 저장을 누르면 '서버 파일 지우기'가 나타나고, 안 지워도 3일 뒤 자동으로 지워진다
+    // 완성본은 PC에 저장하고 서버에는 쌓아 두지 않는다: 저장을 누르면 '서버 파일 지우기'가 나타나고, 안 지워도 1주일 뒤 자동으로 지워진다
     if (outUrl) {
-      $('#ccsave', box).onclick = () => { $('#ccdel', box).hidden = false; state('내려받기가 끝나면 서버 파일을 지워 주세요. 안 지워도 3일 뒤 자동으로 지워져요.'); };
+      $('#ccsave', box).onclick = () => { $('#ccdel', box).hidden = false; state('내려받기가 끝나면 서버 파일을 지워 주세요. 안 지워도 1주일 뒤 자동으로 지워져요.'); };
       $('#ccdel', box).onclick = async e => { if (!await confirmBox('서버 파일을 지울까요?', 'PC에 저장이 끝났는지 먼저 확인해 주세요. 서버에 있는 원본과 편집본을 지워서 보관 요금이 나오지 않게 해요. 다시 편집하려면 영상을 다시 올려야 해요.', '지우기', true)) return; busy(e.target, '지우는 중', async () => { try { await call({ action: 'clean', pid: P.id }); LOCAL.delete(P.id); toast('서버 파일을 지웠어요', 'good'); reopen(); } catch (x) { toast(x.message); } }); };
     }
     const watch = async () => { const t0 = Date.now();
