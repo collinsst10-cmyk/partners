@@ -609,7 +609,7 @@
 .pc__why{margin-top:clamp(6px,2.4dvh,22px);display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-left:2px solid var(--tc);background:rgba(207,181,129,.06);font-size:14.5px;font-weight:600;line-height:1.45;color:#fff}.pc__why span{flex:none;padding:1px 6px;border-radius:5px;background:var(--tc);color:#15130e;font-size:12px;font-weight:700;margin-top:1px}
 .pc__cmp{flex:none;min-height:46px;margin-top:8px;padding:0 12px;border:1px solid var(--market-line);border-radius:12px;background:none;color:var(--text);font-size:14px;font-weight:650}
 .pc__cmp svg:first-child{margin-left:auto}.pc__cmp svg:last-child{margin-left:auto;color:var(--market-sub)}
-/* 작은 화면(v5.10): 영역 사이 간격은 지키고, 글자·영역 안 여백을 줄인다. 그래도 넘치면 is-tight2로 한 번 더 */
+/* 작은 화면(v5.11): 영역 사이 간격은 지키고, 글자·영역 안 여백을 줄인다. 그래도 넘치면 is-tight2로 한 번 더 */
 .is-tight .pc{gap:18px}.is-tight .pc__mv{padding:10px 12px;gap:6px}.is-tight .pc__label{font-size:12px}.is-tight .pc__ref b{font-size:19px}.is-tight .pc__price b{font-size:32px}.is-tight .pc__delta{font-size:13px}.is-tight .pc__delta b{font-size:15px}
 .is-tight .pc-gauge__labels dt{font-size:11.5px}.is-tight .pc-gauge__labels dd{margin-top:0;font-size:14px}.is-tight .pc-gauge__labels dd small{font-size:11px}
 .is-tight .pc__val{gap:4px}.is-tight .pc__val h3{font-size:16.5px}.is-tight .pv{margin-top:6px;gap:12px}.is-tight .pv li{gap:2px;padding-top:7px}.is-tight .pv b{font-size:16px}.is-tight .pv__l,.is-tight .pv small{font-size:12px}

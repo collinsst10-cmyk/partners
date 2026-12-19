@@ -55,7 +55,7 @@ export function bindChecks(root, getS, redraw) {
 // CREATE 첫 화면
 export async function ideaScreen(box, ctx, nav) {
   const [S0, B0, st0, L, vs, set_] = await Promise.all([D.sources().catch(() => []), D.ideaBatches().catch(() => []), D.collectState().catch(() => null), D.list().catch(() => []), api.listVehicles().catch(() => []), D.settings()]);
-  let S = S0, B = B0, st = st0, info = null, cur = B[0]?.id || null, kind = 'all', showSrc = false, showOpt = false, focus = ctx.q.get('open');
+  let S = S0, B = B0, st = st0, info = null, cur = B[0]?.id || null, kind = 'all', showSrc = false, showOpt = false, showAdv = false, focus = ctx.q.get('open');
   const o = { dir: 'auto', cats: [], n: 6, aud: 'all', dedupe: true };
   // 실제 성과가 충분히 쌓였으면(v4.78) 아이디어 기획에 함께 넘긴다. 없으면 null
   const perf = L.some(p => p.stage === 'published') ? await loadPerf(L).then(x => perfBrief(x.R, { type: k => C.TYPES[k]?.label || k, style: k => C.styleOf(k)?.[1] || k })).catch(() => null) : null;
@@ -161,7 +161,7 @@ export async function ideaScreen(box, ctx, nav) {
               <div><h4>대상 시청자</h4><div class="seg">${C.AUD.map(([k, l]) => html`<button type="button" data-aud="${k}" aria-pressed="${o.aud === k}">${l}</button>`)}</div></div>
               <label class="chk"><input type="checkbox" id="csdedupe" ${o.dedupe ? 'checked' : ''}> 기존 콘텐츠·받은 아이디어와 겹치지 않게</label></div></div></div>` : ''}
         <div class="csx-go"><button class="btn btn--main csx-gobtn" type="button" id="csgo">${B.length ? '새 아이디어 받기' : 'AI 아이디어 받기'}</button><span class="muted small" id="csest">예상 비용 확인 중</span>
-          <span class="csx-gap"></span><span class="muted small">소재 ${S.length}개 · 수집 ${st?.at ? ago(st.at) : '전'}</span><button class="btn btn--text" type="button" id="csopt">${showOpt ? '조건 닫기' : '조건 바꾸기'}</button><button class="btn btn--text" type="button" id="cssrc">${showSrc ? '소재 닫기' : '소재 보기'}</button><button class="btn" type="button" id="cscol">새로 모으기</button></div>
+          <span class="csx-gap"></span>${showAdv || !S.length ? html`<span class="muted small">${S.length ? `AI가 참고하는 최신 글 ${S.length}개 · ${st?.at ? ago(st.at) : ''} 자동 수집` : '참고할 최신 글이 아직 없어요'}</span>${S.length ? html`<button class="btn btn--text" type="button" id="cssrc">${showSrc ? '글 목록 닫기' : '글 목록 보기'}</button><button class="btn btn--text" type="button" id="csopt">${showOpt ? '조건 닫기' : '조건 바꾸기'}</button>` : ''}<button class="btn" type="button" id="cscol">${S.length ? '지금 다시 모으기' : '지금 모으기'}</button>` : ''}${S.length ? html`<button class="btn btn--text csx-adv" type="button" id="csadv">${showAdv ? '닫기' : '고급 옵션'}</button>` : ''}</div>
         <p class="csx-stat" id="csstat" role="status" hidden></p></section>
       ${showSrc ? srcPanel() : ''}
       ${b ? html`<section class="csx-res"><div class="csx-res__h"><h2>${C.dirOf(b.dir)?.[1] || ''} ${b.mode === 'similar' ? '· 유사 아이디어' : b.mode === 'reframe' ? '· 다른 관점' : ''}</h2><span class="muted small">${when(b.at)} · ${(b.ideas || []).length}개 · ${b.cost?.cached ? '저장된 결과 재사용(비용 없음)' : `비용 ${won(b.cost?.actual)}`}</span>
@@ -186,12 +186,13 @@ export async function ideaScreen(box, ctx, nav) {
     $$('[data-aud]', box).forEach(b => b.onclick = () => { o.aud = b.dataset.aud; $$('[data-aud]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); sum(); });
     const dd = $('#csdedupe', box); if (dd) dd.onchange = () => { o.dedupe = dd.checked; sum(); est(); };
     $('#csgo', box).onclick = () => generate('new');
-    $('#cssrc', box).onclick = () => { showSrc = !showSrc; draw(); };
-    $('#csopt', box).onclick = () => { showOpt = !showOpt; draw(); };
-    $('#cscol', box).onclick = e => busy(e.currentTarget, '모으는 중', async () => {
-      try { const r = await D.collectNow(); [S, st] = await Promise.all([D.sources(), D.collectState()]); toast(`새 소재 ${r.added}개${Object.keys(r.err || {}).length ? ` · 못 가져온 출처 ${Object.keys(r.err).length}곳` : ''}`, 'good'); showSrc = true; draw(); }
+    $('#cssrc', box)?.addEventListener('click', () => { showSrc = !showSrc; draw(); });
+    $('#csopt', box)?.addEventListener('click', () => { showOpt = !showOpt; draw(); });
+    $('#csadv', box)?.addEventListener('click', () => { showAdv = !showAdv; if (!showAdv) showSrc = showOpt = false; draw(); });
+    $('#cscol', box)?.addEventListener('click', e => busy(e.currentTarget, '모으는 중', async () => {
+      try { const r = await D.collectNow(); [S, st] = await Promise.all([D.sources(), D.collectState()]); toast(`새 글 ${r.added}개${Object.keys(r.err || {}).length ? ` · 못 가져온 출처 ${Object.keys(r.err).length}곳` : ''}`, 'good'); showSrc = true; draw(); }
       catch (x) { toast(x.message, 'bad'); }
-    });
+    }));
     $$('[data-kind]', box).forEach(b => b.onclick = () => { kind = b.dataset.kind; draw(); });
     const bs = $('#csbatch', box); if (bs) bs.onchange = () => { cur = bs.value; draw(); };
     $$('.csx-card footer', box).forEach(f => f.onclick = async e => {
