@@ -23,6 +23,10 @@ ICON.spark = 'M10 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-
 ICON.gear = 'M12.220 2h-.440a2 2 0 0 0-2 2v.180a2 2 0 0 1-1 1.730l-.430.250a2 2 0 0 1-2 0l-.150-.080a2 2 0 0 0-2.730.730l-.220.380a2 2 0 0 0 .730 2.730l.150.100a2 2 0 0 1 1 1.720v.510a2 2 0 0 1-1 1.740l-.150.090a2 2 0 0 0-.730 2.730l.220.380a2 2 0 0 0 2.730.730l.150-.080a2 2 0 0 1 2 0l.430.250a2 2 0 0 1 1 1.730V20a2 2 0 0 0 2 2h.440a2 2 0 0 0 2-2v-.180a2 2 0 0 1 1-1.730l.430-.250a2 2 0 0 1 2 0l.150.080a2 2 0 0 0 2.730-.730l.220-.390a2 2 0 0 0-.730-2.730l-.150-.080a2 2 0 0 1-1-1.740v-.500a2 2 0 0 1 1-1.740l.150-.090a2 2 0 0 0 .730-2.730l-.220-.380a2 2 0 0 0-2.730-.730l-.150.080a2 2 0 0 1-2 0l-.430-.250a2 2 0 0 1-1-1.730V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z';
 // v5.4 회원관리 = 회원증(사람 + 정보 줄): 회원 명단을 관리하는 느낌
 ICON.memcard = 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8.500 12a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400zM5 16.500c.400-1.700 1.800-2.700 3.500-2.700s3.100 1 3.500 2.700M14.500 9.500h4.500M14.500 12.500h4.500M14.500 15.500h3';
+// v5.17 CONTENT STUDIO 하위 메뉴: HOME = 네모 4개(밖 HOME과 구분), AI CREATE = AI 별, 영상 편집 = 가위, LIBRARY = 영상 여러 개 겹침
+ICON.cshome = 'M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z';
+ICON.scissors = 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.100 15.900M14.500 14.500L20 20M8.100 8.100L12 12';
+ICON.media = 'M10 3h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM6 7v10a1 1 0 0 0 1 1h10M3 10v10a1 1 0 0 0 1 1h10M13.500 6.500v5l4-2.500z';
 export const SVG = {
   // v5.4 사용자: 상담 접수 = 테슬라 T 로고(업무앱 하단 탭과 같은 그림, 관리자 전용)
   tesla: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2.6 4.6C8.2 2.3 15.8 2.3 21.4 4.6L20.9 5.6C15.5 3.6 8.5 3.6 3.1 5.6ZM3.3 6.5C5.6 5.7 8.2 5.3 10.4 5.3L12 8.1 13.6 5.3C15.8 5.3 18.4 5.7 20.7 6.5 19.6 6.9 18.6 7.7 18 8.7 16.8 8.1 15.4 7.9 14.2 8L12 21.6 9.8 8C8.6 7.9 7.2 8.1 6 8.7 5.4 7.7 4.4 6.9 3.3 6.5Z"/></svg>',
@@ -46,7 +50,7 @@ export const MENU = [
     { t: '매출', i: 'won', boss: 1, kids: [['매출 현황', 'finance', 'finance', { tab: 'sales', boss: 1 }], ['차량별 수익', 'finance/vehicles', 'finance', { tab: 'vehicles', boss: 1 }]] }] },
   // CONTENT STUDIO(v4.68, docs/CONTENT_STUDIO.md): 모듈 cs에 tab 값을 넘긴다. v4.66 매물 세로 영상은 도구로 남는다
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
-  { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['AI CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['영상 편집', 'cs/cut', 'cs', { tab: 'cut' }, 'video'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
+  { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'cshome'], ['AI CREATE', 'cs/create', 'cs', { tab: 'create' }, 'spark'], ['영상 편집', 'cs/cut', 'cs', { tab: 'cut' }, 'scissors'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'media']] },
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'AI CREATE' }]] },
   // v5.4 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
   { label: 'AI 설정', short: 'AI 설정', icon: ICON.spark, items: [['AI 설정', 'settings/ai', 'ai', { tab: 'settings' }, 'spark']] },

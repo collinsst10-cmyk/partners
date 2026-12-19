@@ -18,6 +18,10 @@
 > 서버에 올린 영상 파일을 지우는 시점을 3일 뒤에서 1주일 뒤로 늘렸어요.
 - `admin/js/cs-cut.js`: 올리기 화면 설명 삭제, 보관 안내를 제목 아래 가운데로. `functions/lib/content-cut.js`: `keepDays` 3 → 7(서버 함수 `contentCollectDaily` 배포 필요).
 
+## v5.17 · 2026-12-19 CONTENT STUDIO 메뉴 아이콘을 정리했어요
+> AI CREATE는 AI 별, 영상 편집은 가위, LIBRARY는 영상 여러 개가 겹친 모양, HOME은 네모 4개 모양이라 한눈에 구분돼요.
+- PC CONTENT STUDIO 하위 메뉴 타일 아이콘 교체: HOME 집 → 같은 크기 둥근 네모 4개(cshome, 왼쪽 메뉴 HOME과 구분), AI CREATE + → AI 별(spark, 상위 메뉴 AI 설정과 같은 그림), 영상 편집 카메라 → 가위(scissors), LIBRARY 찌그러진 책 → 영상 3장 겹침(media).
+
 ## v5.16 · 2026-12-19 영상 편집 첫 화면 설명을 읽기 좋게 줄을 나눴어요
 > 영상 편집 첫 화면의 설명 글이 어색하게 끊기지 않도록 문장 단위로 줄을 바꾸고 가운데로 맞췄어요.
 - `admin/js/cs-cut.js`·`admin/cs-cut.css`: 올리기 화면 설명 3줄 줄 바꿈 + 가운데 정렬. 사이트만 변경.
