@@ -126,7 +126,7 @@ export function bindPlan(env) {
   }
   async function runPlan(btn, est) {
     if (!await confirmBox('AI 제작 계획을 만들까요?', `최대 약 ${won(est)} (실제 비용은 보통 더 적어요). 관리자 AI 예산에서 차감되고, 같은 조건은 24시간 동안 저장된 결과를 다시 써요. 이미지·영상·음성은 만들지 않아요.${P.plan ? ' 지금 계획과 직접 고친 내용은 새 계획으로 바뀝니다.' : ''}`, '만들기')) return;
-    const wb = waitBar($('#csplanest', box), [['자료 정리', 5], ['AI 제작 계획 작성', 90], ['계획 저장', 100]], 80); setTimeout(() => wb.step(1), 600);
+    const wb = waitBar($('#csplanest', box), [['자료 정리', 5], ['제작 계획 작성', 90], ['결과 정리', 100]], 80); setTimeout(() => wb.step(1), 600);
     await busy(btn, 'AI가 기획 중', async () => {
       try {
         const r = await D.runPlan(payload(P, env)); wb.step(2); const cost = { est, actual: r.cached ? 0 : (r.cost ?? null), cached: !!r.cached, at: Date.now() };
