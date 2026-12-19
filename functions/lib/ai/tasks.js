@@ -489,7 +489,7 @@ const csPerf = p => {
   return { n: Math.round(+p.n), avg: Math.max(0, Math.round(+p.avg || 0)), best: (Array.isArray(p.best) ? p.best.slice(0, 3) : []).map(row), weak: (Array.isArray(p.weak) ? p.weak.slice(0, 3) : []).map(row), notes: list(p.notes, 5, 140) };
 };
 TASKS.cs_ideas = {
-  budget: 'admin', maxIn: 12000, maxOut: 4200, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
+  budget: 'admin', maxIn: 12000, maxOut: 6000, cacheSec: 6 * 3600, timeoutMs: 150000, // 출력이 길어 기본 45초로는 끊길 수 있다
   build(d) {
     const dir = Object.hasOwn(CS.dirs, d?.dir) ? d.dir : 'auto', mode = ['new', 'similar', 'reframe'].includes(d?.mode) ? d.mode : 'new', n = CS_N(d?.n, 3, 8);
     const base = d?.base && typeof d.base === 'object' ? { title: str(d.base.title, 80), core: str(d.base.core, 200), hook: str(d.base.hook, 120) } : null;
@@ -564,11 +564,13 @@ TASKS.cs_plan = {
 - 연출 설계(영상): 먼저 영상 전체의 색감 look을 하나 고르고(${CS_LOOKS.join('|')}, 스타일에 맡기려면 auto) 모든 장면이 그 분위기를 따른다. 장면마다 화면이 하는 일이 달라야 한다: 같은 vis를 세 장면 연속으로 쓰지 않고, 장면 길이도 내용에 따라 다르게 한다. 첫 장면은 3초 이하로 인사·채널 소개 없이 질문·숫자·대비로 시작한다.
   · motion·typo 장면의 sub는 화면 그래픽이 된다. 한 숫자를 강조하려면 sub에 '숫자+단위'를 넣는다(예: 20만 km에도 88% 유지 → 숫자가 올라가는 연출). 둘을 비교하려면 '여름 480km vs 겨울 384km' 형식으로 쓴다(비교 막대 연출). 여러 값의 흐름은 data에 이름 l, 값 v, 표시 글자 t를 2~6개 넣는다(막대 도표). data는 data.refs나 확인된 사실의 값만, 없으면 빈 배열.
   · sub는 시청자가 화면에서 읽는 글이다. 18자 안팎의 짧은 문장으로 쓰고 제작 메모·괄호 주석·'≈'·'기준' 같은 안내를 넣지 않는다. 단계나 목록(3~6개)은 sub에 'A / B / C' 형식으로 쓴다(항목이 하나씩 나타나는 단계 화면, 항목마다 12자 이내). 한 장면이 7초를 넘으면 둘로 나누거나 단계·도표 화면으로 만든다.
+  · say는 읽는 글이 아니라 말하는 글이다. 사람이 옆에서 이야기하듯 '~요' 말투로, 한 문장은 한 호흡(25자 안팎)에 끝내고, 문어체·명사 나열·'~입니다만' 같은 딱딱한 표현을 쓰지 않는다. 숫자는 말로 읽기 쉽게 쓴다.
   · say는 장면 dur 1초당 5자 이내로 쓴다(8초 장면이면 40자 이내). 넘치면 문장을 줄이고 dur를 늘리지 않는다. 전체 say 글자 수는 영상 길이(초)×5를 넘지 않는다.
   · 사진·이미지 장면은 cam으로 카메라 움직임을 정한다(in 다가감, out 물러남, left·right 옆으로, up·down 위아래, 맡기려면 auto). 연속된 장면에 같은 움직임을 반복하지 않는다. kick은 장면 위에 붙는 짧은 머리말(예: '01 캠프 모드', 6~12자, 필요 없으면 빈 문자열).
 - 사실 확인: 숫자·기록·날짜·성능 주장이 들어간 장면은 fact=true, refs에 근거 자료 번호(data.refs의 i). checks에 확인할 사실 목록. data.refs에 없는 최신 사실·숫자를 지어내지 않는다. 확실하지 않으면 말하지 않는다.
 - 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
-- data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.
+- data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.${boards.some(b => b.k === 'long' && b.len > 120) ? `
+- 긴 영상(long) 분량 제한: 응답이 길면 중간에 끊긴다. long의 장면은 20개 이하로 하고(장면당 10~40초), script에는 전체 대본 대신 흐름 요약 3문장만 쓴다(장면의 say가 대본이다). shot·fx·sfx는 한 구절로 짧게, imgP·vidP는 25단어 이내.` : ''}
 - 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
       data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
   },
