@@ -545,10 +545,15 @@ TASKS.cs_plan = {
 - 전체: title 콘텐츠 제목(28자 이내), goal 기획 목표 1문장, message 핵심 메시지 1문장, hook 오프닝 1문장, script 전체 내레이션 대본(영상이 없으면 핵심 글), ending 마무리 1문장, cta(없으면 빈 문자열), music 음악·효과음 방향 1문장, refs 쓴 자료 번호, checks.
 - data.variant가 있으면 이전과 다른 구성·표현으로 새로 기획한다.${boards.some(b => b.k === 'long' && b.len > 120) ? `
 - 긴 영상(long) 분량 제한: 응답이 길면 중간에 끊긴다. long의 장면은 20개 이하로 하고(장면당 10~40초), script에는 전체 대본 대신 흐름 요약 3문장만 쓴다(장면의 say가 대본이다). shot·fx·sfx는 한 구절로 짧게, imgP·vidP는 25단어 이내.` : ''}
+${d?.format === 'battle' ? `
+- 애니메이션 배틀 형식(data.format=battle): 자동차를 의인화하지 않고 '차 자체가 캐릭터'인 2D 애니메이션 대결로 만든다. cast에 등장 캐릭터 2개를 쓴다(name 한국어 별명, look 영문 외형 묘사: 차급·차체 형태·색·분위기. 실제 브랜드 이름·로고·엠블럼·번호판은 쓰지 않는다). 모든 장면 vis=ai_vid, dur는 4·6·8 중 하나, 장면 6~8개.
+  · 장면 vidP(영문)는 매번 두 캐릭터의 look을 같은 표현으로 다시 적고, 그 장면의 동작·카메라·배경을 한 가지씩만 쓴다. 기술(공격)은 실제 차의 특징에서 가져온다(예: 가속, 겨울 주행거리, 충전 속도, 적재 공간). 수치를 말하는 장면은 fact=true와 refs를 붙이고, data.refs에 없는 수치는 쓰지 않는다.
+  · 구성: 등장(hook) → 탐색전 → 기술 대결 2~3번 → 반전 → 결말(ending). 승패는 한쪽을 깎아내리지 않고 '상황에 따라 다르다'로 맺는다. say는 짧은 해설(없어도 된다), sub는 기술 이름처럼 짧게.` : ''}
+- cast: 애니메이션 배틀 형식이 아니면 빈 배열.
 - 한국어(프롬프트만 영문), 느낌표·이모지 없이. ${GUARD}`,
-      data: { idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
+      data: { ...(d?.format === 'battle' ? { format: 'battle' } : {}), idea: csCtx(d?.idea), refs: csRefs(d), style: csStyle(d), boards, cap: Number.isFinite(+d?.cap) ? +d.cap : null, ...(Number.isInteger(+d?.variant) && +d.variant > 0 ? { variant: +d.variant % 1000 } : {}), ...(d?.perf && typeof d.perf === 'object' ? { perf: str(JSON.stringify(d.perf), 400) } : {}) } };
   },
-  json: { name: 'cs_plan', schema: obj({ title: { type: 'string' }, goal: { type: 'string' }, message: { type: 'string' }, hook: { type: 'string' }, script: { type: 'string' }, ending: { type: 'string' }, cta: { type: 'string' }, music: { type: 'string' }, look: { type: 'string', enum: CS_LOOKS },
+  json: { name: 'cs_plan', schema: obj({ title: { type: 'string' }, goal: { type: 'string' }, message: { type: 'string' }, hook: { type: 'string' }, script: { type: 'string' }, ending: { type: 'string' }, cta: { type: 'string' }, music: { type: 'string' }, look: { type: 'string', enum: CS_LOOKS }, cast: { type: 'array', items: obj({ name: { type: 'string' }, look: { type: 'string' } }) },
     refs: { type: 'array', items: { type: 'integer' } }, checks: { type: 'array', items: { type: 'string' } },
     boards: { type: 'array', items: obj({ k: { type: 'string', enum: Object.keys(CS.boards) }, scenes: { type: 'array', items: obj(SCENE_P) }, pages: { type: 'array', items: obj(PAGE_P) }, text: { type: 'string' } }) } }) },
   check(o, d) {
@@ -560,7 +565,7 @@ TASKS.cs_plan = {
       return { k: w.k, outs: w.outs, len: w.len, scenes, pages, text: w.k === 'post' ? clean(b.text, 1200) : '' };
     });
     if (!boards.some(b => b.scenes.length || b.pages.length || b.text)) throw new AiError('format', 'AI가 제작 계획을 만들지 못했습니다. 다시 시도해 주세요.');
-    return { title: one(o?.title, 60).replace(/([?.])\.+$/, '$1').replace(/\.$/, ''), goal: one(o?.goal, 200), message: one(o?.message, 200), hook: one(o?.hook, 200), script: clean(o?.script, 6000), ending: one(o?.ending, 200), cta: one(o?.cta, 120), music: one(o?.music, 160), look: CS_LOOKS.includes(o?.look) && o.look !== 'auto' ? o.look : '',
+    return { title: one(o?.title, 60).replace(/([?.])\.+$/, '$1').replace(/\.$/, ''), goal: one(o?.goal, 200), message: one(o?.message, 200), hook: one(o?.hook, 200), script: clean(o?.script, 6000), ending: one(o?.ending, 200), cta: one(o?.cta, 120), music: one(o?.music, 160), look: CS_LOOKS.includes(o?.look) && o.look !== 'auto' ? o.look : '', cast: d?.format === 'battle' ? (Array.isArray(o?.cast) ? o.cast : []).slice(0, 3).map(c => ({ name: one(c?.name, 20), look: one(c?.look, 300) })).filter(c => c.look) : [],
       refs: nIdx(o?.refs, n), checks: (Array.isArray(o?.checks) ? o.checks : []).slice(0, 10).map(v => one(v, 120)).filter(Boolean), boards };
   },
 };
