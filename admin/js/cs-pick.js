@@ -16,20 +16,21 @@ export const HQ = [
   { k: 'mas1', g: 'master', l: '4K · 두 AI 비교', d: '장면마다 AI 둘을 만들어 더 나은 쪽을 채택', from: 36600, cap: 100000, mode: 'SIGNATURE' },
   { k: 'mas2', g: 'master', l: 'Seedance 2.5', d: '최상급 모델 · 레퍼런스로 차 모양 고정 · 비교 후 채택', from: 50600, cap: 150000, mode: 'SIGNATURE' },
 ];
-const GROUPS = [
+export const GROUPS = [
   { g: 'pro', l: 'PRO', d: '실제로 올릴 고품질 영상', big: 1 },
   { g: 'master', l: 'MASTER', d: '브랜드 필름 · 최고급 연출', big: 1 },
   { g: 'lite', l: 'LITE', d: '테스트용 · 하루 한도 안' },
 ];
 // r: { type, title, ... }(createFrom 입력). 돌려줌: { tier } | { studio: true, mode?, capWon?, hq? } | null(취소)
-export function pickPlan(r, set_, info) {
+// opt.g: 첫 화면에서 고른 비용대(pro·master·lite)를 미리 선택
+export function pickPlan(r, set_, info, opt = {}) {
   return new Promise(done => {
     let out = null; const type = r.type || 'guide', listing = !!r.v || C.TYPES[type]?.vis?.includes('real');
     const def = C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard';
     const lite = C.TIERS.filter(t => t[0] !== 'custom').map(([k, l, , d]) => { const e = estimate(type, info, set_, k); return { k, g: 'lite', l, d: C.TIER_HINT[k] || d, est: e.total, cap: set_.tiers?.[k] || C.tierOf(k)[2] }; });
     const opts = [...HQ, ...lite], groups = listing ? GROUPS.filter(x => x.g === 'lite') : GROUPS;
     const range = g => { const o = opts.filter(x => x.g === g), lo = Math.min(...o.map(x => x.from ?? x.est ?? x.cap)), hi = Math.max(...o.map(x => x.cap)); return g === 'lite' ? `최대 ${won(hi)}` : `${won(lo)}부터 · 상한 ${won(hi)}`; };
-    let g = listing ? 'lite' : 'pro', pick = listing ? def : 'pro1';
+    let g = listing ? 'lite' : groups.some(x => x.g === opt.g) ? opt.g : 'pro', pick = g === 'lite' ? def : opts.find(x => x.g === g).k;
     const d = modal(html`<div class="modal__in csk"><h2>어떻게 만들까요?</h2><p class="muted csk-t">${r.title || ''}${listing ? ' · 실제 매물이라 AI 영상 없이 만들어요' : ''}</p>
       <div class="csk-gs" role="radiogroup" aria-label="비용대">${groups.map(x => html`<button type="button" role="radio" class="${x.big ? 'is-big' : ''}" aria-checked="${x.g === g}" data-g="${x.g}"><b>${x.l}</b><small>${x.d}</small><em>${range(x.g)}</em></button>`)}</div>
       <div class="csk-det" id="cskdet"></div>

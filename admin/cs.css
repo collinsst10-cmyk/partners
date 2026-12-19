@@ -624,3 +624,9 @@ p.cswb.muted li.is-on .cswb-n{animation-name:cswb-pulse-d}@keyframes cswb-pulse-
 .csq-tab em{font-style:normal;font-size:12px;margin-left:2px}
 .cs-wip{margin-left:auto;font-size:13px;color:var(--muted-ink);text-decoration:underline;text-underline-offset:3px}
 .cs-wip+select{margin-left:12px}
+/* v5.70.1 AI CREATE 첫 화면 비용대: PRO·MASTER 크게, LITE(테스트용) 작게. 고르고 만들기를 누르면 세부 선택 창 */
+.csq-bands{grid-template-columns:2fr 2fr 1fr}
+.csq-bands button{padding:12px 14px}
+.csq-bands .is-big b{font-size:16px;letter-spacing:.08em}
+.csq-bands [aria-checked=true]{background:#191919;color:#fff;border-color:#191919}.csq-bands [aria-checked=true] small{color:#bbb}
+@media (max-width:560px){.csq-bands{grid-template-columns:1fr 1fr}.csq-bands button:not(.is-big){grid-column:1/-1}}
