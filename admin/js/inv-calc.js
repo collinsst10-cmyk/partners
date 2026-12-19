@@ -192,3 +192,14 @@ export function buyRisk(l, rows, s = INV_DEFAULT, now = Date.now()) {
   if (!car.model || !car.year || car.km == null) add('info', '모델·연식·주행거리 중 상담에 없는 정보가 있습니다');
   return out.sort((a, b) => (a.lv === 'warn' ? 0 : 1) - (b.lv === 'warn' ? 0 : 1));
 }
+
+/* ---------- 차량별 고객 흐름 30일(PHASE 05): 공유·연락 시도·방문 예약·유입 경로. 기존 events·leads 만 센다 ---------- */
+export const srcName = s => s?.source ? [s.source, s.medium].filter(Boolean).join(' / ') : s?.ref || '직접 접속';
+export function carFlow(events, leads, vid, now = Date.now()) {
+  const in30 = t => now - t < 30 * DAY, E = (events || []).filter(e => e.v === vid && in30(msOf(e.at)));
+  const n = (...ts) => E.filter(e => ts.includes(e.t)).length;
+  const by = new Map(), seen = new Set();
+  for (const e of E) if (e.t === 'view') { const who = e.vid || e.sid; if (seen.has(who)) continue; seen.add(who); const k = srcName(e.src); by.set(k, (by.get(k) || 0) + 1); }
+  const visit = (leads || []).filter(l => l.type === 'visit' && in30(msOf(l.createdAt))).length;
+  return { share: n('share'), contact: n('tel', 'kakao', 'chat'), visit, src: [...by].sort((a, b) => b[1] - a[1]).slice(0, 3) };
+}

@@ -128,3 +128,14 @@ console.log(`inventory: ${n}개 통과`);
   assert.match(q, /자체 판매 기록 없음/); assert.match(q, /배터리 건강도 미확인/); assert.doesNotMatch(q, /재고/);
   console.log('ok buyRisk');
 }
+
+// 차량별 고객 흐름 30일
+{
+  const { carFlow } = await import('../admin/js/inv-calc.js');
+  const now = new Date('2026-12-19T03:00:00Z').getTime(), d = n => now - n * 864e5;
+  const ev = [{ t: 'view', v: 'a', vid: 'x', at: d(1), src: { source: 'naver', medium: 'blog' } }, { t: 'view', v: 'a', vid: 'x', at: d(2), src: { source: 'naver', medium: 'blog' } }, { t: 'view', v: 'a', vid: 'y', at: d(3) },
+    { t: 'share', v: 'a', at: d(1) }, { t: 'tel', v: 'a', at: d(1) }, { t: 'kakao', v: 'a', at: d(40) }, { t: 'share', v: 'b', at: d(1) }];
+  const f = carFlow(ev, [{ type: 'visit', createdAt: d(2) }, { type: 'buy', createdAt: d(2) }], 'a', now);
+  assert.deepEqual(f, { share: 1, contact: 1, visit: 1, src: [['naver / blog', 1], ['직접 접속', 1]] });
+  console.log('ok carFlow');
+}
