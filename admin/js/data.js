@@ -4,6 +4,7 @@ import { uid, toMs } from '../../js/core/util.js';
 import { withDefaults } from '../../js/core/model.js';
 import * as api from './api.js';
 import { allEvents } from './evcache.js';
+import { dedupeCosts } from './inv-calc.js';
 
 // 상담·고객은 새 문의가 늦게 보이면 안 되므로 1분만, 나머지(매입 후보·시세·손익 등)는 2분 + 10분까지 저장본 먼저
 const LIVE = ['leads', 'customers'];
@@ -57,7 +58,8 @@ export async function loadBiz(vehicles) {
 }
 function row(v, f = {}, exp) {
   v = withDefaults(v);
-  const costs = exp.filter(e => e.vehicleId === v.id), cost = costs.reduce((s, e) => s + (+e.amount || 0), 0);
+  // v5.50: 같은 비용이 두 번 저장된 경우 한 번만 더한다(inv-calc.js dedupeCosts)
+  const costs = dedupeCosts(exp.filter(e => e.vehicleId === v.id)).keep, cost = costs.reduce((s, e) => s + (+e.amount || 0), 0);
   const buy = f.purchasePrice ?? null, sale = f.salePrice ?? null, sold = v.status === 'sold';
   const start = ms(f.purchaseDate) || toMs(v.createdAt), end = sold ? ms(f.saleDate) || toMs(v.statusAt) : Date.now();
   return { v, f, costs, cost, buy, sale, sold, days: Math.max(0, Math.round((end - start) / DAY)), hasBuyDate: !!f.purchaseDate,
@@ -82,3 +84,7 @@ export function memberCar(v, f = {}, img = '', name = '') {
   if (v.firstReg) c.firstReg = v.firstReg; // 보증 남은 기간 계산(CARE)
   return c;
 }
+
+/* ---------- 매물관리 기준(v5.50): appSettings/inventory — 보유 기간 기준일·목표 수익·진단 처리 상태 ---------- */
+export const getInv = () => cached('doc:appSettings/inventory', async () => { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'appSettings', 'inventory')); return s.exists() ? s.data() : {}; }, { ttl: 60e3 });
+export const saveInv = patch => save('appSettings', 'inventory', patch);
