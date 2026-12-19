@@ -181,3 +181,6 @@
 .iv-q{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .iv-q span{padding:3px 10px;border:1px solid var(--line-strong,#ccc);border-radius:8px;font-size:12.5px}
 .iv-q span.is-unk{border-style:dashed;color:var(--muted-ink,#666)}
+/* 매입 위험 점검 */
+.iv-rk__h{display:block;margin-top:12px;font-size:14px}
+.iv-rk{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}

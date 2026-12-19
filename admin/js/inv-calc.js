@@ -172,3 +172,23 @@ export function quality(v, { photos = v?.photoCount || 0 } = {}) {
 }
 // 입력에 쓴 시간(활동 중인 시간만). 1분 미만은 '1분 미만'
 export const dur = ms => !ms ? '' : ms < 60e3 ? '1분 미만' : ms < 3600e3 ? `${Math.round(ms / 60e3)}분` : `${Math.floor(ms / 3600e3)}시간 ${Math.round(ms % 3600e3 / 60e3)}분`;
+
+/* ---------- 매입 위험 점검(PHASE 06): 상담에 적힌 정보와 자체 재고·판매 기록만 쓴다. 외부 시세·추정 값은 만들지 않는다 ---------- */
+// rows: loadBiz().rows. 같은 모델은 draftFromLead 가 읽은 모델명으로 비교한다
+export function buyRisk(l, rows, s = INV_DEFAULT, now = Date.now()) {
+  const d = l?.detail || {}, car = draftFromLead(l || {}), out = [], add = (lv, t) => out.push({ lv, t });
+  const same = car.model ? rows.filter(r => r.v.model === car.model && !r.v.deletedAt && !r.v.isTest) : [];
+  const stock = same.filter(r => !r.sold), sold = same.filter(r => r.sold), long = stock.filter(r => r.days >= s.warnDays);
+  if (stock.length) add(stock.length >= 2 || long.length ? 'warn' : 'info', `같은 모델 재고 ${stock.length}대${long.length ? `, 그중 ${long.length}대는 ${s.warnDays}일 넘게 보유 중` : ''}`);
+  const held = sold.filter(r => r.hasBuyDate && r.f?.saleDate && r.days != null), avgDays = held.length ? Math.round(held.reduce((a, r) => a + r.days, 0) / held.length) : null;
+  if (avgDays != null && avgDays >= s.warnDays) add('warn', `같은 모델 평균 판매 기간 ${avgDays}일(${held.length}건)`);
+  if (car.model && !sold.length) add('info', '같은 모델 자체 판매 기록 없음: 예상 판매가 근거를 따로 확인');
+  const age = car.year ? new Date(now).getFullYear() - car.year : null;
+  if (age != null && age >= 6) add(age >= 7 ? 'warn' : 'info', `출고 약 ${age}년차: 배터리·구동장치 보증 남은 기간 확인(테슬라 배터리 보증 8년, 주행거리 한도는 모델별)`);
+  if (car.km != null && car.km >= 100000) add('warn', `주행거리 ${car.km.toLocaleString('ko-KR')}km`);
+  const soh = +(/SOH\s*(\d+(?:\.\d+)?)/i.exec(d.options || '')?.[1] ?? NaN);
+  if (Number.isFinite(soh)) { if (soh < 85) add('warn', `고객이 알린 배터리 건강도 ${soh}%`); } else add('info', '배터리 건강도 미확인: 매입 전 진단 권장');
+  const acc = String(d.accident || '').trim(); if (acc && !/^없음/.test(acc)) add('warn', `고객이 알린 사고·수리: ${acc}`);
+  if (!car.model || !car.year || car.km == null) add('info', '모델·연식·주행거리 중 상담에 없는 정보가 있습니다');
+  return out.sort((a, b) => (a.lv === 'warn' ? 0 : 1) - (b.lv === 'warn' ? 0 : 1));
+}

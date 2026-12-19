@@ -113,3 +113,18 @@ console.log(`inventory: ${n}개 통과`);
   assert.equal(dur(0), ''); assert.equal(dur(30e3), '1분 미만'); assert.equal(dur(12 * 60e3), '12분'); assert.equal(dur(125 * 60e3), '2시간 5분');
   console.log('ok quality');
 }
+
+// 매입 위험 점검: 상담 정보·자체 기록만, 추정 값 없음
+{
+  const { buyRisk } = await import('../admin/js/inv-calc.js');
+  const now = new Date('2026-12-19T03:00:00Z').getTime();
+  const row = (sold, days, extra = {}) => ({ v: { model: 'Model Y' }, sold, days, hasBuyDate: true, f: { saleDate: sold ? '2026-12-01' : '' }, ...extra });
+  const lead = { detail: { model: 'Model Y', year: '2019', km: '120,000 km', options: 'HW3 · SOH 82%', accident: '앞범퍼 교환' } };
+  const r = buyRisk(lead, [row(false, 50), row(false, 10), row(true, 40)], undefined, now);
+  const t = r.map(x => x.t).join('|');
+  assert.match(t, /같은 모델 재고 2대, 그중 1대/); assert.match(t, /평균 판매 기간 40일/); assert.match(t, /7년차/); assert.match(t, /120,000km/); assert.match(t, /82%/); assert.match(t, /앞범퍼/);
+  assert.ok(r.every((x, i) => i === 0 || !(x.lv === 'warn' && r[i - 1].lv === 'info')), '경고가 먼저');
+  const q = buyRisk({ detail: { model: 'Model 3', year: '2024', km: '10,000 km' } }, [row(false, 5)], undefined, now).map(x => x.t).join('|');
+  assert.match(q, /자체 판매 기록 없음/); assert.match(q, /배터리 건강도 미확인/); assert.doesNotMatch(q, /재고/);
+  console.log('ok buyRisk');
+}

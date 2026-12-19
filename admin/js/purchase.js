@@ -4,11 +4,11 @@ import { html, set, man, uid, toast } from '../../js/core/util.js';
 import { fullName, LEAD_STATUS, newVehicle, newPrivate } from '../../js/core/model.js';
 import { bidCap } from '../../js/core/calc.js';
 import * as api from './api.js';
-import { loadBiz, listLeads, list, save, updateLead, today } from './data.js';
+import { loadBiz, listLeads, list, save, updateLead, today, getInv } from './data.js';
 import { head, empty, table, formBox, act, won, signed, sec, confirmBox } from './kit.js';
 import { costBox } from './finance.js';
 import { openLead, detailText, phone } from './customers.js';
-import { draftFromLead } from './inv-calc.js';
+import { draftFromLead, buyRisk, invSettings } from './inv-calc.js';
 
 const FROM = ['개인 고객', '경매', '매매상사', '위탁', '기타'];
 // 매입 정보 입력(매입가·매입일·매입처·판매 고객). 판매 관리 상세 패널도 같은 대화상자를 쓴다
@@ -66,7 +66,8 @@ export async function capBox(l, rows) {
   const cost = (o.refurb || 0) + (o.hold || 0) + (o.etc || 0), cap = bidCap({ sale: o.sale, cost, target: o.target, reserve: 0 });
   const sc = k => bidCap({ sale: Math.round(o.sale * k), cost, target: o.target, reserve: 0 });
   const gap = o.want != null && cap != null ? o.want - cap : null;
-  await confirmBox('권장 매입 상한가', `기준 ${man(cap)} (보수적: 판매가 -3% ${man(sc(0.97))} · 낙관적: +2% ${man(sc(1.02))}).${gap != null ? gap > 0 ? ` 고객 희망가보다 ${man(gap)} 낮습니다. 협상이 필요합니다.` : ' 고객 희망가가 상한가 안에 있습니다.' : ''} 근거: 직접 입력한 예상 판매가·비용·목표 수익${ref.length ? `, 참고 자체 거래 ${ref.length}건` : ''}. 외부 시세는 연동되지 않아 쓰지 않았습니다. 최종 판단은 대표가 합니다.`, '확인');
+  const risk = buyRisk(l, rows, invSettings(await getInv().catch(() => null)));
+  await confirmBox('권장 매입 상한가', html`${`기준 ${man(cap)} (보수적: 판매가 -3% ${man(sc(0.97))} · 낙관적: +2% ${man(sc(1.02))}).${gap != null ? gap > 0 ? ` 고객 희망가보다 ${man(gap)} 낮습니다. 협상이 필요합니다.` : ' 고객 희망가가 상한가 안에 있습니다.' : ''} 근거: 직접 입력한 예상 판매가·비용·목표 수익${ref.length ? `, 참고 자체 거래 ${ref.length}건` : ''}. 외부 시세는 연동되지 않아 쓰지 않았습니다. 최종 판단은 대표가 합니다.`}${risk.length ? html`<b class="iv-rk__h">매입 전 확인할 점</b><ul class="iv-rk">${risk.map(x => html`<li class="${x.lv === 'warn' ? 'warn' : 'muted'}">${x.t}</li>`)}</ul>` : ''}`, '확인');
   toast('계산만 했습니다. 저장된 값은 없습니다');
 }
 
