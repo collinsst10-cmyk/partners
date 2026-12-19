@@ -152,3 +152,4 @@
 - 2026-12-19 (v5.100) SNS 통합 운영: 계정 = 자리(대표 채널·테스트·사업용), 관리자 로그인과 SNS 계정 분리, 토큰은 AES-GCM 암호문(snsTokens)+키는 Secret Manager, 교체·해제 시 예약 게시 held. Instagram AI 자동 운영(TESLA LIFE)은 같은 설계 §9로 통합.
 - 2026-12-19 (v5.100) Instagram 자동 운영 CINEMATIC 릴스는 AI 영상(Veo 3.1)으로, CONTENT STUDIO 월 한도 50,000원으로 올림(사용자 카드 선택). 운영 값 저장은 배포 때 설정 화면에서.
 - 2026-12-19 (v5.130) CONTENT STUDIO 메뉴에 CHANNEL(실제 SNS 계정·게시물) 추가. LIBRARY=원본, PUBLISH=새 게시, ANALYTICS=성과로 역할 분리. 월 50,000원은 YouTube+Instagram 합산. YouTube 쓰기(수정·답글·재생목록·채널 정보)는 manage 권한 + 대표 승인 후.
+- 2026-12-19 (v5.150) PC HOME = 현황 요약(데이터 분석 = 심층, 좌측 메뉴 = 처리). 매출·수익·목표 지표와 빠른 실행 4버튼 제외(사용자 지시). 통계는 서버 30분 집계 요약 한 문서만 읽고, AI 브리핑은 숫자는 서버·문장만 AI(하루 1회, 실패 시 규칙형).

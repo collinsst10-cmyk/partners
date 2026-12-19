@@ -44,6 +44,7 @@ import { createSns, SnsAccountError } from './lib/sns/accounts.js';
 import { PROVIDERS as SNS_PROVIDERS } from './lib/sns/providers.js';
 import { sealer as snsSealer } from './lib/sns/seal.js';
 import { createYtData } from './lib/sns/youtube-data.js';
+import { createHomeStats, adminIo as homeIo, HOME_TASKS } from './lib/homestats.js';
 
 const db = getFirestore(initializeApp());
 const emulator = process.env.FUNCTIONS_EMULATOR === 'true';
@@ -152,13 +153,13 @@ export const market = onCall({ region: 'asia-northeast3', maxInstances: 1, concu
 
 // AI: 개발(에뮬레이터)은 기본으로 모의 서버(AI_MOCK_URL)만 부른다. AI_LIVE=1일 때만 실제 공급자(개발용 키)로 보낸다
 const aiService = createAiService({
-  store: createAiStore(db, FieldValue), tasks: { ...TASKS, ...CENTER_TASKS }, // AI CENTER 작업(모델 비교·AI DIRECTOR) 추가(v5.30)
+  store: createAiStore(db, FieldValue), tasks: { ...TASKS, ...CENTER_TASKS, ...HOME_TASKS }, // HOME 운영 브리핑(v5.150), AI CENTER 작업(모델 비교·AI DIRECTOR) 추가(v5.30)
   secrets: emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'ai' }),
   fetch: globalThis.fetch, test: emulator,
   baseUrl: emulator && process.env.AI_LIVE !== '1' ? process.env.AI_MOCK_URL || 'http://127.0.0.1:5598' : null,
 });
 const DEV_FULL = true;
-const center = createCenter({ db, FieldValue, ai: aiService, tasks: { ...TASKS, ...CENTER_TASKS } });
+const center = createCenter({ db, FieldValue, ai: aiService, tasks: { ...TASKS, ...CENTER_TASKS, ...HOME_TASKS } });
 export const ai = onCall({ region: 'asia-northeast3', maxInstances: 2, concurrency: 40, memory: '256MiB', timeoutSeconds: 180, cors: emulator ? true : origins, ...(emulator ? {} : { serviceAccount: 'ai-func@' }) }, async req => {
   const { action, ...args } = req.data || {};
   let me = { role: 'customer', who: typeof args.sid === 'string' ? `c:${args.sid.slice(0, 24)}` : '', app: !!req.app };
@@ -584,4 +585,15 @@ export const studio = onCall({ ...csOpt, memory: '1GiB', timeoutSeconds: 300, co
     if (e instanceof AdapterError || e instanceof MarketError) throw new HttpsError('failed-precondition', e.message);
     logger.error('studio 실패', { action: String(action).slice(0, 20), msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '처리하지 못했습니다.');
   }
+});
+
+// PC HOME 운영 통계(v5.150, functions/lib/homestats.js): 30분마다 이용 기록·접수·SNS 스냅숏을 일별로 모아 homeStats/summary 한 문서로.
+// HOME 접속마다 전체 기록·외부 API를 읽지 않는다. 운영 브리핑은 하루 한 번(07시 이후 첫 실행) AI 문장(관리자 AI 예산·AI CENTER 긴급 중지·업무 끄기를 따름), 안 되면 규칙형 문장
+export const homeStats = onSchedule({ region: 'asia-northeast3', memory: '256MiB', timeoutSeconds: 300, maxInstances: 1, schedule: '*/30 * * * *', timeZone: 'Asia/Seoul', retryCount: 0,
+  ...(emulator ? {} : { serviceAccount: 'ai-func@partners-8333e.iam.gserviceaccount.com' }) }, async () => {
+  try {
+    const r = await createHomeStats({ io: homeIo(db), log: (m, d) => logger.warn(m, d),
+      ai: async data => (await aiService.run('run', { task: 'homebrief', data }, { role: 'admin', email: 'system', who: 'homebrief' })).text }).run();
+    logger.info('homeStats', r);
+  } catch (e) { logger.error('homeStats 실패', { name: e?.name, code: e?.code, msg: String(e?.message || '').slice(0, 160) }); }
 });
