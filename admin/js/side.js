@@ -1,21 +1,21 @@
 // 관리용 사이드바(v4.70): 왼쪽 검정 아이콘 바(그룹) + 흰 하위 메뉴 판(타일). 메뉴 정의(menu.js)만 읽어 그린다.
 // 타일 안의 세부 화면은 본문 위 탭(ptabs)으로 보인다. 접기 = 하위 메뉴 판을 숨기고 아이콘 바만 남긴다.
 import { $, $$, html, raw, set } from '../../js/core/util.js';
-import { MENU, ICON, SVG, tileOf } from './menu.js';
-import { isBoss } from './api.js';
+import { MENU, ICON, SVG, tileOf, PERM_OF } from './menu.js';
+import { isBoss, can } from './api.js';
 
 const FOLD_KEY = 'partners-side-fold';
 const EXT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 const ico = d => SVG[d] ? raw(SVG[d]) : html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const seen = g => !g.hide && (!g.boss || isBoss());
+const seen = g => !g.hide && (!g.boss || isBoss()) && can(PERM_OF[g.label]); // v5.3 직원은 대표가 켠 메뉴만
 const tiles = g => g.items.filter(i => !Array.isArray(i) || i[1] != null).map(tileOf).filter(t => !t.boss || isBoss());
 
 export const sideHtml = end => html`<aside class="side" id="side">
   <div class="rail">
     <a class="rail__logo" href="#/" aria-label="관리자 HOME" title="PARTNERS BUSINESS"><span class="wordmark">P</span></a>
     <nav class="rail__nav" aria-label="관리자 메뉴">${MENU.map((g, i) => seen(g) ? html`<a class="rail__g" href="#/${tileOf(g.items[0]).to}" data-g="${i}" aria-label="${g.label}">${ico(g.icon)}<b class="rail__lbl">${g.short || g.label}</b><span class="rail__tip">${g.label}</span></a>` : '')}</nav>
-    <div class="rail__end"><a class="rail__g" href="../?view=customer" target="_blank" rel="noopener" aria-label="고객용 홈페이지 (새 탭)">${ico(EXT)}<span class="rail__tip">고객용 홈페이지</span></a>
-      <button class="rail__g" type="button" id="fold" aria-label="하위 메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg><span class="rail__tip">하위 메뉴 접기</span></button></div>
+    <div class="rail__end"><a class="rail__g" href="../?view=customer" target="_blank" rel="noopener" aria-label="고객용 홈페이지 (새 탭)">${ico(EXT)}<b class="rail__lbl">고객 화면</b><span class="rail__tip">고객용 홈페이지</span></a>
+      <button class="rail__g" type="button" id="fold" aria-label="하위 메뉴 접기" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"/></svg><b class="rail__lbl" id="foldl">메뉴 접기</b><span class="rail__tip">하위 메뉴 접기</span></button></div>
   </div>
   <div class="pane" id="pane">
     <div class="pane__top"><p class="pane__brand"><span class="wordmark">PARTNERS</span><small>BUSINESS</small></p><h2 id="pgt"></h2></div>
@@ -29,7 +29,7 @@ export function bindSide() {
   const fb = $('#fold');
   const setFold = on => {
     document.body.classList.toggle('side-fold', on); fb.setAttribute('aria-pressed', on); const l = on ? '하위 메뉴 펼치기' : '하위 메뉴 접기';
-    fb.setAttribute('aria-label', l); $('.rail__tip', fb).textContent = l;
+    fb.setAttribute('aria-label', l); $('.rail__tip', fb).textContent = l; $('#foldl', fb).textContent = on ? '메뉴 열기' : '메뉴 접기';
     try { localStorage.setItem(FOLD_KEY, on ? '1' : '0'); } catch {}
   };
   let saved = false; try { saved = localStorage.getItem(FOLD_KEY) === '1'; } catch {}
@@ -45,7 +45,7 @@ export function markSide(r) {
     lastG = gi; $('#pgt').textContent = g ? g.label : '';
     document.body.classList.toggle('side-home', g?.label === 'HOME'); // v4.90 PC: HOME은 하위 메뉴 판 없이 아이콘 바만
     // HOME은 하위 메뉴가 없으므로 다른 메뉴로 바로 가는 타일을 보여 준다
-    const list = g?.label === 'HOME' ? MENU.filter(m => seen(m) && m !== g).map(m => ({ t: m.label, to: tileOf(m.items[0]).to, d: m.icon })) : g ? tiles(g).map(t => ({ ...t, d: ICON[t.i] || g.icon })) : [];
+    const list = g?.label === 'HOME' ? MENU.filter(m => seen(m) && m !== g).map(m => ({ t: m.label, to: tileOf(m.items[0]).to, d: m.icon })) : g ? tiles(g).map(t => ({ ...t, d: SVG[t.i] ? t.i : ICON[t.i] || g.icon })) : [];
     set($('#ptiles'), html`${list.map(t => html`<a class="tile" href="#/${t.to}" data-t="${t.t}">${ico(t.d)}<span>${t.t}</span></a>`)}`);
   }
   $$('#ptiles .tile').forEach(a => { const on = a.dataset.t === r.tile; a.classList.toggle('is-on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });

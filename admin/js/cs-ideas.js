@@ -55,7 +55,7 @@ export function bindChecks(root, getS, redraw) {
 // CREATE 첫 화면
 export async function ideaScreen(box, ctx, nav) {
   const [S0, B0, st0, L, vs, set_] = await Promise.all([D.sources().catch(() => []), D.ideaBatches().catch(() => []), D.collectState().catch(() => null), D.list().catch(() => []), api.listVehicles().catch(() => []), D.settings()]);
-  let S = S0, B = B0, st = st0, info = null, cur = B[0]?.id || null, kind = 'all', showSrc = false, focus = ctx.q.get('open');
+  let S = S0, B = B0, st = st0, info = null, cur = B[0]?.id || null, kind = 'all', showSrc = false, showOpt = false, focus = ctx.q.get('open');
   const o = { dir: 'auto', cats: [], n: 6, aud: 'all', dedupe: true };
   // 실제 성과가 충분히 쌓였으면(v4.78) 아이디어 기획에 함께 넘긴다. 없으면 null
   const perf = L.some(p => p.stage === 'published') ? await loadPerf(L).then(x => perfBrief(x.R, { type: k => C.TYPES[k]?.label || k, style: k => C.styleOf(k)?.[1] || k })).catch(() => null) : null;
@@ -88,14 +88,18 @@ export async function ideaScreen(box, ctx, nav) {
     const p = payload(mode, base), est = estOf(p);
     const what = mode === 'similar' ? '비슷한 아이디어 3개' : mode === 'reframe' ? '다른 관점 아이디어 3개' : `${C.dirOf(o.dir)[1]} 아이디어 ${o.n}개`;
     if (!await confirmBox(`AI로 ${what}를 받을까요?`, `최대 약 ${won(est)} (실제 비용은 보통 더 적어요). 관리자 AI 예산에서 차감되고, 같은 조건은 6시간 동안 저장된 결과를 다시 써요. 이미지·영상은 만들지 않아요.`, '받기')) return;
-    const btn = $('#csgo', box), wb = waitBar($('#csstat', box), [['소재 정리', 8], ['AI 아이디어 기획', 88], ['결과 저장', 100]], 35); setTimeout(() => wb.step(1), 600);
+    const btn = $('#csgo', box), wb = waitBar($('#csstat', box), [['소재 정리', 8], ['아이디어 기획', 88], ['결과 정리', 100]], 35); setTimeout(() => wb.step(1), 600);
+    // 결과 자리에 '만드는 중' 카드를 먼저 보여 준다(무엇이 몇 개 오는지 눈에 보이게)
+    const n = mode === 'new' ? o.n : 3, ph = document.createElement('section'); ph.className = 'csx-res csx-wait'; ph.setAttribute('aria-hidden', 'true');
+    ph.innerHTML = `<div class="csx-res__h"><h2>아이디어 ${n}개 만드는 중</h2></div><div class="csx-cards">${Array.from({ length: n }, (_, i) => `<div class="csx-skel" style="--d:${i * 0.12}s"><i></i><i></i><i></i><span>${i + 1}</span></div>`).join('')}</div>`;
+    $('.csx-hero', box)?.after(ph);
     await busy(btn, '기획 중', async () => {
       try {
         const r = await D.runIdeas(p.data), ideas = (r.text?.ideas || []).map((i, k) => ({ ...i, id: `${Date.now().toString(36)}${k}`, state: 'new', src: i.src.map(n => p.src[n]).filter(Boolean).map(s => ({ id: s.id, t: s.t, url: s.url, src: s.src, at: s.pubAt || s.at || null, kind: s.kind })) }));
         const b = { dir: o.dir, mode, opts: { cats: o.cats, n: o.n, aud: o.aud, dedupe: o.dedupe }, ...(base ? { base: { title: base.title } } : {}), ideas, cost: { est, actual: r.cached ? 0 : (r.cost ?? null), cached: !!r.cached } };
         wb.step(2); cur = await D.saveBatch(b); B = await D.ideaBatches(); wb.done(); info = null;
         toast(r.cached ? '같은 조건의 저장된 결과를 다시 보여 줘요(비용 없음)' : `아이디어 ${ideas.length}개 · 비용 ${won(r.cost)}`, 'good'); draw();
-      } catch (e) { wb.done(); toast(e.message || 'AI 아이디어를 받지 못했습니다', 'bad'); }
+      } catch (e) { wb.done(); ph.remove(); toast(e.message || 'AI 아이디어를 받지 못했습니다', 'bad'); }
     });
   }
   const status = t => { const el = $('#csstat', box); if (el) { el.textContent = t; el.hidden = !t; } };
@@ -148,16 +152,16 @@ export async function ideaScreen(box, ctx, nav) {
   function draw() {
     const b = batch(), I = b ? (b.ideas || []).map((i, k) => [i, k]).filter(([i]) => i.state !== 'dismissed') : [];
     const saved = B.filter(x => x !== b).flatMap(x => (x.ideas || []).map((i, k) => [x, i, k])).filter(([, i]) => i.state === 'saved');
-    set(box, html`${nav('create', html`<a class="btn" href="#/cs/create?custom=1">직접 주제 입력</a>`)}
+    set(box, html`${nav('create', html`<a class="btn csx-custom" href="#/cs/create?custom=1">직접 주제 입력 <i aria-hidden="true">→</i></a>`)}
       <section class="csx-hero"><h2>어떤 콘텐츠를 기획할까요?</h2>
-        <div class="cs-pick csx-dirs" role="group" aria-label="기획 방향">${C.DIRS.map(([k, l, d]) => html`<button type="button" data-dir="${k}" aria-pressed="${o.dir === k}"><b>${l}</b><small>${d}</small></button>`)}</div>
-        <details class="csx-opt"><summary>세부 설정 <span class="muted small">${[o.cats.length ? `관심 분야 ${o.cats.length}개` : '관심 분야 전체', `${o.n}개`, C.AUD.find(a => a[0] === o.aud)[1], o.dedupe ? '중복 제외' : '중복 포함'].join(' · ')}</span></summary>
+        <div class="cs-pick csx-dirs" role="group" aria-label="기획 방향">${C.DIRS.filter(([k]) => k !== 'custom').map(([k, l, d]) => html`<button type="button" data-dir="${k}" aria-pressed="${o.dir === k}"><b>${l}</b><small>${k === 'auto' ? '종합 추천' : d}</small></button>`)}</div>
+        ${showOpt ? html`<div class="csx-opt">
           <div class="csx-opt__in"><div><h4>관심 분야</h4><div class="csx-chips">${C.CATS.map(([k, l]) => html`<button type="button" data-cat="${k}" aria-pressed="${o.cats.includes(k)}">${l}</button>`)}</div></div>
             <div class="csx-opt__row"><div><h4>추천 개수</h4><div class="seg">${[5, 6, 7, 8].map(n => html`<button type="button" data-n="${n}" aria-pressed="${o.n === n}">${n}개</button>`)}</div></div>
               <div><h4>대상 시청자</h4><div class="seg">${C.AUD.map(([k, l]) => html`<button type="button" data-aud="${k}" aria-pressed="${o.aud === k}">${l}</button>`)}</div></div>
-              <label class="chk"><input type="checkbox" id="csdedupe" ${o.dedupe ? 'checked' : ''}> 기존 콘텐츠·받은 아이디어와 겹치지 않게</label></div></div></details>
+              <label class="chk"><input type="checkbox" id="csdedupe" ${o.dedupe ? 'checked' : ''}> 기존 콘텐츠·받은 아이디어와 겹치지 않게</label></div></div></div>` : ''}
         <div class="csx-go"><button class="btn btn--main csx-gobtn" type="button" id="csgo">${B.length ? '새 아이디어 받기' : 'AI 아이디어 받기'}</button><span class="muted small" id="csest">예상 비용 확인 중</span>
-          <span class="csx-gap"></span><span class="muted small">소재 ${S.length}개 · 수집 ${st?.at ? ago(st.at) : '전'}</span><button class="btn btn--text" type="button" id="cssrc">${showSrc ? '소재 닫기' : '소재 보기'}</button><button class="btn" type="button" id="cscol">새로 모으기</button></div>
+          <span class="csx-gap"></span><span class="muted small">소재 ${S.length}개 · 수집 ${st?.at ? ago(st.at) : '전'}</span><button class="btn btn--text" type="button" id="csopt">${showOpt ? '조건 닫기' : '조건 바꾸기'}</button><button class="btn btn--text" type="button" id="cssrc">${showSrc ? '소재 닫기' : '소재 보기'}</button><button class="btn" type="button" id="cscol">새로 모으기</button></div>
         <p class="csx-stat" id="csstat" role="status" hidden></p></section>
       ${showSrc ? srcPanel() : ''}
       ${b ? html`<section class="csx-res"><div class="csx-res__h"><h2>${C.dirOf(b.dir)?.[1] || ''} ${b.mode === 'similar' ? '· 유사 아이디어' : b.mode === 'reframe' ? '· 다른 관점' : ''}</h2><span class="muted small">${when(b.at)} · ${(b.ideas || []).length}개 · ${b.cost?.cached ? '저장된 결과 재사용(비용 없음)' : `비용 ${won(b.cost?.actual)}`}</span>
@@ -173,7 +177,7 @@ export async function ideaScreen(box, ctx, nav) {
     try { info ||= await D.aiInfo(); } catch { info = { ok: false }; }
     if (!$('#csest', box)) return;
     if (!info.ok) { set(el, html`AI 설정 필요 · <a href="#/settings/ai">AI 서비스 설정</a>`); return; }
-    const q = info.quota; el.textContent = `최대 약 ${won(estOf(payload()))} · 확인 후 실행${B.length ? ' · 받을 때마다 새로 기획해서 비용이 들어요' : ''}${q ? ` · 오늘 AI ${q.dayCount || 0}/${q.dayLimit}회` : ''}`;
+    const q = info.quota; el.textContent = `최대 약 ${won(estOf(payload()))}${q ? ` · 오늘 ${q.dayCount || 0}/${q.dayLimit}회` : ''}`;
   }
   function bind() {
     $$('[data-dir]', box).forEach(b => b.onclick = () => { if (b.dataset.dir === 'custom') { location.hash = '#/cs/create?custom=1'; return; } o.dir = b.dataset.dir; $$('[data-dir]', box).forEach(x => x.setAttribute('aria-pressed', x === b)); est(); });
@@ -183,6 +187,7 @@ export async function ideaScreen(box, ctx, nav) {
     const dd = $('#csdedupe', box); if (dd) dd.onchange = () => { o.dedupe = dd.checked; sum(); est(); };
     $('#csgo', box).onclick = () => generate('new');
     $('#cssrc', box).onclick = () => { showSrc = !showSrc; draw(); };
+    $('#csopt', box).onclick = () => { showOpt = !showOpt; draw(); };
     $('#cscol', box).onclick = e => busy(e.currentTarget, '모으는 중', async () => {
       try { const r = await D.collectNow(); [S, st] = await Promise.all([D.sources(), D.collectState()]); toast(`새 소재 ${r.added}개${Object.keys(r.err || {}).length ? ` · 못 가져온 출처 ${Object.keys(r.err).length}곳` : ''}`, 'good'); showSrc = true; draw(); }
       catch (x) { toast(x.message, 'bad'); }

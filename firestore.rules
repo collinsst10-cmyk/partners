@@ -10,8 +10,10 @@ service cloud.firestore {
       return request.auth != null && userDoc().role == 'admin' && userDoc().active == true;
     }
     // 대표: 관리자 중 users 문서에 owner == true 가 있는 계정(Firebase 콘솔에서만 지정). owner가 없는 관리자 = 개발자
-    // 임시(사용자 2026-12-19): 개발 기간에는 대표가 아닌 관리자(개발자·직원)도 대표와 같은 권한. 되돌릴 때 false로(admin/js/api.js DEV_FULL도 함께)
-    function devFull() { return true; }
+    // 임시(사용자 2026-12-19): 개발 기간에는 대표가 아닌 관리자(개발자·직원)도 대표와 같은 권한. 되돌릴 때 devOn()을 false로(admin/js/api.js DEV_FULL도 함께)
+    // v5.3: 직원(users.kind == 'staff')은 개발 기간 예외를 받지 않는다(대표가 켠 메뉴만, 매출·대표 채팅·직원 관리 불가)
+    function devOn() { return true; }
+    function devFull() { return devOn() && userDoc().get('kind', 'dev') != 'staff'; }
     function isOwner() {
       return isAdmin() && (userDoc().get('owner', false) == true || devFull());
     }
@@ -26,6 +28,10 @@ service cloud.firestore {
         && n.get(['customer', 'day'], null) == o.get(['customer', 'day'], null)
         && n.get(['customer', 'monthWon'], null) == o.get(['customer', 'monthWon'], null)
         && n.get(['customer', 'sessionDay'], null) == o.get(['customer', 'sessionDay'], null);
+    }
+    function staffOk(d) {
+      return d.get('kind', 'dev') in ['staff', 'dev'] && d.get('perm', {}) is map && d.get('perm', {}).size() <= 10
+        && d.get('loginId', '') is string && d.get('loginId', '').size() <= 20;
     }
     function filled(v) { return v is string && v.size() > 0; }
 
@@ -72,10 +78,12 @@ service cloud.firestore {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
       // 대표만: 개발자 추가(먼저 로그인해 본 UID), 중지·재사용. 대표 지정(owner)과 대표 계정 변경은 Firebase 콘솔에서만
-      allow create: if isOwner() && uid != request.auth.uid && request.resource.data.keys().hasOnly(['role', 'active', 'name'])
-        && request.resource.data.role == 'admin' && request.resource.data.active is bool;
+      // v5.3 직원 관리: kind(staff|dev), perm(메뉴별 켜고 끔, 화면에서만 사용), loginId(직원 ID)
+      allow create: if isOwner() && uid != request.auth.uid && request.resource.data.keys().hasOnly(['role', 'active', 'name', 'kind', 'perm', 'loginId'])
+        && request.resource.data.role == 'admin' && request.resource.data.active is bool && staffOk(request.resource.data);
       allow update: if isOwner() && uid != request.auth.uid && resource.data.get('owner', false) != true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'name']) && request.resource.data.active is bool;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'name', 'kind', 'perm']) && request.resource.data.active is bool
+        && staffOk(request.resource.data);
       allow delete: if false;
     }
 

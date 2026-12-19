@@ -24,7 +24,7 @@ const thumb = p => html`<span class="cs-th" aria-hidden="true">${(catLabel(p.cat
 const go = h => { location.hash = h; };
 const later = (t, ph) => html`<p class="cs-later"><b>${t}</b><span>${ph}</span></p>`;
 // v4.70부터 왼쪽 타일이 HOME·CREATE… 이동을 맡는다. 화면 안에는 오른쪽 행동 버튼만 둔다(겹치는 탭 제거, v4.71)
-const GEAR = html`<a class="cs-gear" href="#/cs/settings" aria-label="고급 설정" title="고급 설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9z"/><circle cx="12" cy="12" r="2.8"/></svg></a>`;
+const GEAR = html`<a class="cs-gear" href="#/cs/settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.30 4.90L10.57 2.51L13.43 2.51L13.70 4.90L15.81 5.78L17.70 4.28L19.72 6.30L18.22 8.19L19.10 10.30L21.49 10.57L21.49 13.43L19.10 13.70L18.22 15.81L19.72 17.70L17.70 19.72L15.81 18.22L13.70 19.10L13.43 21.49L10.57 21.49L10.30 19.10L8.19 18.22L6.30 19.72L4.28 17.70L5.78 15.81L4.90 13.70L2.51 13.43L2.51 10.57L4.90 10.30L5.78 8.19L4.28 6.30L6.30 4.28L8.19 5.78z"/><circle cx="12" cy="12" r="3.1"/></svg></a>`;
 const nav = (tab, right = '') => html`<div class="cs-bar cs-bar--end">${right}${tab === 'settings' ? '' : GEAR}</div>`;
 // 메뉴 이름은 위 탭이 보여 주므로 제목을 반복하지 않고 설명만 둔다
 const lead = t => html`<p class="muted cs-lead">${t}</p>`;
@@ -74,8 +74,8 @@ async function request(box) {
   const [L, set_] = await Promise.all([D.list(), D.settings()]), info = await D.aiInfo().catch(() => null), R = await recommend(L);
   const types = Object.entries(C.TYPES).filter(([k]) => !['listing_new', 'price_drop', 'long_stock', 'review'].includes(k));
   set(box, html`${nav('create')}<section class="csq"><h1>무엇을 만들까요?</h1>
-    <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제를 정하지 않아도 돼요. AI가 요즘 소재에서 골라 6개를 제안해요. 비용은 실행 전에 확인해요.</small></span><i aria-hidden="true">→</i></a>
-    <p class="csq-or">또는 만들 주제를 직접 적기</p>
+    <a class="csq-auto" href="#/cs/create?ideas=1&auto=1"><span class="csx-ai">AI</span><span><b>AI 아이디어 받기</b><small>주제 없이 시작 · AI가 6개 제안</small></span><i aria-hidden="true">→</i></a>
+    <p class="csq-or">또는 직접 주제 입력</p>
     <div class="csq-in"><input id="csreq" maxlength="120" placeholder="예: 겨울에 전기차 주행거리 지키는 법" aria-label="만들 콘텐츠"><button class="btn" type="button" id="csreqgo">이 주제로 만들기</button></div>
     <div class="csq-types" role="group" aria-label="종류">${types.map(([k, t], i) => html`<button type="button" data-type="${k}" aria-pressed="${i === 0}">${t.label}</button>`)}</div>
     <div class="csq-tiers" role="group" aria-label="제작 등급">${C.TIERS.filter(t => t[0] !== 'custom').map(([k, l]) => html`<button type="button" data-tier="${k}" aria-pressed="${k === (C.tierOf(set_.tier) && set_.tier !== 'custom' ? set_.tier : 'standard')}"><b>${l}</b><small>${C.TIER_HINT[k]}</small><i>최대 ${won(set_.tiers?.[k] || C.tierOf(k)[2])}</i></button>`)}</div>

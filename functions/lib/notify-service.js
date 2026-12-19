@@ -116,7 +116,7 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
     const p = pushFor(kind, d, id); if (!p || !messaging) return 0;
     const [tq, uq] = await Promise.all([db.collection('pushTokens').limit(100).get(), db.collection('users').where('role', '==', 'admin').get()]);
     // 임시(2026-12-19, firestore.rules devFull과 함께): 대표가 아닌 관리자도 상담 채팅 알림을 받는다
-    const ok = new Map(uq.docs.filter(u => u.data().active === true).map(u => [u.id, u.data().owner === true || DEV_FULL]));
+    const ok = new Map(uq.docs.filter(u => u.data().active === true).map(u => [u.id, u.data().owner === true || (DEV_FULL && u.data().kind !== 'staff')]));
     const g = pushKind(kind, d), toks = tq.docs.filter(t => ok.has(t.data().uid) && (g !== 'consult' || ok.get(t.data().uid)) && !(t.data().off || []).includes(g));
     if (!toks.length) return 0;
     const link = `${site}biz/${p.path}`;
