@@ -102,4 +102,4 @@ YouTube Data·Analytics, Instagram Graph API 호출은 무료(할당 안). 동�
 | 중복 분석·주간 성과 분석 | - | 약 2,000원 |
 | **합계** | | **약 36,000원/월** (AI 영상 없이 CINEMATIC을 실사진 렌더로 하면 약 10,000원) |
 
-지금 CONTENT STUDIO 한도는 하루 3,000원·월 30,000원이고 YouTube 제작과 같이 쓴다. AI 영상 CINEMATIC을 하려면 월 한도 변경(사용자 승인)이 필요하다. Instagram·YouTube API 자체는 무료.
+지금 CONTENT STUDIO 한도는 하루 3,000원·월 30,000원이고 YouTube 제작과 같이 쓴다. AI 영상 CINEMATIC을 하려면 월 한도 변경이 필요하다. **결정(2026-12-19)**: AI 영상으로 만들고 월 한도 50,000원(하루 한도는 그대로 3,000원 — 영상 1편이 넘으면 그날 확인 요청). Instagram·YouTube API 자체는 무료.
