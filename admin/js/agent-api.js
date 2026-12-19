@@ -12,7 +12,7 @@ const fn = () => fnP ??= (async () => {
 export async function call(action, args = {}) {
   if (demo) return mock(action, args);
   try { return (await (await fn())({ action, ...args })).data; }
-  catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? 'AI AGENT 서버에서 처리하지 못했습니다' : e.message); }
+  catch (e) { throw new Error(e?.code === 'functions/internal' || !e?.message ? 'AI 에이전트 서버에서 처리하지 못했습니다' : e.message); }
 }
 // HOME 요약은 1분 동안 다시 묻지 않는다(PC HOME·업무앱 HOME이 열릴 때마다 서버를 부르지 않게)
 let homeAt = 0, homeP = null;

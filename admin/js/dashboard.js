@@ -125,7 +125,7 @@ export default async function (box, { alive = () => true } = {}) {
   // AI AGENT(v5.60, 켜진 경우만): 같은 업무 줄에 '기한 지남' 표시를 붙이고 맨 위로 올린다(새 줄을 만들지 않아 중복 없음) + 전체 보기
   if (T) G.home().then(g => {
     if (!g?.on || !alive()) return; const L = $('#hwL', box), bh = $('.hm__work .hm__bh', box);
-    if (bh && !$('.hm__ag', box)) bh.insertAdjacentHTML('afterend', `<p class="hm__ag">AI AGENT · 기한 지남 <b>${g.late}</b> · 미응답 문의 <b>${g.reply}</b> · 후속 연락 <b>${g.follow}</b> <a class="link" href="#/ai/agent">전체 보기</a></p>`);
+    if (bh && !$('.hm__ag', box)) bh.insertAdjacentHTML('afterend', `<p class="hm__ag">AI 에이전트 · 기한 지남 <b>${g.late}</b> · 미응답 문의 <b>${g.reply}</b> · 후속 연락 <b>${g.follow}</b> <a class="link" href="#/ai/agent">전체 보기</a></p>`);
     if (!L) return;
     for (const k of [...g.top].reverse()) {
       if (k.cls !== 'late') continue;
