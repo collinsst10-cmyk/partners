@@ -79,7 +79,7 @@ export default async function (box, { p, label, alive }) {
       const card = m => { const L = A.filter(x => x.model === m), s = stats(L), w = since(daily(), 7, r => r.models?.[m]);
         return html`<a class="mk-card" href="#/market/prices" data-chart="${m}|">${shape(m)}<div class="mk-card__b"><h3><span title="${m}">${m}</span>${s.n ? html`<b>${won(st.avg ? s.avg : s.med)}</b>` : html`<span class="muted">매물 없음</span>`}</h3>
           <p class="mk-share"><span>매물 ${cars(L.length)}</span><i><em style="width:${L.length / total * 100}%"></em></i></p>
-          <dl>${s.n ? html`<dt>가격 범위</dt><dd>${s.min === s.max ? num(s.min) : `${num(s.min)}~${num(s.max)}`}</dd>` : ''}<dt>7일 변화</dt><dd>${w ? move(w.v) : html`<span class="muted">기록 필요</span>`}</dd></dl></div></a>`; };
+          <dl>${s.n ? html`<dt>가격 범위</dt><dd>${s.min === s.max ? num(s.min) : `${num(s.min)}~${num(s.max)}`}</dd>` : ''}<dt>7일 변화</dt><dd>${!w ? html`<span class="muted">기록 필요</span>` : s.n && Math.abs(w.v) > s.med * 0.2 ? html`<span class="mk-odd" title="7일 전과 매물 구성(연식·트림)이 크게 달라 실제 시세 변화가 아닐 수 있습니다">${move(w.v)}</span>` : move(w.v)}</dd></dl></div></a>`; };
       const ch = n => { const w = since(daily(), n, r => r.all); return w ? move(w.v) : html`<span class="muted">-</span>`; };
       const cut = dayOf(Date.now() - (st.days - 1) * 864e5), CR = daily().filter(r => r.all && r.day >= cut).map(r => ({ day: r.day, ...r.all }));
       const DY = daily().filter(r => r.day >= cut).reverse(), M = r => k => r.models?.[k] ? won(r.models[k].med) : '-';

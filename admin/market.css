@@ -13,8 +13,9 @@
 .mk-card:hover{border-color:#111;transform:translateY(-1px)}
 .mk-card__b{padding:8px 14px 10px}
 /* 모델 사진: 검정 배경 라인업 사진을 카드 위에 꽉 채운다(흐린 채움 없음) */
-.mk-ph{margin:0;aspect-ratio:16/7;background:#0B0B0B;overflow:hidden;display:grid;place-items:center}
-.mk-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 66%}
+/* v5.120: 차가 잘리지 않게 사진 전체 높이(문 열린 Model X 포함)를 칸에 맞추고, 양옆 빈 곳은 검정으로 자연스럽게 이어지게 가장자리를 흐린다 */
+.mk-ph{position:relative;margin:0;aspect-ratio:16/7;background:#050505;overflow:hidden;display:grid;place-items:center}
+.mk-ph img{position:absolute;left:50%;top:-7.5%;height:126%;width:auto;max-width:none;transform:translateX(-50%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .mk-ph span{color:#EDEDED;font-size:15px;font-weight:600;letter-spacing:.28em;text-transform:uppercase}
 .mk-card h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;font-size:14.5px;font-weight:600}.mk-card h3 b{font-size:19px;white-space:nowrap}.mk-card h3 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mk-share{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;margin:6px 0 2px;font-size:13px;color:var(--muted-ink)}
@@ -97,3 +98,11 @@
 .mk-src>span,.mk-src>b{white-space:nowrap}.mk-card dd{white-space:nowrap}
 .mk-scroll .mk-tbl td small .link{display:inline;margin-left:6px;padding:0;border:0;background:none;font-size:12.5px;text-decoration:underline;color:var(--text)}
 @media(max-width:1499px){.mk-scroll .mk-tbl{font-size:12.5px}.mk-scroll .mk-tbl td,.mk-scroll .mk-tbl th{padding-left:7px;padding-right:7px}}
+/* v5.120: 시장 현황 정리. 마지막 조회 칸이 좁아도 버튼이 밖으로 나가지 않게, 아래 두 칸은 같은 높이로 채운다 */
+.mk-src{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;row-gap:2px;min-width:0}
+.mk-src>span{grid-column:1;grid-row:1}.mk-src>small{grid-column:2;grid-row:1;text-align:right;align-self:center}.mk-src>b{grid-column:1/-1;grid-row:2}
+.mk-src p{grid-column:1/-1;grid-row:3;flex-direction:row;gap:6px;margin-top:6px}.mk-src p .btn{flex:1 1 0;min-width:0;padding:0 8px;white-space:nowrap}.mk-src p .btn--main{flex-grow:1.5}
+.mk-card h3{gap:6px;font-size:clamp(13px,.95vw,14.5px)}.mk-card h3 b{font-size:clamp(15px,1.1vw,21px)}
+@media(max-width:1499px){.mk-src small{display:block}.mk-src p .btn{font-size:12.5px}}
+.mk-cols{align-items:stretch}.mk-cols>.sec{display:flex;flex-direction:column;margin:0}.mk-cols .mk-histo{flex:1;height:auto;min-height:140px}
+.mk-odd{opacity:.45;cursor:help;border-bottom:1px dotted currentColor}
