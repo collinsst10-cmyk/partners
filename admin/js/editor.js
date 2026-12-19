@@ -127,7 +127,7 @@ export default async function (box, { id, q, alive }) {
     $('#save', box).textContent = F.stage === 'draft' ? '등록 완료' : '저장';
     $('#draft', box).hidden = F.stage !== 'draft';
     $('#copy', box).hidden = isNew;
-    $('#rpt', box).hidden = isNew; // v4.90.2 PARTNERS REPORT 메뉴 대신 차량별로 연다
+    $('#rpt', box).hidden = isNew; // v5.4 PARTNERS REPORT 메뉴 대신 차량별로 연다
   }
   /* ---------- 단계 안내: 지금 할 차례는 진하게, 아직인 단계는 희미하게 ---------- */
   // 입력칸을 찾는다. 모델과 등급은 직접 입력 중이면 글자칸, 아니면 선택칸

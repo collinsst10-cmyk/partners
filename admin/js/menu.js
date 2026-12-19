@@ -14,7 +14,7 @@ export const ICON = {
 // 아이콘 바 전용 그림(v4.90): 매물관리 = 차, 회원관리 = 여러 회원, 콘텐츠 = 유튜브 + 인스타그램 로고(채움 모양이라 path 하나로는 못 그린다)
 ICON.car = 'M3.5 16.5H3a1 1 0 0 1-1-1v-2.6a1.5 1.5 0 0 1 1.1-1.4L6 10.6l2.6-3a2 2 0 0 1 1.5-.6h4.6a2 2 0 0 1 1.5.7l2.3 2.9 2.4.6a1.5 1.5 0 0 1 1.1 1.4v3.5a1 1 0 0 1-1 1h-.5M9.5 16.5h5M6 10.6h14M7 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z';
 ICON.members = 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c0-3.300 2.900-5.500 6.500-5.500s6.500 2.200 6.500 5.500M5.500 11.500a2.500 2.500 0 1 1 1.500-4.500M2 18c0-2.200 1.300-3.700 3.300-4.200M18.500 11.500a2.500 2.500 0 1 0-1.500-4.500M22 18c0-2.200-1.300-3.700-3.300-4.200';
-// v4.90.2 매물관리 하위 메뉴: 판매 = 계약서에 완료 체크(가격·상태·판매 완료), 매입 = 지폐(사용자 지정), 옵션 사진 = 사진 여러 장
+// v5.4 매물관리 하위 메뉴: 판매 = 계약서에 완료 체크(가격·상태·판매 완료), 매입 = 지폐(사용자 지정), 옵션 사진 = 사진 여러 장
 ICON.deal = 'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4.500M9 18.500h3';
 ICON.money = 'M2 6h20v12H2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5.500 12h.01M18.500 12h.01';
 ICON.gallery = 'M7 7h14v12H7zM4 16V4h13M7 16l4-4 3 3 2-2 5 5M16.500 10.500h.01';
@@ -39,7 +39,7 @@ export const MENU = [
   // v4.72: 대표용 3개(HOME·CREATE·LIBRARY). 게시·성과·설정·매물 세로 영상은 화면 오른쪽 위 설정 아이콘 안에서 연다(주소 유지)
   { label: 'CONTENT STUDIO', short: '콘텐츠', icon: 'social', items: [['HOME', 'cs', 'cs', { tab: 'home' }, 'home'], ['CREATE', 'cs/create', 'cs', { tab: 'create' }, 'plus'], ['LIBRARY', 'cs/library', 'cs', { tab: 'library' }, 'lib']] },
   { hide: 1, label: 'CONTENT STUDIO', icon: '', items: [['PUBLISH', 'cs/publish', 'cs', { tab: 'publish', tile: 'LIBRARY' }], ['ANALYTICS', 'cs/analytics', 'cs', { tab: 'analytics', tile: 'LIBRARY' }], ['SETTINGS', 'cs/settings', 'cs', { tab: 'settings', tile: 'HOME' }], ['매물 세로 영상', 'video', 'video', { tile: 'CREATE' }]] },
-  // v4.90.2 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
+  // v5.4 사용자: AI 설정은 운영 관리 › 설정에서 빼 상위 메뉴로(주소 settings/ai 그대로)
   { label: 'AI', short: 'AI', icon: ICON.spark, items: [['AI 설정', 'settings/ai', 'ai', { tab: 'settings' }, 'spark']] },
   { label: '운영 관리', short: '운영', icon: ICON.gear, items: [
     { t: '홈페이지', i: 'site', kids: [['HOME 화면', 'home', 'home', { part: 'main' }], ['배너', 'site/banners', 'home', { part: 'banner' }], ['메뉴', 'site/menus', 'sitemenus'], ['차량 노출', 'featured', 'featured'], ['상담 설정', 'site/consult', 'home', { part: 'consult' }]] },
