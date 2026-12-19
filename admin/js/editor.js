@@ -111,10 +111,12 @@ export default async function (box, { id, q, alive }) {
       ${grp('4-3', '홈페이지 공개', 'pub', html`<div class="pub"><label class="sw"><input type="checkbox" id="pub" ${F.published ? raw('checked') : ''}><i></i><span>고객용 홈페이지 공개</span></label><label class="sw"><input type="checkbox" id="feat" ${featured ? raw('checked') : ''}><i></i><span>HOME 추천 차량</span></label><label class="sw"><input type="checkbox" data-k="arrival" data-t="bool" ${F.arrival ? raw('checked') : ''}><i></i><span>신규 입고 표시 (등록 후 30일까지)</span></label><span id="dropBox"></span><div id="pubinfo" aria-live="polite"></div></div>`)}`;
   }
 
+  // v4.94 PC 한 화면: 단계 머리와 이전·다음 버튼은 고정, 입력 칸만 그 안에서 넘친 만큼 스크롤
+  box.classList.add('fit');
   set(box, html`<div class="ph ph--ed"><div><a class="backlink" href="#/vehicles">보유 차량</a><h1 id="edt"></h1></div>
       <div class="ph__btns"><span id="dirty" class="warn" hidden>저장 안 됨</span><button class="btn btn--text" type="button" id="copy" hidden>링크 복사</button><button class="btn btn--pv" type="button" id="pvbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>미리보기</button><button class="btn" type="button" id="draft">임시 저장</button><button class="btn btn--main" type="button" id="save"></button></div></div>
     <div id="bkbox"></div>
-    <div class="ed"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="${panelId(k)}" data-tab="${k}"><i class="stp__n" aria-hidden="true"></i><span class="stp__t">${l}<small></small></span></button>`)}</div>
+    <div class="ed fit__main"><div class="ed__form"><div class="tabs tabs--ed" role="tablist">${Object.entries(TABS).map(([k, l]) => html`<button type="button" role="tab" id="t-${k}" aria-controls="${panelId(k)}" data-tab="${k}"><i class="stp__n" aria-hidden="true"></i><span class="stp__t">${l}<small></small></span></button>`)}</div>
       <div class="gbar" id="gbar"></div>
       ${Object.keys(TABS).map(k => html`<section class="panel" role="tabpanel" id="${panelId(k)}" aria-labelledby="t-${k}">${k === 'photo' ? html`<div id="p-photo"></div><div id="p-video"></div>` : ''}</section>`)}<div class="ed__nav" id="ednav"></div></div></div>`);
 

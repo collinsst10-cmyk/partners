@@ -36,16 +36,6 @@
 .pickpics input:checked+img{outline:3px solid var(--accent)}
 .dayset{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0}
 .dayset legend{margin-bottom:4px}
-.cal__h{display:flex;align-items:center;gap:8px;margin:12px 0}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);background:var(--line);gap:1px}
-.cal__w{padding:6px;text-align:center;font-size:13px;background:var(--soft)}
-.cal i{background:var(--inset)}
-.cal__d{min-height:92px;padding:6px;background:var(--panel);min-width:0}
-.cal__d>b{font-size:13px;font-weight:400;color:var(--muted-ink)}
-.cal__d.is-today>b{font-weight:600;color:var(--accent)}
-.cal__e{display:block;width:100%;margin-top:3px;padding:3px 6px;border:0;border-radius:4px;background:var(--st-contract-bg);color:var(--st-contract-ink);font-size:12.5px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cal__e--confirm{background:var(--st-available-bg);color:var(--st-available-ink)}
-.cal__e--done{background:var(--st-sold-bg);color:var(--st-sold-ink)}
 .kb{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
 .kb__c{flex:0 0 204px;min-height:200px;padding:10px;border-radius:8px;background:var(--active)}
 .kb__c.is-over{outline:2px solid var(--accent)}
@@ -63,7 +53,6 @@
   .cols--2-1{grid-template-columns:1fr}
   .rrow{grid-template-columns:1fr 130px}.rrow input{grid-column:1/-1}
   .mlist input{width:100%;margin:4px 0}
-  .cal__d{min-height:58px;padding:3px}.cal__e{padding:2px 3px;font-size:11px}
   .kb__c{flex-basis:78vw}
 }
 /* 대표와 상담하기(대표 답변 공간) */

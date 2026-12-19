@@ -1,0 +1,151 @@
+/* v4.94 PC 작업 화면 한 화면 원칙: 작업 공간(.view.fit)은 화면 높이에 고정하고,
+   목록·대화처럼 길어지는 칸(.fit__main 안)만 그 칸 안에서 스크롤한다. 휴대폰은 기존처럼 위아래로 흐른다. */
+@media(min-width:861px) and (min-height:600px){
+  .page:has(>.view.fit){padding-bottom:20px}
+  .view.fit{display:flex;flex-direction:column;height:calc(100dvh - 55px - 40px)}
+  .view.fit>*{flex:none}
+  .view.fit>.ph,.view.fit>.ptabs{margin-bottom:14px}
+  .view.fit>.fit__main,.view.fit>.bkc{flex:1;min-height:0;height:auto}
+  /* 넓은 입력 화면은 두 칸으로 나눠 한 화면에 담는다 */
+  .split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 28px;align-items:start}
+  .split>*>h3:first-child{margin-top:0}
+}
+
+/* 대표와 상담하기: 상담 가능 스위치는 제목 줄 오른쪽 */
+.ph__btns .cs__live{margin:0;padding:8px 14px;border-radius:999px}
+.ph__btns .cs__live input{accent-color:#111}
+.ph__btns .cs__live small{font-size:12px}
+@media(min-width:861px){.cs{min-height:0}}
+
+/* 방문 예약: 보기 전환(달력·목록·운영 시간) */
+.bk__view{display:flex;gap:4px;width:fit-content;margin:0 0 14px;padding:4px;border-radius:999px;background:var(--active)}
+.bk__view button{min-height:34px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--muted-ink);font-size:14px;cursor:pointer;transition:background .18s,color .18s}
+.bk__view button:hover{color:var(--text)}
+.bk__view [aria-pressed=true]{background:#0E0E0E;color:#fff;font-weight:600}
+
+/* 방문 예약 달력: 흰 둥근 카드 + 가는 가로선, 오늘 = 검정 원, 고른 날 = 테두리 원 */
+.bk-st{--d:#9A9A9A;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted-ink)}
+.bk-st::before,.bke i{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--d)}
+.bk-st--new{--d:var(--st-contract)}.bk-st--confirm{--d:#111}.bk-st--done{--d:var(--st-sold)}.bk-st--follow{--d:var(--st-action)}.bk-st--contract{--d:var(--st-available)}
+.bk-st b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.bkc{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;min-height:560px}
+.bkm,.bkp{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,20px)}
+.bkm{padding:14px 18px 10px}
+.bkm__h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.bkm__nav{display:flex;align-items:center;gap:4px}
+.bkm__nav h2{min-width:118px;font-size:19px;font-weight:700;letter-spacing:-.02em;text-align:center;font-variant-numeric:tabular-nums}
+.bkm__nav .icon{width:36px;height:36px;border-radius:50%}
+.bkm__nav .icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bkm__nav .icon:hover{background:var(--soft)}
+.bkm__today{min-height:32px;margin-left:6px;padding:0 14px;font-size:13px}
+.bkm__leg{display:flex;gap:16px;margin:0}
+.bkm__w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:6px 0 8px;border-bottom:1px solid var(--line)}
+.bkm__w span{width:28px;margin-left:6px;text-align:center;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em}
+.bkm__w .is-sun{color:var(--st-action-ink)}
+.bkm__g{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(var(--wk),minmax(84px,1fr))}
+.bkd{display:flex;flex-direction:column;gap:3px;min-width:0;min-height:0;overflow:hidden;padding:6px 6px 4px;border-bottom:1px solid var(--line);border-radius:0;cursor:pointer;transition:background .15s}
+.bkm__g>.bkd:nth-last-child(-n+7){border-bottom:0}
+.bkd:hover{background:var(--hover)}
+.bkd:focus-visible{outline:2px solid #111;outline-offset:-2px}
+.bkd>b{display:grid;place-items:center;flex:none;width:28px;height:28px;margin-bottom:1px;border-radius:50%;font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text)}
+.bkd.is-out>b,.bkd.is-out .bke{opacity:.35}
+.bkd.is-past:not(.is-today)>b{color:var(--muted)}
+.bkd.is-sel{background:var(--soft)}
+.bkd.is-sel>b{box-shadow:inset 0 0 0 1.5px #111}
+.bkd.is-today>b{background:#111;color:#fff;font-weight:700;box-shadow:none}
+.bke{display:flex;align-items:center;gap:4px;min-width:0;padding:3px 6px;border-radius:7px;background:var(--bg,#F3F2EE);font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;color:var(--text)}
+.bke i{--d:inherit}
+.bke.bk-st--new i{background:var(--st-contract)}.bke.bk-st--confirm i{background:#111}.bke.bk-st--done i{background:var(--st-sold)}.bke.bk-st--follow i{background:var(--st-action)}
+.bke time{font-weight:600;font-variant-numeric:tabular-nums}
+.bke small{margin-left:auto;padding-left:4px;color:var(--st-contract-ink);font-size:11px}
+.bkd.is-sel .bke{background:var(--panel)}
+.bkd__more{padding-left:7px;color:var(--muted);font-size:12px}
+/* 오른쪽: 고른 날의 예약 */
+.bkp__h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.bkp__h h2{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.bkp__h .muted{font-size:13px}
+.bkp__l{flex:1;min-height:0;overflow-y:auto;margin:0;padding:6px 12px 12px;list-style:none}
+.bkp__l li{display:grid;gap:3px;padding:14px 8px;border-bottom:1px solid var(--line)}
+.bkp__l li:last-child{border-bottom:0}
+.bkp__t{display:flex;align-items:center;justify-content:space-between}
+.bkp__t>b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.bkp__l p{margin:0;font-size:14px}
+.bkp__l small{font-size:12.5px}
+.bkp__l .ph__btns{margin-top:8px;gap:6px}
+.bkp__l .ph__btns .btn{min-height:32px;padding:0 12px;font-size:13px}
+.bkp__none{margin:auto;padding:40px 20px;color:var(--muted);font-size:14px;text-align:center}
+@media(max-width:860px){
+  .bkc{grid-template-columns:1fr;min-height:0}
+  .bkm{padding:10px 8px}
+  .bkm__h{flex-wrap:wrap}
+  .bkm__g{grid-template-rows:repeat(var(--wk),minmax(56px,auto))}
+  .bkm__w span{margin-left:0;width:auto}
+  .bke{padding:2px 3px;font-size:10.5px}.bke time,.bke small{display:none}
+}
+
+/* HOME 화면 관리: 오른쪽 칸의 영역 순서 줄을 낮춰 한 화면에 담는다 */
+@media(min-width:861px){
+  .split .seclist{gap:4px;max-width:none}
+  .split .secrow{min-height:0;padding-block:0}
+  .split .secrow{grid-template-columns:30px minmax(0,1fr) 32px 32px 56px;min-height:38px}
+  .split .secrow>button{min-height:34px;height:34px;min-width:0;width:32px}
+  .split .secrow .sw{min-height:0;height:34px}
+  .split .secrow .bn__drag{display:grid;place-items:center}
+  .split .secrow b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .split>[hidden]{display:none}
+}
+.split[hidden]{display:none}
+@media(min-width:1200px) and (min-height:600px){
+  .split--3{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
+  .split .grid{gap:10px 14px}
+  .split h3{margin:18px 0 8px}
+  .split p.muted,.split .hint{font-size:13px;line-height:1.45}
+}
+/* 상담 설정: 안심 구매 안내 항목을 두 줄 격자로 */
+@media(min-width:1200px) and (min-height:600px){
+  .trustg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+  .trustg>.f{grid-column:auto}
+  .trustg textarea{min-height:0}
+  .split .note{margin:0 0 4px}
+}
+
+/* AI 설정: 상태·API 키를 왼쪽, 연결·예산 입력을 오른쪽 세 칸으로 */
+.aiform{display:grid;gap:12px 24px}
+.aicol{display:grid;gap:10px;align-content:start;min-width:0}
+.aicol h3{margin:4px 0 0}
+.aicol .sw{min-height:36px}
+.aiform__end{display:flex;align-items:center;gap:16px}
+.aiform__end .muted{margin:0;font-size:12.5px;line-height:1.45}
+@media(min-width:1200px){
+  .aiset{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:0 16px;align-items:start;grid-template-rows:auto 1fr}
+  .aiset>.sec:nth-child(2){grid-column:2;grid-row:1/span 2}
+  .aiform{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .aiform__end{grid-column:1/-1}
+  .aicol .muted{font-size:12.5px;line-height:1.45}
+}
+.aiform__opts{display:flex;flex-wrap:wrap;gap:0 28px}
+.aiform__opts .sw{min-height:40px}
+
+/* 매물 등록·수정: 단계 칸·확인 줄·이전/다음은 그대로 보이고, 지금 단계 입력 칸만 남은 높이에서 스크롤 */
+@media(min-width:861px) and (min-height:600px){
+  .view.fit>.ph--ed{position:static;margin:0 0 10px;padding:0}
+  .view.fit .ed{display:flex;flex-direction:column}
+  .view.fit .ed__form{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+  .view.fit .ed__form>*{flex:none}
+  .view.fit .ed__form>.panel:not([hidden]){flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .view.fit .ed__nav{margin-top:10px}
+  .view.fit .ed__form .panel{padding:14px 20px 16px}
+  .view.fit .ed__form .panel .stg+.stg{margin-top:14px;padding-top:12px}
+  .view.fit .ed__form .panel .stg>h3{margin-bottom:8px}
+  .view.fit .colors{gap:12px 40px}
+  .view.fit .cchip{width:60px}
+  .view.fit .cchip i{height:34px;margin-bottom:3px;border-radius:8px}
+}
+
+/* 관리자 HOME: 스크롤 없이 한눈에. 지표·실행 버튼은 제 높이, 오늘의 업무·확인 사항이 남은 높이를 채운다 */
+@media(min-width:861px) and (min-height:600px){
+  .view.fit>.hm{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+  .view.fit>.hm>*{flex:none}
+  .view.fit>.hm>.hm__pair{flex:1 1 0;min-height:200px}
+  .view.fit .hm__box{height:auto;min-height:0}
+}

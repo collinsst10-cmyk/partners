@@ -11,9 +11,10 @@ export default async function (box, { alive, q }) {
   if (!me?.owner) return set(box, html`${head('대표와 상담하기')}${empty('대표 계정만 열 수 있습니다', '고객 상담 대화와 답변은 대표 계정에만 열립니다. 대표 지정은 Firebase 콘솔의 users 문서에서 owner 값을 true로 바꿔서 합니다(→ SETUP.md).')}`);
   let all = [], cur = q.get('id') || '', f = 'open', msgs = [], unMsgs = null;
   const brand = '[PARTNERS]', link = new URL('../chat/', location.href).href;
-  set(box, html`${head('대표와 상담하기', '고객이 홈페이지에서 보낸 질문에 실시간으로 답합니다. 대표 계정만 볼 수 있습니다.')}
-    <label class="cs__live" id="cslive"><input type="checkbox" role="switch"><span><b>지금 상담 가능</b><small>켜면 고객 상담문의 화면에 ‘대표 지금 상담 가능’이 보입니다. 밤 9시에 자동으로 꺼집니다.</small></span></label>
-    <div class="cs"><aside class="cs__list"><div class="seg" role="group" aria-label="상담 구분" id="csf"><button type="button" data-f="open" aria-pressed="true">진행 중</button><button type="button" data-f="new">답변 대기</button><button type="button" data-f="closed">종료</button></div><ul id="csl"></ul></aside>
+  // v4.94 PC 한 화면: 상담 가능 스위치는 제목 줄 오른쪽, 대화 칸은 남은 높이를 채우고 목록·대화만 칸 안에서 스크롤
+  box.classList.add('fit');
+  set(box, html`${head('대표와 상담하기', '고객이 홈페이지에서 보낸 질문에 실시간으로 답합니다. 대표 계정만 볼 수 있습니다.', html`<label class="cs__live" id="cslive" title="켜면 고객 상담문의 화면에 ‘대표 지금 상담 가능’이 보입니다. 밤 9시에 자동으로 꺼집니다."><input type="checkbox" role="switch"><span><b>지금 상담 가능</b><small>고객 화면에 표시 · 밤 9시 자동 꺼짐</small></span></label>`)}
+    <div class="cs fit__main"><aside class="cs__list"><div class="seg" role="group" aria-label="상담 구분" id="csf"><button type="button" data-f="open" aria-pressed="true">진행 중</button><button type="button" data-f="new">답변 대기</button><button type="button" data-f="closed">종료</button></div><ul id="csl"></ul></aside>
     <section class="cs__room" id="csr"></section></div>`);
   const F = { open: x => x.status !== 'closed', new: x => x.status !== 'closed' && x.ownerNew, closed: x => x.status === 'closed' };
   const drawList = () => {
