@@ -96,7 +96,7 @@
 ## CONTENT STUDIO 영상 `contentMotion`·`contentMotionWork` (v4.73)
 - `contentMotion` onCall(관리자): `{action: start|status|cancel|retry, pid, board, approvedWon}`. 렌더는 하지 않고 작업만 낸다(60초 안에 응답).
 - `contentMotionWork` Firestore 트리거(`contentJobs/{jid}/scenes/{tid}` 생성, 2GiB·2vCPU·540초): 장면 렌더(@napi-rs/canvas → ffmpeg-static libx264) 또는 최종 합치기. 외부 호출은 AI 영상을 켠 경우의 Vertex Veo(`predictLongRunning`·`fetchPredictOperation`, us-central1, 서비스 계정 토큰)뿐.
-- 촬영 영상 AI 편집(v4.99): Google Cloud Speech-to-Text V2 `recognizers/_:recognize`(동기, 55초 조각, ko-KR, 낱말 시각). 서버 서비스 계정으로만 호출, 키 없음. `contentCut`(onCall) + `contentCutWork`(트리거 `contentJobs/{jid}/cuts/{tid}`, 4GiB·2vCPU·540초). 승인액·하루/월 한도 안에서만, 응답이 끊기면 다시 부르지 않음
+- 촬영 영상 AI 편집(v5.2): Google Cloud Speech-to-Text V2 `recognizers/_:recognize`(동기, 55초 조각, ko-KR, 낱말 시각). 서버 서비스 계정으로만 호출, 키 없음. `contentCut`(onCall) + `contentCutWork`(트리거 `contentJobs/{jid}/cuts/{tid}`, 4GiB·2vCPU·540초). 승인액·하루/월 한도 안에서만, 응답이 끊기면 다시 부르지 않음
 - 사진은 Storage 경로 또는 Firebase Storage 주소(`firebasestorage.googleapis.com`·`storage.googleapis.com`)에서만 읽는다.
 
 ## CONTENT STUDIO 게시 `contentPublish` (v4.76)

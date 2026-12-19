@@ -627,7 +627,7 @@ TASKS.cs_meta = {
   },
 };
 
-// CONTENT STUDIO 촬영 영상 AI 편집(v4.99): 받아 적은 말(units) → 뺄 곳·자막 다듬기·핵심 문구. 말하지 않은 내용·숫자를 만들지 않고, 차량 상태를 말하는 구간(lock)은 빼지 못한다(서버 렌더도 다시 막는다)
+// CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 받아 적은 말(units) → 뺄 곳·자막 다듬기·핵심 문구. 말하지 않은 내용·숫자를 만들지 않고, 차량 상태를 말하는 구간(lock)은 빼지 못한다(서버 렌더도 다시 막는다)
 const CUT_WHY = ['반복', '말실수', '군말', '주제 밖'];
 const cutUnits = d => (Array.isArray(d?.units) ? d.units.slice(0, 400) : []).map((u, i) => ({ i, t: str(u?.t, 80), sec: Math.round(((+u?.e || 0) - (+u?.s || 0)) * 10) / 10, ...(u?.lock ? { lock: true } : {}) }));
 const digits = t => (String(t || '').match(/\d+(?:[.,]\d+)*/g) || []).map(x => x.replace(/,/g, ''));

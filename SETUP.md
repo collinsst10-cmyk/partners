@@ -212,7 +212,7 @@ firebase deploy --only functions:contentMotion,functions:contentMotionWork,funct
 ## CONTENT STUDIO 음향 엔진 (v4.74, v4.71~v4.73과 함께 승인 후 배포)
 배포 순서·함수 목록은 아래 v4.73과 같다. 추가로 한 번만:
 - Cloud Text-to-Speech API 사용 설정: https://console.cloud.google.com/apis/library/texttospeech.googleapis.com?project=partners-8333e
-- Cloud Speech-to-Text API 사용 설정(v4.99 촬영 영상 AI 편집): https://console.cloud.google.com/apis/library/speech.googleapis.com?project=partners-8333e · 배포: 저장 규칙 → `functions:contentCut,functions:contentCutWork,functions:ai` → 사이트
+- Cloud Speech-to-Text API 사용 설정(v5.2 촬영 영상 AI 편집): https://console.cloud.google.com/apis/library/speech.googleapis.com?project=partners-8333e · 배포: 저장 규칙 → `functions:contentCut,functions:contentCutWork,functions:ai` → 사이트
 - 배경음악은 CONTENT STUDIO 설정 › 배경음악에서 대표가 라이선스를 확보한 파일만 등록한다(없으면 음악 없이 제작).
 
 ## CONTENT STUDIO 영상 엔진 (v4.73, v4.71·v4.72와 함께 승인 후 배포)

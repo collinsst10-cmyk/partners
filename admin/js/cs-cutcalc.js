@@ -1,4 +1,4 @@
-// 촬영 영상 AI 편집(v4.99) 순수 계산. 서버 functions/lib/content-cut.js의 rangesOf·lenOf·mapSpan과 같은 결과여야 한다(tests/content-cut.test.mjs가 대조).
+// 촬영 영상 AI 편집(v5.2) 순수 계산. 서버 functions/lib/content-cut.js의 rangesOf·lenOf·mapSpan과 같은 결과여야 한다(tests/content-cut.test.mjs가 대조).
 const r2 = v => Math.round(v * 100) / 100;
 export const MIN_PIECE = 0.25;
 // 남길 구간: 꺼진 단위는 빼고(상태 설명은 빼지 않음), 남은 단위 사이의 긴 쉼은 0.3초로 줄인다

@@ -32,7 +32,7 @@ const newBtn = () => html`<a class="btn btn--main cs-new" href="#/cs/create">+ �
 
 export default async function (box, ctx) {
   const tab = ctx.p.tab || 'home';
-  if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v4.99): 촬영한 영상 AI 편집
+  if (tab === 'cut') { box.classList.add('cst'); return cutTab(box, ctx); } // 영상 편집(v5.2): 촬영한 영상 AI 편집
   const V = { home, create, library, publish, analytics, settings }[tab] || home;
   box.classList.add('cst');
   await V(box, ctx);

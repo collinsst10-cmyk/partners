@@ -1,4 +1,4 @@
-// 촬영 영상 AI 편집(v4.99) FFmpeg 작업. 화면은 잘라 붙이고 크기만 맞춘다(색·형태 필터 없음). HDR 촬영본만 일반 색 범위로 옮긴다(안 하면 색이 바래 보임).
+// 촬영 영상 AI 편집(v5.2) FFmpeg 작업. 화면은 잘라 붙이고 크기만 맞춘다(색·형태 필터 없음). HDR 촬영본만 일반 색 범위로 옮긴다(안 하면 색이 바래 보임).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

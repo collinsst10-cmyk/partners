@@ -1,4 +1,4 @@
-// CONTENT STUDIO 촬영 영상 AI 편집(v4.99). CREATE 안의 한 화면: 영상 올리기 → AI가 받아 적고 편집안 제안 → 대표가 확인 → 편집본 만들기.
+// CONTENT STUDIO 촬영 영상 AI 편집(v5.2). CREATE 안의 한 화면: 영상 올리기 → AI가 받아 적고 편집안 제안 → 대표가 확인 → 편집본 만들기.
 // 유료는 받아 적기(Google Speech-to-Text)와 AI 편집안(Claude) 두 번뿐이고 실행 전에 금액을 확인한다. 자르기·자막 입히기는 무료(서버 FFmpeg).
 // 화면은 원본 그대로(색·형태 보정 없음). 차량 상태를 말하는 구간은 '상태 설명'으로 잠겨 뺄 수 없다(서버도 막는다).
 import { SDK, getApp, demo, emulator } from '../../js/core/firebase.js';
@@ -13,7 +13,7 @@ import { rangesOf, lenOf, applyAi, payload, mmss } from './cs-cutcalc.js';
 const MAX_SEC = 300, MAX_BYTES = 700 * 1024 * 1024, STT_USD_MIN = 0.024; // 서버 content-cut.js와 같은 값
 const won = n => `${num(Math.round(n))}원`;
 const sttWon = (sec, fx) => Math.max(1, Math.ceil(sec / 60 * STT_USD_MIN * fx));
-if (!document.querySelector('link[data-cscut]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../cs-cut.css?v=499', import.meta.url).href; l.dataset.cscut = '1'; document.head.append(l); }
+if (!document.querySelector('link[data-cscut]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../cs-cut.css?v=52', import.meta.url).href; l.dataset.cscut = '1'; document.head.append(l); }
 
 let fnP, stP;
 async function call(data) {

@@ -392,7 +392,7 @@ export const contentPilot = onCall({ ...csOpt, cors: emulator ? true : origins }
     return await pilot().mark({ day: d.day, state: d.action === 'made' ? 'made' : 'dismissed', projectId: d.projectId });
   } catch (e) { if (e instanceof PilotError) throw new HttpsError(e.code === 'forbidden' ? 'permission-denied' : 'invalid-argument', e.message); logger.error('contentPilot 실패', { msg: String(e?.message || '').slice(0, 160) }); throw new HttpsError('internal', '자동 운영을 처리하지 못했습니다.'); }
 });
-// CONTENT STUDIO 촬영 영상 AI 편집(v4.99): 관리자가 올린 원본(content/{pid}/raw/) → 받아 적기(유료, 승인액·한도 안) → 잘라 붙이기·자막(무료). 작업 contentJobs/c_{pid}, 트리거 문서 cuts/*
+// CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 관리자가 올린 원본(content/{pid}/raw/) → 받아 적기(유료, 승인액·한도 안) → 잘라 붙이기·자막(무료). 작업 contentJobs/c_{pid}, 트리거 문서 cuts/*
 const cutOf = (dir, ff) => createCut({ db, FieldValue, ff, tmp: n => pjoin(dir, n), stt: () => googleStt({ project: process.env.GCLOUD_PROJECT }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450,
   store: { get: (path, file) => getStorage().bucket().file(path).download({ destination: file }), put: (path, file, mime) => getStorage().bucket().upload(file, { destination: path, resumable: true, metadata: { contentType: mime, cacheControl: 'private, max-age=31536000' } }) } });
 export const contentCut = onCall({ ...csOpt, cors: emulator ? true : origins }, async req => {

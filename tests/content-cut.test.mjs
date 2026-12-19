@@ -1,4 +1,4 @@
-// CONTENT STUDIO 촬영 영상 AI 편집(v4.99): 자막 단위·남길 구간·상태 설명 보호·시각 변환, 서버 작업 흐름(승인액·한도·과금 불확실 시 재호출 안 함), AI 편집안 검사, 화면 계산과 서버 계산 대조
+// CONTENT STUDIO 촬영 영상 AI 편집(v5.2): 자막 단위·남길 구간·상태 설명 보호·시각 변환, 서버 작업 흐름(승인액·한도·과금 불확실 시 재호출 안 함), AI 편집안 검사, 화면 계산과 서버 계산 대조
 import assert from 'node:assert/strict';
 import * as S from '../functions/lib/content-cut.js';
 import * as B from '../admin/js/cs-cutcalc.js';
