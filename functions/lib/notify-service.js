@@ -1,6 +1,7 @@
 // 알림 처리: Firestore 변경(새 문의·상담, 차량 공개·가격 변경)에 반응하고, 업무앱 운영관리의 설정·키·시험 발송을 맡는다
 import { pushPriceTargets, pushStockMsg, pushPriceMsg, stockTargets, stockText, stockVars, priceVars, canSend, becameListed, priceTargets, priceText, priceDropped, solapiMessage, solapiSend, pushFor, pushKind, replyMsg, PHONE_RE, careTargets, careMsg, kstDay } from './notify.js';
 
+const DEV_FULL = true;
 export class NotifyError extends Error { constructor(grpc, msg) { super(msg); this.grpc = grpc; } }
 
 export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, test = false, log = () => {} }) {
@@ -114,7 +115,8 @@ export function createNotify({ db, FieldValue, secrets, fetch, messaging, site, 
   async function push(kind, d, id) {
     const p = pushFor(kind, d, id); if (!p || !messaging) return 0;
     const [tq, uq] = await Promise.all([db.collection('pushTokens').limit(100).get(), db.collection('users').where('role', '==', 'admin').get()]);
-    const ok = new Map(uq.docs.filter(u => u.data().active === true).map(u => [u.id, u.data().owner === true]));
+    // 임시(2026-12-19, firestore.rules devFull과 함께): 대표가 아닌 관리자도 상담 채팅 알림을 받는다
+    const ok = new Map(uq.docs.filter(u => u.data().active === true).map(u => [u.id, u.data().owner === true || DEV_FULL]));
     const g = pushKind(kind, d), toks = tq.docs.filter(t => ok.has(t.data().uid) && (g !== 'consult' || ok.get(t.data().uid)) && !(t.data().off || []).includes(g));
     if (!toks.length) return 0;
     const link = `${site}biz/${p.path}`;
