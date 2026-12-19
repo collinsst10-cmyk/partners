@@ -1,0 +1,22 @@
+/* v5.40 PC 여백: 화면을 끝까지 채우지 않는다. 좌우·위아래에 넉넉한 바깥 여백을 두고 본문은 가운데(최대 1480px).
+   HOME(v5.20)은 home.css의 자체 여백을 그대로 쓴다. 휴대폰 관리 화면은 바꾸지 않는다. */
+@media(min-width:861px){
+  :root{--pg-x:clamp(36px,3.6vw,80px);--pg-t:clamp(28px,4.5vh,52px);--pg-b:clamp(32px,5vh,56px)}
+  .hd{padding-inline:var(--pg-x)}
+  .page{padding:var(--pg-t) var(--pg-x) var(--pg-b)}
+  .view,.view-prev{margin-inline:auto}
+}
+/* 한 화면 작업 공간(fit.css)도 위아래 여백을 뺀 높이로 */
+@media(min-width:861px) and (min-height:600px){
+  .page:has(>.view.fit){padding-bottom:var(--pg-b)}
+  .view.fit{height:calc(100dvh - 56px - var(--pg-t) - var(--pg-b))}
+}
+/* 데이터 분석 표 칸: 예전 위아래 여백(20+70px) 기준으로 맞춘 높이를 새 여백에 맞춘다 */
+@media(min-width:861px){
+  .mk-scroll{max-height:max(320px,calc(100dvh - var(--mk-top,520px) - var(--pg-t) - var(--pg-b) + 90px))}
+}
+/* 여백이 늘어 좁아진 칸: 표 첫 칸(차량 이름)이 글자 단위로 쪼개지지 않게, 보기 탭은 가로 스크롤 대신 줄바꿈 */
+@media(min-width:861px){
+  .mk-scroll .tbl tbody td:first-child{min-width:170px}
+  .tabs:not(.tabs--ed){flex-wrap:wrap;overflow:visible}
+}
