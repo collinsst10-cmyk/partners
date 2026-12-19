@@ -6,7 +6,7 @@ import * as S from './suite.js';
 
 // 금액은 사업주 확정 전 임시값(서버 functions/lib/ai/budget.js DEFAULTS와 같게)
 // Claude 공식 단가(USD/100만 토큰). 서버 functions/lib/ai/budget.js PRICES와 같게. 표의 모델은 단가 입력이 필요 없다
-export const MODELS = { 'claude-haiku-5-5': [0.10, 0.50, 'Claude Haiku 5.5 · 가장 저렴, 고객 추천 설명용'], 'claude-sonnet-5-5': [2, 10, 'Claude Sonnet 5.5 · 서류 분석·문구·분석 권장'], 'claude-opus-5-5': [4, 20, 'Claude Opus 5.5 · 고성능, 비쌈'] };
+export const MODELS = { 'claude-haiku-5-5': [0.10, 0.50, 'Claude Haiku 5.5 · 가장 저렴, 고객 추천 설명용'], 'claude-sonnet-5-5': [2, 10, 'Claude Sonnet 5.5 · 서류 분석·문구·분석 권장'], 'claude-opus-5-5': [4, 20, 'Claude Opus 5.5 · 고성능, 비쌈'], 'gpt-6.3-astra': [8, 40, 'GPT-6.3 Astra · OpenAI 최상위, 콘텐츠 기획용'] };
 export const DEFAULT_AI = { enabled: false, provider: 'claude', model: '', effort: '', priceIn: null, priceOut: null, usdKrw: null, fxAuto: true,
   admin: { day: 30, monthWon: 10000, userDay: 30 }, customer: { enabled: false, model: '', day: 300, monthWon: 20000, sessionDay: 10, appCheck: false } };
 // 예시 미리보기: 이 기기의 업무앱 로그인으로 실제 AI를 부른다(시연용). 로그인 안 한 기기는 AI 꺼짐

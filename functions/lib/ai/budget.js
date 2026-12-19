@@ -5,7 +5,9 @@ import { AiError } from './errors.js';
 export const HOLD_MS = 5 * 60e3, IMG_TOK = 3000, BASE_TOK = 400;
 // Claude 공식 단가(USD/100만 토큰, Anthropic 문서 2026-11 기준, Haiku는 10만 토큰 이하 요청 단가). 표에 있는 모델은 이 값을 쓰고, 없으면 관리자가 넣은 단가를 쓴다
 // admin/js/ai-service.js의 MODELS와 같게 유지한다
-export const PRICES = Object.freeze({ 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-5-5': [2, 10], 'claude-opus-5-5': [4, 20] });
+export const PRICES = Object.freeze({ 'claude-haiku-5-5': [0.10, 0.50], 'claude-sonnet-5-5': [2, 10], 'claude-opus-5-5': [4, 20], 'gpt-6.3-astra': [8, 40] }); // gpt-6.3-astra: OpenAI 공식 모델 문서 확인 2026-12-19(입력 $8, 출력 $40)
+// 콘텐츠 기획(cs_ 작업)만 다른 모델로 돌릴 수 있다(v4.99). 공급자는 모델 이름으로 정한다
+export const providerOfModel = (model, fallback) => /^gpt-/.test(model) ? 'openai' : /^claude-/.test(model) ? 'claude' : fallback;
 export const forModel = (s, model) => Object.hasOwn(PRICES, model) ? { ...s, model, priceIn: PRICES[model][0], priceOut: PRICES[model][1] } : { ...s, model };
 // 금액은 사업주 확정 전 임시값. 관리자 'AI 설정'에서 바꾼다. 단가·환율은 확인한 값을 직접 넣어야 하며 없으면 호출하지 않는다
 export const DEFAULTS = Object.freeze({
@@ -21,7 +23,7 @@ export function normalize(raw = {}) {
   if (!r.admin) { if (r.dailyLimit != null) a.day = r.dailyLimit; if (r.monthlyWon != null) a.monthWon = r.monthlyWon; }
   return {
     enabled: r.enabled === true, provider: typeof r.provider === 'string' && r.provider ? r.provider : DEFAULTS.provider,
-    model: typeof r.model === 'string' ? r.model.trim().slice(0, 80) : '', effort: ['minimal', 'low', 'medium', 'high'].includes(r.effort) ? r.effort : '',
+    model: typeof r.model === 'string' ? r.model.trim().slice(0, 80) : '', effort: ['minimal', 'low', 'medium', 'high'].includes(r.effort) ? r.effort : '', csModel: typeof r.csModel === 'string' && Object.hasOwn(PRICES, r.csModel) ? r.csModel : '',
     priceIn: p(r.priceIn), priceOut: p(r.priceOut), usdKrw: p(r.usdKrw), fxAuto: r.fxAuto === true,
     admin: { day: n(a.day, 30, 10000), monthWon: n(a.monthWon, 10000, 1e7), userDay: n(a.userDay, 30, 10000) },
     customer: { enabled: c.enabled === true, model: typeof c.model === 'string' ? c.model.trim().slice(0, 80) : '', day: n(c.day, 300, 100000), monthWon: n(c.monthWon, 20000, 1e7), sessionDay: n(c.sessionDay, 10, 50), appCheck: c.appCheck === true },

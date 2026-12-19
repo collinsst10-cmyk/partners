@@ -9,7 +9,10 @@ export const IMG_MODELS = {
   'gemini-2.5-flash-image': { usd: 0.039, out: 30, in: 0.3, retire: '2027-03-15' },
   'gemini-3.1-flash-lite-image': { usd: 0.034, out: 30.36, in: 0.25 },
   'gemini-3.1-flash-image': { usd: 0.067, out: 60, in: 0.5 },
+  // OpenAI 이미지(v4.99, ChatGPT와 같은 계열). 공식 모델 문서 확인 2026-12-19: 이미지 출력 100만 토큰 $30, 글 입력 $5. 1장 단가는 공식 표를 확인하지 못해 높은 품질 세로 1장 추정치(예약용)이고, 실제 비용은 응답의 사용 토큰으로 계산한다
+  'gpt-image-2.5-flare': { usd: 0.20, out: 30, in: 5, by: 'openai', est: true },
 };
+export const isOpenAi = model => IMG_MODELS[model]?.by === 'openai';
 export const IMG_DEFAULT = 'gemini-2.5-flash-image';
 export const RATIOS = ['1:1', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9'];
 export const LIMITS = { dayWon: 3000, monthWon: 30000, items: 24, tries: 2, leaseMs: 10 * 60e3 };
@@ -60,6 +63,25 @@ export function geminiImage({ project, model, fetch = globalThis.fetch, loc = 'g
       const j = await r.json(), p = (j.candidates?.[0]?.content?.parts || []).find(x => x.inlineData?.data);
       if (!p) throw Object.assign(new VisualError('blocked', '이미지를 만들지 못했습니다(안전 필터 등)'), { usage: j.usageMetadata });
       return { bytes: Buffer.from(p.inlineData.data, 'base64'), mime: p.inlineData.mimeType || 'image/png', usage: j.usageMetadata || null };
+    },
+  };
+}
+
+// OpenAI 이미지 어댑터(v4.99). 키는 서버 비밀 저장소(ai-openai-key, 글 기획용 OpenAI 키와 같은 것)에서만 읽는다. POST /v1/images/generations → data[0].b64_json
+// 크기는 정사각·세로·가로 3가지뿐이라 가장 가까운 것으로 만들고 화면에서 맞춰 자른다. usage는 Gemini와 같은 모양으로 바꿔 돌려준다(비용 계산 공용)
+export const OPENAI_SIZE = ratio => { const [w, h] = String(ratio).split(':').map(Number); return w === h ? '1024x1024' : w < h ? '1024x1536' : '1536x1024'; };
+export function openaiImage({ model, key = async () => '', fetch = globalThis.fetch }) {
+  return {
+    id: model,
+    async generate({ prompt, ratio }) {
+      const k = await key(); if (!k) throw Object.assign(new VisualError('rejected', 'OpenAI 키 없음'), { free: true });
+      const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(180e3),
+        body: JSON.stringify({ model, prompt, n: 1, size: OPENAI_SIZE(ratio), quality: 'high' }) });
+      if (!r.ok) { const e = new VisualError(r.status === 429 ? 'rate' : r.status >= 500 ? 'upstream' : 'rejected', `openai ${r.status}`); e.body = (await r.text()).slice(0, 300); e.free = r.status === 429 || r.status >= 400; if (/moderation|safety|content_policy/.test(e.body)) e.code = 'blocked'; throw e; }
+      const j = await r.json(), b64 = j.data?.[0]?.b64_json;
+      if (!b64) throw Object.assign(new VisualError('blocked', '이미지를 만들지 못했습니다'), { usage: null });
+      const u = j.usage || null;
+      return { bytes: Buffer.from(b64, 'base64'), mime: 'image/png', usage: u ? { candidatesTokenCount: +u.output_tokens || 0, promptTokenCount: +u.input_tokens || 0 } : null };
     },
   };
 }
@@ -132,7 +154,7 @@ export function createVisual({ db, FieldValue, save, gen, fx = async () => FX_FA
         const id = newId(), path = `content/${pid}/${id}.${q.mime === 'image/jpeg' ? 'jpg' : 'png'}`, sha = createHash('sha256').update(g.bytes).digest('hex').slice(0, 32);
         await save(path, g.bytes, q.mime);
         await db.doc(`contentAssets/${id}`).set({ kind: 'image', origin: 'ai', path, key: it.key, sha, pid, scene: x.id, model, prompt, ratio: x.ratio, w: q.w, h: q.h, mime: q.mime, bytes: g.bytes.length,
-          estWon: c.est, won: c.won, wonBy: c.by, rights: { src: 'Vertex AI 생성', commercial: '미확인', ai: true }, qc: { notes: q.notes, auto: true }, reusable: true, by, at: new Date(now()) });
+          estWon: c.est, won: c.won, wonBy: c.by, rights: { src: isOpenAi(model) ? 'OpenAI 이미지 생성' : 'Vertex AI 생성', commercial: '미확인', ai: true }, qc: { notes: q.notes, auto: true }, reusable: true, by, at: new Date(now()) });
         Object.assign(it, { state: 'ready', assetId: id, path, won: (it.won || 0) + c.won, err: null });
         await write({ items: { [x.id]: it }, spentWon: spent });
       } catch (e) {
