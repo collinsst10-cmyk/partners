@@ -129,6 +129,8 @@ export default async function (box, { alive = () => true } = {}) {
   const ico = d => html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const open = k => { try { return localStorage.getItem(`partners-home-${k}`) === '1'; } catch { return false; } };
 
+  // v4.94 PC 한 화면: 업무·확인 사항 두 칸이 남은 높이를 채운다(아래 접는 칸을 열면 길이만큼 내려간다)
+  box.classList.add('fit');
   set(box, html`<div class="hm">
     <div class="hm__head"><h1>HOME</h1><p>${new Date().toLocaleDateString('ko-KR', { dateStyle: 'full' })}</p></div>
     <nav class="hm__kpi" aria-label="핵심 사업 지표">${top.map(([l, v, h, s]) => html`<a href="${h}"><span>${l}</span><b>${v}</b><small>${s}</small></a>`)}</nav>
