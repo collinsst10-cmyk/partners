@@ -5,12 +5,13 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| PC HOME 여백·정돈(v5.20) | 브랜치 `claude/project-thread-io9612` | 바깥 여백·최대 1600px, 강제 높이 제거, 5개+전체 보기, 장기 미판매 기준 톱니 아이콘. 사이트만, 배포 완료(2026-12-19) |
 | PC 관리 화면 새 버전 자동 반영(v5.13) | 브랜치 `claude/project-thread-42cvlh` | 배포 직후 예전 화면 파일이 섞여 '영상 편집'이 첫 화면으로 열리던 문제. 변경 기록이 바뀌면 파일을 새로 받고 한 번 다시 엶. 사이트만 |
 | 차량 상세 시세·상세정보 화면 여백(v5.11) | 브랜치 `claude/project-thread-qqdy1v` | 영역 사이 간격을 화면 높이에 비례해 넓힘(좁은 화면은 기존 간격). 사이트만, 규칙 변경 없음. 2026-12-19 배포 |
 | CONTENT STUDIO 촬영한 영상 AI 편집(v5.2) | 브랜치 `claude/project-thread-42cvlh` | 하위 메뉴 '영상 편집'. 올리기(30분·8GB) → 받아 적기 → AI 편집안 → 확인 → 조각 나눠 편집본(최대 4K). 유료 호출 0원(미실행). 배포 전: Speech-to-Text API 사용 설정, 저장 규칙 → 함수 `contentCut`·`contentCutWork`·`ai` → 사이트. 배포 뒤 실제 영상 1개로 정확도·처리 시간 확인 |
 | 직원 관리: 직원 ID·메뉴별 권한(v5.3) | 브랜치 `claude/project-thread-rx6p7o` | PC 회원관리 › 직원 관리 + 업무앱 회원 › 직원 관리. 보안 규칙(users kind·perm·loginId, 직원은 개발 기간 예외 없음)과 서버 함수(채팅 알림) 바뀜 → 배포 순서 규칙 → 함수 → 사이트. 실제 서버에서 직원 ID 만들기는 Firebase 이메일/비밀번호 로그인·가입 허용이 켜져 있어야 함(미확인) |
 | PC 데이터 분석 화면 전반 개선(v4.95) | 브랜치 `claude/project-thread-tutaqq` | 시장 현황 실제 차 사진·한 화면, 시세·경쟁 매물·재고 경쟁력·매물 성과·관심도 칸 안 스크롤, 수요·유입 여러 열, 예시 모드 시장 오류 수정. 사이버트럭 사진은 사용자가 ChatGPT로 만들면 `assets/lineup/cybertruck.webp`로 추가. 배포 승인 대기(사이트만) |
-| 옵션 사진 끌어다 놓기 + AI 자동 분류(v4.93) | 브랜치 `claude/project-thread-rsgm2r` | 여러 장 드롭 → AI가 모델·세대·옵션 판단, 없는 옵션은 새 칸, 확신 낮으면 확인 필요. 배포 순서: 함수 `ai` → 사이트(규칙 변경 없음). 배포 승인 대기 |
+| 옵션 사진 끌어다 놓기 + AI 자동 분류(v4.93) | 브랜치 `claude/project-thread-rsgm2r` | 여러 장 드롭 → AI가 모델·세대·옵션 판단, 없는 옵션은 새 칸, 확신 낮으면 확인 필요. 배포 순서: 함수 `ai` → 사이트(규칙 변경 없음). 배포 완료(2026-12-19) |
 | PC 작업 화면 한 화면(v4.94) | 브랜치 `claude/project-thread-czksvm` | admin/fit.css 고정 작업 공간. 채팅 입력창, 방문 예약 달력 기본+고른 날 칸+목록 전환, 차량 등록 단계 칸 고정, PC HOME 정리(접는 칸 삭제), HOME 화면·상담 설정·AI 설정 여러 칸. 데이터 분석(v4.92 작업)·CONTENT STUDIO 제외. 사이트만, 규칙 변경 없음. 2026-12-19 배포 |
 | PC 메뉴 아이콘 알아보기 쉽게(v4.90) | 브랜치 `claude/project-thread-0dz8ni` | 아이콘 크게 + 짧은 이름, 매물관리 차·회원관리 회원 여럿·콘텐츠 유튜브+인스타. 사이트만, 규칙 변경 없음. 배포 대기 |
 | PC 하위 메뉴 줄이기 + 블랙&화이트 테마(v4.70) | 브랜치 `claude/project-thread-aren3z` | 아이콘 바 + 타일 판 + 화면 위 탭, 숨김만(삭제 없음). PC 1440 검수 |
@@ -25,7 +26,7 @@
 | CONTENT STUDIO PHASE 04 UX + PHASE 05 VISUAL ENGINE(v4.72) | PR 251 (v4.71과 함께) | 메뉴 3개·원클릭 제작·결과 검토·서버 `contentVisual`·자산 보관·비용 원장. **규칙 변경 있음** → 규칙 → 함수 `contentVisual,ai,contentCollect,contentCollectDaily` → 사이트. 배포 후 승인 범위에서 이미지 1회 시험 |
 | CONTENT STUDIO PHASE 04 AI CREATIVE DIRECTOR(v4.71) | PR 251 | FORMAT 규격·STYLE 프리셋·AI 작업 `cs_plan`·`cs_scene`·PLAN 작업공간, 광고성 소재 필터. 배포: 함수 `ai,contentCollect,contentCollectDaily` → 사이트(규칙 변경 없음). 실제 계획 품질·비용은 배포 후 1회 시험. PHASE 01~03(v4.68·v4.69 PR 249)은 2026-12-18 배포 |
 | PC 관리자 메뉴 6개 정리 + CONTENT STUDIO 메뉴·매물 세로 영상(v4.66) | 브랜치 `claude/project-thread-aren3z` | 메뉴 숨김(삭제 없음), 9:16 MP4 브라우저 생성. PC 1440 검수. 2단계 후보: 실제 촬영 영상 붙이기, AI 음성·배경음악 |
-| PC 사진 업로드 AI 자동 처리(v4.67) | 브랜치 `claude/project-thread-q0whw8` | 업무앱 v4.42와 같은 처리. 모의 AI로 PC 등록 화면 검사 통과. 사이트만 배포, 배포 승인 대기 |
+| PC 사진 업로드 AI 자동 처리(v4.67) | 브랜치 `claude/project-thread-q0whw8` | 업무앱 v4.42와 같은 처리. 모의 AI로 PC 등록 화면 검사 통과. 사이트만 배포, 배포 완료(2026-12-19) |
 | 누를 때 네모 상자 제거·매물 카드 즉시 반응(v4.58) | 브랜치 `claude/project-thread-oc4hol` | 공통 누름 반응 수정(둥근 버튼만 옅은 바탕, 포커스 테두리는 키보드 때만, 카드 전체 반응·스냅 흔들림 취소 방지, 관심차량 카드 이름 포함). 기기 10종 HOME·매물조회 문제 0건. 2026-12-18 배포(사이트만) |
 | 개발자 보기 버튼 위치(v4.60) | 브랜치 `claude/project-thread-ti8ojc` | 떠 있던 '일반·오너' 버튼을 회원 머리줄 오른쪽으로(일반·오너 모두). 바닥 링크와 겹침 없음. 2026-12-18 배포(사이트만) |
 | 직원 로그인 = 같은 계정 + 업무앱 직원 지정(v4.64) | 브랜치 `claude/project-thread-l6rngt` | 카카오·구글 로그인, 회원 › 업무앱 직원, 관리자 탈퇴 보호. e2e 통과. 배포 대기 |
@@ -152,8 +153,8 @@
 | 대표와 상담하기 | 브랜치 `claude/project-thread-nl9r10` | PR 검토·배포 승인 대기. 배포 전 익명 로그인 켜기·대표 `owner` 지정(SETUP) |
 | PARTNERS Business 모바일 앱(`/biz/`) | 브랜치 `claude/project-thread-zvkev0`(worktree `.claude/worktrees/biz`) | 2026-12-09 사용자 승인으로 main 병합·배포(규칙 변경 없음). 다음: 휴대폰 푸시 알림(새 상담), 실기기 확인 |
 | Business 앱 매물등록 모바일 전체 입력(화면 단위 넘기기)·사진 일괄 올리기 AI 분류 | 브랜치 `claude/project-thread-trbgus` | 2026-12-09 사용자 승인으로 서버 함수 `ai` 배포 + main 병합(규칙 변경 없음). 다음: 실기기 사용 후 피드백, 화이트 테마 여부 |
-| 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 승인 대기 |
-| 매물조회 첫 화면(첫 차 빈 공간 수정, 화살표만) | 브랜치 `claude/project-thread-cd9jgx` | 첫 차 빈 공간 수정 + 추천 첫 화면(MOST WANTED·새 입고) 구현, 배포 승인 대기 |
+| 매물 목록·상담 전환 개선(모델 탭 한 줄, 월 납입 예상액, 입고 알림, 상담 단순화) | 브랜치 `claude/project-thread-lq0on9` | PR 검토·배포 완료(2026-12-19) |
+| 매물조회 첫 화면(첫 차 빈 공간 수정, 화살표만) | 브랜치 `claude/project-thread-cd9jgx` | 첫 차 빈 공간 수정 + 추천 첫 화면(MOST WANTED·새 입고) 구현, 배포 완료(2026-12-19) |
 | 할부 안내·계산 세분화(관리자 기간별 금리, 상세 할부 예상 창, 할부 상담 연결) | 브랜치 `claude/project-thread-0d313b` | PR 검토·배포 승인 대기. 실제 기간별 금리는 대표 확인 후 관리자에서 입력, 리스·렌트 취급 여부 확인 |
 | 사진 문구 자동 넣기 + AI 장면 문구(`/biz/` 촬영, `admin/js/caption.js`, 서버 작업 `caption`) | 브랜치 `claude/project-thread-ay8oig` | 단위·AI 모의 테스트 통과, 글꼴 렌더 확인. 배포 승인 대기(서버 함수 → 사이트, 규칙 변경 없음). 실제 휴대폰 촬영·실제 키로 문구 품질 확인 필요 |
 

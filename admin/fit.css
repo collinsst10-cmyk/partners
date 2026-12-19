@@ -142,14 +142,6 @@
   .view.fit .cchip i{height:34px;margin-bottom:3px;border-radius:8px}
 }
 
-/* 관리자 HOME: 스크롤 없이 한눈에. 지표·실행 버튼은 제 높이, 오늘의 업무·확인 사항이 남은 높이를 채운다 */
-@media(min-width:861px) and (min-height:600px){
-  .view.fit>.hm{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
-  .view.fit>.hm>*{flex:none}
-  .view.fit>.hm>.hm__pair{flex:1 1 0;min-height:200px}
-  .view.fit .hm__box{height:auto;min-height:0}
-}
-
 /* v5.3 직원 관리: 왼쪽 직원 목록 + 오른쪽 권한(한 화면, 목록만 칸 안에서 스크롤) */
 .stf{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;min-height:420px}
 .stf__list,.stf__det{min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-card,20px)}
