@@ -1,5 +1,6 @@
-/* 관리자 HOME: 지표 → 오늘의 업무·확인 사항 → 빠른 실행 순서(v4.94 접는 칸·판매 시작 순서 칸 없앰, 시작 순서는 확인 사항 한 줄). 관리자 화면에서만 불러온다 */
-.hm{display:grid;gap:var(--gap)}
+/* 관리자 HOME: 지표 → 오늘의 업무·확인 사항 → 빠른 실행 순서. 관리자 화면에서만 불러온다.
+   v5.20 PC: 화면 높이를 강제로 채우지 않고 내용만큼, 남는 공간은 카드가 아닌 바깥 여백으로(콘텐츠 최대 1600px) */
+.hm{--hm-gap:22px;--hm-sec:28px;--hm-pad:26px;display:grid;gap:var(--gap)}
 .hm>*{margin:0}
 .hm__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .hm__head h1{font-size:21px}
@@ -8,17 +9,22 @@
 /* 핵심 지표: 숫자가 먼저 보이게 */
 .hm__kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .hm__kpi a{display:grid;gap:2px;padding:14px 18px 13px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);min-width:0;transition:border-color var(--ease),background var(--ease)}
-.hm__kpi a:hover{border-color:#B9C7D6;background:var(--hover)}
+.hm__kpi a:hover{border-color:#BDBDBD;background:var(--hover)}
 .hm__kpi span{color:var(--muted-ink);font-size:13.5px}
 .hm__kpi b{font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text)}
+.hm__kpi a.is-hot b{color:var(--st-action-ink)}
 .hm__kpi small{color:var(--muted-ink);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* 오늘의 업무와 확인이 필요한 사항: 같은 높이, 목록이 길면 안에서 스크롤 */
+/* 오늘의 업무와 확인이 필요한 사항: 내용만큼의 높이, 기본 5개 + 전체 보기 */
 .hm__pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap)}
-.hm__box{display:flex;flex-direction:column;min-height:0;height:clamp(300px,calc(100dvh - 400px),520px);padding:14px 18px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
-.hm__box>ul{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
-.hm__bh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
-.hm__bh h2{font-size:15.5px;font-weight:600}
+.hm__box{display:flex;flex-direction:column;min-width:0;padding:14px 18px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
+.hm__box>ul{margin:0}
+.hm__l:not(.is-all)>li:nth-child(n+6){display:none}
+.hm__more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:40px;margin-top:4px;border:0;border-top:1px solid #EDEDED;background:none;color:var(--muted-ink);font-size:13.5px;font-weight:500;cursor:pointer;transition:color var(--ease)}
+.hm__more:hover{color:var(--text)}
+.hm__more span{font-variant-numeric:tabular-nums}
+.hm__bh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.hm__bh h2{flex:1;font-size:15.5px;font-weight:600}
 .hm__stat{color:var(--muted-ink);font-size:13px;font-variant-numeric:tabular-nums}
 .hm__none{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted-ink);font-size:14px;padding:20px 8px}
 .hm__bar{height:6px;border-radius:3px;background:var(--active);overflow:hidden;margin-bottom:6px}
@@ -41,9 +47,10 @@
 a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-offset:3px}
 .tk.is-done .tk__b b{color:var(--muted);font-weight:400;text-decoration:line-through;text-decoration-color:var(--line-strong)}
 
-/* 확인 사항: 중요도 점, 제목, 건수 */
+/* 확인 사항: 중요도 점, 제목, 건수(장기 미판매 줄은 오른쪽에 기준 설정 아이콘) */
+.als li{display:flex;align-items:center;gap:4px}
 .als li+li{border-top:1px solid #EDEDED}
-.al{display:flex;align-items:center;gap:12px;padding:9px 2px;border-radius:6px;transition:background var(--ease)}
+.al{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:9px 2px;border-radius:6px;transition:background var(--ease)}
 .al:hover{background:var(--hover)}
 .al i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--st-preparing)}
 .al--3 i{background:var(--st-action)}
@@ -54,15 +61,53 @@ a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-of
 .al em{flex:none;font-style:normal;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
 .al--3 em{color:var(--st-action-ink)}
 .al em small{display:inline;margin-left:2px;font-size:12.5px;font-weight:400;color:var(--muted-ink)}
-.hm__rule{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted-ink);font-size:12.5px}
-.hm__rule .link{margin-left:4px;padding:0;border:0;background:none;color:var(--accent);font-size:12.5px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.al__set,.hm__set{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted-ink);cursor:pointer;transition:background var(--ease),color var(--ease)}
+.al__set:hover,.hm__set:hover{background:var(--soft);color:var(--text)}
+.al__set svg,.hm__set svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.hm__set{width:30px;height:30px;margin:-4px -6px -4px 0}
 
 /* 빠른 업무 실행 */
 .hm__quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.hm__quick a,.hm__quick button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);color:var(--text);font-size:14.5px;font-weight:600;cursor:pointer;transition:border-color var(--ease),background var(--ease)}
-.hm__quick a:hover,.hm__quick button:hover{border-color:var(--accent);background:var(--accent-soft)}
+.hm__quick a,.hm__quick button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);color:var(--text);font-size:14.5px;font-weight:600;cursor:pointer;transition:border-color var(--ease),background var(--ease),transform .12s ease}
+.hm__quick a:hover,.hm__quick button:hover{border-color:#BDBDBD;background:var(--hover)}
+.hm__quick a:active,.hm__quick button:active{background:var(--soft);transform:scale(.985)}
 .hm__quick svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
+/* v5.20 PC HOME: 바깥 여백 확대, 카드 안 빈 공간 제거, 큰 모니터에서도 1600px까지만 */
+@media(min-width:861px){
+  .page:has(>.view>.hm){padding:0}
+  .hm{box-sizing:content-box;max-width:1600px;margin-inline:auto;padding:clamp(32px,5vh,56px) clamp(32px,5vw,100px);gap:0}
+  .hm__head{margin-bottom:24px}
+  .hm__head h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .hm__head p{font-size:14px}
+  .hm__kpi{gap:var(--hm-gap)}
+  .hm__kpi a{align-content:center;gap:4px;min-height:136px;padding:22px var(--hm-pad);border-radius:18px}
+  .hm__kpi span{font-size:15px}
+  .hm__kpi b{font-size:36px;line-height:1.15}
+  .hm__kpi small{font-size:13px}
+  .hm>.note{margin-top:var(--hm-sec)}
+  .hm__pair{gap:var(--hm-gap);margin-top:var(--hm-sec)}
+  .hm__more{margin-top:auto}
+  .hm__box{padding:22px var(--hm-pad) 12px;border-radius:18px}
+  .hm__bh{margin-bottom:10px}
+  .hm__bh h2{font-size:16px}
+  .tk,.al{min-height:62px}
+  .tk__b{padding:0;align-self:stretch;align-items:center}
+  .tk__b b,.al b{font-size:15px}
+  .al{padding:0 4px}
+  .hm__none{min-height:124px}
+  .hm__quick{gap:var(--hm-gap);margin-top:var(--hm-sec)}
+  .hm__quick a,.hm__quick button{min-height:60px;border-radius:18px;font-size:15px}
+}
+/* 낮은 화면: 카드 크기보다 간격·여백부터 줄인다 */
+@media(min-width:861px) and (max-height:820px){
+  .hm{--hm-gap:16px;--hm-sec:16px;--hm-pad:22px;padding-block:20px}
+  .hm__head{margin-bottom:14px}
+  .hm__kpi a{min-height:118px;padding-block:14px}
+  .hm__box{padding-top:18px}
+  .tk,.al{min-height:58px}
+  .hm__quick a,.hm__quick button{min-height:56px}
+}
 
 /* 매물 공유 창 */
 .shl{display:grid;margin:12px 0 4px;max-height:min(420px,55dvh);overflow-y:auto}
@@ -83,8 +128,6 @@ a.tk__b:hover b,button.tk__b:hover b{text-decoration:underline;text-underline-of
   .hm__kpi b{font-size:24px}
   .hm__pair{grid-template-columns:1fr}
   .hm__alert{order:-1}
-  .hm__box{height:auto;max-height:none}
-  .hm__box>ul{overflow:visible}
   /* 현장에서 바로 쓰는 실행 버튼을 지표 바로 아래로 */
   .hm__pair{order:1}
   .hm__quick{grid-template-columns:1fr 1fr;gap:8px}
