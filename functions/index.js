@@ -17,7 +17,7 @@ import { createYouTubeOAuth, oauthClient, tokenRequest, YOUTUBE_CHANNEL_ID } fro
 import { onDocumentCreated, onDocumentUpdated } from 'firebase-functions/firestore';
 import { onSchedule } from 'firebase-functions/scheduler';
 import { getStorage } from 'firebase-admin/storage';
-import { createVisual, geminiImage, VisualError } from './lib/content-visual.js';
+import { createVisual, geminiImage, openaiImage, isOpenAi, VisualError } from './lib/content-visual.js';
 import { createMotion, veoVideo, MotionError } from './lib/content-motion.js';
 import { createPublish, PublishError } from './lib/content-publish.js';
 import { createPilot, PilotError } from './lib/content-pilot.js';
@@ -296,9 +296,10 @@ export const contentCollectDaily = onSchedule({ ...csOpt, schedule: '20 8 * * *'
 });
 
 // CONTENT STUDIO VISUAL ENGINE(v4.72): 관리자만. AI 이미지만 서버에서 만들고(승인액·하루·한 달 한도, 같은 조건 재사용, 실패분만 이어서), 진행은 contentJobs/{pid}
+const voiceSecrets = emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'ai' }); // 외부 서비스 키: ai-typecast-key(음성), ai-openai-key(이미지)
 const visual = createVisual({ db, FieldValue,
   save: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
-  gen: model => geminiImage({ project: process.env.GCLOUD_PROJECT, model }),
+  gen: model => isOpenAi(model) ? openaiImage({ model, key: () => voiceSecrets.get('openai') }) : geminiImage({ project: process.env.GCLOUD_PROJECT, model }), // OpenAI 이미지: 키는 ai-openai-key(글 기획용과 같은 키)
   fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
 export const contentVisual = onCall({ ...csOpt, memory: '512MiB', timeoutSeconds: 540, cors: emulator ? true : origins }, async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
@@ -325,7 +326,6 @@ const motionStore = dir => ({
   write: (file, bytes) => writeFile(file, bytes),
   putBytes: (path, bytes, mime) => getStorage().bucket().file(path).save(bytes, { contentType: mime, resumable: false, metadata: { cacheControl: 'private, max-age=31536000' } }),
 });
-const voiceSecrets = emulator ? memorySecrets() : secretManager(process.env.GCLOUD_PROJECT, { prefix: 'ai' }); // 음성 서비스 키: ai-typecast-key
 const motionOf = (dir, render) => createMotion({ db, FieldValue, store: motionStore(dir), render, tmp: n => pjoin(dir, n),
   veo: model => veoVideo({ project: process.env.GCLOUD_PROJECT, model }), tts: () => googleTts({ project: process.env.GCLOUD_PROJECT }), secrets: voiceSecrets, tcast: () => typecastTts({ key: () => voiceSecrets.get('typecast') }), fx: async () => +(await db.doc('aiCache/fx-usdkrw').get()).data()?.rate || 1450 });
 const noRender = { scene: () => { throw new Error('no'); } };
