@@ -559,3 +559,19 @@ p.cswb.muted{color:#111}
 .csq-auto>span:nth-child(2){flex:1;display:grid;gap:3px}.csq-auto b{font-size:18px;font-weight:700}.csq-auto small{font-size:13px;color:#cfcfcf}
 .csq-auto i{font-style:normal;font-size:20px}
 .csq-or{margin:4px 0 -4px;font-size:13px;color:var(--muted-ink)}
+/* v5.7 아이디어 화면: 종합 추천 강조, 직접 입력은 이동 버튼으로 분리, 만드는 중 카드 */
+.csx-dirs button[data-dir="auto"]{grid-column:span 2;position:relative;border-color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.35) inset}
+.csx-dirs button[data-dir="auto"] b{font-size:19px}
+.csx-dirs button[data-dir="auto"] em{position:absolute;top:10px;right:12px;font-style:normal;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#111;color:#fff}
+.csx-dirs button[data-dir="auto"]:not([aria-pressed="true"]) em{background:#fff;color:#111}
+.csx-custom i{font-style:normal;margin-left:4px}
+.csx-wait .csx-cards{pointer-events:none}
+.csx-skel{position:relative;min-height:150px;border-radius:20px;background:#fff;padding:22px;display:grid;gap:12px;align-content:start;overflow:hidden;animation:csx-skin .5s var(--d) both}
+.csx-skel i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,#ececec 25%,#f7f7f7 37%,#ececec 63%);background-size:400% 100%;animation:csx-shim 1.4s ease infinite}
+.csx-skel i:nth-child(1){width:38%;height:12px}.csx-skel i:nth-child(2){width:72%;height:20px}.csx-skel i:nth-child(3){width:90%}
+.csx-skel span{position:absolute;right:18px;bottom:12px;font:700 34px/1 Montserrat,sans-serif;color:#ededed}
+@keyframes csx-shim{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@keyframes csx-skin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.csx-skel,.csx-skel i{animation:none}}
+@media (max-width:1280px){.csx-dirs button[data-dir="auto"]{grid-column:span 2}}
+.cswb{max-width:none}.cswb-bar{height:8px}.cswb-top b{font-size:15px}
