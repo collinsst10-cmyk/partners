@@ -41,6 +41,7 @@ const JOBS = {
   answer: ['고객 질문 답변', '고객 화면에서 자동'], follow: ['후속 연락할 고객 찾기', '보내는 건 항상 대표'],
   make: ['콘텐츠 기획·영상 제작', '비용을 확인한 뒤 만들어요'],
 };
+const PVN = { claude: 'Claude', openai: 'OpenAI (GPT)', google: 'Google (Gemini·영상·음성)', typecast: 'Typecast (음성)', unknown: '회사 구분 전 기록' };
 const QUAL = [['ECO', '절약', '비용을 가장 아껴요'], ['BALANCED', '기본', '추천 · 업무마다 알맞게'], ['PRO', '고품질', '더 좋은 모델, 비용이 늘어요'], ['SIGNATURE', '최고급', '가장 좋은 모델, 비용이 가장 커요']];
 export const tierKo = t => ({ ECO: '절약', BALANCED: '기본', PRO: '고품질', SIGNATURE: '최고급' })[t] || t;
 // 예시 미리보기(?demo=1): 지어낸 예시 값만. 저장은 이 탭 안에서만 바뀐다
@@ -52,6 +53,7 @@ const DEMO = (() => {
   const all = w.slice(-new Date(t).getDate()).reduce((a, b) => a + b, 0);
   return {
     overview: { center, sums: { all, admin: Math.round(all * .45), customer: Math.round(all * .2), content: all - Math.round(all * .45) - Math.round(all * .2) }, caps: { admin: 10000, customer: 10000, content: 30000 }, capAll: 50000, totalSet: false, proj: { est: Math.round(all / Math.max(1, new Date(t).getDate()) * 30), thin: false }, level: 0, anomaly: null, trend, enabled: true,
+      byProvider: [{ id: 'claude', won: Math.round(all * .5), items: [{ label: 'Sonnet 5.5', won: Math.round(all * .4) }, { label: 'Haiku 5.5', won: Math.round(all * .1) }] }, { id: 'google', won: Math.round(all * .35), items: [{ label: '영상', won: Math.round(all * .25) }, { label: '이미지', won: Math.round(all * .1) }] }, { id: 'typecast', won: all - Math.round(all * .5) - Math.round(all * .35), items: [{ label: '음성', won: all - Math.round(all * .5) - Math.round(all * .35) }] }],
       todo: [{ k: 'cap', who: 'boss', t: '한 달 AI 비용 한도를 정해 주세요', to: 'ai' }, { k: 'verify', who: 'dev', t: '예시 모델: 아직 실제로 써 본 기록이 없어요', to: 'ai/models' }] },
     policy: { center, groups: Object.fromEntries(Object.keys(route).map(g => [g, { label: g }])), automation: Object.keys(JOBS).map(k => ({ k, now: ['photo', 'match', 'answer'].includes(k) ? 'auto' : k === 'follow' ? 'suggest' : 'approve', tasks: [k] })), locked: ['follow', 'publish', 'make'] },
   };
@@ -84,8 +86,9 @@ async function overview(box) {
         <p class="aic-big"><b>${W(used)}</b><span>/ ${W(cap)}</span></p>
         <i class="aic-meter aic-meter--lg"><em style="--w:${Math.min(100, lv)}%" class="${lv >= 100 ? 'is-bad' : lv >= 80 ? 'is-warn' : ''}"></em></i>
         <ul class="aic-kv"><li><span>남은 금액</span><b>${W(Math.max(0, cap - used))}</b></li><li><span>이대로면 월말</span><b>${used && !o.proj.thin ? W(o.proj.est) : '-'}</b></li></ul>
-        <p class="muted aic-note">${o.totalSet ? '한도를 넘으면 AI만 멈추고 다른 기능은 그대로예요.' : '아직 한도를 정하지 않아 메뉴별 기본 예산 합계로 보여요.'}</p>
-        <div class="aic-row"><button class="btn ${o.totalSet ? '' : 'btn--main'}" id="cap" type="button">${o.totalSet ? '한도 바꾸기' : '한도 정하기'}</button></div>
+        <div class="aic-card__h aic-card__h--sub"><h2>회사별</h2><span class="muted">이번 달</span></div>
+        ${o.byProvider?.length ? html`<ul class="aic-pv">${o.byProvider.map(p => html`<li class="${p.id === 'unknown' ? 'is-unk' : ''}"><span><b>${PVN[p.id] || p.name}</b><small>${p.items.slice(0, 3).map(x => `${x.label.replace(/^Claude /, '')} ${W(x.won)}`).join(' · ')}</small></span><b>${W(p.won)}</b></li>`)}</ul>` : html`<p class="aic-empty">이번 달 기록이 없어요.</p>`}
+        <div class="aic-row"><button class="btn ${o.totalSet ? '' : 'btn--main'}" id="cap" type="button" title="${o.totalSet ? '한도를 넘으면 AI만 멈추고 다른 기능은 그대로예요' : '지금은 메뉴별 기본 예산 합계로 보여요'}">${o.totalSet ? '한도 바꾸기' : '한도 정하기'}</button></div>
       </section>
       <section class="aic-card">
         <div class="aic-card__h"><h2>AI 품질</h2></div>

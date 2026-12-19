@@ -88,19 +88,20 @@ export function openaiImage({ model, key = async () => '', fetch = globalThis.fe
   };
 }
 
-// 비용 원장(하루·한 달, 이미지·영상 공통, v4.73에서 영상과 함께 씀). kind별 합계(img·vid)도 남긴다
+// 비용 원장(하루·한 달, 이미지·영상 공통, v4.73에서 영상과 함께 씀). kind별 합계(img·vid)도 남긴다.
+// v5.31: 한 달 문서에 회사별·종류별 합계 pv.{google|openai|typecast}.{img|vid|tts|stt}도 남긴다(AI CENTER 회사별 비용)
 export function ledgerOf({ db, FieldValue, now = Date.now }) {
   // 한도 안에서 미리 잡아 둔다(트랜잭션). 넘으면 'day'|'month', AI CENTER 긴급 중지 'stop'·통합 월 한도 'total'(v5.30, 같은 트랜잭션에서 AI 예산도 읽는다)
-  async function reserve(won, caps, kind = 'img') {
+  async function reserve(won, caps, kind = 'img', pv = '') {
     const t0 = now(), d = db.doc(`contentLedger/d${ymd(t0)}`), m = db.doc(`contentLedger/m${ym(t0)}`);
     return db.runTransaction(async t => {
       const [a, b, cen, qa, qc] = await Promise.all([t.get(d), t.get(m), t.get(db.doc('appSettings/aiCenter')), t.get(db.doc('aiQuota/admin')), t.get(db.doc('aiQuota/customer'))]), dw = a.data()?.won || 0, mw = b.data()?.won || 0;
       const g = check(normalizeCenter(cen.data() || {}), totals({ admin: qa.data(), customer: qc.data(), ledger: b.data() }, t0), won); if (g) return g.code;
       if (dw + won > caps.day) return 'day'; if (mw + won > caps.month) return 'month';
-      t.set(d, { won: dw + won, [kind]: (a.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); t.set(m, { won: mw + won, [kind]: (b.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); return 'ok';
+      t.set(d, { won: dw + won, [kind]: (a.data()?.[kind] || 0) + won, at: new Date(t0) }, { merge: true }); t.set(m, { won: mw + won, [kind]: (b.data()?.[kind] || 0) + won, at: new Date(t0), ...(pv ? { pv: { [pv]: { [kind]: (+b.data()?.pv?.[pv]?.[kind] || 0) + won } } } : {}) }, { merge: true }); return 'ok';
     });
   }
-  const settle = async (diff, kind = 'img') => { if (!diff) return; const t0 = now(), inc = { won: FieldValue.increment(diff), [kind]: FieldValue.increment(diff) }; await Promise.all([db.doc(`contentLedger/d${ymd(t0)}`).set(inc, { merge: true }), db.doc(`contentLedger/m${ym(t0)}`).set(inc, { merge: true })]); };
+  const settle = async (diff, kind = 'img', pv = '') => { if (!diff) return; const t0 = now(), inc = { won: FieldValue.increment(diff), [kind]: FieldValue.increment(diff) }; await Promise.all([db.doc(`contentLedger/d${ymd(t0)}`).set(inc, { merge: true }), db.doc(`contentLedger/m${ym(t0)}`).set(pv ? { ...inc, pv: { [pv]: { [kind]: FieldValue.increment(diff) } } } : inc, { merge: true })]); };
   return { reserve, settle };
 }
 
@@ -147,12 +148,12 @@ export function createVisual({ db, FieldValue, save, gen, fx = async () => FX_FA
       if (!hit.empty) { const a = hit.docs[0]; Object.assign(it, { state: 'ready', assetId: a.id, path: a.data().path, reused: true, won: 0 }); await write({ items: { [x.id]: it } }); continue; }
       const price = wonOf(m, rate).est;
       if (spent + price > approved) { stop = 'approved'; break; }
-      const r = await reserve(price, caps); if (r !== 'ok') { stop = r; break; }
+      const pv = isOpenAi(model) ? 'openai' : 'google', r = await reserve(price, caps, 'img', pv); if (r !== 'ok') { stop = r; break; }
       it.tries = (it.tries || 0) + 1; it.state = 'working'; await write({ items: { [x.id]: it } });
       try {
         const g = await gen(model).generate({ prompt, ratio: x.ratio, seed: parseInt(createHash('sha1').update(pid).digest('hex').slice(0, 7), 16) });
         const q = qc(g.bytes, x.ratio), c = wonOf(m, rate, g.usage);
-        await settle(c.won - price); spent += c.won;
+        await settle(c.won - price, 'img', pv); spent += c.won;
         if (!q.ok) { Object.assign(it, { state: it.tries >= LIMITS.tries ? 'failed' : 'pending', err: q.notes.join(', '), won: (it.won || 0) + c.won }); await write({ items: { [x.id]: it }, spentWon: spent }); continue; }
         const id = newId(), path = `content/${pid}/${id}.${q.mime === 'image/jpeg' ? 'jpg' : 'png'}`, sha = createHash('sha256').update(g.bytes).digest('hex').slice(0, 32);
         await save(path, g.bytes, q.mime);
@@ -161,7 +162,7 @@ export function createVisual({ db, FieldValue, save, gen, fx = async () => FX_FA
         Object.assign(it, { state: 'ready', assetId: id, path, won: (it.won || 0) + c.won, err: null });
         await write({ items: { [x.id]: it }, spentWon: spent });
       } catch (e) {
-        if (e.free) await settle(-price); // 거절·한도 응답은 과금 없음 → 잡아 둔 금액 반환
+        if (e.free) await settle(-price, 'img', pv); // 거절·한도 응답은 과금 없음 → 잡아 둔 금액 반환
         if (!e.free) spent += price; // 응답을 못 받으면 과금 여부를 몰라 최대 비용으로 셈
         Object.assign(it, { state: it.tries >= LIMITS.tries ? 'failed' : 'pending', err: e.code === 'blocked' ? '안전 필터로 만들지 못함' : '만들지 못함', won: (it.won || 0) + (e.free ? 0 : price) });
         await write({ items: { [x.id]: it }, spentWon: spent });
