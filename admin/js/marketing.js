@@ -6,9 +6,9 @@ import * as api from './api.js';
 import { listEvents, listLeads, loadBiz, list, count, pct } from './data.js';
 import { head, empty, sec, hbars, table, kpis, won } from './kit.js';
 import { opts } from './ui.js';
+import { srcName, pageName } from './names.js';
 
 const uniq = (a, k = 'sid') => new Set(a.map(x => x[k])).size;
-const srcName = s => s?.source ? [s.source, s.medium].filter(Boolean).join(' / ') : s?.ref || '직접 접속';
 
 export default async function (box, { p, label, alive }) {
   const [ev, leads, biz, contents, home] = await Promise.all([listEvents(90), listLeads(), loadBiz(), list('contents'), api.getHome()]);
@@ -31,7 +31,7 @@ export default async function (box, { p, label, alive }) {
     youtube() {
       const R = perf(s => s?.source === 'youtube' ? s.content || '영상 미지정' : null), clicks = count(ev.filter(e => e.t === 'video'), e => e.v);
       return html`${head(label, '영상 조회수가 아니라 상담과 판매로 이어진 성과를 봅니다. 최근 90일.')}
-        <p class="note">YouTube Studio·Analytics는 연동되어 있지 않습니다. 영상 설명란에 아래에서 만든 링크를 넣으면 영상별 유입을 구분합니다.</p>
+        <p class="note">영상 설명란에 아래에서 만든 링크를 넣으면 영상별 유입을 구분합니다. 조회수와 구독자는 CONTENT STUDIO의 <a class="link" href="#/cs/analytics">ANALYTICS</a>에서 봅니다.</p>
         ${sec('영상별 성과', R.length ? ptbl(R, title) : off)}<details class="sec dx-more"><summary>영상별 링크 만들기</summary>${maker}</details>
         ${clicks.length ? sec('홈페이지에서 본 영상', hbars(clicks.map(([k, n]) => [title(k), n]), { fmt: v => `${v}회` })) : ''}`;
     },
@@ -40,11 +40,11 @@ export default async function (box, { p, label, alive }) {
       return html`${head(label, '최근 90일. 관리자 접속은 제외합니다.')}
         ${visits.length ? kpis([['방문 세션', num(tot)], ['모바일 비율', pct(dev[0][1], tot)], ['차량 조회 세션', num(uniq(ev.filter(e => e.t === 'view')))], ['상담 클릭 세션', num(uniq(ev.filter(e => ['tel', 'kakao'].includes(e.t))))], ['상담 접수', num(L.filter(l => l.origin === 'web').length)]]) : ''}
         ${sec('유입 경로별 성과', R.length ? ptbl(R) : off)}
-        <div class="cols cols--3">${sec('접속 기기', tot ? hbars(dev, { fmt: v => `${v}회` }) : off)}${sec('처음 들어온 화면', page.length ? hbars(page, { fmt: v => `${v}회` }) : off)}${sec('방문자가 조회한 차량', views.length ? hbars(views.map(([k, n]) => [nm(k), n]), { fmt: v => `${v}회` }) : off)}</div><details class="sec dx-more"><summary>유입 링크 만들기</summary>${maker}</details>`;
+        <div class="cols cols--3">${sec('접속 기기', tot ? hbars(dev, { fmt: v => `${v}회` }) : off)}${sec('처음 들어온 화면', page.length ? hbars(page.map(([k, n]) => [pageName(k), n]), { fmt: v => `${v}회` }) : off)}${sec('방문자가 조회한 차량', views.length ? hbars(views.map(([k, n]) => [nm(k), n]), { fmt: v => `${v}회` }) : off)}</div><details class="sec dx-more"><summary>유입 링크 만들기</summary>${maker}</details>`;
     },
     content() {
       const R = perf(s => s?.campaign || null), page = count(ev.filter(e => e.t === 'lead'), e => e.page), interest = count(ev.filter(e => e.t === 'search'), e => e.q?.model);
-      return html`${head(label, '캠페인 이름이 붙은 링크와 접수 화면 기준. 최근 90일.')}${sec('캠페인별 성과', R.length ? ptbl(R) : off)}<div class="cols">${sec('접수가 일어난 화면', page.length ? hbars(page, { fmt: v => `${v}건` }) : off)}${sec('고객 관심 모델', interest.length ? hbars(interest, { fmt: v => `${v}회` }) : off)}</div>`;
+      return html`${head(label, '캠페인 이름이 붙은 링크와 접수 화면 기준. 최근 90일.')}${sec('캠페인별 성과', R.length ? ptbl(R) : off)}<div class="cols">${sec('접수가 일어난 화면', page.length ? hbars(page.map(([k, n]) => [pageName(k), n]), { fmt: v => `${v}건` }) : off)}${sec('고객 관심 모델', interest.length ? hbars(interest, { fmt: v => `${v}회` }) : off)}</div>`;
     },
   };
   set(box, V[p.tab]());

@@ -5,6 +5,7 @@
 ## 진행 중
 | 작업 | 위치 | 상태 |
 |---|---|---|
+| 업무앱·PC 관리자 전체 점검(v5.190) | 브랜치 `claude/project-thread-bma29s` | 판매 접수 상태·삭제 연동, 예약 확정, 인도 전 단계, 회원 번호, 날짜, 채팅 임시 저장, 가로 스크롤·영어 표시 정리. 사이트만, 배포 승인 대기. 남은 것: 긴 PC 화면(옵션 사진·수요 모델·CONTENT STUDIO 설정) 한 화면으로 줄이기 |
 | 채팅 입력 카톡처럼(v5.180) | 브랜치 `claude/project-thread-hupafx` | 키보드 감지 수정(홈 화면 앱)·입력줄 키보드에 붙임·마지막 글 안 가림·대화 탭=키보드 내림·Enter 줄바꿈·임시 저장. 사이트만 배포. 실제 iPhone 확인 필요 |
 | PC HOME 운영 대시보드(v5.150) | 브랜치 `claude/project-thread-atehxk` | 화면 5줄 개편·서버 `homeStats` 일별 집계·AI 브리핑·SNS 카드(v5.130 동기화 결과 읽기). 배포 전(규칙 → 함수 homeStats·ai → 사이트). 남은 것: Instagram 사업용 계정 연결 뒤 도달·반응 표시, YouTube 시청 시간(Analytics 연동), 상담 예약 구분(전화 예약은 채팅 글이라 미포함) |
 | SNS 통합 운영 PHASE 02(v5.130) | `docs/SNS_OPERATIONS.md` §5-1, 브랜치 `claude/project-thread-l1b26k` | CHANNEL 메뉴·영상 동기화·매물 연결·댓글 수신함 구현, 미배포. 다음: 영상 정보 수정·AI 제안·답글(승인 후)·재생목록·브랜딩·진단. PHASE 01(v5.100)은 배포 완료, Meta 설정 대기. 사용자 콘솔 설정(SETUP.md) 후 배포·실제 연결 확인. 다음: PHASE 02 YouTube 데이터, Instagram AI 자동 운영 IG-1~7(월 한도 결정 대기) |

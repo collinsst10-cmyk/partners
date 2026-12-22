@@ -95,6 +95,9 @@ async function route() {
     page.removeAttribute('aria-busy');
     page.replaceChildren(box);
     scrollTo(0, 0);
+    // HOME은 화면 단위 스크롤이라 떠날 때 스냅이 풀리며 조금 밀린다 → 그린 다음 다시 맨 위로(스냅이 늦게 풀리는 경우까지 두 번)
+    const top = () => { if (alive() && scrollY < 80) scrollTo(0, 0); };
+    requestAnimationFrame(top); setTimeout(top, 120);
   } catch (e) {
     console.error(e);
     if (my !== seq || !page.isConnected) return;

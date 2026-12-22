@@ -33,11 +33,21 @@ export async function addLead(d) {
 export async function updateLead(id, patch, note) {
   const f = await fs(), u = { ...patch, updatedAt: f.serverTimestamp() };
   if (note) u.log = f.arrayUnion({ at: Date.now(), by: api.currentUser()?.email || '', text: note });
-  await f.updateDoc(f.doc(f.db, 'leads', id), u);
+  // 내 차 판매 접수는 고객이 보는 견적(sellQuotes, 같은 번호)의 진행 상태도 함께 바꾼다. 다른 종류의 상담은 이 문서가 없다
+  const sq = f.doc(f.db, 'sellQuotes', id);
+  if (!patch.status || !(await f.getDoc(sq)).exists()) return f.updateDoc(f.doc(f.db, 'leads', id), u);
+  const b = f.writeBatch(f.db);
+  b.update(f.doc(f.db, 'leads', id), u); b.update(sq, { status: patch.status, updatedAt: f.serverTimestamp() });
+  await b.commit();
 }
 export async function removeLead(id, photos) {
-  if (photos) await api.removeLeadPhotos(id, photos);
-  await remove('leads', id);
+  // 내 차 판매 접수는 고객용 견적과 그 사진까지 함께 지운다(개인정보가 남지 않게)
+  const f = await fs(), sq = f.doc(f.db, 'sellQuotes', id), s = await f.getDoc(sq), n = s.exists() ? +s.data().photos || 0 : 0;
+  if (n) await api.removeSellPhotos(id, n); else if (photos) await api.removeLeadPhotos(id, photos);
+  const b = f.writeBatch(f.db);
+  if (s.exists()) b.delete(sq);
+  b.delete(f.doc(f.db, 'leads', id));
+  await b.commit();
 }
 
 /* ---------- 이용 기록 ---------- */
@@ -88,3 +98,6 @@ export function memberCar(v, f = {}, img = '', name = '') {
 /* ---------- 매물관리 기준(v5.50): appSettings/inventory — 보유 기간 기준일·목표 수익·진단 처리 상태 ---------- */
 export const getInv = () => cached('doc:appSettings/inventory', async () => { const f = await fs(), s = await f.getDoc(f.doc(f.db, 'appSettings', 'inventory')); return s.exists() ? s.data() : {}; }, { ttl: 60e3 });
 export const saveInv = patch => save('appSettings', 'inventory', patch);
+
+// 다음 회원 번호: 지금까지 쓴 가장 큰 OC- 번호 + 1. 개수로 세면 회원을 지웠을 때 같은 번호가 두 번 나온다. 개발자·직원 ID(DEV-)는 세지 않는다
+export const nextMemberNo = (...lists) => `OC-${String(Math.max(0, ...lists.flat().map(x => +(/^OC-(\d+)$/.exec(x.memberNo || '')?.[1] || 0))) + 1).padStart(4, '0')}`;

@@ -4,7 +4,7 @@ import { fs, demo } from '../../js/core/firebase.js';
 import { fullName, isListed, STATUS, STATUS_ORDER, TESLA, HISTORY, HV, HW, AP, YN, LIEN, SALETYPE, newVehicle, newPrivate, basicProblems, publishProblems } from '../../js/core/model.js';
 import { EXT_COLORS, INT_COLORS, OTHER_COLOR, colorsFor } from '../../js/core/colors.js';
 import * as api from '../../admin/js/api.js';
-import { list as listCol, listLeads, median } from '../../admin/js/data.js';
+import { list as listCol, listLeads, median, dayOf } from '../../admin/js/data.js';
 import { allEvents } from '../../admin/js/evcache.js';
 import { aggregate } from '../../admin/js/interest-calc.js';
 import { inStock, ageKey, missingInfo, koreaDay } from './home-data.js';
@@ -219,7 +219,7 @@ async function signals(vs) {
   const stock = vs.filter(v => ['available', 'contract'].includes(v.status)); if (!stock.length) return null;
   const old = stock.filter(v => v.status === 'available' && v.price > 0 && oldDays(v) >= OLD);
   const [ev, leads, mk] = await Promise.all([allEvents().catch(() => null), listLeads().catch(() => null), old.length ? listCol('marketListings').catch(() => []) : []]);
-  const A = ev && aggregate(ev), cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), out = new Map();
+  const A = ev && aggregate(ev), cut = dayOf(Date.now() - 30 * 864e5), out = new Map();
   for (const v of stock) {
     const a = A?.get(v.id), asks = old.includes(v) ? mk.filter(x => x.kind === 'ask' && x.price > 0 && (x.date || '') >= cut && String(x.model || '').includes(v.model) && +x.year === +v.year).map(x => +x.price) : [];
     out.set(v.id, { view: A ? a?.view7 || 0 : null, wish: A ? a?.now || 0 : null, ask: leads ? leads.filter(l => l.vehicleId === v.id && !l.isTest).length : null, mkt: asks.length >= 3 ? v.price - median(asks) : null });
@@ -418,7 +418,7 @@ async function editor(box, { alive, parts }, id) {
         ${snapBtn('soft')}
         <fieldset class="f"><legend>모델 ${req}</legend><div class="segs segs--4 mpick">${['Model S', 'Model 3', 'Model X', 'Model Y'].map(m => html`<label><input type="radio" name="model" value="${m}" ${F.model === m ? 'checked' : ''}><span><img src="../assets/lineup/model-${m.slice(6).toLowerCase()}.webp?v=2" alt="" width="480" height="360" decoding="async"><b>${m.toUpperCase()}</b></span></label>`)}</div></fieldset>
         <fieldset class="f"><legend>세부 등급 ${req}</legend>${F.model ? pick('trim', [...trims, ...(F.trim && !trims.includes(F.trim) ? [F.trim] : [])].map(x => [x, x]), F.trim) : html`<p class="muted small">모델을 먼저 고르세요</p>`}</fieldset>
-        <fieldset class="f"><legend>연식 ${req}</legend><div class="segs segs--row">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
+        <fieldset class="f"><legend>연식 ${req}</legend><div class="segs segs--yr">${years.map(y => html`<label><input type="radio" name="year" value="${y}" ${F.year === y ? 'checked' : ''}><span>${y}</span></label>`)}</div></fieldset>
         ${row('drive', '구동', DRIVES.map(x => [x, x.slice(0, 2)]), F.drive)}
         ${row('intColor', '실내', ints.map(x => [x.code, x.name.replace(' & ', '·')]), F.intColorCode)}
       </section>

@@ -2,6 +2,7 @@ import { $, html, set, toast } from '../../js/core/util.js';
 import * as api from './api.js';
 import { SAMPLES } from './samples.js';
 import { busy, confirmBox } from './ui.js';
+import { today } from './data.js';
 
 export default async function (box) {
   const u = api.currentUser(), tests = (await api.listVehicles()).filter(v => v.isTest);
@@ -12,7 +13,7 @@ export default async function (box) {
   const run = (id, label, fn) => { const b = $(id, box); if (b) b.onclick = () => busy(b, label, async () => { try { await fn(); } catch (e) { console.error(e); toast(api.errText(e), 'bad'); } }); };
   const reload = () => dispatchEvent(new HashChangeEvent('hashchange'));
   run('#pw', '요청 중', async () => { await api.resetPassword(u.email); toast('재설정 메일을 요청했습니다', 'good'); });
-  run('#bk', '준비 중', async () => { const b = new Blob([JSON.stringify(await api.backup(), null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `partners-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  run('#bk', '준비 중', async () => { const b = new Blob([JSON.stringify(await api.backup(), null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `partners-backup-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   run('#add', '넣는 중', async () => { await api.addSamples(SAMPLES); toast('테스트 차량을 넣었습니다', 'good'); reload(); });
   run('#del', '삭제 중', async () => { if (!await confirmBox('테스트 차량 삭제', `테스트 차량 ${tests.length}대를 영구 삭제합니다.`, '삭제', true)) return; for (const v of tests) { if (!v.deletedAt) await api.trash(v.id); await api.destroy(v.id); } toast('삭제했습니다', 'good'); reload(); });
 }

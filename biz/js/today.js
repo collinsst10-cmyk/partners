@@ -209,7 +209,7 @@ export default function (box, { me, alive }) {
         <div class="ov-3">${cell('#/cars/live', '판매 중', stock ? stock.selling : null)}${cell('#/talk/leads/open', '상담 진행', leads ? leads.filter(l => l.type !== 'sell' && OPEN(l)).length : null)}${cell('#/cars/sold', '판매 완료', sold)}</div>
         ${!vehicles && state('vehicles').error || !leads && state('leads').error ? message('조회 실패 · 잠시 후 다시 열어 주세요') : ''}</section>
       <section class="bh-card ov-box" aria-label="고객 유입"><div class="ov-head"><h3>고객 유입</h3><span>오늘</span></div>
-        <div class="ov-2">${info('홈페이지 방문', vToday?.total)}${html`<div class="bh-metric"><small><i class="ov-live ${live() == null ? '' : 'is-on'}" aria-hidden="true"></i>실시간 방문 · 30분</small><strong>${val(live())}</strong></div>`}${info('매물 조회', stats.get(1)?.actions[0])}${info('신규 문의', newToday)}</div>
+        <div class="ov-2">${info('홈페이지 방문', vToday?.total)}${html`<div class="bh-metric"><small><i class="ov-live ${live() == null ? '' : 'is-on'}" aria-hidden="true"></i>실시간 방문<span class="ov-x"> · 30분</span></small><strong>${val(live())}</strong></div>`}${info('매물 조회', stats.get(1)?.actions[0])}${info('신규 문의', newToday)}</div>
         ${inflowNote ? message(inflowNote) : ''}</section>
       <section class="bh-card ov-yt" aria-label="YouTube"><div class="ov-head">${youtubeMark}<h3>YouTube</h3><span>${ytState}</span></div>
         <div class="ov-2 ov-2--row">${info('구독자', yt.subscribers, '명')}${info('최근 30일 조회', yt.views, '회')}</div></section>`);

@@ -3,7 +3,7 @@
 import { html, set, $, toMs, man, num } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
-import { list, listLeads, listEvents, median, count } from '../../admin/js/data.js';
+import { list, listLeads, listEvents, median, count, dayOf } from '../../admin/js/data.js';
 import { aggregate, hotOf } from '../../admin/js/interest-calc.js';
 import { bar, empty, ago, busy, ic } from './ui.js';
 import * as D from '../../admin/js/mkdata.js';
@@ -25,7 +25,7 @@ export async function market(alive) {
   const byModel = count(L30, l => modelOf(l.detail?.model || l.vehicleName));
   const maxM = Math.max(1, ...byModel.map(x => x[1]));
   // 시세: 최근 30일 직접 입력한 호가의 모델별 중앙값과 우리 판매 중 차량 가격 비교
-  const cut = new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10);
+  const cut = dayOf(Date.now() - 30 * DAY);
   const ask30 = mk.filter(x => x.kind === 'ask' && (x.date || '') >= cut && x.price > 0);
   const mkt = ['Model 3', 'Model Y', 'Model S', 'Model X'].map(m => {
     const a = ask30.filter(x => modelOf(x.model) === m).map(x => +x.price), mine = cars.filter(v => v.model === m && v.status === 'available' && v.price > 0).map(v => v.price);

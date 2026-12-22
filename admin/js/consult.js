@@ -9,6 +9,8 @@ const phoneText = p => p ? String(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2
 export default async function (box, { alive, q }) {
   const me = api.currentUser();
   if (!me?.owner) return set(box, html`${head('대표와 상담하기')}${empty('대표 계정만 열 수 있습니다', '고객 상담 대화와 답변은 대표 계정에만 열립니다. 대표 지정은 Firebase 콘솔의 users 문서에서 owner 값을 true로 바꿔서 합니다(→ SETUP.md).')}`);
+  // 쓰다 만 답변: 다른 고객을 보고 돌아와도 이어서 쓴다(이 화면을 쓰는 동안만)
+  const drafts = new Map();
   let all = [], cur = q.get('id') || '', f = 'open', msgs = [], unMsgs = null;
   const brand = '[PARTNERS]', link = new URL('../chat/', location.href).href;
   // v4.94 PC 한 화면: 상담 가능 스위치는 제목 줄 오른쪽, 대화 칸은 남은 높이를 채우고 목록·대화만 칸 안에서 스크롤
@@ -35,11 +37,12 @@ export default async function (box, { alive, q }) {
         <ol class="cs__log" id="cslog"></ol>
         <form class="cs__box" id="csbox"><label class="sr" for="csmsg">답변</label><textarea id="csmsg" rows="2" maxlength="1000" placeholder="답변을 입력하세요 (Enter 보내기, Shift+Enter 줄바꿈)"></textarea><button class="btn btn--main">보내기</button></form>`);
       const fm = $('#csbox', r), ta = $('#csmsg', r);
+      const id = cur; ta.value = drafts.get(id) || ''; ta.oninput = () => drafts.set(id, ta.value);
       ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); fm.requestSubmit(); } });
       fm.onsubmit = async e => {
         e.preventDefault(); const t = ta.value.trim(); if (!t) return;
         const b = $('button', fm); b.disabled = true;
-        if (await act(() => C.send('owner', cur, t))) { ta.value = ''; ta.focus(); }
+        if (await act(() => C.send('owner', id, t))) { if (ta.value.trim() === t) { ta.value = ''; drafts.delete(id); } ta.focus(); }
         b.disabled = false;
       };
       watchRoom();

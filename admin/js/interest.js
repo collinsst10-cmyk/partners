@@ -46,7 +46,7 @@ export default async function (box, { label }) {
       ${on ? '' : html`<p class="note">이용 통계 수집이 꺼져 있어 새 기록이 쌓이지 않습니다. <a class="link" href="#/settings/data">데이터 연동 설정</a></p>`}
       ${kpis([['최근 30일 조회', num(tot.v)], ['현재 관심 등록', `${num(tot.n)}명`], [`관심 등록 (${P})`, `${num(tot.a)}회`], [`상담 문의 (${P})`, `${num(tot.l)}건`, null, `관심 대비 ${pct(tot.l, tot.a)}`]])}
       <div class="tabs" role="group" aria-label="보기">${Object.entries(VIEWS).map(([k, t]) => html`<button type="button" data-view="${k}" aria-pressed="${st.view === k}">${t} <b>${R.filter(PICK[k]).length}</b></button>`)}</div>
-      ${sec(VIEWS[st.view], html`<div class="mk-scroll" style="--mk-top:560px">${table(['차량', '상태', { t: '총 조회', n: 1 }, { t: '7일 조회', n: 1 }, { t: '30일 조회', n: 1 }, { t: '현재 관심', n: 1 }, { t: `관심 등록 (${P})`, n: 1 }, { t: `상담 문의 (${P})`, n: 1 }, { t: '상담 전환율', n: 1 }, '확인'],
+      ${sec(html`${VIEWS[st.view]} <small class="muted">관심 등록·상담 문의는 ${P} 기준</small>`, html`<div class="mk-scroll" style="--mk-top:560px">${table(['차량', '상태', { t: '총 조회', n: 1 }, { t: '7일 조회', n: 1 }, { t: '30일 조회', n: 1 }, { t: '현재 관심', n: 1 }, { t: '관심 등록', n: 1 }, { t: '상담 문의', n: 1 }, { t: '전환율', n: 1 }, '확인'],
         shown.map(r => ({ id: r.v.id, cells: [nm(r), r.v.gone ? html`<span class="muted">삭제</span>` : html`<span class="st st--${r.v.status}">${STATUS[r.v.status]}</span>${r.v.published ? '' : html`<small>비공개</small>`}`,
           num(r.s.view), num(r.s.view7), num(r.s.view30), num(r.s.now), num(r.adds), num(r.lead), r.conv == null ? html`<span class="muted">-</span>` : pct(r.lead, r.adds),
           r.s.view < RULE.minView && !r.flag.length ? html`<span class="muted">자료 부족</span>` : r.flag.map(f => html`<span class="tag">${f[1]}</span> `)] })),

@@ -320,8 +320,7 @@ button.row{width:100%;border:0;background:none;color:inherit;font:inherit;text-a
 .req{margin-left:4px;font-style:normal;font-size:11px;color:var(--bad)}
 .segs--4{grid-template-columns:repeat(4,1fr)}
 .segs--big span{padding:14px 4px;font-family:Montserrat,inherit;font-size:17px;font-weight:700}
-.segs--row{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.segs--row::-webkit-scrollbar{display:none}
-.segs--row label{flex:none}.segs--row span{padding:11px 14px}
+.segs--yr{grid-template-columns:repeat(5,1fr)}.segs--yr span{padding:10px 2px;font-size:14px}
 .segs span .sw8{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;border:1px solid rgba(23,23,23,.3);vertical-align:-1px}
 .unit{position:relative;display:block}.unit input{padding-right:48px}
 .unit i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:14px;color:var(--muted);pointer-events:none}

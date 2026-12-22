@@ -6,11 +6,15 @@ import { listLeads, addLead, updateLead, removeLead } from './data.js';
 import { head, empty, table, formBox, act, confirmBox, modal, busy } from './kit.js';
 import { hydrate, opts } from './ui.js';
 import { track } from './guide.js';
+import { srcName } from './names.js';
 
 export const phone = p => String(p || '').replace(/^(02|\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
 const OPEN = s => !['done', 'lost'].includes(s);
 export const detailText = l => { const d = l.detail || {}; return [l.vehicleName, [d.model, d.trim].filter(Boolean).join(' '), d.year && (/^\d+$/.test(d.year) ? `${d.year}년` : d.year), d.km && (/^\d+$/.test(d.km) ? `${Number(d.km).toLocaleString()}km` : d.km), d.budget, d.price && `희망 ${Number(d.price).toLocaleString()}만원`, d.accident, d.visitDate && `${d.visitDate} ${d.visitTime || ''}`, d.summary].filter(Boolean).join(', '); };
-const srcText = l => l.origin === 'admin' ? '직접 등록' : [l.src?.source || l.src?.ref || '직접 접속', l.src?.content].filter(Boolean).join(' / ');
+const srcText = l => l.origin === 'admin' ? '직접 등록' : srcName(l.src);
+
+// 방문 일정: 확정한 날짜·시간이 있으면 그것을, 없으면 고객 희망 일정을 보인다
+const dayV = l => l.detail?.slotDate || l.detail?.visitDate || '', timeV = l => (l.detail?.slotDate ? l.detail.slotTime : l.detail?.visitTime) || '';
 
 export async function openLead(l, reload) {
   const S = LEAD_STATUS[l.type], photos = +(l.detail?.photos || 0);
@@ -33,6 +37,13 @@ export async function openLead(l, reload) {
     const note = [s !== l.status ? `상태 변경: ${S[l.status]} → ${S[s]}` : '', nt].filter(Boolean).join('\n');
     // 취소된 예약의 시간은 다시 열어 둔다
     if (l.type === 'visit' && s === 'lost' && (l.detail?.slotDate || /^\d\d:\d\d$/.test(l.detail?.visitTime || ''))) { const { bookLead } = await import('./suite.js'); if (await act(() => bookLead(l, null, { status: s, nextAt: nx }, note || '예약 취소'), '저장했습니다. 예약 시간이 다시 열립니다')) { d.close(); reload(); } return; }
+    // 예약 확정은 날짜·시간이 있어야 하고, 그 시간을 고객 화면에서 닫아야 한다(예약 화면의 '확정'과 같은 처리)
+    if (l.type === 'visit' && s === 'confirm' && l.status !== 'confirm') {
+      const dd = l.detail || {}, day = dd.slotDate || dd.visitDate || '', t = dd.slotTime || dd.visitTime || '';
+      if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(t)) return toast('방문 시간이 정해지지 않았습니다. 상담문의 › 방문 예약에서 시간을 골라 확정해 주세요', 'bad');
+      const { bookLead } = await import('./suite.js');
+      if (await act(() => bookLead(l, { d: day, t }, { status: s, nextAt: nx }, note), `${day} ${t} 예약을 확정했습니다. 고객에게는 직접 연락해 주세요`)) { d.close(); reload(); } return;
+    }
     if (await act(() => updateLead(l.id, { status: s, nextAt: nx }, note), '저장했습니다')) { d.close(); reload(); }
   });
   $('#dl', d).onclick = async () => { if (await confirmBox('상담 삭제', `${l.name} 고객의 이 상담과 첨부 사진을 영구 삭제합니다. 되돌릴 수 없습니다.`, '영구 삭제', true) && await act(() => removeLead(l.id, photos), '삭제했습니다')) { d.close(); reload(); } };
@@ -60,10 +71,10 @@ export default async function (box, { p, label, alive }) {
     set($('#tabs', box), html`${Object.entries(T).map(([k, l]) => html`<button type="button" data-f="${k}" aria-pressed="${f === k}">${l} <b>${rows.filter(x => inT(x, k)).length}</b></button>`)}`);
     const w = text.toLowerCase().replace(/[\s-]/g, ''), hay = l => `${l.name}${l.phone}${detailText(l)}${l.message || ''}`.toLowerCase().replace(/[\s-]/g, '');
     let L = rows.filter(l => inT(l, f) && (!w || hay(l).includes(w)));
-    if (type === 'visit') L = L.sort((a, b) => (a.detail?.visitDate || '').localeCompare(b.detail?.visitDate || ''));
-    set($('#list', box), table(type === 'visit' ? ['방문일', '고객', '상태', '내용', '접수', '유입', ''] : ['접수', '고객', '상태', '내용', '다음 연락', '유입', ''], L.map(l => {
+    if (type === 'visit') L = L.sort((a, b) => (dayV(a) + timeV(a)).localeCompare(dayV(b) + timeV(b)));
+    set($('#list', box), table(type === 'visit' ? [{ t: '방문일', nw: 1 }, { t: '고객', nw: 1 }, { t: '상태', nw: 1 }, '내용', { t: '접수', nw: 1 }, { t: '유입', nw: 1 }, ''] : [{ t: '접수', nw: 1 }, { t: '고객', nw: 1 }, { t: '상태', nw: 1 }, '내용', { t: '다음 연락', nw: 1 }, { t: '유입', nw: 1 }, ''], L.map(l => {
       const who = html`<b>${l.name}</b><small>${phone(l.phone)}</small>`, st = html`<span class="tag ${l.status === 'new' ? 'tag--new' : ''}">${S[l.status] || l.status}</span>`, d = html`${detailText(l) || '-'}${l.message ? html`<small>${l.message.slice(0, 60)}</small>` : ''}`, b = html`<button class="btn" type="button" data-open="${l.id}">열기</button>`;
-      return { id: l.id, cells: type === 'visit' ? [html`<b>${l.detail?.visitDate || '-'}</b><small>${l.detail?.visitTime || ''}</small>`, who, st, d, dateText(l.createdAt), srcText(l), b] : [dateText(l.createdAt), who, st, d, l.nextAt || '-', srcText(l), b] };
+      return { id: l.id, cells: type === 'visit' ? [html`<b>${dayV(l) || '-'}</b><small>${timeV(l)}</small>`, who, st, d, dateText(l.createdAt), srcText(l), b] : [dateText(l.createdAt), who, st, d, l.nextAt || '-', srcText(l), b] };
     }), { empty: empty(rows.length ? '해당하는 상담이 없습니다' : `접수된 ${label}이 없습니다`, rows.length ? '' : '고객이 홈페이지에서 접수하거나 직접 등록하면 이곳에 모입니다.') }));
   }
   box.addEventListener('click', e => { const t = e.target.closest('[data-f]'); if (t) { f = t.dataset.f; return draw(); } const o = e.target.closest('[data-open]'); if (o) openLead(all.find(l => l.id === o.dataset.open), reload); });
