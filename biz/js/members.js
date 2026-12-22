@@ -4,7 +4,7 @@
 import { html, set, $, toast, uid, toMs, telHref, num, copyText } from '../../js/core/util.js';
 import { fullName } from '../../js/core/model.js';
 import * as api from '../../admin/js/api.js';
-import { list, save, remove, memberCar, today, listLeads } from '../../admin/js/data.js';
+import { list, save, remove, memberCar, today, listLeads, nextMemberNo } from '../../admin/js/data.js';
 import * as M2 from '../../js/core/member.js';
 import { smsHref } from '../../js/core/chat.js';
 import { CARE, NEXT_M, lowTires, tireAge } from '../../js/core/caresched.js'; // 테슬라 공식 관리 주기(회원 CARE 화면과 같은 기준)
@@ -67,9 +67,7 @@ export default async function (box, ctx) {
       await save('members', m.id, { cars }).then(() => { m.cars = cars; }).catch(e => console.warn('회원 차량 사진 저장 실패', m.id, e));
     }
   }
-  // 회원 번호는 구매 고객(OC-)만 센다. 개발자·직원 ID(DEV-)는 번호를 차지하지 않는다
-  const isOC = x => /^OC-/.test(x.memberNo || '');
-  const nextNo = () => `OC-${String(M.filter(isOC).length + INV.filter(i => !i.used && isOC(i)).length + 1).padStart(4, '0')}`;
+  const nextNo = () => nextMemberNo(M, INV);
   const refCode = () => uid(6).toUpperCase();
   const sold = () => V.filter(v => !v.isTest && !v.deletedAt && v.status === 'sold').sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
   const snap = async vid => { const v = V.find(x => x.id === vid); if (!v) return null; let img = ''; try { img = await api.coverPhoto(v); } catch { /* 사진 없이 */ } return memberCar(v, F.find(x => x.id === vid) || {}, img, fullName(v)); };

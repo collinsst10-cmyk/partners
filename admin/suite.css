@@ -1,6 +1,6 @@
 /* 맞춤 추천, 리포트, 예약, 고객 관리, 매입 레이더 */
 .nb{display:inline-block;margin-right:8px}
-.nw{flex-wrap:nowrap}
+.nw{flex-wrap:nowrap}.tbl .nw,.tbl .nw small{white-space:nowrap}
 .linkb{border:0;background:none;padding:0}
 .cnt{font-weight:600;color:var(--accent)}
 .cols--2-1{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
@@ -36,8 +36,9 @@
 .pickpics input:checked+img{outline:3px solid var(--accent)}
 .dayset{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0}
 .dayset legend{margin-bottom:4px}
-.kb{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
-.kb__c{flex:0 0 204px;min-height:200px;padding:10px;border-radius:8px;background:var(--active)}
+/* v5.190 단계 10개를 5칸씩 두 줄로. 가로 스크롤 없이 한 화면에 보고, 카드가 많으면 칸 안에서만 스크롤 */
+.kb{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding-bottom:12px}
+.kb__c{min-width:0;min-height:150px;max-height:max(220px,calc((100vh - 330px)/2));overflow-y:auto;overscroll-behavior:contain;padding:10px;border-radius:8px;background:var(--active)}
 .kb__c.is-over{outline:2px solid var(--accent)}
 .kb__c h2{font-size:14px;font-weight:600;margin-bottom:8px}.kb__c h2 b{color:var(--muted-ink);font-weight:400}
 .kc{padding:10px 12px;border-radius:7px;background:var(--panel);border:1px solid var(--line);cursor:grab;margin-bottom:8px}
@@ -53,7 +54,7 @@
   .cols--2-1{grid-template-columns:1fr}
   .rrow{grid-template-columns:1fr 130px}.rrow input{grid-column:1/-1}
   .mlist input{width:100%;margin:4px 0}
-  .kb__c{flex-basis:78vw}
+  .kb{grid-template-columns:repeat(2,minmax(0,1fr))}.kb__c{max-height:none}
 }
 /* 대표와 상담하기(대표 답변 공간) */
 .cs{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 190px);min-height:520px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel);overflow:hidden}
@@ -113,3 +114,6 @@
 .vmk__add button{padding:0;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:none;cursor:pointer;aspect-ratio:4/3}
 .vmk__add img{width:100%;height:100%;object-fit:cover;display:block}
 @media (max-width:1180px){.vmk{grid-template-columns:220px minmax(280px,360px)}.vmk__opt{grid-column:1/-1}}
+/* 숫자 칸이 9개면 3칸씩 고르게(7+2로 어긋나지 않게) */
+@media(min-width:861px){.kpi--auto:has(>:nth-child(9):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid--5{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}@media(max-width:860px){.grid--5{grid-template-columns:repeat(2,minmax(0,1fr))}}

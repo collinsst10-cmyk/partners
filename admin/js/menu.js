@@ -92,7 +92,7 @@ const all = MENU.flatMap(g => g.items.filter(i => !Array.isArray(i) || i[1] != n
   const T = tileOf(i), list = T.kids || [i];
   return list.map(k => ({ group: g.label, tile: k[3]?.tile || T.t, kids: T.kids, label: k[0], path: k[1], mod: k[2], p: k[3] || {} }));
 }));
-export const ROUTES = [...all, ...HOME_ALIAS.map(i => ({ group: 'HOME', label: i[0], path: i[1], mod: i[2], p: i[3], home: true })), ...EXTRA.map(i => ({ group: '운영 관리', tile: '', label: i[0], path: i[1], mod: i[2], p: i[3] }))];
+export const ROUTES = [...all, ...HOME_ALIAS.map(i => ({ group: 'HOME', label: i[0], path: i[1], mod: i[2], p: i[3], home: true })), ...EXTRA.map(i => ({ group: i[2] === 'customers' ? '상담문의' : '운영 관리', tile: '', label: i[0], path: i[1], mod: i[2], p: i[3] }))];
 export function resolve(hash) {
   const full = (hash || '#/').slice(2), [path, qs] = full.split('?'), q = new URLSearchParams(qs || '');
   const r = ROUTES.find(x => x.path === full) || ROUTES.find(x => x.path === path);

@@ -1,7 +1,8 @@
 // 수요분석. 외부 조사(출처 필수), 자체 데이터(자동 집계), 가설·전략을 구분해 보여준다
 // 조사 자료는 서버의 관리자 전용 저장소(insights)에만 두고 공개 파일에는 넣지 않는다
 import { $, html, set, safeUrl, toast } from '../../js/core/util.js';
-import { list, save, remove, listLeads, listEvents, loadBiz, count, pct } from './data.js';
+import { condName, condText } from './names.js';
+import { list, save, remove, listLeads, listEvents, loadBiz, count, pct, today } from './data.js';
 import * as api from './api.js';
 import { head, empty, formBox, act, sec, hbars, kpis, table, confirmBox } from './kit.js';
 import { busy, modal } from './ui.js';
@@ -47,7 +48,7 @@ export default async function (box, { p, label, alive }) {
     const c90 = Date.now() - 90 * 864e5, L = leads.filter(l => ['buy', 'visit', 'want'].includes(l.type) && (l.createdAt?.seconds || 0) * 1000 >= c90), web = L.filter(l => l.origin === 'web'), con = L.filter(l => ['contract', 'done'].includes(l.status)), done = L.filter(l => l.status === 'done' && l.type !== 'visit');
     return { visit, view, click, web: web.length, webS: new Set(web.map(l => l.sid)).size, L: L.length, con: con.length, done: done.length };
   };
-  const wantTbl = (key, title) => { const W = count(leads.filter(l => l.type === 'want'), l => l.detail?.[key]), S = count(ev.filter(e => e.t === 'search'), e => e.q?.[key === 'budget' ? 'price' : key]); return sec(title, W.length || S.length ? html`${W.length ? html`<p class="muted">희망 매물 등록</p>${hbars(W.slice(0, 6), { fmt: v => `${v}건` })}` : ''}${S.length ? html`<p class="muted" style="margin-top:10px">최근 90일 검색</p>${hbars(S.slice(0, 6), { fmt: v => `${v}회` })}` : ''}` : off(home), own); };
+  const wantTbl = (key, title) => { const W = count(leads.filter(l => l.type === 'want'), l => l.detail?.[key]), S = count(ev.filter(e => e.t === 'search'), e => e.q?.[key === 'budget' ? 'price' : key]); return sec(title, W.length || S.length ? html`${W.length ? html`<p class="muted">희망 매물 등록</p>${hbars(W.slice(0, 6), { fmt: v => `${v}건` })}` : ''}${S.length ? html`<p class="muted" style="margin-top:10px">최근 90일 검색</p>${hbars(S.slice(0, 6).map(([k, n]) => [condName(k), n]), { fmt: v => `${v}회` })}` : ''}` : off(home), own); };
   // 찾기(추천) 응답: 고객이 직접 고른 구매 조건(명시적 희망). 조회·검색 같은 관심 행동과 따로 본다
   const fs90 = () => findStats(ev, leads, biz.vehicles || []);
   const byBars = r => r.length ? hbars(r.map(x => [x.label, x.ppl, `요청 ${x.req}건`]), { fmt: v => `${v}명` }) : empty('응답 없음', '');
@@ -69,7 +70,7 @@ export default async function (box, { p, label, alive }) {
     segments: () => html`${head(label, '핵심 고객층 가정: 30~40대. 자체 고객 데이터가 확보되면 조정합니다.', btns)}${sec('조사 자료와 페르소나', listOf('segments'))}${sec('자체 고객', empty('데이터 수집 전', '상담에서 연령과 성별을 수집하지 않습니다. 필요하면 동의 항목을 추가한 뒤 집계할 수 있습니다.'), own)}`,
     psychology: () => html`${head(label, '', btns)}${sec('구매 동기와 망설임', listOf('psychology'))}`,
     models() {
-      const F = fs90(), none = count(ev.filter(e => e.t === 'empty'), e => Object.values(e.q || {}).join(', ')), views = count(ev.filter(e => e.t === 'view'), e => e.v).slice(0, 8), name = id => { const v = biz.vehicles.find(x => x.id === id); return v ? `${v.model} ${v.trim}` : '삭제된 차량'; };
+      const F = fs90(), none = count(ev.filter(e => e.t === 'empty'), e => condText(e.q)), views = count(ev.filter(e => e.t === 'view'), e => e.v).slice(0, 8), name = id => { const v = biz.vehicles.find(x => x.id === id); return v ? `${v.model} ${v.trim}` : '삭제된 차량'; };
       return html`${head(label, '자체 데이터는 최근 90일 검색·조회와 누적 희망 매물 기준입니다.', btns)}
         <p class="muted">아래는 관심 행동(조회·검색·희망 매물)입니다. 찾기에서 직접 고른 구매 조건은 그 아래에 따로 봅니다.</p><div class="cols cols--3">${wantTbl('model', '모델별 관심')}${wantTbl('budget', '가격대별 관심')}${wantTbl('year', '연식별 관심')}${wantTbl('trim', '등급별 관심')}
         ${sec('HOME 모델 선택', (m => m.length ? hbars(m, { fmt: v => `${v}회` }) : off(home))(count(ev.filter(e => e.t === 'model'), e => e.q?.model)), own)}${sec('검색했지만 없던 매물', none.length ? hbars(none.slice(0, 8), { fmt: v => `${v}회` }) : off(home), own)}${sec('많이 본 차량', views.length ? hbars(views.map(([id, n]) => [name(id), n]), { fmt: v => `${v}회` }) : off(home), own)}</div>${findSec(F)}${gapSec(F)}${aiText ? sec('AI 전략 분석 (가설)', html`${aiText.split('\n').filter(Boolean).map(t => html`<p>${t}</p>`)}<p class="muted">집계 숫자만 보내 만든 제안입니다. 확인 후 필요하면 전략 자료로 저장하세요.</p><button class="btn" type="button" data-aisave>전략 자료로 저장</button>`) : ''}${sec('조사 자료', listOf('models'))}`;
@@ -103,7 +104,7 @@ export default async function (box, { p, label, alive }) {
       <div class="dr__list">${D.length ? D.map(x => html`<div class="dr__it">${card(x, html`<span class="dr__acts"><button class="btn" type="button" data-drop="${x.id}">버리기</button><button class="btn btn--main" type="button" data-ok="${x.id}">반영</button></span>`)}${x.replaces && old(x.replaces) ? html`<p class="dr__rep">반영하면 ‘${old(x.replaces).title}’ 자료를 대신합니다.</p>` : ''}</div>`) : empty('검토할 자료가 없습니다', '')}</div>
       ${run.dropped?.length ? html`<details class="dx-more"><summary>출처로 확인되지 않아 뺀 자료 ${run.dropped.length}건</summary>${run.dropped.map(z => html`<p class="muted">${z.title} · ${z.why}</p>`)}</details>` : ''}
       <div class="modal__btns">${run.won ? html`<small class="muted dr__cost">이번 조사 비용 약 ${Math.ceil(run.won).toLocaleString()}원 · 검색 ${run.searches || 0}회</small>` : ''}<button class="btn" type="button" data-close>닫기</button>${D.length > 1 ? html`<button class="btn btn--main" type="button" data-all>모두 반영</button>` : ''}</div></div>`);
-    const ok = x => Promise.all([save('insights', x.id, { draft: false }), ...(x.replaces && old(x.replaces) ? [save('insights', x.replaces, { archived: new Date().toISOString().slice(0, 10) })] : [])]);
+    const ok = x => Promise.all([save('insights', x.id, { draft: false }), ...(x.replaces && old(x.replaces) ? [save('insights', x.replaces, { archived: today() })] : [])]);
     const d = modal('', 'modal--wide'); paint(d);
     d.addEventListener('click', async e => {
       const a = e.target.closest('[data-ok],[data-drop],[data-all]'); if (!a) return;

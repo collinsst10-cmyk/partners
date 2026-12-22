@@ -148,6 +148,7 @@ export default async function (box, { p, label, alive }) {
     api() {
       const s = D.S.status, p = D.active();
       if (!s) return html`${head(label, '')}${bar()}${sec('연결 순서', html`<p>서버 함수와 비밀 저장소를 먼저 설정해야 합니다. 순서는 프로젝트의 SETUP.md '시장분석 API'에 있습니다.</p>`)}`;
+      if (!p?.quota?.documented) return html`${head(label, '')}${bar()}${sec('연결', empty('예시 미리보기에서는 연결 정보를 보여 주지 않습니다', '실제 관리자 화면에서 연결 상태와 사용량을 확인할 수 있습니다.'))}`;
       const [c, t] = { none: ['', '미연결'], untested: ['warn', '키 등록됨, 연결 확인 전'], ok: ['ok', '연결됨'], fail: ['bad', '연결 실패'] }[p.state];
       const q = (l, x) => html`<div class="mk-q mk-q--${x.level}"><div><b>${l} ${num(x.used)} / ${num(x.limit)}회</b><span>잔여 ${num(x.left)}회</span></div><i role="progressbar" aria-label="${l} 사용량" aria-valuemin="0" aria-valuemax="${x.limit}" aria-valuenow="${x.used}"><em style="width:${Math.min(100, x.used / x.limit * 100)}%"></em></i><small>${{ 0: '정상', 70: '70% 도달', 90: '90% 도달', 100: '한도 도달' }[x.level]} / 초기화 ${at(x.reset)}</small></div>`;
       const per = p.perRefresh, pol = p.policy, yn = v => v ? html`<span class="ok">확인됨</span>` : html`<span class="warn">확인되지 않음</span>`, off = p.hasKey ? '' : raw('disabled');

@@ -197,13 +197,15 @@ export default async function (box, { label, alive, q }) {
     const f0 = x.f, buyers = D.leads.filter(l => l.type !== 'sell');
     const o = await formBox({ title: '판매 정보', sub: `${fullName(x.v)} · 총원가 ${x.m.total != null ? `${num(x.m.total)}만원` : '매입가 미입력'}`, data: { salePrice: f0.salePrice ?? x.v.price, saleDate: f0.saleDate || today(), buyerLeadId: f0.buyerLeadId || '', customerId: f0.customerId || '', contractDate: f0.contractDate || '', delivery: f0.delivery || 'done', saleNote: f0.saleNote || '' },
       fields: [{ k: 'salePrice', label: '최종 판매가', type: 'num', unit: '만원', req: 1 }, { k: 'contractDate', label: '계약일', type: 'date' }, { k: 'saleDate', label: '판매일(출고일)', type: 'date', req: 1 }, { k: 'delivery', label: '인도 상태', type: 'select', opts: { wait: '인도 전', done: '인도 완료' } },
-        { k: 'customerId', label: '구매 고객', type: 'select', first: '연결 안 함', opts: Object.fromEntries(D.custs.map(c => [c.id, `${c.name} (${String(c.phone || '').slice(-4) || '번호 없음'})`])), hint: '연결하면 고객 단계가 출고 완료로 바뀌고 구매 이력이 남습니다.' },
+        { k: 'customerId', label: '구매 고객', type: 'select', first: '연결 안 함', opts: Object.fromEntries(D.custs.map(c => [c.id, `${c.name} (${String(c.phone || '').slice(-4) || '번호 없음'})`])), hint: '연결하면 고객 단계가 출고 완료(인도 전이면 계약 완료)로 바뀌고 구매 이력이 남습니다.' },
         { k: 'buyerLeadId', label: '구매 상담', type: 'select', first: '연결 안 함', opts: Object.fromEntries(buyers.map(l => [l.id, `${l.name} (${String(l.phone || '').slice(-4)})`])), hint: '유입 경로별 계약 성과에 반영됩니다.' }, { k: 'saleNote', label: '메모', type: 'area', rows: 2 }] });
     if (!o) return null;
     const ok = await act(async () => {
       await save('vehicleFinance', x.v.id, { ...o, name: fullName(x.v), stockNo: x.v.stockNo });
-      const l = buyers.find(y => y.id === o.buyerLeadId); if (l && l.status !== 'done') await updateLead(l.id, { status: 'done' }, `출고: ${fullName(x.v)}`);
-      const c = D.custs.find(y => y.id === o.customerId); if (c && c.stage !== 'delivered') await saveCustomer(c.id, { stage: 'delivered', stageAt: Date.now() }, { text: `출고: ${fullName(x.v)} (${x.v.stockNo})`, kind: 'stage', from: c.stage, to: 'delivered' });
+      // 인도 전이면 '계약'까지만, 인도를 마치면 '출고 완료'로 바꾼다(이미 더 나아간 단계는 되돌리지 않는다)
+      const wait = o.delivery === 'wait', word = wait ? '계약(인도 전)' : '출고';
+      const l = buyers.find(y => y.id === o.buyerLeadId); if (l && l.status !== 'done' && !(wait && l.status === 'contract')) await updateLead(l.id, { status: wait ? 'contract' : 'done' }, `${word}: ${fullName(x.v)}`);
+      const c = D.custs.find(y => y.id === o.customerId); if (c && c.stage !== 'delivered' && !(wait && c.stage === 'contract')) await saveCustomer(c.id, { stage: wait ? 'contract' : 'delivered', stageAt: Date.now() }, { text: `${word}: ${fullName(x.v)} (${x.v.stockNo})`, kind: 'stage', from: c.stage, to: wait ? 'contract' : 'delivered' });
     }, '판매 정보를 저장했습니다');
     return ok ? o : null;
   }

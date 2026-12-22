@@ -88,10 +88,17 @@ function carFacts(v) {
 // 빠른 답장: 짧은 이름(격자 버튼) + 넣을 문장
 const QUICK = [['확인 후 안내', '문의 감사합니다. 확인 후 바로 안내드릴게요.'], ['방문 일정', '방문 가능한 날짜와 시간을 알려 주세요.'], ['전화 상담', '전화로 자세히 설명드려도 될까요?'], ['배터리 자료', '배터리 진단 자료를 보내드릴게요.']];
 // 키보드가 열리면 입력창을 키보드 바로 위로 올리고 하단 메뉴는 숨긴다(iOS Safari·안드로이드 공통: visualViewport)
-function keyboard(root) {
+// 홈 화면 앱(iOS 26)은 키보드가 열릴 때 innerHeight도 함께 줄어 차이가 0이 된다 → 입력창 초점 + 처음 높이 대비로도 판단한다(고객 채팅과 같은 기준)
+function keyboard(root, ta) {
   const vv = window.visualViewport; if (!vv) return () => {};
-  const on = () => { const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)); root.style.setProperty('--kb', kb + 'px'); root.classList.toggle('kb-open', kb > 80); };
-  vv.addEventListener('resize', on); vv.addEventListener('scroll', on); on();
+  let full = Math.max(innerHeight, vv.height); const touch = matchMedia('(pointer:coarse)').matches;
+  const on = () => {
+    const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)), foc = document.activeElement === ta;
+    if (!foc) full = Math.max(full, vv.height);
+    root.style.setProperty('--kb', kb + 'px'); root.classList.toggle('kb-open', kb > 80 || foc && touch && (full - vv.height > 120 || screen.height - vv.height > 260));
+  };
+  const late = () => setTimeout(on, 350), out = () => setTimeout(on, 50);
+  vv.addEventListener('resize', on); vv.addEventListener('scroll', on); ta.addEventListener('focus', late); ta.addEventListener('blur', out); on();
   return () => { vv.removeEventListener('resize', on); vv.removeEventListener('scroll', on); root.classList.remove('kb-open'); root.style.removeProperty('--kb'); };
 }
 
@@ -127,8 +134,11 @@ async function room(box, { me, alive }, cid) {
       return html`<li class="msg msg--${me ? 'me' : 'them'} ${!me && String(m.text).startsWith(CB) ? 'msg--cb' : ''} ${last ? '' : 'msg--cont'}"><p>${m.text}</p>${last ? html`<small>${t}</small>` : ''}</li>`; })}`);
     if (first || near) { scrollTo(0, document.body.scrollHeight); first = false; }
   };
-  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; sendB.disabled = !ta.value.trim(); pad(); };
+  // 쓰다 만 답장은 이 기기에 남겨 두었다가 다시 열면 이어서 쓴다(전화를 받거나 다른 고객을 보고 와도 그대로)
+  const DK = 'biz.chatdraft.' + cid, draft = v => { try { v ? localStorage.setItem(DK, v) : localStorage.removeItem(DK); } catch { /* */ } };
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; sendB.disabled = !ta.value.trim(); pad(); draft(ta.value.trim() ? ta.value : ''); };
   ta.addEventListener('input', fit);
+  try { ta.value = localStorage.getItem(DK) || ''; } catch { /* */ } fit();
   ta.addEventListener('focus', () => setTimeout(() => scrollTo(0, document.body.scrollHeight), 300));
   qrt.onclick = () => openQr(qr.hidden);
   // 비서처럼: 마지막 메시지가 고객이면 대화를 열 때 답장 초안을 입력창에 미리 써 둔다(같은 메시지는 한 번만, 보내기는 대표가)
@@ -151,9 +161,12 @@ async function room(box, { me, alive }, cid) {
   qr.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; if (q === 'ai') { openQr(false); return aiDraft(); } ta.value = q === 'car' ? carFacts(car) : (ta.value ? ta.value + ' ' : '') + QUICK[q][1]; openQr(false); fit(); ta.focus(); };
   cf.onsubmit = async e => {
     e.preventDefault(); const t = ta.value.trim(); if (!t) return;
-    sendB.disabled = true;
-    try { await chat.send('owner', cid, t); ta.value = ''; } catch (err) { toast(api.errText(err), 'bad'); } finally { fit(); }
+    ta.value = ''; fit(); // 보내는 동안 이어서 쓴 글이 지워지지 않게 먼저 비우고, 실패하면 되돌린다
+    try { await chat.send('owner', cid, t); } catch (err) { ta.value = ta.value ? `${t}\n${ta.value}` : t; fit(); toast(api.errText(err), 'bad'); }
   };
+  // 보내기를 눌러도 키보드가 내려가지 않고, 대화 영역을 누르면 내려간다(카톡처럼)
+  sendB.addEventListener('pointerdown', e => e.preventDefault());
+  $('#msgs', box).addEventListener('click', e => { if (!e.target.closest('a,button') && !getSelection()?.toString()) ta.blur(); });
   $('#menu', box).onclick = () => {
     if (!C) return;
     const closed = C.status === 'closed', s = sheet(html`<h2>${C.name || '고객'}</h2><div class="sheet__list">
@@ -171,7 +184,7 @@ async function room(box, { me, alive }, cid) {
   });
   const s2 = await chat.watchMessages('owner', cid, (list, err) => { if (!alive()) return; if (err) return toast(api.errText(err), 'bad'); M = list; draw(); setTimeout(autoDraft, car || !C?.vehicleId ? 0 : 1200); });
   quick(); pad();
-  const kb = keyboard(document.documentElement);
+  const kb = keyboard(document.documentElement, ta);
   return () => { s1?.(); s2?.(); kb(); };
 }
 
@@ -184,9 +197,11 @@ async function leads(box, { me, parts = [] }) {
   const draw = () => {
     let show = L.filter(PASS[st.f]);
     if (st.f === 'call') show = [...show].sort((a, b) => (a.nextAt || '9').localeCompare(b.nextAt || '9'));
+    // 방문 예약은 접수 순이 아니라 방문하는 날짜 순(오늘 이후가 먼저, 지난 일정은 뒤에 최근 것부터, 날짜 없는 것은 맨 뒤)
+    if (st.f === 'visit') { const k = l => `${visitDay(l)} ${l.detail?.slotTime || l.detail?.visitTime || ''}`, g = l => !visitDay(l) ? 2 : visitDay(l) >= today ? 0 : 1; show = [...show].sort((a, b) => g(a) - g(b) || (g(a) === 1 ? k(b).localeCompare(k(a)) : k(a).localeCompare(k(b)))); }
     set(box, html`${bar('상담문의')}<section class="pad">${seg('leads', me.owner)}
       <div class="filters filters--grid">${[['open', '진행 중'], ['new', '신규'], ['visit', '방문 예약'], ['call', '후속 연락'], ['all', '전체']].map(([k, t]) => html`<button type="button" data-f="${k}" aria-pressed="${st.f === k}">${t} <small>${L.filter(PASS[k]).length}</small></button>`)}</div>
-      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${kindOf(l)}</span><span class="row__m"><b class="lname"><span>${l.name || '이름 없음'}</span>${(n => n ? html`<span class="tag tag--line" title="같은 번호 문의 ${n + 1}건">${n + 1}건</span>` : '')(samePhone(ALL, l).length)} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${visitDay(l)} ${l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
+      ${show.length ? html`<ul class="list">${show.map(l => { const tel = telHref(l.phone), nx = nextLabel(l, today); return html`<li class="lrow"><a class="row" href="#/talk/l/${l.id}"><span class="tag tag--${l.status === 'new' ? 'red' : l.type === 'visit' ? 'blue' : 'gray'}">${kindOf(l)}</span><span class="row__m"><b class="lname"><span>${l.name || '이름 없음'}</span>${(n => n ? html`<span class="tag tag--line" title="같은 번호 문의 ${n + 1}건">${n + 1}건</span>` : '')(samePhone(ALL, l).length)} <small class="muted">${LEAD_STATUS[l.type]?.[l.status] || l.status}</small></b><small>${nx ? html`<em class="${nx.due ? 'due' : ''}">${nx.t}</em> · ` : ''}${visitDay(l) ? `${dayShort(visitDay(l))} ${l.detail?.slotTime || l.detail?.visitTime || ''} · ` : ''}${l.vehicleName || l.detail?.topic || l.message || ''}</small></span><small class="muted">${ago(l.createdAt)}</small></a>${tel ? html`<a class="rbtn" href="${tel}" aria-label="${l.name || '고객'}에게 전화">${ic('call')}</a>` : ''}</li>`; })}</ul>` : empty('해당하는 문의가 없습니다')}
     </section>`);
   };
   box.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; keepF(`#/talk/leads/${st.f}`); draw(); } });
@@ -224,6 +239,7 @@ function visitCard(l, slots, smsLink = '') {
 }
 // 방문 안내 문자: 대표 휴대폰 문자 앱에 내용을 채워 연다(자동 발송 서비스는 쓰지 않는다)
 const dayTxt = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : `${x.getMonth() + 1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]})`; };
+const dayShort = d => { const x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : `${x.getMonth() + 1}/${x.getDate()}(${'일월화수목금토'[x.getDay()]})`; };
 function visitSms(l, kind, d, t, addr) {
   const n = l.name ? `${l.name}님, ` : '', when = [d && dayTxt(d), t].filter(Boolean).join(' ');
   if (kind === 'cancel') return `[PARTNERS] ${n}요청하신 방문 예약${when ? `(${when})` : ''}이 취소되었습니다.\n다른 시간이 필요하시면 이 번호로 편하게 연락 주세요.`;

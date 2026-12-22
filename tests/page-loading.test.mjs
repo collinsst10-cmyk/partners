@@ -21,13 +21,14 @@ function fixture(start = 0) {
     },
     customElements: { define(name, type) { assert.equal(name, 'partners-loading'); Loader = type; } },
     performance: { now: () => now },
-    location: { reload() { reloads++; } },
-    document: { readyState: 'loading', body: { appendChild(g) { ghosts.push(g); } }, createElement: () => { const g = { classList: { add(c) { g.out = c; } }, setAttribute() {}, style: {}, remove() { g.gone = true; } }; return g; } },
+    location: { pathname: '/admin/', reload() { reloads++; } }, // 화면 이동 대기(고객 화면 전용)는 이 시험의 대상이 아니다
+    document: { readyState: 'loading', documentElement: { classList: { add() {}, remove() {} } }, querySelector: () => null, body: { appendChild(g) { ghosts.push(g); } }, createElement: () => { const g = { classList: { add(c) { g.out = c; } }, setAttribute() {}, style: {}, remove() { g.gone = true; } }; return g; } },
+    addEventListener() {},
     matchMedia: () => ({ matches: false }),
     setTimeout(run, delay) { timers.set(++next, { run, at: now + delay }); return next; },
     clearTimeout(id) { timers.delete(id); },
   });
-  vm.runInContext(source.replace('export function', 'function'), context);
+  vm.runInContext(source.replaceAll('export function', 'function').replaceAll('import.meta.url', '"http://localhost/js/core/page-loading.js"'), context); // vm은 모듈이 아니라 import.meta가 없다
   const loader = new Loader();
   return {
     loader, timers, ghosts, withPageDeadline: context.withPageDeadline,

@@ -2,9 +2,9 @@
 // 승인(status verified)·차량(cars)·서류·기록·상품은 관리자만 쓸 수 있다(firestore.rules members·memberCatalog·memberRequests, storage.rules memberDocs).
 // 고객 화면에는 여기서 넣은 확인된 값만 보인다. 시세·추천 보상·회원가도 여기서 넣은 것만.
 import { html, set, toast, uid, toMs, copyText, num } from '../../js/core/util.js';
-import { fullName } from '../../js/core/model.js';
+import { fullName, LEAD_STATUS } from '../../js/core/model.js';
 import { isBoss } from './api.js';
-import { list, save, remove, listLeads, updateLead, dayOf, today, memberCar } from './data.js';
+import { list, save, remove, listLeads, updateLead, dayOf, today, memberCar, nextMemberNo } from './data.js';
 import * as api from './api.js';
 import { head, empty, table, formBox, act, sec, confirmBox, kpis } from './kit.js';
 import { phone } from './customers.js';
@@ -32,7 +32,7 @@ export default async function (box, { label, alive, p = {}, q }) {
   const reload = async () => { await load(); if (alive()) draw(); };
   await load();
   const name = id => M.find(m => m.id === id)?.name || '-';
-  const nextNo = () => `OC-${String(M.filter(m => m.memberNo).length + INV.filter(i => !i.used).length + 1).padStart(4, '0')}`;
+  const nextNo = () => nextMemberNo(M, INV);
   const refCode = () => uid(6).toUpperCase();
 
   // 구매 차량 요약: 판매 기록(vehicleFinance)의 출고일·판매가, 차량의 연식·주행거리·배터리 진단을 그대로 옮긴다
@@ -53,7 +53,7 @@ export default async function (box, { label, alive, p = {}, q }) {
   /* ---------- 회원 인증 ---------- */
   function members() {
     const pend = M.filter(m => m.status === 'pending'), ok = M.filter(m => m.status === 'verified'), open = INV.filter(i => !i.used && toMs(i.exp) > Date.now());
-    const row = m => ({ id: m.id, cells: [html`<b>${m.name || '-'}</b><small>${m.email || ''}${m.memberNo ? ` · ${m.memberNo}` : ''}</small>`, phone(m.phone || ''), m.note || '-', (m.cars || []).map(c => c.name).join(', ') || '-', ST[m.status] || '가입만',
+    const row = m => ({ id: m.id, cells: [html`<b>${m.name || '-'}</b><small>${[m.email, m.memberNo].filter(Boolean).join(' · ')}</small>`, phone(m.phone || ''), m.note || '-', (m.cars || []).map(c => c.name).join(', ') || '-', ST[m.status] || '가입만',
       html`<span class="ph__btns">${m.status === 'verified' ? html`<button class="btn btn--main" type="button" data-a="open">관리</button>` : html`<button class="btn btn--main" type="button" data-a="ok">확인 후 승인</button>`}</span>`] });
     const cols = ['회원', '연락처', '요청 메모', '구매 차량', '상태', ''];
     set(box, html`${head(label, '판매 기록과 이름·연락처가 맞는지 확인한 뒤 승인하세요. 초대 링크를 보내면 고객이 휴대전화 인증만으로 바로 인증됩니다.', html`<button class="btn btn--main" type="button" data-a="invite">구매 인증 초대 링크</button>`)}
@@ -72,7 +72,7 @@ export default async function (box, { label, alive, p = {}, q }) {
       <small>타이어 ${[c.tire?.front, c.tire?.rear].filter(Boolean).join(' / ') || '<미확인>'} · 배터리 ${c.battery?.soh ? `SOH ${c.battery.soh}%` : '<미확인>'}${c.tradeEst ? ` · 예상 매입가 ${num(c.tradeEst)}만원` : ''}${c.value?.price ? ` · 참고 시세 ${num(c.value.price)}만원(${c.value.source})` : ''}</small>
       <small>다음 일정: ${(c.next || []).map(n => `${n.t} ${n.due}`).join(', ') || '없음'}${m.odo?.[c.id] ? ` · 고객 입력 주행거리 ${num(m.odo[c.id].km)}km` : ''}</small>
       <span class="ph__btns"><button class="btn" type="button" data-a="carinfo">차량 정보</button><button class="btn" type="button" data-a="next">다음 일정</button><button class="btn" type="button" data-a="rec">기록 추가</button><button class="btn" type="button" data-a="doc">서류 올리기</button><button class="btn" type="button" data-a="value">시세·매입가</button></span></article>`;
-    set(box, html`${head(`${m.name} 회원`, `${m.email || ''} · ${phone(m.phone || '')} · ${m.memberNo || '회원번호 없음'} · 추천 코드 ${m.refCode || '-'}${m.notify ? ' · 알림 동의' : ''}`,
+    set(box, html`${head(`${m.name} 회원`, [m.email, phone(m.phone || ''), m.memberNo || '회원번호 없음', `추천 코드 ${m.refCode || '-'}`, m.notify && '알림 동의'].filter(Boolean).join(' · '),
       html`<button class="btn" type="button" data-a="back">목록</button><button class="btn" type="button" data-a="car">차량 추가</button><button class="btn" type="button" data-a="off">인증 해제</button>`)}
       ${sec('구매 차량', html`<div style="display:grid;gap:12px">${(m.cars || []).map(carBox)}</div>`)}
       ${sec(`서류 ${(m.docs || []).length}`, table(['서류', '차량', '등록일', ''], (m.docs || []).map((d, i) => ({ id: String(i), cells: [d.name, (m.cars || []).find(c => c.id === d.carId)?.name || '-', d8(d.at), html`<span class="ph__btns"><button class="btn" type="button" data-a="docopen">열기</button><button class="btn" type="button" data-a="docdel">삭제</button></span>`] })), { empty: empty('등록한 서류가 없습니다', '계약서·성능점검기록부 등은 이 회원만 열 수 있습니다.') }))}
@@ -112,7 +112,7 @@ export default async function (box, { label, alive, p = {}, q }) {
     const RF = { contract: '계약 확인', paid: '혜택 지급' };
     set(box, html`${head(label, '회원 추천 링크로 들어온 상담입니다. 실제 계약을 확인한 뒤 혜택을 지급하세요. 같은 고객(연락처)에는 한 번만 지급됩니다.')}
       ${kpis([['추천 상담', rows.length], ['계약 확인', rows.filter(l => l.refState).length], ['혜택 지급', rows.filter(l => l.refState === 'paid').length]])}
-      ${sec('추천 상담', table(['접수일', '추천 회원', '상담 고객', '상담 상태', '추천 처리', ''], rows.map(l => ({ id: l.id, cells: [d8(l.createdAt), by[l.src.content] ? `${by[l.src.content].name} (${l.src.content})` : `${l.src.content} (회원 없음)`, html`<b>${l.name}</b><small>${phone(l.phone)}</small>`, l.status || '-', RF[l.refState] || '-',
+      ${sec('추천 상담', table([{ t: '접수일', nw: 1 }, '추천 회원', { t: '상담 고객', nw: 1 }, { t: '상담 상태', nw: 1 }, '추천 처리', ''], rows.map(l => ({ id: l.id, cells: [d8(l.createdAt), by[l.src.content] ? `${by[l.src.content].name} (${l.src.content})` : `${l.src.content} (회원 없음)`, html`<b>${l.name}</b><small>${phone(l.phone)}</small>`, LEAD_STATUS[l.type]?.[l.status] || l.status || '-', RF[l.refState] || '-',
         html`<span class="ph__btns">${!l.refState ? html`<button class="btn" type="button" data-a="refok">계약 확인</button>` : l.refState === 'contract' ? html`<button class="btn btn--main" type="button" data-a="refpay">혜택 지급</button>` : ''}</span>`] })), { empty: empty('추천 링크로 들어온 상담이 없습니다') }))}`);
   }
 

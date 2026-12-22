@@ -5,7 +5,7 @@ import { fs, cached } from '../../js/core/firebase.js';
 import { LEAD_STATUS, newVehicle, newPrivate, fullName, isListed } from '../../js/core/model.js';
 import { moreRows, PURPOSE, UNKNOWN } from '../../js/core/sellspec.js';
 import * as api from '../../admin/js/api.js';
-import { listLeads, updateLead, save } from '../../admin/js/data.js';
+import { listLeads, updateLead, save, dayOf, today } from '../../admin/js/data.js';
 import { hydrate } from '../../admin/js/ui.js';
 import * as chat from '../../js/core/chat.js';
 import { bar, ic, ago, empty, sheet, ask, busy } from './ui.js';
@@ -58,7 +58,7 @@ export async function detail(box, { alive }, id) {
     if (!l) return set(box, html`${bar('매입 접수', { back: '#/talk/buy' })}<section class="pad">${empty('삭제된 접수입니다')}</section>`);
     const d = l.detail || {}, tel = telHref(l.phone), sms = chat.smsHref(l.phone), more = moreRows(q?.more), ck = l.checked || {};
     const pics = q ? q.photos || 0 : +(d.photos || 0), path = i => q ? `sellQuotes/${id}/${i}.jpg` : `leads/${id}/${i}.jpg`;
-    const until = q?.validUntil || new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    const until = q?.validUntil || dayOf(Date.now() + 7 * 864e5);
     set(box, html`${bar('매입 접수', { back: '#/talk/buy', right: html`<button class="bar__btn" type="button" id="bmenu" aria-label="메뉴">${ic('more')}</button>` })}<section class="pad">
       <div class="card lhd"><div class="row"><span class="av">${(l.name || '고')[0]}</span><span class="row__m"><b>${telFmt(l.phone) || '연락처 없음'}</b><small class="muted">${l.verified === 'phone' ? '휴대전화 인증' : '인증 없음(이전 양식)'} · ${ago(l.createdAt)} 접수${l.ad ? ' · 광고 수신 동의' : ''}</small></span>
           ${tel ? html`<a class="rbtn rbtn--main" href="${tel}" aria-label="전화">${ic('call')}</a>` : ''}${sms ? html`<a class="rbtn" href="${sms}" aria-label="문자">${ic('sms')}</a>` : ''}</div>
@@ -141,8 +141,7 @@ async function toListing(l, q) {
   if (ck.soh != null) data.ev = { ...data.ev, soh: ck.soh };
   const memo = [`매입 접수 ${id8(l.id)}에서 연결`, ck.acc && `확인 상태: ${ck.acc}`, moreRows(q?.more).length && `고객 입력(미확인): ${moreRows(q.more).map(([g, r]) => `${g} ${r.map(([k, v]) => k ? `${k} ${v}` : v).join(', ')}`).join(' / ')}`].filter(Boolean).join('\n');
   await api.saveVehicle({ id: vid, isNew: true, data, priv: { ...newPrivate(), memo }, media: [], look: null, removed: [], baseRev: 0 });
-  const today = new Date().toISOString().slice(0, 10);
-  await save('vehicleFinance', vid, { purchaseDate: today, purchaseFrom: '개인 고객', sellerLeadId: l.id, name: fullName(data), ...(q?.final != null ? { purchasePrice: q.final } : {}) });
+  await save('vehicleFinance', vid, { purchaseDate: today(), purchaseFrom: '개인 고객', sellerLeadId: l.id, name: fullName(data), ...(q?.final != null ? { purchasePrice: q.final } : {}) });
   await updateLead(l.id, { boughtVehicleId: vid }, `매물등록 연결: ${fullName(data)}`);
   return vid;
 }
