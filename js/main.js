@@ -5,6 +5,7 @@ import { configured } from './core/firebase.js';
 import * as api from './core/public-api.js';
 import { boot, to } from './core/site.js';
 import { watchRig } from './core/fit.js';
+import { watchDrive } from './drive.js';
 
 // HOME은 S·3·X·Y 순서(테슬라 판매 모델 4종)
 const MODELS = ['Model S', 'Model 3', 'Model X', 'Model Y'];
@@ -49,12 +50,23 @@ function renderPick() {
 // 모델을 고르면 아래 버튼이 흐린(꺼진) 상태에서 밝게 켜진다: 카드가 한 번 빛나고 → 버튼 글자가 바뀌며 켜지고 테두리에 빛이 한 번 돈다.
 // 동작 줄이기 설정이면 상태만 바뀐다
 const REDUCE = matchMedia('(prefers-reduced-motion:reduce)');
+// 모델을 고르면 헤드라이트가 두 번 깜빡인다(차 문을 열 때처럼 차가 대답하는 느낌, v5.200)
+let winks = [];
+function wink() {
+  winks.forEach(w => w.cancel());
+  const o = { duration: 620, easing: 'ease-out' }, at = 'translate(-50%,-50%)';
+  winks = [
+    $('.hero__lamps').animate([{ opacity: 1 }, { opacity: .12, offset: .14 }, { opacity: 1, offset: .34 }, { opacity: .12, offset: .52 }, { opacity: 1, offset: .74 }, { opacity: 1 }], o),
+    ...$$('.hero__beam').map(b => b.animate([{ opacity: 1, transform: at }, { opacity: 0, transform: at, offset: .14 }, { opacity: 1, transform: at + ' scale(1.35)', offset: .34 }, { opacity: 0, transform: at, offset: .52 }, { opacity: 1, transform: at + ' scale(1.5)', offset: .74 }, { opacity: 1, transform: at }], o)),
+  ];
+}
 function linkPick(a) {
   const cta = $('.hero__cta .cta'), txt = cta.querySelector('.cta__txt');
   a.classList.remove('is-pop'); void a.offsetWidth; a.classList.add('is-pop');
   if (!cta.classList.contains('is-ready')) return;
   cta.classList.remove('is-nudge'); void cta.offsetWidth; cta.classList.add('is-nudge');
   if (REDUCE.matches) return;
+  wink();
   // 글자는 제자리에서 어두웠다가 밝아진다(위로 올라오는 움직임 없음, 사용자 결정 v4.11)
   txt.animate([{ opacity: .2, textShadow: '0 0 0 rgba(255,255,255,0)' }, { opacity: 1, textShadow: '0 0 14px rgba(255,255,255,.75)', offset: .6 }, { opacity: 1, textShadow: '0 0 0 rgba(255,255,255,0)' }], { duration: 550, delay: 80, easing: 'ease-out', fill: 'backwards' });
 }
@@ -123,7 +135,7 @@ watchRig();
   const [cars, banners] = !configured ? [[], []] : await Promise.all([safe(api.getListed(), []), safe(api.getBanners(), [])]);
   const { home } = await start;
   CARS = cars;
-  applyHome(home); pickModels();
+  applyHome(home); pickModels(); watchDrive();
   // 메인 이미지를 등록했으면 배너보다 먼저 쓴다
   if (!applyPhoto(home) && home.bannerEnabled) applyBanners(banners);
   renderHeroStock();
