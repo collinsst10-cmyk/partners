@@ -146,6 +146,12 @@
 @keyframes h-first{from{transform:translateX(-110%)}to{transform:translateX(230%)}}
 @media(prefers-reduced-motion:reduce){.hero__rim{display:none}.hero .hero__beam,.hero .hero__halo,.hero .hero__lamps,.hero .hero__body,.hero .hero__streak{animation:none}}
 @keyframes h-flare{from{opacity:0;transform:scaleX(.3)}}
+/* 매물로 떠나는 차 영상(js/drive.js). 하단 메뉴(z 19)는 그대로 위에 보인다 */
+.drive{position:fixed;inset:0;z-index:18;overflow:hidden;background:#05070D;opacity:0;pointer-events:none}
+.drive.is-on{opacity:1;pointer-events:auto;transition:opacity .16s}
+.drive video{position:absolute;max-width:none;object-fit:cover;-webkit-mask:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
+.drive video.is-inset{-webkit-mask:linear-gradient(transparent,#000 9%,#000 91%,transparent),linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(transparent,#000 9%,#000 91%,transparent) intersect,linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.is-drive #nav{opacity:0;transition:opacity .16s}
 
 /* 상담 선택 */
 
